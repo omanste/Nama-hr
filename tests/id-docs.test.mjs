@@ -528,3 +528,13 @@ test("the electronic ID copy (PDF, 2026 layout): the English name wrapped onto t
   assert.equal(completeName("Sample Khalid Ali Al Obaidani", { text: "SAMPLE KHALID ALI AL\nOBAIDANI", nameAr: "سالم بن خالد بن علي العبيداني" }), "Sample Khalid Ali Al Obaidani");
   assert.equal(idFormat("IDOMN12345678<4"), "om-id-scan");
 });
+
+test("a card whose fourth name wraps onto a second line, and fillers misread as K / L after the coded name (made-up name)", () => {
+  // the coded line holds three names; the fillers read as "K<LK<LKLK…" must not become names
+  assert.equal(parseMrz("IDOMN12345678<4<<<<<<<<<<<<<<<\n9004034F2805128SDN<<<<<<<<<<<4\nSALMA<HAMMAD<EXAMPLE<<K<LK<LKLK<K<LK<K<LKLL").name_en, "Salma Hammad Example");
+  // the printed name wraps: "SALMA HAMMAD EXAMPLE" / "ABDALLAH" — joined; the nationality under it never is
+  const card = "SALMA HAMMAD EXAMPLE\nABDALLAH\nSUDANESE\nIDOMN12345678<4<<<<<<<<<<<<<<<\n9004034F2805128SDN<<<<<<<<<<<4\nSALMA<HAMMAD<EXAMPLE<<<<<<<<<<";
+  assert.equal(fromTextLayer(card).found.name_en, "Salma Hammad Example Abdallah");
+  assert.equal(fullPrintedName("NAME SALMA HAMMAD EXAMPLE |\nABDALLAH", "Salma Hammad Example"), "Salma Hammad Example Abdallah");
+  assert.equal(fullPrintedName("SALMA HAMMAD EXAMPLE\nSUDANESE", "Salma Hammad Example"), null);
+});

@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-11-29
+- [Profiles · Fix] ID card reading: a long English name on two lines | قراءة البطاقة: الاسم الإنجليزي الطويل على سطرين
+  When a card prints the English name on two lines (the last name under the others), the whole name is now read, and the filler marks after the name on the card's coded lines are no longer read as extra letters (“K Lk Lklk”). | عندما تطبع البطاقة الاسم الإنجليزي على سطرين يُقرأ الاسم كاملاً الآن، ولم تعد علامات الحشو بعد الاسم في السطور المرمّزة تُقرأ كحروف زائدة.
+  key: id-name-wrap
 - [Profiles · Improvement] Organization chart: full screen and zoom | الهيكل التنظيمي: ملء الشاشة والتكبير والتصغير
   The chart now has zoom out, zoom in and “Fit to screen”, and a “Full screen” view that fills the window (Esc or “Exit” to return), for everyone who can see the chart. | أصبح للهيكل تكبير وتصغير و«ملاءمة الشاشة»، وعرض «ملء الشاشة» الذي يملأ النافذة (Esc أو «خروج» للعودة)، لكل من يرى الهيكل.
   key: org-chart-zoom

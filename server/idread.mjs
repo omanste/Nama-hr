@@ -58,7 +58,8 @@ const words = (s) => s.split("<").filter(Boolean).map((w) => w[0] + w.slice(1).t
  * letters, and a last one- or two-letter word made only of them is dropped too. */
 const NOISE = "[KLCIEX1]{1,2}";
 export function nameField(line) {
-  let s = String(line).replace(/<{3,}.*$/, "").replace(new RegExp(`(?:<+${NOISE}){2,}<*$`), "").replace(/<+$/, "");
+  // the fillers after the name read as K / L / C ("HAMDOUN<<K<LK<LKLK<K…"): no name is made of those letters alone
+  let s = String(line).replace(/<<[KLC<]*$/, "").replace(/(?:<+[KLC]{1,4}){2,}<*$/, "").replace(/<{3,}.*$/, "").replace(new RegExp(`(?:<+${NOISE}){2,}<*$`), "").replace(/<+$/, "");
   for (let k = 0; k < 3; k++) s = s.replace(new RegExp(`<+${NOISE}$`), "");
   return s;
 }
@@ -203,10 +204,21 @@ export function fullPrintedName(text, short) {
   const k = key(short); if (k.length < 6) return null;
   let best = null;
   const first = key(String(short).split(/\s+/)[0]), parts = String(short).trim().split(/\s+/).length;
-  for (const line of String(text || "").split(/\r?\n/)) {
+  const lines = String(text || "").split(/\r?\n/);
+  // a long name wraps onto the next line ("AZZA HAMMAD HAMDOUN" / "ABDALLAH"): that line joins only when every word on it
+  // is a known name (never the nationality or the job printed under it)
+  const nameWord = (w) => isKnownName(w) || /^(AL|EL|BIN|BINT)$/i.test(w) || String(completeFamily(w) || "").toUpperCase() === w.toUpperCase();
+  const wrapped = (i) => {
+    const nx = (lines.slice(i + 1).find((l) => l.trim()) || "");
+    if (nx.includes("<") || /[a-z]/.test(nx.replace(/[^A-Za-z]/g, "").slice(1))) return [];
+    const w = nx.replace(/[^A-Za-z' -]/g, " ").split(/\s+/).filter(Boolean);
+    return w.length >= 1 && w.length <= 3 && w.every(nameWord) && w.some((x) => x.length >= 3) ? w : [];
+  };
+  for (const [i, line] of lines.entries()) {
     if (line.includes("<")) continue;
     const labelled = /^\s*(?:full\s*)?name\b/i.test(line);
-    const ws = line.replace(/^\s*(?:full\s*)?name\s*[:\-.]?\s*/i, "").replace(/[^A-Za-z' -]/g, " ").split(/\s+/).filter(Boolean);
+    let ws = line.replace(/^\s*(?:full\s*)?name\s*[:\-.]?\s*/i, "").replace(/[^A-Za-z' -]/g, " ").split(/\s+/).filter(Boolean);
+    if (ws.length >= 2 && (key(ws.join("")).startsWith(k) || (labelled && key(ws[0]) === first))) ws = [...ws, ...wrapped(i)];
     const cand = ws.join(" ");
     if (ws.length < 2 || ws.length > 8) continue;
     // the same letters, longer (the line cut it short) — or the card's "Name" line with the same first name and more names
