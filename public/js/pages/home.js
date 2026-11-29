@@ -28,6 +28,13 @@ export async function render(el, _p, { me, can }) {
   const jobs = [];
   // online check-in / check-out: first, it's the day's first thing to do
   if (me.employee && !me.attendanceExempt) jobs.push(checkinCard());
+  // the office boy's work screen: his open pantry orders, one tap away
+  if (me.user.role === "pantry") jobs.push(api.get("/api/pantry/queue").then((Q) => {
+    const fresh = Q.open.filter((o) => o.status === "new").length, mine = Q.open.filter((o) => o.accepted_by === Q.me).length;
+    return h("a", { class: "card pt-home", href: "#/pantry" }, h("span", { class: "pt-emoji", "aria-hidden": "true" }, "☕"),
+      h("div", { class: "grow" }, h("h2", null, t("pt_nav_queue")), h("div", { class: "sub" }, t("pt_home_new", { n: num(fresh) }), " · ", t("pt_home_mine", { n: num(mine) }))),
+      h("span", { class: "btn primary" }, t("pt_home_open")));
+  }).catch(() => null));
   // colleagues' birthdays in the next 5 days (never your own) — so the team can prepare a surprise
   jobs.push(api.get("/api/birthdays/upcoming").then(({ items }) => {
     if (!items.length) return null;

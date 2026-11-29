@@ -68,10 +68,10 @@ export const can = {
 
 function navItems() {
   const me = state.me;
-  // the office boy: his pantry orders, his attendance, leave and permissions, his profile — nothing else
-  if (me.user.role === "pantry") return [["#/pantry", "pt_nav_queue", "cup"], ...(me.employee && !me.attendanceExempt ? [["#/attendance", "nav_attendance", "finger"]] : []),
-    ...(me.employee ? [["#/leave", "nav_leave", "leave"], ["#/permissions", "nav_permissions", "clock"], ["#/me", "nav_me", "user"]] : [])];
+  // every role gets the same staff pages (Home with check-in, leave, permissions, attendance, profile); a role only adds
+  // its work screens — the office boy's is Pantry orders, right after Home
   const items = [["#/", "nav_home", "home"]];
+  if (me.user.role === "pantry") items.push(["#/pantry", "pt_nav_queue", "cup"]);
   // the Chairman has no leave in the portal; he and the CEO are outside the fingerprint policy
   if (me.employee && !me.noLeave) items.push(["#/leave", "nav_leave", "leave"], ["#/permissions", "nav_permissions", "clock"]);
   if (me.employee && !me.attendanceExempt) items.push(["#/attendance", "nav_attendance", "finger"]);
@@ -221,7 +221,6 @@ export async function render() {
   }
   if (state.me && state.me.user.mustChange && path !== "/password" && path !== "/login") { location.hash = "#/password"; return; }
   if (!route) { location.hash = "#/"; return; }
-  if (state.me && state.me.user.role === "pantry" && path === "/") { location.hash = "#/pantry"; return; } // the office boy starts at his orders
   const main = h("main", { id: "main", tabindex: "-1" }, h("div", { class: "loading" }, t("loading")));
   if (route.opts.bare || !state.me) root.replaceChildren(h("div", { class: "bare" }, main));
   else root.replaceChildren(header(), h("div", { class: "shell" }, sidebar(path), main), bottomBar(path));

@@ -863,6 +863,7 @@ const D = {
   pt_kind: ["النوع", "Kind"], pt_kind_drink: ["مشروب", "Drink"], pt_kind_food: ["أكل", "Food"], pt_kind_task: ["مهمة", "Task"], pt_on_menu: ["في القائمة", "On the menu"], pt_order_n: ["الترتيب", "Order"],
   pt_daily_email: ["ملخص البانتري اليومي بالبريد لمسؤولي الموارد البشرية والنظام", "Daily pantry summary e-mail to HR and Admin"],
   pt_daily_email_hint: ["يُرسل كل مساء (18:00) إذا كانت هناك طلبات: المجاميع والأقسام وعمال البانتري وأكثر ساعة.", "Sent each evening (18:00) when there were orders: totals, departments, office boys and the busiest hour."],
+  pt_home_new: ["جديدة: {n}", "New: {n}"], pt_home_mine: ["معي: {n}", "With me: {n}"], pt_home_open: ["افتح الطلبات", "Open orders"],
   pt_boys: ["عمال البانتري", "Office boys"], pt_holding: ["معه {n} طلب", "Holding {n}"], pt_free: ["متاح", "Free"], pt_delivered_n: ["وصّل اليوم {n}", "Delivered today {n}"],
   pt_no_boys: ["لا يوجد عامل بانتري بحساب فعّال بعد", "No office boy with an active account yet"], pt_notes: ["ملاحظات الإعداد", "Set-up notes"],
   pt_note_no_account: ["{emp} ليس له حساب: أنشئه من «المستخدمون» ← «إضافة مستخدم» بدور «عامل البانتري»", "{emp} has no account: create it in “Users” → “Add user” with the role “Office boy”"],

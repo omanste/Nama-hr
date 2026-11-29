@@ -1,4 +1,4 @@
-// #/pantry — for the office boy: his screen (phone first). Open orders oldest first: who ordered, the items, the place, how
+// #/pantry — the office boy's work screen (phone first; he also has every staff page: Home with check-in, leave, attendance, profile). Open orders oldest first: who ordered, the items, the place, how
 // long it has waited (red after 10 minutes); big buttons Accept → On the way → Delivered, "Not available" with a reason.
 // A new order rings (once he has tapped "Turn on sound": phones only play sound after a tap) and vibrates; it also arrives as
 // a notification. The first to accept takes it; the others see who did. HR and Admin: the live board (view only). Everyone else: their own orders, live.
