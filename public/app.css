@@ -723,3 +723,20 @@ input:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed
 
 .btn .bi{white-space:nowrap;unicode-bidi:isolate}
 @media (max-width:600px){.btn:has(.bi){flex-wrap:wrap;column-gap:4px}}
+/* a name never runs over the next column: the column is made as wide as the longest name (measured whenever the table
+   shows or changes size); if that ever can't be done, the name ends inside its own cell (full name in the tooltip) */
+.att-one td.name-col{overflow:hidden;text-overflow:ellipsis;text-align:start}
+.att-one td.name-col > *{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.ol-one td.nm{overflow:hidden;text-align:start}
+.ol-one td.nm a{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.sl-table td.sl-nm{overflow:hidden}
+.sl-table td.sl-nm a{max-width:100%;overflow:hidden}
+.att-one.att-wrapnames td.name-col{white-space:normal;line-height:1.35;height:auto}.att-one.att-wrapnames td.name-col > *{white-space:normal;display:inline}
+/* the report's cards, used on phones and whenever a table can't fit (a laptop with the menu open): styled at any width */
+.att-narrow .att-pcard{padding:12px 14px;margin:0}
+.att-narrow .att-pcard .pc-head{margin-bottom:8px}
+.att-narrow .att-pcard .pc-head a,.att-narrow .att-pcard .pc-head b{font-weight:700;font-size:15px}
+.att-narrow .att-pcard .pc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.att-narrow .att-pcard .pc-grid>div{background:var(--surface-2);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.att-narrow .att-pcard .pc-grid>div>span{font-size:11px;color:var(--muted);white-space:pre-line;line-height:1.2}
+.att-narrow .att-pcard .pc-grid b{font-size:14px;font-variant-numeric:tabular-nums}

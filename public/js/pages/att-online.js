@@ -2,7 +2,7 @@
 // check-in and the last check-out), with the place, the manager's decision for outside the work sites, the photo and the map.
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
-import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, errText, durText, toast } from "../ui.js";
+import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, errText, durText, toast, onResize } from "../ui.js";
 import { checkinPlace, flagLabel } from "../checkin.js";
 import { letterPage, logoData, makePdf } from "../att-pdf.js";
 import { saveXlsx } from "../xlsx-out.js";
@@ -141,6 +141,7 @@ function logRows(rows) {
     tb.querySelector("col.ol-name").style.width = `${Math.max(120, need)}px`;
   };
   const shrink = () => box.querySelectorAll(".ol-cname").forEach((n) => { if (!n.offsetParent) return; n.style.fontSize = ""; let px = parseFloat(getComputedStyle(n).fontSize); n.style.whiteSpace = ""; while (n.scrollWidth > n.clientWidth + 1 && px > 12) { px -= 0.5; n.style.fontSize = `${px}px`; } if (n.scrollWidth > n.clientWidth + 1) n.style.whiteSpace = "normal"; }); // never smaller than 12px: a very long name wraps
+  onResize(box, () => { fit(); shrink(); }); // whenever the log shows on screen or changes size
   requestAnimationFrame(() => { fit(); shrink(); }); if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(() => { fit(); shrink(); }));
   return box;
 }

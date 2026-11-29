@@ -2,7 +2,7 @@
 // HR's queue (permissions to classify, fingerprint corrections to confirm) sits underneath.
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
-import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, toast, errText, durText, when, amountText } from "../ui.js";
+import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, toast, errText, durText, when, amountText, onResize } from "../ui.js";
 import { monthlyData, monthlyPdf, downloadXlsx } from "../att-pdf.js";
 import { pdfPreview } from "../pdf-preview.js";
 import { currentSource, rememberSource, sourceTabs, sourceSelect, sourceNote } from "../att-source.js";
@@ -96,7 +96,7 @@ export async function render(el, _p, { me, can, query }) {
   // after drawing: size the name column; when the table can't fit this screen even with a smaller font, the cards instead
   function fit() {
     for (const tb of out.querySelectorAll("table.att-one")) {
-      const sec = tb.closest("section"); sec.classList.remove("att-narrow");
+      const sec = tb.closest("section"); sec.classList.remove("att-narrow"); tb.classList.remove("att-wrapnames");
       const cells = [...tb.querySelectorAll("td.name-col")]; if (!cells.length || !tb.offsetParent) continue;
       // each figure column as wide as its widest value (headers may wrap), at least 40 px
       const cols = [...tb.querySelectorAll("col")], first = cols.findIndex((c) => c.classList.contains("nm-col")) + 1;
@@ -110,11 +110,11 @@ export async function render(el, _p, { me, can, query }) {
       const room = tb.parentElement.clientWidth - widths.reduce((a, b) => a + b, 0) - no;
       let px = 13.5, need = 0;
       for (;;) { tb.style.setProperty("--att-name", `${px}px`); need = Math.ceil(Math.max(...cells.map((td) => td.firstChild.scrollWidth)) + 14); if (need <= room || px <= 10.5) break; px -= 0.5; }
-      if (need > room) { sec.classList.add("att-narrow"); continue; }
+      // a very long name: it goes onto a second line inside its column (the table stays); cards only when even that can't fit
+      if (need > room) { if (room < 130) { sec.classList.add("att-narrow"); continue; } tb.classList.add("att-wrapnames"); tb.style.setProperty("--att-name", "13px"); need = room; }
       tb.querySelector("col.nm-col").style.width = `${need}px`;
     }
   }
-  addEventListener("resize", () => { if (out.isConnected) requestAnimationFrame(fit); });
   if (document.fonts) document.fonts.addEventListener("loadingdone", () => { if (out.isConnected) requestAnimationFrame(fit); });
   // phones: a card per row — the name, then the figures as small labelled boxes
   const cardOf = (title, sub, s) => h("div", { class: "card att-pcard" }, h("div", { class: "pc-head" }, title, sub ? h("div", { class: "muted" }, sub) : null),
@@ -147,9 +147,11 @@ export async function render(el, _p, { me, can, query }) {
         r.departments.length ? [grid(t("f_department"), r.departments.map((d) => h("tr", null, h("td", { class: "name-col" }, h("span", null, h("b", null, nm(d) || t("no_department")), h("span", { class: "muted" }, ` · ${num(d.staff)}`))), cells(d)))),
           h("div", { class: "att-cards" }, r.departments.map((d) => cardOf(h("b", null, nm(d) || t("no_department")), t("att_n_staff", { n: num(d.staff) }), d)))] : empty(t("att_no_data"))),
       r.people.length ? h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("att_by_person")), h("p", { class: "sub" }, t("att_by_person_note")),
-        grid(t("employee"), r.people.map((p) => h("tr", null, h("td", { class: "num mono" }, p.employee.emp_no), h("td", { class: "name-col", title: personSub(p) }, personLink(p)), cells(p))), true),
+        grid(t("employee"), r.people.map((p) => h("tr", null, h("td", { class: "num mono" }, p.employee.emp_no), h("td", { class: "name-col", title: `${nm(p.employee)}${personSub(p) ? ` · ${personSub(p)}` : ""}` }, personLink(p)), cells(p))), true),
         h("div", { class: "att-cards" }, r.people.map((p) => cardOf(personLink(p), personSub(p), p)))) : null].filter(Boolean));
     function personLink(p) { return h("a", { href: `#/attendance?emp=${p.employee.id}&m=${r.to.slice(0, 7)}&source=${source}` }, nm(p.employee)); }
+    // measured whenever a table shows on screen or changes size (not only once after drawing)
+    out.querySelectorAll(".att-one-wrap").forEach((w) => onResize(w, fit));
     requestAnimationFrame(fit);
   }
 

@@ -1,6 +1,6 @@
 import { api } from "../api.js";
 import { t, nm, tx, getLang } from "../i18n.js";
-import { h, clear, select, pageHead, badge, avatar, empty, dmy, num, toast } from "../ui.js";
+import { h, clear, select, pageHead, badge, avatar, empty, dmy, num, toast, onResize } from "../ui.js";
 import { letterPage, logoData, makePdf } from "../att-pdf.js";
 import { pdfPreview } from "../pdf-preview.js";
 import { saveXlsx } from "../xlsx-out.js";
@@ -46,6 +46,7 @@ export async function render(el, _p, { can, query }) {
   const q = h("input", { type: "search", placeholder: t("sl_search"), "aria-label": t("sl_search"), value: query.get("q") || "" });
   let sort = loadSort(), narrow = false, nowF = "";
   const out = h("div", { class: "sl-out" });
+  onResize(out, () => { if (!narrow) fit(); }); // measured when the list shows on screen or changes size, not only once
   const fold = (v) => String(v || "").toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
   function shown() {
     const s = fold(q.value.trim());

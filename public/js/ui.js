@@ -151,6 +151,21 @@ export function select(name, options, value, attrs = {}) {
 
 export const pageHead = (title, ...actions) => h("div", { class: "page-head" }, h("h1", null, title), h("div", { class: "row" }, actions));
 export const backLink = (href) => h("a", { class: "back", href }, h("span", { "aria-hidden": "true" }, getLang() === "ar" ? "→ " : "← "), t("back"));
+/** Run fn whenever the element's width changes — also when it first shows on screen (a table drawn before it is on the
+ * page, or with the font already cached, is measured then) — at most once per frame; stops once the element is gone. */
+export function onResize(el, fn) {
+  let w = -1, queued = false, seen = false; // (pages are often built before they are put on the page)
+  const ro = new ResizeObserver(() => {
+    if (!el.isConnected) { if (seen) ro.disconnect(); return; }
+    seen = true;
+    const now = Math.round(el.getBoundingClientRect().width);
+    if (now === w || queued) return;
+    w = now; queued = true;
+    requestAnimationFrame(() => { queued = false; if (el.isConnected && el.offsetParent) fn(); });
+  });
+  ro.observe(el);
+  return ro;
+}
 /** A label in both languages ("English · عربي"): each language kept together, so on a narrow screen it breaks only at the "·". */
 export const bothLabel = (s) => { const p = String(s).split(" · "); return p.length === 2 ? [h("span", { class: "bi" }, p[0]), " · ", h("span", { class: "bi" }, p[1])] : s; };
 export const empty = (text = t("no_results")) => h("div", { class: "empty" }, text);
