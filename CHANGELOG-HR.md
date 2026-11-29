@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-11-30
+- [Pantry · Improvement] The pantry guide explains «دليل الاستخدام» | دليل البانتري يشرح «دليل الاستخدام»
+  A new step for the office boy in the pantry guide (version 1.1): his two guides (staff and pantry), search, language and PDF, and the update notification. Its readers get a “Your guide was updated” notification. | خطوة جديدة لعامل البانتري في دليل البانتري (الإصدار 1.1): دليلاه (الموظف والبانتري)، والبحث واللغة وPDF، وإشعار التحديث. ويصل لقرّائه إشعار «تم تحديث دليلك».
+  key: pantry-guide-1-1
 - [General · Improvement] The manager and HR guides explain «دليل الاستخدام» | دليلا المدير والموارد البشرية يشرحان «دليل الاستخدام»
   New steps (manager guide and HR guide, version 1.1): where the guides are, who sees which guide, search, language and PDF, and the update notifications; the HR guide's “HR system updates” step now shows its two tabs. Their readers get a “Your guide was updated” notification. | خطوات جديدة (دليل المدير المباشر ودليل الموارد البشرية، الإصدار 1.1): مكان الأدلة، ومن يرى أي دليل، والبحث واللغة وPDF، وإشعارات التحديث؛ وخطوة «تحديثات نظام الموارد البشرية» تذكر تبويبيها. ويصل لقرّائهما إشعار «تم تحديث دليلك».
   key: manager-hr-guides-1-1
