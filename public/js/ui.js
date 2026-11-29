@@ -151,6 +151,8 @@ export function select(name, options, value, attrs = {}) {
 
 export const pageHead = (title, ...actions) => h("div", { class: "page-head" }, h("h1", null, title), h("div", { class: "row" }, actions));
 export const backLink = (href) => h("a", { class: "back", href }, h("span", { "aria-hidden": "true" }, getLang() === "ar" ? "→ " : "← "), t("back"));
+/** A label in both languages ("English · عربي"): each language kept together, so on a narrow screen it breaks only at the "·". */
+export const bothLabel = (s) => { const p = String(s).split(" · "); return p.length === 2 ? [h("span", { class: "bi" }, p[0]), " · ", h("span", { class: "bi" }, p[1])] : s; };
 export const empty = (text = t("no_results")) => h("div", { class: "empty" }, text);
 export const avatar = (emp, size = 40) => emp && emp.photo_file_id
   // a small copy (twice the size shown, for sharp screens), not the full camera photo

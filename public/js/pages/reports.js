@@ -1,7 +1,7 @@
 // Permissions report: per person, how many times and how many hours of early leave, late arrival and personal breaks (approved).
 import { api } from "../api.js";
 import { t, nm, getLang } from "../i18n.js";
-import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, toast, errText } from "../ui.js";
+import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, toast, errText, bothLabel } from "../ui.js";
 import { columns, totals, permissionsPdf, permissionsXlsx } from "../perm-export.js";
 import { pdfPreview } from "../pdf-preview.js";
 
@@ -56,7 +56,7 @@ export async function render(el, _p, { me, can, query }) {
   const qs = () => { const q = new URLSearchParams({ from: from.value, to: to.value }); if (dept && dept.value) q.set("department_id", dept.value); if (onlyUsed.checked) q.set("only_used", "1"); return q; };
   const withDetails = h("input", { type: "checkbox", checked: true, style: { width: "20px", height: "20px", minHeight: "0" } });
   const run = (btn, fn) => async () => { const label = btn.textContent; btn.disabled = true; try { await fn(); } catch (e) { toast(errText(e), "bad"); } finally { btn.disabled = false; btn.textContent = label; } };
-  const pdfBtn = h("button", { class: "btn primary", type: "button" }, "📄 ", t("perm_export_pdf"));
+  const pdfBtn = h("button", { class: "btn primary", type: "button" }, "📄 ", bothLabel(t("perm_export_pdf")));
   // the preview: the period and "each permission" can be changed in it, and it redraws
   pdfBtn.onclick = () => {
     const pf = h("input", { type: "date", value: from.value }), pt = h("input", { type: "date", value: to.value });
@@ -64,7 +64,7 @@ export async function render(el, _p, { me, can, query }) {
     pdfPreview({ title: t("report_permissions"), options: [{ label: t("holiday_from"), control: pf }, { label: t("holiday_to"), control: pt }, { label: t("perm_with_details"), control: det }],
       make: (onStep) => { const q = qs(); if (pf.value) q.set("from", pf.value); if (pt.value) q.set("to", pt.value); return permissionsPdf(q, { details: det.value === "1", onStep }); } });
   };
-  const xlsBtn = h("button", { class: "btn", type: "button" }, "⬇ ", t("perm_export_xlsx"));
+  const xlsBtn = h("button", { class: "btn", type: "button" }, "⬇ ", bothLabel(t("perm_export_xlsx")));
   xlsBtn.onclick = run(xlsBtn, () => permissionsXlsx(qs()));
   quick.addEventListener("change", () => { if (quick.value !== "custom") { [from.value, to.value] = period(quick.value); load(); } });
   for (const i of [from, to]) i.addEventListener("change", () => { quick.value = "custom"; if (from.value && to.value && from.value <= to.value) load(); else toast(t("err_end_before_start"), "bad"); });

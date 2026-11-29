@@ -43,18 +43,18 @@ const CSS = `
 .oc li:only-child>ul::before{height:18px}
 .oc-box{position:relative;z-index:1;width:168px;min-height:54px;border-radius:10px;padding:7px 9px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:2px;cursor:pointer;background:#fff;border:1px solid #cfd9d6;box-shadow:0 1px 2px rgba(0,0,0,.05);user-select:none;-webkit-user-select:none}
 .oc-box b{font-size:12.5px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-.oc-box span{font-size:10.5px;line-height:1.25;color:#5b6b68;overflow-wrap:anywhere}
+.oc-box span{font-size:11px;line-height:1.25;color:#5b6b68;overflow-wrap:anywhere}
 .oc-box.k-top{background:${GREEN};border:2.5px solid ${GOLD};color:#fff;width:190px;min-height:66px}
 .oc-box.k-top b{font-size:14px}.oc-box.k-top span{color:#f1e3bd}
 .oc-box.k-mgr{background:${GREEN};border-color:${GREEN};color:#fff}
 .oc-box.k-mgr span{color:#d9e7e3}
 .oc-box.k-ext,.oc-box.k-shared{border:2px dashed ${GOLD};background:#fffaf0}
 .oc-box.k-shared.k-mgr{background:${GREEN};color:#fff}
-.oc-tag{display:inline-block;align-self:center;font-size:9.5px;padding:0 6px;border-radius:99px;background:#f5edd9;color:#7a5d1d;margin-top:2px}
+.oc-tag{display:inline-block;align-self:center;font-size:11px;padding:0 6px;border-radius:99px;background:#f5edd9;color:#7a5d1d;margin-top:2px}
 .oc-dept{display:flex;flex-direction:column;align-items:stretch;gap:5px;width:178px}
 .oc-dbox{position:relative;z-index:1;border-radius:10px;padding:7px 9px;text-align:center;background:#f7ecd2;border:1px solid ${GOLD};cursor:pointer}
 .oc-dbox b{display:block;font-size:12.5px;color:${GREEN};font-weight:600}
-.oc-dbox span{font-size:10.5px;color:#7a5d1d}
+.oc-dbox span{font-size:11px;color:#7a5d1d}
 .oc-members{display:flex;flex-direction:column;gap:5px;padding-inline-start:10px;border-inline-start:2px solid #e6d6ab;margin-inline-start:8px}
 .oc-members .oc-box{width:auto;min-height:44px;padding:5px 8px}
 .oc-box.me{outline:3px solid ${GOLD};outline-offset:2px;box-shadow:0 0 0 6px rgba(220,185,107,.25)}

@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-11-29
+- [General · Fix] Phone check of every page: everything fits the screen | فحص كل الصفحات على الهاتف: كل شيء يناسب الشاشة
+  Every page and window was checked on phones (360 and 390 px wide) in Arabic and English for each login. Long names now wrap instead of being cut or shrunk, the map / photo / place icons and the filter buttons are big enough to tap, each filter list uses the full width, labels in two languages stay together, an e-mail shows on its own line, the settings lists show in full, and the Chairman's hint in Staff Voice shows in words. | فُحصت كل الصفحات والنوافذ على الهاتف (عرض 360 و390) بالعربية والإنجليزية لكل نوع دخول. الأسماء الطويلة تنتقل إلى سطر ثانٍ بدل أن تُقطع أو تصغر، وأيقونات الخريطة والصورة والموقع وأزرار التصفية أصبحت كافية للمس، وكل قائمة تصفية بعرض الشاشة، والعناوين باللغتين تبقى متماسكة، والبريد الإلكتروني في سطر مستقل، وقوائم الإعدادات تظهر كاملة، وتلميح رئيس مجلس الإدارة في «صوت الموظف» يظهر بالكلمات.
+  key: phone-check-nov29
 - [Profiles · Improvement] Languages from a list, as many as needed | اللغات من قائمة وبالعدد المطلوب
   On the profile each language is picked from a drop-down list and “+ Add a language” adds another (“Other…” to type one not on the list); it is saved in Arabic and English by itself, and languages written before are read into the list. | في ملف الموظف تُختار كل لغة من قائمة منسدلة و«+ إضافة لغة» تضيف لغة أخرى («أخرى…» لكتابة لغة غير موجودة)، وتُحفظ بالعربية والإنجليزية تلقائياً، واللغات المكتوبة سابقاً تُقرأ إلى القائمة.
   key: languages-list

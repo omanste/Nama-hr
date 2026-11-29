@@ -140,7 +140,7 @@ function logRows(rows) {
     for (;;) { tb.style.setProperty("--ol-name", `${px}px`); need = Math.ceil(Math.max(...cells.map((td) => td.firstChild.scrollWidth)) + 30); if (need <= room || px <= 11) break; px -= 0.5; }
     tb.querySelector("col.ol-name").style.width = `${Math.max(120, need)}px`;
   };
-  const shrink = () => box.querySelectorAll(".ol-cname").forEach((n) => { if (!n.offsetParent) return; n.style.fontSize = ""; let px = parseFloat(getComputedStyle(n).fontSize); while (n.scrollWidth > n.clientWidth + 1 && px > 10) { px -= 0.5; n.style.fontSize = `${px}px`; } });
+  const shrink = () => box.querySelectorAll(".ol-cname").forEach((n) => { if (!n.offsetParent) return; n.style.fontSize = ""; let px = parseFloat(getComputedStyle(n).fontSize); n.style.whiteSpace = ""; while (n.scrollWidth > n.clientWidth + 1 && px > 12) { px -= 0.5; n.style.fontSize = `${px}px`; } if (n.scrollWidth > n.clientWidth + 1) n.style.whiteSpace = "normal"; }); // never smaller than 12px: a very long name wraps
   requestAnimationFrame(() => { fit(); shrink(); }); if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(() => { fit(); shrink(); }));
   return box;
 }

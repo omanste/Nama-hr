@@ -2,14 +2,14 @@
 // the sections ticked, typed RESTORE; the history of backups and restores, with download.
 import { api } from "../api.js";
 import { t } from "../i18n.js";
-import { h, pageHead, field, toast, errText, num, dateTime, empty } from "../ui.js";
+import { h, pageHead, field, toast, errText, num, dateTime, empty, bothLabel } from "../ui.js";
 import { render as rerender } from "../app.js";
 
 const SECTIONS = ["settings", "staff", "attendance", "requests", "calendar", "documents"];
 
 /** Download through fetch (the file name comes from the server), so a slow full backup shows that it's working. */
 async function download(url, btn) {
-  const label = btn.textContent; btn.disabled = true; btn.textContent = t("hb_making");
+  const label = [...btn.childNodes]; btn.disabled = true; btn.textContent = t("hb_making"); // put back as it was (both languages kept together)
   try {
     const r = await fetch(url, { credentials: "same-origin" });
     if (!r.ok) throw await r.json().catch(() => ({ status: r.status }));
@@ -17,14 +17,14 @@ async function download(url, btn) {
     const a = h("a", { href: URL.createObjectURL(await r.blob()), download: name });
     document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
   } catch (e) { toast(errText(e), "bad"); }
-  finally { btn.disabled = false; btn.textContent = label; }
+  finally { btn.disabled = false; btn.replaceChildren(...label); }
 }
 
 export async function render(el, _p, { me }) {
   if (me.user.role !== "admin") throw { status: 403 };
   const photos = h("input", { type: "checkbox", name: "photos", style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } });
-  const fullBtn = h("button", { class: "btn primary", type: "button", onclick: () => download(`/api/admin/hr-backup?type=full${photos.checked ? "&photos=1" : ""}`, fullBtn).then(loadHistory) }, "⬇ ", t("hb_full"));
-  const setBtn = h("button", { class: "btn", type: "button", onclick: () => download("/api/admin/hr-backup?type=settings", setBtn).then(loadHistory) }, "⬇ ", t("hb_settings"));
+  const fullBtn = h("button", { class: "btn primary", type: "button", onclick: () => download(`/api/admin/hr-backup?type=full${photos.checked ? "&photos=1" : ""}`, fullBtn).then(loadHistory) }, "⬇ ", bothLabel(t("hb_full")));
+  const setBtn = h("button", { class: "btn", type: "button", onclick: () => download("/api/admin/hr-backup?type=settings", setBtn).then(loadHistory) }, "⬇ ", bothLabel(t("hb_settings")));
 
   // restore
   const file = h("input", { type: "file", accept: ".zip,.json,application/zip,application/json" });

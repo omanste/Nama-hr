@@ -90,7 +90,7 @@ export async function render(el, _p, { can, query }) {
           h("div", { class: "meta" }, [e.emp_no, deptOf(e), jobOf(e)].filter(Boolean).join(" · ")),
           h("div", { class: "meta row", style: { gap: "6px" } }, statusBadge(e), `${t("sl_join")}: ${dmy(e.join_date)} · ${cellText(e, "remaining")}`))))));
       // a name too long for the card: a slightly smaller font, never cut or broken
-      const shrink = () => out.querySelectorAll(".sl-cards .sl-nm").forEach((n) => { n.style.fontSize = ""; let px = parseFloat(getComputedStyle(n).fontSize); while (n.scrollWidth > n.clientWidth + 1 && px > 9.5) { px -= 0.5; n.style.fontSize = `${px}px`; } });
+      const shrink = () => out.querySelectorAll(".sl-cards .sl-nm").forEach((n) => { n.style.fontSize = ""; n.style.whiteSpace = ""; let px = parseFloat(getComputedStyle(n).fontSize); while (n.scrollWidth > n.clientWidth + 1 && px > 12) { px -= 0.5; n.style.fontSize = `${px}px`; } if (n.scrollWidth > n.clientWidth + 1) n.style.whiteSpace = "normal"; }); // a very long name wraps rather than shrinking out of reach
       requestAnimationFrame(shrink); setTimeout(shrink, 900); if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(shrink));
       return;
     }
