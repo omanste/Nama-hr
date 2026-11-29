@@ -47,7 +47,9 @@ export function buildBackup(ctx, { type = "full", photos = false, by = null } = 
 
   sections.settings = {
     settings: Object.fromEntries(settingsRows.filter((r) => !CALENDAR_KEYS.test(r.key)).map((r) => [r.key, settingValue(r)])),
-    departments: all("SELECT * FROM departments ORDER BY id").map((d) => ({ ...without(d, "id", "approver_employee_id"), approver: E(d.approver_employee_id) })),
+    // the organization chart's place of each department: the manager it sits under and its head (as staff IDs)
+    departments: all("SELECT * FROM departments ORDER BY id").map((d) => ({ ...without(d, "id", "approver_employee_id", "parent_employee_id", "head_employee_id"),
+      approver: E(d.approver_employee_id), parent: E(d.parent_employee_id), head: E(d.head_employee_id) })),
   };
   if (type === "settings") return finish(ctx, { type, by, sections, files: new Map() });
 
@@ -57,6 +59,12 @@ export function buildBackup(ctx, { type = "full", photos = false, by = null } = 
     // the sign-in accounts — never the password, the Microsoft link or the passkeys
     users: all("SELECT username, employee_id, role, active, lang, auth_provider, created_at, checkin_consent_at FROM users ORDER BY id")
       .map((u) => ({ ...without(u, "employee_id"), employee: E(u.employee_id) })),
+    // the organization chart: extra "reports to" people (shared roles) and the External / advisor entries (each person's
+    // own place — department, manager, order, removed from the chart — is on their profile above)
+    org_links: all("SELECT node, manager_employee_id FROM org_links WHERE node LIKE 'e:%' ORDER BY rowid")
+      .map((l) => ({ employee: E(Number(l.node.slice(2))), manager: E(l.manager_employee_id) })).filter((l) => l.employee && l.manager),
+    org_externals: all("SELECT * FROM org_externals ORDER BY id").map((x) => ({ ...without(x, "id", "department_id", "created_by"), department: D(x.department_id), created_by: U(x.created_by),
+      reports_to: all("SELECT manager_employee_id m FROM org_links WHERE node=? ORDER BY rowid", "x:" + x.id).map((l) => E(l.m)).filter(Boolean) })),
     cover: all("SELECT * FROM approver_cover ORDER BY id").map((c) => ({ ...without(c, "id", "approver_user_id", "deputy_user_id", "created_by", "request_id"),
       approver: U(c.approver_user_id), deputy: U(c.deputy_user_id), created_by: U(c.created_by), request: R(c.request_id) })),
   };
@@ -194,7 +202,7 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
     if (pick.has("settings")) {
       for (const d of S.settings.departments || []) {
         const ex = one("SELECT * FROM departments WHERE name_ar=? OR (name_ar='' AND name_en=?)", d.name_ar || "", d.name_en || "");
-        upsert("settings", "departments", ex, { name_ar: d.name_ar, name_en: d.name_en, active: d.active });
+        upsert("settings", "departments", ex, { name_ar: d.name_ar, name_en: d.name_en, active: d.active, chart_order: d.chart_order });
       }
       for (const [k, v0] of Object.entries(S.settings.settings || {})) {
         if (SECRET_OR_STATE.test(k)) continue;
@@ -218,6 +226,27 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
       // managers once everyone exists
       for (const p of people) if (p.manager && empMap.has(p.emp_no) && empId(p.manager)) db.prepare("UPDATE employees SET manager_employee_id=? WHERE id=?").run(empId(p.manager), empMap.get(p.emp_no));
       for (const d of (S.settings && S.settings.departments) || []) if (d.approver && empId(d.approver)) db.prepare("UPDATE departments SET approver_employee_id=? WHERE name_ar=? OR (name_ar='' AND name_en=?)").run(empId(d.approver), d.name_ar || "", d.name_en || "");
+      // the organization chart: extra "reports to" people, replaced person by person
+      if (S.staff.org_links) {
+        const by = new Map();
+        for (const l of S.staff.org_links) { const e = empId(l.employee), m = empId(l.manager); if (e && m && e !== m) (by.get(e) || by.set(e, []).get(e)).push(m); }
+        for (const p of people) {
+          const e = empId(p.emp_no); if (!e) continue;
+          const want = [...new Set(by.get(e) || [])].sort().join(","), have = db.prepare("SELECT manager_employee_id m FROM org_links WHERE node=? ORDER BY m").all("e:" + e).map((r) => r.m).join(",");
+          if (want === have) continue;
+          db.prepare("DELETE FROM org_links WHERE node=?").run("e:" + e);
+          for (const m of by.get(e) || []) db.prepare("INSERT OR IGNORE INTO org_links(node, manager_employee_id) VALUES(?,?)").run("e:" + e, m);
+          tally("staff", "changed");
+        }
+      }
+      // External / advisor entries: matched by name
+      for (const x of S.staff.org_externals || []) {
+        const ex = one("SELECT * FROM org_externals WHERE (name_en<>'' AND name_en=?) OR (name_ar<>'' AND name_ar=?)", x.name_en || "", x.name_ar || "");
+        const { department, created_by, reports_to, ...row } = x;
+        const [id] = upsert("staff", "org_externals", ex, { ...row, department_id: deptId(department), created_by: userId(created_by), created_at: ex ? ex.created_at : row.created_at || nowIso() });
+        db.prepare("DELETE FROM org_links WHERE node=?").run("x:" + id);
+        for (const m of reports_to || []) if (empId(m)) db.prepare("INSERT OR IGNORE INTO org_links(node, manager_employee_id) VALUES(?,?)").run("x:" + id, empId(m));
+      }
       for (const u of S.staff.users || []) {
         const emp = empId(u.employee);
         const ex = one("SELECT * FROM users WHERE username=?", u.username) || (emp ? one("SELECT * FROM users WHERE employee_id=?", emp) : null);
@@ -233,6 +262,16 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
             pw_hash: h.hash, pw_salt: h.salt, pw_iter: h.iter, must_change: 1, created_at: u.created_at || nowIso(), checkin_consent_at: u.checkin_consent_at || null });
         }
       }
+    }
+    // ---- the organization chart's place of each department (the manager it sits under, its head), once the staff exist
+    if (pick.has("settings")) for (const d of S.settings.departments || []) {
+      if (d.parent === undefined && d.head === undefined) continue; // a backup made before the organization chart
+      const ex = one("SELECT * FROM departments WHERE name_ar=? OR (name_ar='' AND name_en=?)", d.name_ar || "", d.name_en || "");
+      if (!ex) continue;
+      const parent = d.parent ? empId(d.parent) : null, head = d.head ? empId(d.head) : null;
+      if (d.parent && !parent) skipped.push({ section: "settings", what: `${d.name_en || d.name_ar} · parent`, why: `staff ${d.parent} not found` });
+      if (d.head && !head) skipped.push({ section: "settings", what: `${d.name_en || d.name_ar} · head`, why: `staff ${d.head} not found` });
+      if (ex.parent_employee_id !== parent || ex.head_employee_id !== head) db.prepare("UPDATE departments SET parent_employee_id=?, head_employee_id=? WHERE id=?").run(parent, head, ex.id);
     }
     // ---- 6. documents (before requests and attendance, which point at them)
     if (pick.has("documents")) {

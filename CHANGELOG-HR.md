@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-11-29
+- [Backup · Improvement] HR backup includes the organization chart | النسخة الاحتياطية تشمل الهيكل التنظيمي
+  The HR backup now keeps the organization chart: each department's manager and head, extra “reports to” people for shared roles, External / advisor entries and everyone's order on the chart, and a restore brings them back. | أصبحت النسخة الاحتياطية للموارد البشرية تحفظ الهيكل التنظيمي: مدير كل قسم ورئيسه، ومن يتبعهم الموظف أيضاً في الأدوار المشتركة، والجهات الخارجية والمستشارين، وترتيب كل شخص في الهيكل، وتعيدها عند الاسترجاع.
+  key: org-chart-backup
 - [Profiles · New feature] Organization chart | الهيكل التنظيمي
   A new “Organization chart” tab drawn from the staff profiles: Chairman and CEO at the top, managers, departments with their people, and External / advisor entries. Admin, HR and management see it; Admin and HR move people by dragging (or “Move to” on a phone), which updates the person's department and manager, with Undo, search and an A3 PDF. Every change is in the audit log. | تبويب جديد «الهيكل التنظيمي» مأخوذ من ملفات الموظفين: رئيس مجلس الإدارة والرئيس التنفيذي في الأعلى، ثم المدراء والأقسام وموظفوها، والجهات الخارجية والمستشارون. تراه الإدارة والموارد البشرية ومدير النظام؛ وتنقل الموارد البشرية ومدير النظام الموظفين بالسحب (أو «نقل إلى» على الهاتف) فيتحدّث قسم الموظف ومديره، مع التراجع والبحث وتصدير PDF بحجم A3. كل تغيير مسجّل في سجل النشاط.
   key: org-chart

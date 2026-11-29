@@ -46,6 +46,10 @@ before(async () => {
   assert.equal((await hr.c.post(`/api/requests/${r.id}/approve`, {})).status, 200);
   // a company occasion
   assert.equal((await hr.c.post("/api/calendar/entries", { kind: "event", visibility: "company", start: "2026-12-20", name: "غداء الشركة" })).status, 201);
+  // the organization chart: the department's place, an extra "reports to", someone's order, an External / advisor entry
+  assert.equal((await adminA.put(`/api/org-chart/departments/${d.id}`, { parent_employee_id: hr.emp.id, head_employee_id: mgr.emp.id, chart_order: 2 })).status, 200);
+  assert.equal((await adminA.put(`/api/org-chart/person/${s.emp.id}`, { also: [hr.emp.id], chart_order: 3 })).status, 200);
+  assert.equal((await adminA.post("/api/org-chart/externals", { name_en: "Advisor Test", name_ar: "مستشار", title_en: "Strategic Consultant", department_id: d.id, reports_to: [hr.emp.id, mgr.emp.id] })).status, 201);
 });
 after(async () => { for (const t of servers) await t.close(); });
 
@@ -103,6 +107,14 @@ test("restore into an empty portal: preview first, typed RESTORE, then the same 
   const keep = (e) => strip(e, "id", "department_id", "manager_employee_id", "photo_file_id");
   for (const no of ["NAMA-001", "NAMA-002", "NAMA-003"]) assert.deepEqual(keep(prof(B, no)), keep(prof(A, no)), no);
   assert.equal(B.db.prepare("SELECT e.emp_no FROM employees e JOIN employees s ON s.manager_employee_id=e.id WHERE s.emp_no='NAMA-003'").get().emp_no, "NAMA-002");
+  // the organization chart came along: the department's manager and head, the extra "reports to", the external entry
+  const no = (id) => B.db.prepare("SELECT emp_no FROM employees WHERE id=?").get(id)?.emp_no;
+  const dB = B.db.prepare("SELECT * FROM departments WHERE name_en='Sales'").get();
+  assert.deepEqual([no(dB.parent_employee_id), no(dB.head_employee_id), dB.chart_order], ["NAMA-001", "NAMA-002", 2]);
+  assert.deepEqual(B.db.prepare("SELECT manager_employee_id m FROM org_links WHERE node=?").all("e:" + prof(B, "NAMA-003").id).map((r) => no(r.m)), ["NAMA-001"]);
+  const xB = B.db.prepare("SELECT * FROM org_externals WHERE name_en='Advisor Test'").get();
+  assert.equal(xB.department_id, dB.id);
+  assert.deepEqual(B.db.prepare("SELECT manager_employee_id m FROM org_links WHERE node=? ORDER BY rowid").all("x:" + xB.id).map((r) => no(r.m)), ["NAMA-001", "NAMA-002"]);
   // the documents: same content on the same person, the photo too
   const bS = prof(B, "NAMA-003");
   const doc = B.db.prepare("SELECT * FROM files WHERE employee_id=? AND doc_type='civil_id'").get(bS.id);
