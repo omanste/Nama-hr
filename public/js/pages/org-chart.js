@@ -62,6 +62,12 @@ const CSS = `
 @keyframes ocpulse{50%{outline-color:${GOLD}}}
 .oc-box.drop,.oc-dbox.drop{box-shadow:0 0 0 3px #2C5C8A}
 .oc-box.dragging{opacity:.45}
+.oc-full{position:fixed;inset:0;z-index:2000;background:#f2f5f3;display:flex;flex-direction:column;padding:10px 12px calc(10px + env(safe-area-inset-bottom));padding-top:calc(10px + env(safe-area-inset-top))}
+.oc-full .oc-wrap{flex:1;min-height:0}
+.oc-fsbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.oc-fsbar b{flex:1 1 auto;color:${GREEN};font-size:16px;min-width:0}
+.oc-fsbar input{max-width:220px;flex:1 1 140px;min-width:0}
+.oc-fsbar .oc-z{min-width:3.2em;text-align:center;font-size:13px;color:#5b6b68}
 .oc-loose{margin-top:22px;border-top:1px dashed #cfd9d6;padding-top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:1100px}
 .oc-loose>p{flex-basis:100%;text-align:center;margin:0 0 4px;color:#a86500;font-size:12px}
 .oc-loose .oc-box{width:150px}
@@ -85,16 +91,19 @@ export async function render(el, _p, { me }) {
     h("option", { value: "" }, "＋ ", t("oc_add")), h("option", { value: "dept" }, t("oc_add_dept")), h("option", { value: "ext" }, t("oc_add_ext")));
   const pdfBtn = h("button", { class: "btn", type: "button", onclick: () => exportPdf() }, "📄 ", t("oc_export"));
   const box = h("div");
+  // full screen: the chart over the whole window (the browser's own full screen where it has one), with zoom and fit
+  let full = false, zoom = 1, normalZoom = 1;
+  const fsBtn = h("button", { class: "btn", type: "button", onclick: () => setFull(true) }, "⛶ ", t("oc_full"));
   // management (view-only) may export it too; staff who see it through Admin's switch only look
   const mgmt = ["ceo", "chairman", "manager"].includes(me.user.role) || !!me.isApprover || !!me.hasTeam;
   el.append(pageHead(t("nav_org")),
-    h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }, findBox, ...(edit ? [addSel, undoBtn, pdfBtn] : mgmt ? [pdfBtn] : [])),
+    h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }, findBox, zoomCtl(), fsBtn, ...(edit ? [addSel, undoBtn, pdfBtn] : mgmt ? [pdfBtn] : [])),
     edit ? h("p", { class: "sub" }, t("oc_drag_hint")) : h("p", { class: "sub" }, t("oc_view_only")), box);
   findBox.addEventListener("input", () => find(findBox.value));
   findBox.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(findBox.value, true); } });
 
   async function reload() { D = await api.get("/api/org-chart"); draw(); }
-  const setUndo = (u) => { undo = u; undoBtn.disabled = !u; };
+  const setUndo = (u) => { undo = u; undoBtn.disabled = !u; const fu = box.querySelector(".oc-fsbar button[data-undo]"); if (fu) fu.disabled = !u; };
   async function doUndo() {
     if (!undo) return;
     const u = undo; setUndo(null);
@@ -219,13 +228,68 @@ export async function render(el, _p, { me }) {
         h("button", { class: "btn small", type: "button", onclick: async () => {
           try { await api.put(`/api/org-chart/person/${x.id}`, { chart_hidden: false }); setUndo({ run: () => api.put(`/api/org-chart/person/${x.id}`, { chart_hidden: true }) }); await reload(); } catch (e) { toast(errText(e), "bad"); }
         } }, t("oc_put_back")))))));
-    box.replaceChildren(...extras, wrap);
+    box.className = full ? "oc-full" : "";
+    box.replaceChildren(...(full ? [fsBar()] : extras), wrap);
+    applyZoom();
+    if (full) return;
     // the viewer's own box in view; a wide chart starts centred on the top
     requestAnimationFrame(() => {
       const mine = wrap.querySelector(".oc-box.me");
       if (mine && !edit) { const r = mine.getBoundingClientRect(), w = wrap.getBoundingClientRect(); wrap.scrollLeft += r.left + r.width / 2 - (w.left + w.width / 2); } // sideways only
       else wrap.scrollLeft = getLang() === "ar" ? -(wrap.scrollWidth - wrap.clientWidth) / 2 : (wrap.scrollWidth - wrap.clientWidth) / 2;
     });
+  }
+  function applyZoom() {
+    const oc = box.querySelector(".oc"); if (!oc) return;
+    oc.style.zoom = zoom === 1 ? "" : String(zoom);
+    el.querySelectorAll(".oc-z").forEach((z) => { z.textContent = `${Math.round(zoom * 100)}%`; });
+  }
+  /** The zoom at which the whole chart fits: the window in full screen, the page's width otherwise (never above 100%). */
+  function fitZoom() {
+    const wrap = box.querySelector(".oc-wrap"), oc = box.querySelector(".oc"); if (!wrap || !oc) return 1;
+    const was = oc.style.zoom; oc.style.zoom = "";
+    const w = oc.scrollWidth, ht = oc.scrollHeight; oc.style.zoom = was;
+    return Math.max(0.2, Math.min(1, (wrap.clientWidth - 28) / w, full ? (wrap.clientHeight - 44) / ht : 1));
+  }
+  /** Zoom out / the size / zoom in / fit — on the page and in full screen. */
+  function zoomCtl() {
+    return h("div", { class: "row", style: { gap: "4px", flexWrap: "nowrap", alignItems: "center" } },
+      h("button", { class: "btn small", type: "button", "aria-label": t("pv_zoom_out"), title: t("pv_zoom_out"), onclick: () => setZoom(zoom - 0.1) }, "−"),
+      h("span", { class: "oc-z", "aria-live": "polite", style: { minWidth: "3.2em", textAlign: "center", fontSize: "13px" } }, `${Math.round(zoom * 100)}%`),
+      h("button", { class: "btn small", type: "button", "aria-label": t("pv_zoom_in"), title: t("pv_zoom_in"), onclick: () => setZoom(zoom + 0.1) }, "+"),
+      h("button", { class: "btn small", type: "button", onclick: () => setZoom(fitZoom()) }, t("oc_fit")));
+  }
+  const setZoom = (z) => { zoom = Math.min(2, Math.max(0.2, Math.round(z * 100) / 100)); applyZoom(); };
+  function fsBar() {
+    const q = h("input", { type: "search", placeholder: t("oc_find"), "aria-label": t("oc_find"), value: findBox.value });
+    q.addEventListener("input", () => { findBox.value = q.value; find(q.value); });
+    q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(q.value, true); } });
+    return h("div", { class: "oc-fsbar" }, h("b", null, t("nav_org")), q, zoomCtl(),
+      edit ? h("button", { class: "btn small", type: "button", "data-undo": "1", disabled: !undo, onclick: () => doUndo() }, "↶ ", t("oc_undo")) : null,
+      h("button", { class: "btn small primary", type: "button", onclick: () => setFull(false) }, "✕ ", t("oc_exit_full")));
+  }
+  const onKey = (e) => { if (e.key === "Escape" && full && !document.querySelector("dialog[open]")) setFull(false); };
+  const onNative = () => { if (full && !document.fullscreenElement && nativeOn) { nativeOn = false; setFull(false); } };
+  const onLeave = () => setFull(false);
+  let nativeOn = false;
+  function setFull(on) {
+    if (on === full) return;
+    full = on;
+    if (on) {
+      normalZoom = zoom;
+      document.body.style.overflow = "hidden";
+      document.addEventListener("keydown", onKey); document.addEventListener("fullscreenchange", onNative); window.addEventListener("hashchange", onLeave, { once: true });
+      const el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen().then(() => { nativeOn = true; }).catch(() => {}); // not on iPhone: the window-filling view alone
+      draw();
+      requestAnimationFrame(() => setTimeout(() => setZoom(fitZoom()), 120)); // once the window has its full size
+    } else {
+      document.body.style.overflow = "";
+      document.removeEventListener("keydown", onKey); document.removeEventListener("fullscreenchange", onNative); window.removeEventListener("hashchange", onLeave);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      nativeOn = false; zoom = normalZoom;
+      if (box.isConnected) draw();
+    }
   }
   function find(q, jump = false) {
     box.querySelectorAll(".oc-box.hit").forEach((b) => b.classList.remove("hit"));
@@ -368,8 +432,10 @@ export async function render(el, _p, { me }) {
     const make = async (onStep) => {
       const logo = await logoData();
       const src = box.querySelector(".oc");
+      const was = src.style.zoom; src.style.zoom = "";
       const w = src.scrollWidth, ht = src.scrollHeight;
       const clone = src.cloneNode(true);
+      src.style.zoom = was;
       clone.querySelector(".oc-brand")?.remove(); // the letterhead carries the logo and the title
       clone.querySelectorAll(".oc-loose").forEach((n) => n.remove());
       clone.querySelectorAll(".hit,.me,.dragging,.drop").forEach((n) => n.classList.remove("hit", "me", "dragging", "drop"));

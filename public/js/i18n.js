@@ -836,7 +836,7 @@ const D = {
   nav_org: ["الهيكل التنظيمي", "Organization chart"], nav_org_short: ["الهيكل", "Org chart"],
   oc_find: ["ابحث عن شخص", "Find a person"], oc_add: ["إضافة", "Add"], oc_add_dept: ["قسم", "Department"], oc_add_ext: ["جهة خارجية / مستشار", "External / advisor"],
   oc_undo: ["تراجع", "Undo"], oc_undone: ["تم التراجع", "Undone"], oc_export: ["تصدير PDF", "Export PDF"],
-  oc_people_n: ["عدد الأفراد: {n}", "{n} people"], oc_people_1: ["فرد واحد", "1 person"], oc_head: ["رئيس القسم", "Head"], oc_external: ["خارجي", "External"],
+  oc_people_n: ["عدد الأفراد: {n}", "{n} people"], oc_people_1: ["فرد واحد", "1 person"], oc_full: ["ملء الشاشة", "Full screen"], oc_exit_full: ["خروج", "Exit"], oc_fit: ["ملاءمة الشاشة", "Fit to screen"], oc_head: ["رئيس القسم", "Head"], oc_external: ["خارجي", "External"],
   oc_moved: ["نُقل {name} إلى {to}", "{name} moved to {to}"], oc_open_profile: ["فتح الملف", "Open profile"],
   oc_move_to: ["نقل إلى", "Move to"], oc_remove: ["إزالة من الهيكل", "Remove from chart"],
   oc_remove_q: ["إزالة «{name}» من الهيكل التنظيمي؟ يبقى ملفه كما هو.", "Remove “{name}” from the chart? Their profile stays as it is."],

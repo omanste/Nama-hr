@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-11-29
+- [Profiles · Improvement] Organization chart: full screen and zoom | الهيكل التنظيمي: ملء الشاشة والتكبير والتصغير
+  The chart now has zoom out, zoom in and “Fit to screen”, and a “Full screen” view that fills the window (Esc or “Exit” to return), for everyone who can see the chart. | أصبح للهيكل تكبير وتصغير و«ملاءمة الشاشة»، وعرض «ملء الشاشة» الذي يملأ النافذة (Esc أو «خروج» للعودة)، لكل من يرى الهيكل.
+  key: org-chart-zoom
 - [Backup · Improvement] HR backup includes the organization chart | النسخة الاحتياطية تشمل الهيكل التنظيمي
   The HR backup now keeps the organization chart: each department's manager and head, extra “reports to” people for shared roles, External / advisor entries and everyone's order on the chart, and a restore brings them back. | أصبحت النسخة الاحتياطية للموارد البشرية تحفظ الهيكل التنظيمي: مدير كل قسم ورئيسه، ومن يتبعهم الموظف أيضاً في الأدوار المشتركة، والجهات الخارجية والمستشارين، وترتيب كل شخص في الهيكل، وتعيدها عند الاسترجاع.
   key: org-chart-backup
