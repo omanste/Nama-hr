@@ -115,9 +115,9 @@ export function letterPage({ title, period, range, generated, by, note }, logo, 
 const page = (D, logo, body) => letterPage({ title: `${t("pdf_title")} · ${srcLabel(D.source)}`, period: monthName(D.month), range: `${dmy(D.from)} – ${dmy(D.to)}`, generated: D.generated_at, note: t(D.own ? "pdf_confidential_own" : "pdf_confidential") }, logo, body);
 export const logoData = () => toData("/logo-wordmark.png");
 /** Number the pages ("Page 1 of 3") and draw them: { blob, images (each page as a picture, for the preview), name }. */
-export async function makePdf(pages, name, onStep) {
+export async function makePdf(pages, name, onStep, size) {
   pages.forEach((pg, i) => { pg.querySelector(".pno").textContent = t("pdf_page", { n: num(i + 1), of: num(pages.length) }); });
-  const blob = await toPdf(pages, onStep);
+  const blob = await toPdf(pages, onStep, size);
   return { blob, images: blob.images, name };
 }
 export { save as saveBlob, loadScript };
@@ -200,8 +200,9 @@ function personPage(D, logo, p) {
   ]);
 }
 
-/** Draw the pages and put them into one PDF (Blob). */
-export async function toPdf(pages, onStep) {
+/** Draw the pages and put them into one PDF (Blob). A4 landscape unless `size` says otherwise ({ w, h } in px at 96 dpi,
+ * and any extra CSS the pages need). */
+export async function toPdf(pages, onStep, { w: PW = W, h: PH = H, css: extraCss = "" } = {}) {
   await loadScript("/vendor/html2pdf.bundle.min.js", () => !!window.html2pdf);
   // the fonts and the logo go inside each page (an SVG image can't load anything from outside)
   const faces = [];
@@ -209,7 +210,7 @@ export async function toPdf(pages, onStep) {
     const range = sub === "arabic" ? "U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC" : "U+0000-00FF,U+2000-206F,U+20AC,U+2212";
     faces.push(`@font-face{font-family:'Plex PDF';font-weight:${w};src:url(${await toData(`/fonts/ibm-plex-sans-arabic-${sub}-${w}-normal.woff2`)}) format('woff2');unicode-range:${range}}`);
   }
-  const css = faces.join("") + CSS;
+  const css = faces.join("") + CSS + (PW !== W || PH !== H ? `.page{width:${PW}px;height:${PH}px}` : "") + extraCss;
   // the browser loads the fonts before the first page is drawn
   const probe = h("div", { style: { position: "fixed", left: "-9999px", top: "0" } }, h("style", null, css), h("span", { style: { fontFamily: "'Plex PDF'" } }, "نماء Nama"), h("b", { style: { fontFamily: "'Plex PDF'", fontWeight: "600" } }, "نماء Nama"));
   document.body.append(probe);
@@ -220,20 +221,20 @@ export async function toPdf(pages, onStep) {
     for (let i = 0; i < pages.length; i++) {
       onStep && onStep(i + 1, pages.length);
       const xml = new XMLSerializer().serializeToString(pages[i]);
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" dir="${dir}" lang="${getLang()}" style="margin:0;width:${W}px;height:${H}px"><style>${css}</style>${xml}</div></foreignObject></svg>`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${PH}"><foreignObject x="0" y="0" width="${PW}" height="${PH}"><div xmlns="http://www.w3.org/1999/xhtml" dir="${dir}" lang="${getLang()}" style="margin:0;width:${PW}px;height:${PH}px"><style>${css}</style>${xml}</div></foreignObject></svg>`;
       const im = new Image();
       im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
       await im.decode();
-      const c = document.createElement("canvas"); c.width = Math.round(W * SCALE); c.height = Math.round(H * SCALE);
+      const c = document.createElement("canvas"); c.width = Math.round(PW * SCALE); c.height = Math.round(PH * SCALE);
       const g = c.getContext("2d");
       const draw = () => { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); };
       draw();
       if (i === 0) { await new Promise((r) => setTimeout(r, 350)); draw(); } // the first draw can come before the embedded fonts are ready
       const jpg = c.toDataURL("image/jpeg", 0.86); images.push(jpg); // the same picture goes in the PDF and in the preview
       if (!pdf) {
-        pdf = await window.html2pdf().set({ margin: 0, image: { type: "jpeg", quality: 0.86 }, jsPDF: { unit: "px", format: [W, H], orientation: "landscape", hotfixes: ["px_scaling"] } }).from(c, "canvas").toPdf().get("pdf");
+        pdf = await window.html2pdf().set({ margin: 0, image: { type: "jpeg", quality: 0.86 }, jsPDF: { unit: "px", format: [PW, PH], orientation: "landscape", hotfixes: ["px_scaling"] } }).from(c, "canvas").toPdf().get("pdf");
         while (pdf.getNumberOfPages() > 1) pdf.deletePage(pdf.getNumberOfPages()); // never a stray blank page after the first
-      } else { pdf.addPage([W, H], "landscape"); pdf.addImage(jpg, "JPEG", 0, 0, W, H); }
+      } else { pdf.addPage([PW, PH], "landscape"); pdf.addImage(jpg, "JPEG", 0, 0, PW, PH); }
       await new Promise((r) => setTimeout(r, 0)); // let the page breathe between pages
     }
   } finally { probe.remove(); }

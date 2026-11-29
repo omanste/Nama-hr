@@ -21,6 +21,14 @@ How to write an entry (one per change, under the day it was made):
 The history before this page existed (26 October – 22 November 2026) was filled in from the project history; its dates
 are the dates of each change on dev.
 
+## 2026-11-29
+- [Profiles · New feature] Organization chart | الهيكل التنظيمي
+  A new “Organization chart” tab drawn from the staff profiles: Chairman and CEO at the top, managers, departments with their people, and External / advisor entries. Admin, HR and management see it; Admin and HR move people by dragging (or “Move to” on a phone), which updates the person's department and manager, with Undo, search and an A3 PDF. Every change is in the audit log. | تبويب جديد «الهيكل التنظيمي» مأخوذ من ملفات الموظفين: رئيس مجلس الإدارة والرئيس التنفيذي في الأعلى، ثم المدراء والأقسام وموظفوها، والجهات الخارجية والمستشارون. تراه الإدارة والموارد البشرية ومدير النظام؛ وتنقل الموارد البشرية ومدير النظام الموظفين بالسحب (أو «نقل إلى» على الهاتف) فيتحدّث قسم الموظف ومديره، مع التراجع والبحث وتصدير PDF بحجم A3. كل تغيير مسجّل في سجل النشاط.
+  key: org-chart
+- [General · New feature] Switch: staff can view the organization chart | خيار: السماح للموظفين بعرض الهيكل التنظيمي
+  In Settings, Admin can let every staff member see the organization chart, view-only, with their own box highlighted. It is off by default, and turning it on or off is logged. | في الإعدادات يستطيع مدير النظام السماح لكل الموظفين بعرض الهيكل التنظيمي للعرض فقط مع إبراز صندوق الموظف نفسه. الخيار مغلق افتراضياً، وتفعيله أو إيقافه مسجّل.
+  key: org-chart-staff-switch
+
 ## 2026-11-23
 - [Profiles · Improvement] Staff tab: “Didn't check out” after the shift ends | تبويب الموظفين: «لم يسجّل الانصراف» بعد نهاية الدوام
   Someone who checked in and hasn't checked out by their expected check-out time now shows “Didn't check out” instead of “On duty”, unless they said they are still working. | من سجّل حضوره ولم يسجّل انصرافه حتى وقت الانصراف المتوقع يظهر «لم يسجّل الانصراف» بدل «في الدوام»، إلا إذا أبلغ أنه ما زال في العمل.

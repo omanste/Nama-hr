@@ -32,6 +32,7 @@ export async function render(el, _p, { can }) {
   const rEnd = h("input", { type: "date", value: settings.ramadan_end || "" });
   const rHours = select("ramadan_hours", [[5, "5"], [5.5, "5.5"], [6, "6"], [6.5, "6.5"], [7, "7"]], settings.ramadan_hours);
   const hol = holidayEditor(settings.official_holidays || []);
+  const orgSwitch = h("input", { type: "checkbox", name: "org_chart_staff", checked: settings.org_chart_staff === true, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
 
   el.append(pageHead(t("nav_settings"), h("a", { class: "btn", href: "/api/admin/backup" }, t("backup_download"))),
     h("section", { class: "card" }, h("h2", null, t("departments")),
@@ -47,6 +48,11 @@ export async function render(el, _p, { can }) {
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
         managers_approver_employee_id: mgr.value ? Number(mgr.value) : null, managers_approver_title: "ceo", chairman_employee_id: chair.value ? Number(chair.value) : null,
         ceo_final_types: finalBoxes.filter(([, x]) => x.checked).map(([k]) => k) })) }, t("save")))),
+    // the organization chart for every staff member (view-only); Admin, HR and management always see it
+    h("section", { class: "card", id: "org-chart" }, h("h2", null, t("nav_org")),
+      h("label", { class: "row", style: { gap: "10px", alignItems: "center" } }, orgSwitch, h("b", null, t("oc_switch"))),
+      h("p", { class: "sub" }, t("oc_switch_hint")),
+      h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { org_chart_staff: orgSwitch.checked })) }, t("save")))),
     h("section", { class: "card" }, h("h2", null, t("work_hours")),
       h("p", { class: "sub" }, t("work_hours_hint")),
       h("div", { class: "fields" },

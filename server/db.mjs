@@ -250,6 +250,19 @@ const MIGRATIONS = [
   "ALTER TABLE employees ADD COLUMN degrees TEXT; ALTER TABLE employees ADD COLUMN courses TEXT;",
   // 44: experience before Nama, in months (the time at Nama comes from the join date)
   "ALTER TABLE employees ADD COLUMN prior_exp_months INTEGER;",
+  // 45: the organization chart — built from the profiles (department, direct manager); each person's place in their
+  //     department and "removed from the chart"; a department's place (the manager it sits under, its head); extra
+  //     "reports to" people for shared roles (node "e:<employee id>" or "x:<external id>"); External / advisor entries
+  //     that have no staff profile
+  `ALTER TABLE employees ADD COLUMN chart_order INTEGER;
+   ALTER TABLE employees ADD COLUMN chart_hidden INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE departments ADD COLUMN parent_employee_id INTEGER REFERENCES employees(id);
+   ALTER TABLE departments ADD COLUMN head_employee_id INTEGER REFERENCES employees(id);
+   ALTER TABLE departments ADD COLUMN chart_order INTEGER;
+   CREATE TABLE org_externals(id INTEGER PRIMARY KEY, name_ar TEXT NOT NULL DEFAULT '', name_en TEXT NOT NULL DEFAULT '',
+     title_ar TEXT NOT NULL DEFAULT '', title_en TEXT NOT NULL DEFAULT '', department_id INTEGER REFERENCES departments(id),
+     chart_order INTEGER, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, created_by INTEGER);
+   CREATE TABLE org_links(node TEXT NOT NULL, manager_employee_id INTEGER NOT NULL REFERENCES employees(id), PRIMARY KEY(node, manager_employee_id));`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record
