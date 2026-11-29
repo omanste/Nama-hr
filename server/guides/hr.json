@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.0",
- "updated": "2026-11-29",
- "hash": "7dfe0ef9f51262e5",
+ "version": "1.1",
+ "updated": "2026-11-30",
+ "hash": "b3d14fabf6d1a7de",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "خطوة جديدة: دليل الاستخدام — من يرى أي دليل، والبحث، وPDF، وإشعارات التحديث؛ وتبويبان في تحديثات نظام الموارد البشرية",
+   "en": "New step: User guides — who sees which guide, search, PDF and update notifications; HR system updates has two tabs"
+  },
   {
    "ar": "الأدلة الآن داخل البوابة في «دليل الاستخدام» حسب دور كل موظف، وتصلهم إشعارات عند تحديثها.",
    "en": "The guides are now inside the portal under “User guides”, by role, with a notification when they change."
@@ -692,18 +696,22 @@
       {
        "type": "p",
        "text": {
-        "ar": "تبويب للموارد البشرية والمسؤول: كل تحديث على بوابة الموارد البشرية بين تاريخين — المجال والنوع (ميزة جديدة، تحسين، إصلاح) والبيئة وتاريخها، مع الملخص.",
-        "en": "A tab for HR and Admin: every change to the HR portal between two dates — area and type (new feature, improvement, fix), the environment and its date — with a summary."
+        "ar": "تبويبان: «سجل التحديثات» للموارد البشرية والمسؤول — كل تحديث على بوابة الموارد البشرية بين تاريخين: المجال والنوع (ميزة جديدة، تحسين، إصلاح) والبيئة وتاريخها، مع الملخص — و«دليل الاستخدام» لكل الموظفين.",
+        "en": "Two tabs: “Updates log” for HR and Admin — every change to the HR portal between two dates: area and type (new feature, improvement, fix), the environment and its date, with a summary — and “User guides” for all staff."
        }
       },
       {
        "type": "chips",
        "items": {
         "ar": [
+         "سجل التحديثات",
+         "دليل الاستخدام",
          "تنزيل PDF",
          "تنزيل Excel"
         ],
         "en": [
+         "Updates log",
+         "User guides",
          "Download PDF",
          "Download Excel"
         ]
@@ -716,6 +724,70 @@
         "en": "The system admin adds an update, rewords or hides one; HR views and downloads."
        },
        "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "دليل الاستخدام",
+      "en": "User guides"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «تحديثات نظام الموارد البشرية» ← «دليل الاستخدام». يرى كل موظف أدلة دوره تلقائياً: دليل الموظف للجميع، ودليل المدير المباشر لمن يدير فريقاً أو يعتمد طلبات قسم، ودليل البانتري لعامل البانتري. وترى الموارد البشرية والرئيس التنفيذي ورئيس مجلس الإدارة ومدير النظام الأدلة الأربعة.",
+        "en": "In “HR system updates” → “User guides”. Each person sees their role's guides automatically: the staff guide for everyone, the manager guide for anyone who manages a team or approves a department's requests, and the pantry guide for the office boy. HR, the CEO, the Chairman and Admin see all four."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "دليل الموظف",
+         "دليل المدير المباشر",
+         "دليل الموارد البشرية",
+         "دليل البانتري"
+        ],
+        "en": [
+         "Staff guide",
+         "Manager guide",
+         "HR guide",
+         "Pantry guide"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ابحث في «ابحث في الدليل…»، واختر العربية أو English، ونزّل الدليل من «PDF للهاتف» (خطوة في كل صفحة) أو «PDF للكمبيوتر» (A4)، ثم «تنزيل» أو «طباعة».",
+        "en": "Search with “Search the guide…”, choose عربي or English, and download a guide with “PDF — Mobile” (one step a page) or “PDF — Computer” (A4), then “Download” or “Print”."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "PDF للهاتف",
+         "PDF للكمبيوتر",
+         "تنزيل",
+         "طباعة"
+        ],
+        "en": [
+         "PDF — Mobile",
+         "PDF — Computer",
+         "Download",
+         "Print"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "الأدلة تتحدّث مع كل تغيير في البوابة: أعلى كل دليل إصداره و«آخر تحديث» وقائمة «الجديد»، ويصل لقرّائه وحدهم إشعار «تم تحديث دليلك». لا حاجة لإرسال الأدلة للموظفين؛ وجّههم إلى «دليل الاستخدام».",
+        "en": "The guides update with every change to the portal: each shows its version, “Last updated” and a “What's new” list, and only its readers get a “Your guide was updated” notification. No need to send guides to staff — point them to “User guides”."
+       }
       }
      ]
     },

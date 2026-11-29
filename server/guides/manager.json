@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.0",
- "updated": "2026-11-29",
- "hash": "05b7d1121f0301e5",
+ "version": "1.1",
+ "updated": "2026-11-30",
+ "hash": "bc1be3ddf0f2b07d",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "خطوة جديدة: دليل الاستخدام — أدلتك، والبحث، واللغة، وتنزيلها PDF",
+   "en": "New step: User guides — your guides, search, language and PDF"
+  },
   {
    "ar": "دليل المدير المباشر الآن داخل البوابة في «دليل الاستخدام»، مع البحث وتنزيل PDF للهاتف أو الكمبيوتر.",
    "en": "The manager guide is now inside the portal under “User guides”, with search and PDF for phone or computer."
@@ -508,6 +512,69 @@
         "en": "Follow it live in “My pantry orders”. “Cancel order” works only while it is still New; after delivery, “Rate the service” with 1–5 stars. If the item isn't available you get a notification with the reason. “Other task” is for anything that isn't a drink (e.g. bring printer paper)."
        },
        "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "دليل الاستخدام",
+      "en": "User guides"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "افتح «دليل الاستخدام» من القائمة (على الهاتف من «المزيد»). ترى دليل الموظف ودليل المدير المباشر، لأنك تدير فريقاً أو تعتمد طلبات قسم.",
+        "en": "Open “User guides” from the menu (on a phone, under “More”). You see the staff guide and the manager guide, because you manage a team or approve a department's requests."
+       }
+      },
+      {
+       "type": "chips",
+       "arrow": true,
+       "items": {
+        "ar": [
+         "المزيد",
+         "دليل الاستخدام",
+         "دليل المدير المباشر"
+        ],
+        "en": [
+         "More",
+         "User guides",
+         "Manager guide"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ابحث في «ابحث في الدليل…»، واختر العربية أو English، ونزّل الدليل من «PDF للهاتف» أو «PDF للكمبيوتر».",
+        "en": "Search with “Search the guide…”, choose عربي or English, and download it with “PDF — Mobile” or “PDF — Computer”."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "PDF للهاتف",
+         "PDF للكمبيوتر",
+         "تنزيل",
+         "طباعة"
+        ],
+        "en": [
+         "PDF — Mobile",
+         "PDF — Computer",
+         "Download",
+         "Print"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "يتحدّث الدليل مع كل تغيير في البوابة، ويصلك إشعار «تم تحديث دليلك». وجّه فريقك إلى «دليل الاستخدام» ليجد كل منهم دليله.",
+        "en": "The guide updates with every change to the portal, and you get a “Your guide was updated” notification. Point your team to “User guides” — each finds their own guide there."
+       }
       }
      ]
     }
