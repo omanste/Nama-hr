@@ -7,17 +7,21 @@
  *  - Reports (Admin, HR, the CEO, the Chairman): totals, by department, person, item, office boy (handled, minutes to accept
  *    and to deliver, rating), hour and weekday, meeting orders; each box opens its list.
  *  - An evening summary by e-mail to HR and Admin, when Admin turns it on (setting "pantry_daily_email"). */
-import { tx, getSetting, nowIso } from "./db.mjs";
+import { tx, getSetting, setSetting, nowIso } from "./db.mjs";
 import { send, readJson, HttpError } from "./http.mjs";
 import { audit } from "./audit.mjs";
 import { notify } from "./notify.mjs";
 import { storeUpload } from "./files.mjs";
+import { envName } from "./updates.mjs";
+import { findPerson } from "./orgchart.mjs";
+import { rerouteFor } from "./requests.mjs";
 
 const forbidden = () => new HttpError(403, "forbidden", "You do not have permission for this");
 const bad = (m, field) => Object.assign(new HttpError(400, "invalid", m), field ? { field } : {});
 export const SUGAR = ["none", "little", "normal", "extra"];
 const MENU_EDIT = ["hr", "admin"];
 export const REPORT_ROLES = ["hr", "admin", "ceo", "chairman"];
+export const LIVE_ROLES = ["hr", "admin"];
 const iso = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
 const mins = (a, b) => (a && b ? Math.max(0, (Date.parse(b) - Date.parse(a)) / 60000) : null);
 
@@ -159,6 +163,19 @@ export function registerPantry(api, ctx) {
     const done = listOrders(db, ["o.status IN ('delivered','unavailable','cancelled')", "date(o.created_at,'+4 hours')=?"], [today], "coalesce(o.delivered_at,o.unavailable_at,o.cancelled_at) DESC", 50);
     send(req, res, 200, { open, done, me: req.sess.user.id, now: nowIso() });
   });
+  // HR and Admin: the live board — open orders, done today, the office boys and the set-up notes
+  api.get("/api/pantry/live", (req, res) => {
+    if (!LIVE_ROLES.includes(req.sess.user.role)) throw forbidden();
+    const open = listOrders(db, ["o.status IN ('new','accepted','on_way')"], [], "o.created_at ASC", 200);
+    const today = db.prepare("SELECT date('now','+4 hours') d").get().d;
+    const done = listOrders(db, ["o.status IN ('delivered','unavailable','cancelled')", "date(o.created_at,'+4 hours')=?"], [today], "coalesce(o.delivered_at,o.unavailable_at,o.cancelled_at) DESC", 50);
+    const boys = db.prepare(`SELECT u.id, u.username, e.id employee_id, e.emp_no, e.name_ar, e.name_en,
+        (SELECT count(*) FROM pantry_orders o WHERE o.accepted_by=u.id AND o.status IN ('accepted','on_way')) holding,
+        (SELECT count(*) FROM pantry_orders o WHERE o.accepted_by=u.id AND o.status='delivered' AND date(o.created_at,'+4 hours')=?) delivered
+      FROM users u LEFT JOIN employees e ON e.id=u.employee_id WHERE u.role='pantry' AND u.active=1 ORDER BY e.emp_no, u.username`).all(today);
+    send(req, res, 200, { open, done, boys, report: (getSetting(db, "pantry_staff_report", null) || []).filter((n) => n.code === "no_hr_manager" || !(n.emp_no && db.prepare( // a note goes once it is sorted out
+      "SELECT 1 FROM users u JOIN employees e ON e.id=u.employee_id WHERE e.emp_no=? AND u.role='pantry' AND u.active=1").get(n.emp_no))), now: nowIso() });
+  });
   // a step: accept (the first one wins), on the way, delivered (only who took it), not available (with a reason)
   const STEP = { accept: ["new", "accepted", "accepted_at"], on_way: ["accepted", "on_way", "on_way_at"], delivered: ["on_way", "delivered", "delivered_at"] };
   api.post("/api/pantry/orders/:id/:step", async (req, res) => {
@@ -226,6 +243,11 @@ export function registerPantry(api, ctx) {
     send(req, res, 200, { pantry: true, month: m, ...boyStats(db, u.id, `${m}-01`, `${m}-31`) });
   });
 
+  // dev only, once: the office boys NAMA-027 and NAMA-028, in a Pantry department under the HR Manager
+  if (envName(ctx.appEnv) === "dev" && !getSetting(db, "pantry_staff_done", false)) {
+    try { const r = seedPantryStaff(ctx); console.log(`pantry: office boys set up — ${JSON.stringify(r.notes)}`); }
+    catch (e) { console.error("pantry: office boys set-up failed", e.message); }
+  }
   // the evening summary to HR and Admin (Admin's switch)
   if (ctx.env.NO_JOBS !== "1") {
     let sent = null;
@@ -287,4 +309,49 @@ function dailySummary(ctx, day) {
     body_en: `${R.total.orders} orders, ${R.total.items} items, ${R.total.delivered} delivered, ${R.total.meeting} for meetings. Departments: ${depts.map((d) => `${d[1]} ${d[2]}`).join(", ")}. Office boys: ${boys.map((b) => `${b[1]} ${b[2]}${b[3] !== null ? ` (${b[3]} min)` : ""}`).join(", ")}.${busy ? ` Busiest hour: ${busy.hour}:00.` : ""}`,
     link: "#/pantry/reports",
   });
+}
+
+/** Once: put the office boys (NAMA-027, NAMA-028) in a Pantry department under the HR Manager, with her as their direct
+ * manager, and switch their staff accounts to the Office boy role (same username and password). Never creates an account
+ * and never changes a higher role: those are noted for HR. Every change is in the activity log. */
+export function seedPantryStaff(ctx, empNos = ["NAMA-027", "NAMA-028"]) {
+  const { db } = ctx, now = nowIso(), notes = [], reroute = [];
+  const hrm = findPerson(db, "nibras");
+  if (!hrm) notes.push({ code: "no_hr_manager" });
+  tx(db, () => {
+    let d = db.prepare("SELECT * FROM departments WHERE lower(coalesce(name_en,''))='pantry' OR name_ar='البانتري' ORDER BY active DESC, id LIMIT 1").get();
+    if (!d) {
+      const r = db.prepare("INSERT INTO departments(name_ar,name_en,active) VALUES('البانتري','Pantry',1)").run();
+      d = db.prepare("SELECT * FROM departments WHERE id=?").get(r.lastInsertRowid);
+      audit(db, null, "department.create", "department", d.id, null, { name_en: "Pantry", name_ar: "البانتري" });
+    }
+    if (hrm && d.parent_employee_id !== hrm) {
+      db.prepare("UPDATE departments SET parent_employee_id=?, active=1 WHERE id=?").run(hrm, d.id);
+      audit(db, null, "department.update", "department", d.id, { parent_employee_id: d.parent_employee_id }, { parent_employee_id: hrm });
+    }
+    for (const no of empNos) {
+      const e = db.prepare("SELECT id, department_id, manager_employee_id FROM employees WHERE emp_no=? AND status IN ('active','on_leave')").get(no);
+      if (!e) { notes.push({ code: "not_found", emp_no: no }); continue; }
+      const after = { department_id: d.id, ...(hrm && hrm !== e.id ? { manager_employee_id: hrm } : {}) };
+      const cols = Object.keys(after).filter((c) => after[c] !== e[c]);
+      if (cols.length) {
+        db.prepare(`UPDATE employees SET ${cols.map((c) => `${c}=?`).join(",")},updated_at=? WHERE id=?`).run(...cols.map((c) => after[c]), now, e.id);
+        audit(db, null, "employee.update", "employee", e.id, Object.fromEntries(cols.map((c) => [c, e[c]])), Object.fromEntries(cols.map((c) => [c, after[c]])));
+        if (cols.includes("manager_employee_id")) reroute.push(e.id);
+      }
+      const users = db.prepare("SELECT id, role FROM users WHERE employee_id=? AND active=1").all(e.id);
+      if (!users.length) { notes.push({ code: "no_account", emp_no: no }); continue; }
+      for (const u of users) {
+        if (u.role === "pantry") continue;
+        if (u.role !== "staff") { notes.push({ code: "other_role", emp_no: no, role: u.role }); continue; }
+        db.prepare("UPDATE users SET role='pantry' WHERE id=?").run(u.id);
+        audit(db, null, "user.update", "user", u.id, { role: u.role }, { role: "pantry" });
+        notes.push({ code: "switched", emp_no: no });
+      }
+    }
+    setSetting(db, "pantry_staff_report", notes.filter((n) => n.code !== "switched"));
+    setSetting(db, "pantry_staff_done", true);
+  });
+  for (const id of reroute) rerouteFor(ctx, id); // their waiting requests go to the HR Manager
+  return { notes, department: true };
 }

@@ -363,6 +363,13 @@ const DEPTS = [
 // the most specific names first, so "Ahmed" (Contracts) is looked for once "Ahmed Radi" is found
 const ORDER = ["chairman", "ceo", "nibras", "tawfiq", "radi", "hassan", "abdurrahman", "iram", "tamam", "fina", "jaber", "amjad", "yaqdan", "maather", "nawras", "muhanad", "omar", "saidD", "nada", "razan", "ahmed", "mohammed"];
 
+/** The one current profile matching a known person (e.g. "nibras", the HR Manager), or null when none or more than one. */
+export function findPerson(db, key) {
+  const hits = db.prepare(`SELECT id, name_ar, name_en FROM employees WHERE ${CURRENT}`).all()
+    .filter((e) => matches(nameTokens(e.name_en), P[key].en) || matches(nameTokens(e.name_ar), P[key].ar));
+  return hits.length === 1 ? hits[0].id : null;
+}
+
 /** Set up the starting layout once: match the names to the current profiles (never creating one), place everyone who
  * matched exactly one profile, and keep a list of the names not found (or found more than once) for HR. */
 export function seedOrgChart(ctx, actor = null) {

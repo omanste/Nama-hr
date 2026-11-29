@@ -88,7 +88,8 @@ function navItems() {
   if (["hr", "admin", "accounts", "ceo", "chairman"].includes(me.user.role)) items.push(["#/attendance/allowances", "nav_allowances", "list"], ["#/attendance/overtime", "nav_overtime", "clock"]);
   if (can.edit()) items.push(["#/profile-changes", "nav_profile_changes", "check", me.pendingProfileChanges], ["#/cap-reviews", "nav_cap_reviews", "clock", me.pendingCapReviews], ["#/import", "nav_import", "upload"]);
   if (can.edit()) items.push(["#/hr-updates", "nav_hr_updates", "list"]); // what changed in the HR portal (HR and Admin)
-  if (["hr", "admin", "ceo", "chairman"].includes(me.user.role)) items.push(["#/pantry/reports", "pt_nav", "cup"]); // pantry reports (and the menu for HR / Admin)
+  if (["hr", "admin"].includes(me.user.role)) items.push(["#/pantry", "pt_nav_queue", "cup"]); // the live pantry orders
+  if (["hr", "admin", "ceo", "chairman"].includes(me.user.role)) items.push(["#/pantry/reports", "pt_reports", "cup"]); // pantry reports (and the menu for HR / Admin)
   if (can.admin()) items.push(["#/settings", "nav_settings", "gear"], ["#/users", "nav_users", "key"], ["#/hr-backup", "nav_hr_backup", "upload"]);
   if (can.viewAll() && me.user.role !== "consultant") items.push(["#/audit", "nav_audit", "clock"]);
   if (me.employee) items.push(["#/me", "nav_me", "user"]); // my profile is always the last entry

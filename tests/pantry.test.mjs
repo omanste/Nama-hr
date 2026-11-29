@@ -4,6 +4,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { boot, adminClient, makePerson } from "./helpers.mjs";
+import { seedPantryStaff } from "../server/pantry.mjs";
 
 let t, admin, hr, ceo, s1, s2, boy1, boy2, dept, menu;
 before(async () => {
@@ -122,4 +123,38 @@ test("the office boy's menu: pantry, his profile and his attendance — not the 
   const j = JSON.parse(readZip(Buffer.from(await zip.arrayBuffer())).get("backup.json").toString());
   assert.ok(j.pantry.items.length >= 7 && j.pantry.orders.length >= 5);
   assert.ok(j.pantry.orders.some((o) => o.employee === "NAMA-503" && o.items.some((i) => i.variant === "Turkish coffee")));
+});
+
+test("once: NAMA-027 and NAMA-028 go to a Pantry department under the HR Manager; a staff account becomes Office boy, none is created", async () => {
+  const nib = await makePerson(t.base, admin, { emp_no: "NAMA-520", name_ar: "نبراس خالد", name_en: "Nibras Khalid", join_date: "2019-01-01" }, "hr");
+  const a = await makePerson(t.base, admin, { emp_no: "NAMA-027", name_ar: "عامل الشاي", name_en: "Tea Boy", join_date: "2023-01-01", department_id: dept.id }, "staff");
+  const b = await makePerson(t.base, admin, { emp_no: "NAMA-028", name_ar: "عامل القهوة", name_en: "Coffee Boy", join_date: "2023-01-01" });
+  const users = t.db.prepare("SELECT count(*) n FROM users").get().n;
+  const r = seedPantryStaff(t.app.ctx);
+  assert.deepEqual(r.notes.map((n) => [n.code, n.emp_no]), [["switched", "NAMA-027"], ["no_account", "NAMA-028"]]);
+  const d = t.db.prepare("SELECT * FROM departments WHERE name_en='Pantry'").get();
+  assert.equal(d.parent_employee_id, nib.emp.id, "the Pantry department sits under the HR Manager");
+  for (const e of [a.emp, b.emp]) {
+    const row = t.db.prepare("SELECT department_id, manager_employee_id FROM employees WHERE id=?").get(e.id);
+    assert.deepEqual([row.department_id, row.manager_employee_id], [d.id, nib.emp.id]);
+  }
+  assert.equal(t.db.prepare("SELECT role FROM users WHERE id=?").get(a.user.id).role, "pantry");
+  assert.equal(t.db.prepare("SELECT count(*) n FROM users").get().n, users, "no account created");
+  assert.equal((await a.c.get("/api/pantry/queue")).status, 200, "same sign-in, now the office boy's screen");
+  // the live board for HR shows him and the note about NAMA-028; staff and the office boy can't open it
+  const L = await nib.c.get("/api/pantry/live");
+  assert.equal(L.status, 200);
+  assert.ok(L.data.boys.some((x) => x.emp_no === "NAMA-027"));
+  assert.deepEqual(L.data.report.map((n) => [n.code, n.emp_no]), [["no_account", "NAMA-028"]]);
+  assert.ok(Array.isArray(L.data.open) && Array.isArray(L.data.done));
+  assert.equal((await s1.c.get("/api/pantry/live")).status, 403);
+  assert.equal((await a.c.get("/api/pantry/live")).status, 403);
+  assert.equal((await ceo.c.get("/api/pantry/live")).status, 403);
+  // once HR creates NAMA-028's Office boy account, its note goes and he is on the board
+  await admin.post("/api/users", { username: "nama-028", role: "pantry", employee_id: b.emp.id });
+  const L2 = (await nib.c.get("/api/pantry/live")).data;
+  assert.deepEqual(L2.report, []); assert.equal(L2.boys.filter((x) => ["NAMA-027", "NAMA-028"].includes(x.emp_no)).length, 2);
+  // never twice (the dev start-up checks the setting)
+  t.db.prepare("UPDATE employees SET department_id=? WHERE id=?").run(dept.id, a.emp.id);
+  assert.equal(t.db.prepare("SELECT value FROM settings WHERE key='pantry_staff_done'").get()?.value, "true");
 });
