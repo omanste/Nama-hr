@@ -412,10 +412,12 @@ export function registerRequests(api, ctx) {
       if (!r) throw new HttpError(404, "not_found", "Request not found");
       const emp = getEmployee(db, r.employee_id);
       const isOwner = sess.employee && sess.employee.id === r.employee_id;
-      if (action === "approve" || action === "reject") {
+      if (action === "approve" || action === "reject" || action === "return") {
         if (!mayDecide(db, sess, r, ctx.today())) throw forbidden();
         if (r.status !== "pending") throw err(409, "not_pending", "This request has already been decided");
         if (action === "reject" && !comment && r.type !== "break") throw err(400, "invalid", "Please give a reason for the rejection", "comment");
+        // returned to the employee to correct and send again: what to change is needed
+        if (action === "return" && !comment) throw err(400, "invalid", "Please say what needs to be changed", "comment");
         if (action === "approve" && r.type === "overtime") {
           // extra time after hours: the manager may approve a different end than the check-out (e.g. 19:30 instead of 21:10)
           const end = body.end_time ? String(body.end_time) : r.end_time;
@@ -476,8 +478,8 @@ export function registerRequests(api, ctx) {
           reverseRequest(db, emp, r.id, ctx.today(), sess.user.id, "Cancelled");
         } else throw err(409, "not_cancellable", "This request cannot be cancelled");
       }
-      const status = { approve: "approved", reject: "rejected", cancel: "cancelled" }[action];
-      if (status !== "approved") db.prepare("DELETE FROM approver_cover WHERE request_id=?").run(r.id);
+      const status = { approve: "approved", reject: "rejected", cancel: "cancelled", return: "returned" }[action];
+      if (status !== "approved" && status !== "returned") db.prepare("DELETE FROM approver_cover WHERE request_id=?").run(r.id);
       db.prepare("UPDATE leave_requests SET status=?, decided_by=?, decided_at=?, decision_comment=coalesce(?,decision_comment) WHERE id=?")
         .run(status, sess.user.id, nowIso(), comment || null, r.id);
       // an approved external task: its allowance, at today's rates
@@ -503,7 +505,8 @@ export function registerRequests(api, ctx) {
       notify(ctx, [ownerUser(db, r.employee_id)].filter((id) => id && id !== sess.user.id), { title_ar: "وافق المدير على طلبك — بانتظار موافقة الرئيس التنفيذي", title_en: "Your manager approved — now with the CEO", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
       return send(req, res, 200, { request: r });
     }
-    const T = { approved: ["تمت الموافقة على طلبك", "Your request was approved"], rejected: ["تم رفض طلبك", "Your request was rejected"], cancelled: ["تم إلغاء الطلب", "The request was cancelled"] }[r.status];
+    const T = { approved: ["تمت الموافقة على طلبك", "Your request was approved"], rejected: ["تم رفض طلبك", "Your request was rejected"], cancelled: ["تم إلغاء الطلب", "The request was cancelled"],
+      returned: ["أُعيد طلبك للتعديل — عدّله وأرسله من جديد", "Your request was returned — change it and send it again"] }[r.status];
     const extra = comment ? { ar: ` — ${comment}`, en: ` — ${comment}` } : { ar: "", en: "" };
     // tell the owner and the approver, except whoever just acted
     const to = [ownerUser(db, r.employee_id), r.approver_user_id, r.alt_approver_user_id].filter((id) => id && id !== sess.user.id); // with two approvers the other is told too
@@ -613,6 +616,32 @@ export function registerRequests(api, ctx) {
   api.post("/api/requests/:id/approve", (req, res) => decide(req, res, "approve"));
   api.post("/api/requests/:id/reject", (req, res) => decide(req, res, "reject"));
   api.post("/api/requests/:id/cancel", (req, res) => decide(req, res, "cancel"));
+  api.post("/api/requests/:id/return", (req, res) => decide(req, res, "return"));
+  // the employee changes a returned request and sends it again: checked like a new one, then waiting for approval again
+  api.post("/api/requests/:id/resubmit", async (req, res) => {
+    const sess = req.sess, body = await readJson(req);
+    const r0 = getReq(db, req.params.id);
+    if (!r0) throw new HttpError(404, "not_found", "Request not found");
+    if (!sess.employee || sess.employee.id !== r0.employee_id) throw forbidden();
+    if (r0.status !== "returned") throw err(409, "not_returned", "Only a returned request can be sent again");
+    const emp = getEmployee(db, r0.employee_id);
+    const r = tx(db, () => {
+      const v = validateRequest(db, emp, { ...body, type: r0.type }, ctx.today());
+      const route = routeFor(db, emp, ctx.today());
+      db.prepare(`UPDATE leave_requests SET start_date=?, end_date=?, early_time=?, minutes=?, reason=?, relation=?, event_date=?, comp_choice=?, end_time=?, details=?,
+          status='pending', approver_user_id=?, alt_approver_user_id=?, route_reason=?, decided_by=NULL, decided_at=NULL, first_approved_by=NULL, first_approved_at=NULL WHERE id=?`)
+        .run(v.start_date, v.end_date, v.early_time, v.minutes, String(body.reason ?? r0.reason ?? "").slice(0, 1000) || null, v.relation, v.event_date, v.comp_choice, v.end_time, v.details || null,
+          route.userId, route.altUserId || null, route.reason, r0.id);
+      db.prepare("UPDATE approver_cover SET start_date=?, end_date=? WHERE request_id=?").run(v.start_date, v.end_date, r0.id);
+      event(db, r0.id, "resubmitted", sess.user.id, String(body.note || "").trim().slice(0, 1000) || null);
+      const after = getReq(db, r0.id);
+      audit(db, sess.user.id, "request.resubmit", "request", r0.id, r0, after);
+      return after;
+    });
+    const d = describe(r, emp);
+    notify(ctx, [r.approver_user_id, r.alt_approver_user_id], { title_ar: "طلب أُعيد إرساله بعد التعديل", title_en: "A request sent again after changes", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+    send(req, res, 200, { request: r });
+  });
 
   // Art. 81: the employer may postpone annual leave by up to 6 months. Postponing approves the leave on the new dates.
   api.post("/api/requests/:id/postpone", async (req, res) => {

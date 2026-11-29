@@ -740,3 +740,31 @@ input:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed
 .att-narrow .att-pcard .pc-grid>div{background:var(--surface-2);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .att-narrow .att-pcard .pc-grid>div>span{font-size:11px;color:var(--muted);white-space:pre-line;line-height:1.2}
 .att-narrow .att-pcard .pc-grid b{font-size:14px;font-variant-numeric:tabular-nums}
+
+/* requests log */
+.b-returned{background:var(--info-soft);color:var(--info)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.seg .btn.on{background:var(--brand);color:var(--brand-fg);border-color:var(--brand)}
+.seg .btn .pill{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:var(--surface-2);color:var(--fg);font-size:12px;margin-inline-start:6px;text-align:center}
+.seg .btn.on .pill{background:rgba(255,255,255,.2);color:#fff}
+.rl-await{border-inline-start:4px solid var(--warn)}
+.rl-table{width:100%}
+.rl-table td,.rl-table th{white-space:nowrap;vertical-align:middle}
+.rl-table td .rl-who small{color:var(--muted);font-weight:400}
+.rl-click tbody tr{cursor:pointer}.rl-click tbody tr:hover td{background:var(--surface-2)}
+.rl-acts .row{gap:6px;flex-wrap:nowrap;justify-content:flex-end}
+.rl-pager{justify-content:center;gap:12px;margin-top:10px}
+.rl-filters{margin-bottom:10px}
+.rl-returned .btn{margin-top:6px}
+.warn-text{color:var(--warn)}
+@media (max-width:600px){.rl-acts .row{flex-wrap:wrap;justify-content:stretch}.rl-acts .btn{flex:1}.rl-table td,.rl-table th{white-space:normal}}
+.pt-tabs{margin:12px 0}
+.rq-history{display:grid;gap:10px}.rq-item{margin:0}.rq-item h3{margin:0;font-size:16px}
+.rq-comments{margin:10px 0 0;padding-inline-start:18px;display:grid;gap:6px;font-size:14px}
+/* requests log tables: the name (and its staff number under it) and the dates wrap, so the waiting time and the buttons always show */
+.rl-table td{white-space:normal}
+.rl-table td .rl-who{display:inline-flex;flex-direction:column;line-height:1.3}
+.rl-table td .rl-who small{font-size:12px}
+.rl-table td .badge,.rl-table td.rl-acts{white-space:nowrap}
+.rl-table th{white-space:nowrap}
+@media (max-width:600px){.rl-await.compact .table-wrap{display:none}.rl-await.compact .card-head{margin:0}}

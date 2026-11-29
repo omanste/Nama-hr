@@ -265,6 +265,11 @@ const MIGRATIONS = [
    CREATE TABLE org_links(node TEXT NOT NULL, manager_employee_id INTEGER NOT NULL REFERENCES employees(id), PRIMARY KEY(node, manager_employee_id));`,
   // 46: the organization chart's change log — each "Save" of the chart: who, when, and every change (names, old → new)
   "CREATE TABLE org_saves(id INTEGER PRIMARY KEY, at TEXT NOT NULL, user_id INTEGER, count INTEGER NOT NULL DEFAULT 0, changes TEXT NOT NULL);",
+  // 47: a request can be returned to the employee to correct and send again ("Returned"), besides approved / rejected
+  (db) => {
+    rebuildWithCheck(db, "leave_requests", "CHECK(status IN ('pending','approved','rejected','cancelled'))", "CHECK(status IN ('pending','approved','rejected','cancelled','returned'))");
+    db.exec("CREATE INDEX IF NOT EXISTS lr_status ON leave_requests(status, created_at)");
+  },
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

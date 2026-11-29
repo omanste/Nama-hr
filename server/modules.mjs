@@ -21,6 +21,7 @@ import { registerCheckin } from "./checkin.mjs";
 import { registerOvertime } from "./overtime.mjs";
 import { registerWebauthn } from "./webauthn.mjs";
 import { registerOrgChart } from "./orgchart.mjs";
+import { registerRequestsLog } from "./requests-log.mjs";
 export async function registerModules(api, ctx) {
   registerAuth(api, ctx);
   registerEmployees(api, ctx);
@@ -28,6 +29,7 @@ export async function registerModules(api, ctx) {
   registerAdmin(api, ctx);
   registerNotifications(api, ctx);
   registerPush(api, ctx);
+  registerRequestsLog(api, ctx); // before the requests: /api/requests/log etc. must not be read as /api/requests/:id
   registerRequests(api, ctx);
   registerJobs(api, ctx);
   registerCapReviews(api, ctx);

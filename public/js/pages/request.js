@@ -25,10 +25,11 @@ export async function decide(id, action, req = null) {
   }
   else if (action === "reject") { comment = await confirm(t("reject"), { input: t(req && req.type === "break" ? "comment_optional" : "reject_reason"), required: !(req && req.type === "break"), okText: t("reject"), danger: true }); if (comment === null) return false; }
   else if (action === "approve") { comment = await confirm(t("approve_q"), { input: t("comment_optional"), okText: t("approve") }); if (comment === null) return false; }
+  else if (action === "return") { comment = await confirm(t("return_q"), { input: t("return_reason"), required: true, okText: t("return_req"), danger: true }); if (comment === null) return false; }
   else { comment = await confirm(t("cancel_q"), { input: t("cancel_reason"), okText: t("cancel_request"), danger: true }); if (comment === null) return false; }
   try {
     await api.post(`/api/requests/${id}/${action}`, { comment, ...extra });
-    toast(t({ approve: "approved_ok", reject: "rejected_ok", cancel: "cancelled_ok" }[action]));
+    toast(t({ approve: "approved_ok", reject: "rejected_ok", cancel: "cancelled_ok", return: "returned_ok" }[action]));
     await refreshMe();
     return true;
   } catch (er) { toast(errText(er), "bad"); return false; }
@@ -74,6 +75,7 @@ export async function render(el, params, { me, can }) {
   el.append(
     backLink(own ? (isAttendanceReq(r.type) ? "#/attendance" : isPermission(r.type) ? "#/permissions" : "#/leave") : d.canDecide ? "#/approvals" : "#/requests"),
     h("div", { class: "page-head" }, h("h1", null, t("lt_" + r.type)), badge(r.status)),
+    r.status === "returned" ? returnedNote(r, d, own) : null,
     h("section", { class: "card" }, h("dl", { class: "facts" },
       row("employee", can.staffList() ? h("a", { href: `#/staff/${r.employee_id}` }, nm(r)) : nm(r)),
       row("date", when(r)), r.type === "correction" ? null : row("amount", amountText(r)),
@@ -89,7 +91,7 @@ export async function render(el, params, { me, can }) {
       row("approver", d.approver ? `${[d.approver, d.altApprover].filter(Boolean).map((x) => nm(x) || x.username).join(getLang() === "en" ? " or " : " أو ")} · ${t("route_" + r.route_reason)}`
         : r.route_reason === "hr_final" ? t("route_hr_final") : "—"),
       // decided: who did it (with two approvers, the other one sees this and has nothing left to do)
-      d.decider && ["approved", "rejected"].includes(r.status) ? row("decided_by", h("span", null, h("span", { class: `badge ${r.status === "approved" ? "b-approved" : "b-rejected"}` }, t("rs_" + r.status)), " ", nm(d.decider) || d.decider.username, r.decided_at ? h("span", { class: "muted" }, ` · ${dateTime(r.decided_at)}`) : null)) : null,
+      d.decider && ["approved", "rejected", "returned"].includes(r.status) ? row("decided_by", h("span", null, h("span", { class: `badge b-${r.status}` }, t("rs_" + r.status)), " ", nm(d.decider) || d.decider.username, r.decided_at ? h("span", { class: "muted" }, ` · ${dateTime(r.decided_at)}`) : null)) : null,
       row("submitted_at", dateTime(r.created_at)),
       r.reason ? h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("reason")), h("dd", null, r.reason)) : null),
       d.files.length ? h("div", { style: { marginTop: "14px" } }, h("h3", null, t("attachments")),
@@ -106,6 +108,7 @@ export async function render(el, params, { me, can }) {
     d.canDecide || canCancel ? h("div", { class: "row" },
       d.canDecide ? h("button", { class: "btn ok", type: "button", onclick: act("approve") }, t("approve")) : null,
       d.canDecide ? h("button", { class: "btn danger", type: "button", onclick: act("reject") }, t("reject")) : null,
+      d.canDecide ? h("button", { class: "btn", type: "button", onclick: act("return") }, "↩ ", t("return_req")) : null,
       d.canPostpone ? h("button", { class: "btn", type: "button", onclick: () => postpone(r) }, t("postpone")) : null,
       canCancel ? h("button", { class: "btn", type: "button", onclick: act("cancel") }, t("cancel_request")) : null) : null,
     d.canClassify ? classifyBox(r, d.classes) : null,
@@ -147,6 +150,44 @@ function allowanceDialog(r, x) {
     h("div", { class: "fields" }, field(t("allow_days_out"), days), field(t("allow_nights"), nights), field(t("allow_amount_manual"), amount, { hint: t("allow_amount_manual_hint") })),
     field(t("adjust_reason"), note, { full: true }), errBox,
     h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary", type: "submit" }, t("save")))));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg); dlg.showModal();
+}
+
+/** A returned request: what the reviewer asked to change; its owner changes it and sends it again from here. */
+function returnedNote(r, d, own) {
+  const ev = [...d.events].reverse().find((e) => e.action === "returned");
+  const who = ev ? (nm({ name_ar: ev.actor_name, name_en: ev.actor_name_en }) || ev.actor_username) : "";
+  return h("div", { class: "note warn rl-returned" },
+    h("b", null, "↩ ", t("returned_box")), ev ? h("div", { class: "sub" }, t("returned_by", { name: who, d: dateTime(ev.at) })) : null,
+    ev && ev.comment ? h("p", { style: { margin: "6px 0" } }, h("bdi", { dir: "auto" }, ev.comment)) : null,
+    own ? h("button", { class: "btn primary", type: "button", onclick: () => resubmitDialog(r) }, "✎ ", t("resubmit_btn")) : null);
+}
+/** Change a returned request and send it again: the dates (leave), the date and times (permissions, breaks, corrections,
+ * external tasks), the reason; checked like a new request, then it waits for approval again. */
+function resubmitDialog(r) {
+  const x = JSON.parse(r.details || "{}");
+  const D = (v) => h("input", { type: "date", value: v || "" }), T = (v) => h("input", { type: "time", step: 1800, value: v || "" });
+  const range = !["early", "late", "break", "correction", "mission", "overtime"].includes(r.type);
+  const f = { start: D(r.start_date), end: D(r.end_date), date: D(r.start_date), endDate: D(r.end_date), time: T(r.early_time), endTime: T(r.end_time),
+    place: h("input", { value: x.place || "" }), reason: h("textarea", { rows: 3 }), note: h("textarea", { rows: 2 }) };
+  f.reason.value = r.reason || "";
+  const fields = range ? [field(t("start_date"), f.start), field(t("end_date"), f.end)]
+    : r.type === "overtime" ? [field(t("ot_end_approved"), f.endTime)]
+    : r.type === "mission" ? [field(t("start_date"), f.date), field(t("end_date"), f.endDate), field(t("holiday_from"), f.time), field(t("holiday_to"), f.endTime), field(t("mission_place"), f.place)]
+    : [field(t("date"), f.date), field(t(r.type === "correction" ? "att_in" : "holiday_from"), f.time), ["break", "correction"].includes(r.type) ? field(t(r.type === "correction" ? "att_out" : "holiday_to"), f.endTime) : null];
+  const errBox = h("div", { class: "form-error" });
+  const dlg = h("dialog", { class: "dialog" }, h("form", { class: "form", onsubmit: async (ev) => {
+    ev.preventDefault();
+    const body = { reason: f.reason.value.trim(), note: f.note.value.trim(), relation: r.relation, event_date: r.event_date, comp_choice: r.comp_choice };
+    if (range) Object.assign(body, { start: f.start.value, end: f.end.value, date: f.start.value });
+    else Object.assign(body, { date: f.date.value, time: f.time.value || null, end_time: f.endTime.value || null });
+    if (r.type === "overtime") Object.assign(body, { date: r.start_date, time: r.early_time });
+    if (r.type === "mission") Object.assign(body, { end_date: f.endDate.value || f.date.value, place: f.place.value.trim(), outside_muscat: !!x.outside_muscat, overnight: !!x.overnight });
+    try { await api.post(`/api/requests/${r.id}/resubmit`, body); dlg.close(); toast(t("resubmitted_ok")); rerender(); } catch (er) { errBox.textContent = errText(er); }
+  } },
+    h("h2", null, t("resubmit_btn")), h("div", { class: "fields" }, fields.filter(Boolean)), field(t("reason"), f.reason, { full: true }), field(t("resubmit_note"), f.note, { full: true }), errBox,
+    h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary", type: "submit" }, t("resubmit_btn")))));
   dlg.addEventListener("close", () => dlg.remove());
   document.body.append(dlg); dlg.showModal();
 }

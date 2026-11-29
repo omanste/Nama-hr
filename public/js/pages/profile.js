@@ -8,7 +8,7 @@ import { BANKS, bankName, ibanText, validIban } from "../banks.js";
 import { GOVERNORATES, MUSCAT_GROUPS, wilayatName, areaName, isWilayat, isArea } from "../places.js";
 import { countryName } from "../countries.js";
 import { appliesTo } from "../leave-types.js";
-import { h, badge, avatar, dmy, dateTime, daysText, num, daysOf, empty, toast, errText, confirm, select, field, backLink, todayIso, isPermission, isAttendanceReq, durText, viewFile, busy, saveWithExpiryCheck, emailInput } from "../ui.js";
+import { h, badge, avatar, dmy, dateTime, daysText, num, daysOf, empty, toast, errText, confirm, select, field, backLink, todayIso, isPermission, isAttendanceReq, durText, viewFile, busy, saveWithExpiryCheck, emailInput, when } from "../ui.js";
 import { balanceHero, requestItem } from "./home.js";
 import { render as rerender, refreshMe } from "../app.js";
 import { registerWithHelp, faceIdSupported, faceIdError } from "../checkin.js";
@@ -154,7 +154,7 @@ function pickButtons(onFile, { scanLabel = t("scan_camera"), fileLabel = t("uplo
     h("label", { class: "btn" }, "📎 ", fileLabel, picker({ accept: DOC_ACCEPT })));
 }
 
-export async function render(el, params, { me, can, opts }) {
+export async function render(el, params, { me, can, opts, query }) {
   const id = opts.me ? me.employee?.id : params.id;
   if (!id) { el.append(empty(t("no_profile"))); return; }
   const [p, rl] = await Promise.all([api.get(`/api/employees/${id}`), relations()]);
@@ -265,6 +265,42 @@ export async function render(el, params, { me, can, opts }) {
     own || can.edit() ? devicesCard(e, own, can) : null,
     can.edit() && !own ? signIns(e) : null,
     h("section", { class: "card kpi-placeholder" }, h("h2", null, t("sec_kpi")), h("p", null, t("kpi_later"))));
+  requestTabs(el, e, query && query.get("tab"));
+}
+
+/** Two tabs under the name: the file itself, and "Requests" — every request the person made, newest first, with who
+ * approved / rejected / returned it and when, and the comments (opened from the requests log's "By employee"). */
+function requestTabs(el, e, start) {
+  const head = el.querySelector(".profile-head"); if (!head) return;
+  const after = [...el.children].slice([...el.children].indexOf(head) + 1);
+  const filePanel = h("div", { class: "pt-panel" }, ...after), reqPanel = h("div", { class: "pt-panel", hidden: true });
+  let loaded = false;
+  const tabs = h("div", { class: "seg pt-tabs", role: "tablist" });
+  const show = (k) => {
+    filePanel.hidden = k !== "profile"; reqPanel.hidden = k !== "requests";
+    tabs.querySelectorAll("button").forEach((b) => { const on = b.dataset.k === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+    if (k === "requests" && !loaded) { loaded = true; loadHistory(); }
+  };
+  tabs.append(...["profile", "requests"].map((k) => h("button", { type: "button", role: "tab", class: "btn small", "data-k": k, onclick: () => show(k) }, t("pt_" + k))));
+  head.after(tabs, filePanel, reqPanel);
+  async function loadHistory() {
+    reqPanel.append(h("div", { class: "loading" }, t("loading")));
+    try {
+      const H = await api.get(`/api/requests/history/${e.id}`);
+      const by = (x) => nm({ name_ar: x.name_ar, name_en: x.name_en }) || x.username || "—";
+      reqPanel.replaceChildren(H.items.length ? h("div", { class: "rq-history" }, H.items.map((r) => h("section", { class: "card rq-item" },
+        h("div", { class: "card-head" }, h("h3", null, h("a", { href: `#/leave/${r.id}` }, t("lt_" + r.type))), h("span", { class: `badge b-${r.status}` }, t("rs_" + r.status))),
+        h("dl", { class: "facts" },
+          h("div", null, h("dt", null, t("rl_when")), h("dd", null, when(r))),
+          h("div", null, h("dt", null, t("rl_submitted")), h("dd", null, dateTime(r.created_at))),
+          r.first_approved_at && r.status !== "pending" ? h("div", null, h("dt", null, t("rl_first_approved")), h("dd", null, `${nm({ name_ar: r.first_ar, name_en: r.first_en }) || r.first_username || "—"} · ${dateTime(r.first_approved_at)}`)) : null,
+          r.decided_at ? h("div", null, h("dt", null, t("rl_decided_by")), h("dd", null, `${nm({ name_ar: r.decided_ar, name_en: r.decided_en }) || r.decided_username || "—"} · ${dateTime(r.decided_at)}`)) : null,
+          r.reason ? h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("reason")), h("dd", null, r.reason)) : null),
+        r.events.some((x) => x.comment && x.action !== "submitted") ? h("ul", { class: "rq-comments" }, r.events.filter((x) => x.comment && x.action !== "submitted").map((x) =>
+          h("li", null, h("b", null, by(x)), " · ", t("ev_" + x.action), " · ", h("span", { class: "muted" }, dateTime(x.at)), h("div", null, x.comment)))) : null))) : empty(t("rl_no_requests")));
+    } catch (er) { reqPanel.replaceChildren(empty(errText(er))); }
+  }
+  show(start === "requests" ? "requests" : "profile");
 }
 
 /** A small tag when a bilingual field was written in the other language only (so the English page shows Arabic, or the reverse). */
