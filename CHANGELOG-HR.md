@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-11-29
+- [Profiles · Improvement] Organization chart: changes are saved with “Save changes”, and a change log for Admin | الهيكل التنظيمي: الحفظ بزر «حفظ التغييرات» وسجل تغييرات لمسؤول النظام
+  Moves and edits on the chart now stay a draft — nothing changes for anyone until HR or Admin presses “Save changes” (or “Discard changes” to drop them), and the draft is kept if they open another page in between. Admin sees a “Change log” on the chart: each save with who, when and every change from old to new. | النقل والتعديل في الهيكل يبقيان مسودة الآن، ولا يتغير شيء لأحد حتى تضغط الموارد البشرية أو مسؤول النظام «حفظ التغييرات» (أو «تجاهل التغييرات» لإلغائها)، وتبقى المسودة إذا فُتحت صفحة أخرى في الأثناء. ويرى مسؤول النظام «سجل التغييرات» في الهيكل: كل حفظ مع من قام به ومتى وكل تغيير من القديم إلى الجديد.
+  key: org-chart-save-log
 - [Profiles · Fix] ID card reading: a long English name on two lines | قراءة البطاقة: الاسم الإنجليزي الطويل على سطرين
   When a card prints the English name on two lines (the last name under the others), the whole name is now read, and the filler marks after the name on the card's coded lines are no longer read as extra letters (“K Lk Lklk”). | عندما تطبع البطاقة الاسم الإنجليزي على سطرين يُقرأ الاسم كاملاً الآن، ولم تعد علامات الحشو بعد الاسم في السطور المرمّزة تُقرأ كحروف زائدة.
   key: id-name-wrap

@@ -263,6 +263,8 @@ const MIGRATIONS = [
      title_ar TEXT NOT NULL DEFAULT '', title_en TEXT NOT NULL DEFAULT '', department_id INTEGER REFERENCES departments(id),
      chart_order INTEGER, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, created_by INTEGER);
    CREATE TABLE org_links(node TEXT NOT NULL, manager_employee_id INTEGER NOT NULL REFERENCES employees(id), PRIMARY KEY(node, manager_employee_id));`,
+  // 46: the organization chart's change log — each "Save" of the chart: who, when, and every change (names, old → new)
+  "CREATE TABLE org_saves(id INTEGER PRIMARY KEY, at TEXT NOT NULL, user_id INTEGER, count INTEGER NOT NULL DEFAULT 0, changes TEXT NOT NULL);",
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record
@@ -324,6 +326,15 @@ export function tx(db, fn) {
   try { const out = fn(); db.exec("COMMIT"); return out; }
   catch (e) { try { db.exec("ROLLBACK"); } catch {} throw e; }
   finally { depth--; }
+}
+
+/** Run fn inside a transaction that is always rolled back (a preview: the same work, nothing kept). */
+export function txDry(db, fn) {
+  if (depth > 0) throw new Error("txDry inside a transaction");
+  db.exec("BEGIN IMMEDIATE");
+  depth++;
+  try { return fn(); }
+  finally { try { db.exec("ROLLBACK"); } catch {} depth--; }
 }
 
 export const nowIso = () => new Date().toISOString();

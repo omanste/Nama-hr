@@ -22,14 +22,14 @@ before(async () => {
 after(async () => { await t.close(); });
 
 const WRITES = (id) => [
-  ["post", "/api/org-chart/move", { employee_id: id, department_id: 1 }],
-  ["put", `/api/org-chart/person/${id}`, { chart_hidden: true }],
-  ["post", "/api/org-chart/departments", { name_en: "X" }],
-  ["put", "/api/org-chart/departments/1", { name_en: "X" }],
-  ["del", "/api/org-chart/departments/1"],
-  ["post", "/api/org-chart/externals", { name_en: "X" }],
+  ["post", "/api/org-chart/save", { ops: [{ op: "person", id, body: { chart_hidden: true } }] }],
+  ["post", "/api/org-chart/preview", { ops: [{ op: "dept_create", body: { name_en: "X" } }] }],
+  ["get", "/api/org-chart/log"],
   ["del", "/api/org-chart/seed-report"],
 ];
+// the page's draft, saved in one go
+const save = (c, ops) => c.post("/api/org-chart/save", { ops });
+const one = (c, op) => save(c, [op]);
 
 test("Admin, HR and management see the chart; staff only while the switch is on; only Admin and HR change it", async () => {
   for (const c of [admin, hr.c, ceo.c, chair.c, mgr.c]) assert.equal((await c.get("/api/org-chart")).status, 200);
@@ -43,54 +43,78 @@ test("Admin, HR and management see the chart; staff only while the switch is on;
   assert.equal(r.status, 200); assert.equal(r.data.canEdit, false); assert.equal(r.data.me, staff.emp.id);
   assert.equal(r.data.seed, undefined, "the names-not-found list is for HR and Admin");
   assert.deepEqual((await staff.c.get("/api/me")).data.orgChart, { view: true, edit: false });
-  for (const c of [staff.c, mgr.c, ceo.c, chair.c]) for (const [m, p, b] of WRITES(other.emp.id)) assert.equal((await c[m](p, b)).status, 403, `${m} ${p}`);
+  for (const c of [staff.c, mgr.c, ceo.c, chair.c]) for (const [m, p, b] of WRITES(other.emp.id)) assert.equal((await (m === "get" || m === "del" ? c[m](p) : c[m](p, b))).status, 403, `${m} ${p}`);
   await admin.put("/api/settings", { org_chart_staff: false });
   assert.equal((await staff.c.get("/api/org-chart")).status, 403, "off again");
   assert.deepEqual((await hr.c.get("/api/me")).data.orgChart, { view: true, edit: true });
 });
 
-test("dropping a person on a department updates their profile (department and manager), puts them in order, is logged", async () => {
-  const sales = (await hr.c.post("/api/org-chart/departments", { name_en: "Sales Test", name_ar: "مبيعات تجربة", parent_employee_id: mgr.emp.id })).data.department;
-  const m1 = await hr.c.post("/api/org-chart/move", { employee_id: staff.emp.id, department_id: sales.id });
-  assert.equal(m1.status, 200);
-  const m2 = await hr.c.post("/api/org-chart/move", { employee_id: other.emp.id, department_id: sales.id, before_id: staff.emp.id });
-  assert.equal(m2.status, 200);
+test("a draft changes nothing until it is saved; saving updates the profile (department and manager), the order, and logs it", async () => {
+  // the draft: a new department (key n1) and two people dropped on it — previewed, nothing stored
+  const ops = [
+    { op: "dept_create", tmp: "n1", body: { name_en: "Sales Test", name_ar: "مبيعات تجربة", parent_employee_id: mgr.emp.id } },
+    { op: "move", employee_id: staff.emp.id, department_id: "n1" },
+    { op: "move", employee_id: other.emp.id, department_id: "n1", before_id: staff.emp.id },
+  ];
+  const deptsBefore = t.db.prepare("SELECT count(*) n FROM departments").get().n;
+  const pv = await hr.c.post("/api/org-chart/preview", { ops });
+  assert.equal(pv.status, 200, JSON.stringify(pv.data));
+  const newId = pv.data.tmp.n1;
+  assert.equal(pv.data.people.find((p) => p.id === staff.emp.id).department_id, newId, "the preview shows the move");
+  assert.equal(pv.data.pending, 3);
+  assert.equal(t.db.prepare("SELECT count(*) n FROM departments").get().n, deptsBefore, "nothing stored by a preview");
+  assert.equal(t.db.prepare("SELECT department_id d FROM employees WHERE id=?").get(staff.emp.id).d, null);
+  assert.equal(t.db.prepare("SELECT count(*) n FROM org_saves").get().n, 0);
+  // a mistake anywhere in the draft: nothing saved at all
+  const bad = await save(hr.c, [...ops, { op: "dept_remove", id: 99999 }]);
+  assert.equal(bad.status, 404);
+  assert.equal(t.db.prepare("SELECT count(*) n FROM departments").get().n, deptsBefore, "all or nothing");
+  // saved
+  const r = await save(hr.c, ops);
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.saved, 3);
+  const sales = t.db.prepare("SELECT * FROM departments WHERE name_en='Sales Test'").get();
   const prof = (await admin.get(`/api/employees/${staff.emp.id}`)).data;
   const e = prof.employee || prof;
   assert.equal(e.department_id, sales.id); assert.equal(e.manager_employee_id, mgr.emp.id, "the manager the department sits under");
-  const order = t.db.prepare("SELECT id FROM employees WHERE department_id=? ORDER BY chart_order").all(sales.id).map((r) => r.id);
+  const order = t.db.prepare("SELECT id FROM employees WHERE department_id=? ORDER BY chart_order").all(sales.id).map((x) => x.id);
   assert.deepEqual(order, [other.emp.id, staff.emp.id], "dropped before Jaber");
-  const log = t.db.prepare("SELECT actor_user_id, before, after FROM audit_log WHERE action='org.move' AND entity_id=? ORDER BY id DESC").get(String(staff.emp.id));
-  assert.equal(log.actor_user_id, hr.user.id);
-  assert.deepEqual([JSON.parse(log.before).department_id, JSON.parse(log.after).department_id], [null, sales.id], "old → new");
+  // the change log (Admin only): one entry, who, and each change by name, old → new
+  assert.equal((await hr.c.get("/api/org-chart/log")).status, 403, "Admin only");
+  const log = (await admin.get("/api/org-chart/log")).data.items;
+  assert.equal(log.length, 1); assert.equal(log[0].username, hr.user.username); assert.equal(log[0].count, 3);
+  const ch = log[0].changes.find((c) => c.type === "person" && c.who.no === "NAMA-205");
+  assert.deepEqual([ch.before.department, ch.after.department.en, ch.after.manager.en], [null, "Sales Test", "Tawfiq Mansour"]);
+  assert.ok(log[0].changes.some((c) => c.type === "department" && c.before === null && c.after.en === "Sales Test"));
+  assert.ok(t.db.prepare("SELECT 1 FROM audit_log WHERE action='org.move' AND actor_user_id=?").get(hr.user.id));
   // a department with a head: its people report to the head; the head reports to the manager above
-  const rent = (await admin.post("/api/org-chart/departments", { name_en: "Rental Test", parent_employee_id: mgr.emp.id, head_employee_id: other.emp.id })).data.department;
-  await admin.post("/api/org-chart/move", { employee_id: other.emp.id, department_id: rent.id });
-  await admin.post("/api/org-chart/move", { employee_id: staff.emp.id, department_id: rent.id });
+  const r2 = await save(admin, [{ op: "dept_create", tmp: "n1", body: { name_en: "Rental Test", parent_employee_id: mgr.emp.id, head_employee_id: other.emp.id } },
+    { op: "move", employee_id: other.emp.id, department_id: "n1" }, { op: "move", employee_id: staff.emp.id, department_id: "n1" }]);
+  assert.equal(r2.status, 200, JSON.stringify(r2.data));
+  const rent = t.db.prepare("SELECT * FROM departments WHERE name_en='Rental Test'").get();
   const mOf = (id) => t.db.prepare("SELECT manager_employee_id m FROM employees WHERE id=?").get(id).m;
   assert.deepEqual([mOf(other.emp.id), mOf(staff.emp.id)], [mgr.emp.id, other.emp.id]);
-  // a department with people can't be removed; an empty one can
-  const del = await hr.c.del(`/api/org-chart/departments/${rent.id}`);
+  // a department with people can't be removed; an empty one can; rename
+  const del = await one(hr.c, { op: "dept_remove", id: rent.id });
   assert.equal(del.status, 400); assert.equal(del.data.error || del.data.code, "dept_not_empty");
-  const empty = (await hr.c.post("/api/org-chart/departments", { name_en: "Empty" })).data.department;
-  assert.equal((await hr.c.del(`/api/org-chart/departments/${empty.id}`)).status, 200);
-  assert.ok(!(await hr.c.get("/api/org-chart")).data.departments.some((d) => d.id === empty.id));
-  assert.equal((await hr.c.put(`/api/org-chart/departments/${sales.id}`, { name_en: "Sales Renamed" })).data.department.name_en, "Sales Renamed");
+  assert.equal((await save(hr.c, [{ op: "dept_create", tmp: "n1", body: { name_en: "Empty" } }, { op: "dept_remove", id: "n1" }])).status, 200);
+  assert.ok(!(await hr.c.get("/api/org-chart")).data.departments.some((d) => d.name_en === "Empty"));
+  assert.equal((await one(hr.c, { op: "dept_update", id: sales.id, body: { name_en: "Sales Renamed" } })).status, 200);
+  assert.equal(t.db.prepare("SELECT name_en FROM departments WHERE id=?").get(sales.id).name_en, "Sales Renamed");
 });
 
 test("extra 'reports to', remove from the chart and back, inactive and left staff never appear", async () => {
-  const p = await hr.c.put(`/api/org-chart/person/${hr.emp.id}`, { manager_employee_id: ceo.emp.id, also: [chair.emp.id] });
+  const p = await one(hr.c, { op: "person", id: hr.emp.id, body: { manager_employee_id: ceo.emp.id, also: [chair.emp.id] } });
   assert.equal(p.status, 403, "HR can't change their own place"); // the same rule as the profile
-  const a = await admin.put(`/api/org-chart/person/${hr.emp.id}`, { manager_employee_id: ceo.emp.id, also: [chair.emp.id, ceo.emp.id] });
+  const a = await one(admin, { op: "person", id: hr.emp.id, body: { manager_employee_id: ceo.emp.id, also: [chair.emp.id, ceo.emp.id] } });
   assert.equal(a.status, 200, JSON.stringify(a.data));
   const d = (await admin.get("/api/org-chart")).data;
   const nib = d.people.find((x) => x.id === hr.emp.id);
   assert.deepEqual([nib.manager_employee_id, nib.also], [ceo.emp.id, [chair.emp.id]], "the main manager is never listed twice");
   assert.ok(d.people.find((x) => x.id === ceo.emp.id).top && d.people.find((x) => x.id === chair.emp.id).top);
-  await admin.put(`/api/org-chart/person/${other.emp.id}`, { chart_hidden: true });
+  await one(admin, { op: "person", id: other.emp.id, body: { chart_hidden: true } });
   let c = (await admin.get("/api/org-chart")).data;
   assert.ok(!c.people.some((x) => x.id === other.emp.id)); assert.ok(c.hidden.some((x) => x.id === other.emp.id));
-  await admin.put(`/api/org-chart/person/${other.emp.id}`, { chart_hidden: false });
+  await one(admin, { op: "person", id: other.emp.id, body: { chart_hidden: false } });
   const gone = await makePerson(t.base, admin, { emp_no: "NAMA-299", name_ar: "غادر", join_date: "2021-01-01" });
   await admin.put(`/api/employees/${gone.emp.id}`, { status: "resigned", last_working_day: "2026-11-20" });
   c = (await admin.get("/api/org-chart")).data;
@@ -98,12 +122,13 @@ test("extra 'reports to', remove from the chart and back, inactive and left staf
 });
 
 test("External / advisor entries: no staff account, linked to more than one person, removed and logged", async () => {
-  const x = await hr.c.post("/api/org-chart/externals", { name_en: "Advisor Test", title_en: "Strategic Consultant", reports_to: [chair.emp.id, ceo.emp.id] });
-  assert.equal(x.status, 201);
-  assert.deepEqual(x.data.external.reports_to, [chair.emp.id, ceo.emp.id]);
+  const x = await one(hr.c, { op: "ext_create", tmp: "n1", body: { name_en: "Advisor Test", title_en: "Strategic Consultant", reports_to: [chair.emp.id, ceo.emp.id] } });
+  assert.equal(x.status, 200, JSON.stringify(x.data));
+  const ext = x.data.externals.find((e) => e.name_en === "Advisor Test");
+  assert.deepEqual(ext.reports_to, [chair.emp.id, ceo.emp.id]);
   assert.equal(t.db.prepare("SELECT count(*) n FROM employees WHERE name_en='Advisor Test'").get().n, 0, "no profile");
-  assert.equal((await hr.c.del(`/api/org-chart/externals/${x.data.external.id}`)).status, 200);
-  assert.ok(!(await hr.c.get("/api/org-chart")).data.externals.some((e) => e.id === x.data.external.id));
+  assert.equal((await one(hr.c, { op: "ext_remove", id: ext.id })).status, 200);
+  assert.ok(!(await hr.c.get("/api/org-chart")).data.externals.some((e) => e.id === ext.id));
   assert.ok(t.db.prepare("SELECT 1 FROM audit_log WHERE action='org.external.remove'").get());
 });
 

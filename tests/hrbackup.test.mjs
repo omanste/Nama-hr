@@ -47,9 +47,11 @@ before(async () => {
   // a company occasion
   assert.equal((await hr.c.post("/api/calendar/entries", { kind: "event", visibility: "company", start: "2026-12-20", name: "غداء الشركة" })).status, 201);
   // the organization chart: the department's place, an extra "reports to", someone's order, an External / advisor entry
-  assert.equal((await adminA.put(`/api/org-chart/departments/${d.id}`, { parent_employee_id: hr.emp.id, head_employee_id: mgr.emp.id, chart_order: 2 })).status, 200);
-  assert.equal((await adminA.put(`/api/org-chart/person/${s.emp.id}`, { also: [hr.emp.id], chart_order: 3 })).status, 200);
-  assert.equal((await adminA.post("/api/org-chart/externals", { name_en: "Advisor Test", name_ar: "مستشار", title_en: "Strategic Consultant", department_id: d.id, reports_to: [hr.emp.id, mgr.emp.id] })).status, 201);
+  const oc = await adminA.post("/api/org-chart/save", { ops: [
+    { op: "dept_update", id: d.id, body: { parent_employee_id: hr.emp.id, head_employee_id: mgr.emp.id, chart_order: 2 } },
+    { op: "person", id: s.emp.id, body: { also: [hr.emp.id], chart_order: 3 } },
+    { op: "ext_create", body: { name_en: "Advisor Test", name_ar: "مستشار", title_en: "Strategic Consultant", department_id: d.id, reports_to: [hr.emp.id, mgr.emp.id] } }] });
+  assert.equal(oc.status, 200, JSON.stringify(oc.data));
 });
 after(async () => { for (const t of servers) await t.close(); });
 

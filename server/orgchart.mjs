@@ -4,7 +4,7 @@
  * A person's "reports to" is the profile's direct manager (the same field approvals use); shared roles may report to
  * more people (org_links, shown on the chart only). External / advisor entries have no staff profile. Every change is
  * in the activity log (who, when, old → new). On dev the starting layout is set up once (seedOrgChart). */
-import { tx, getSetting, setSetting, nowIso } from "./db.mjs";
+import { tx, txDry, getSetting, setSetting, nowIso } from "./db.mjs";
 import { send, readJson, HttpError } from "./http.mjs";
 import { canViewEmployee } from "./perm.mjs";
 import { audit } from "./audit.mjs";
@@ -83,8 +83,9 @@ function checkPeople(db, ids, field) {
   return ids.map(Number);
 }
 
-/** One person's place: department, direct manager (re-routes their waiting requests), extra "reports to", order, hidden. */
-export function placePerson(ctx, sess, empId, body, action = "org.person") {
+/** One person's place: department, direct manager, extra "reports to", order, hidden. Runs inside the save's
+ * transaction; returns whether their waiting requests need re-routing (done once the save is committed). */
+function opPerson(ctx, sess, empId, body, action = "org.person") {
   const { db } = ctx, actor = sess.user.id;
   const cur = getEmployee(db, Number(empId));
   if (!cur || !["active", "on_leave"].includes(cur.status)) throw new HttpError(404, "not_found", "No such person");
@@ -96,27 +97,23 @@ export function placePerson(ctx, sess, empId, body, action = "org.person") {
   const also = "also" in body ? checkPeople(db, body.also || [], "also").filter((m) => m !== cur.id) : null;
   if ("chart_hidden" in body && typeof body.chart_hidden !== "boolean") throw invalid("chart_hidden", "must be true or false");
   if ("chart_order" in body && body.chart_order !== null && !Number.isInteger(body.chart_order)) throw invalid("chart_order", "must be a whole number");
-  const after = tx(db, () => {
-    const sets = { ...values };
-    if ("chart_hidden" in body) sets.chart_hidden = body.chart_hidden ? 1 : 0;
-    if ("chart_order" in body) sets.chart_order = body.chart_order;
-    const cols = Object.keys(sets);
-    if (cols.length) db.prepare(`UPDATE employees SET ${cols.map((c) => `${c}=?`).join(",")},updated_at=? WHERE id=?`).run(...cols.map((c) => sets[c]), nowIso(), cur.id);
-    const main = "manager_employee_id" in sets ? sets.manager_employee_id : cur.manager_employee_id;
-    if (also) setLinks(db, "e:" + cur.id, also, main);
-    else if (main) db.prepare("DELETE FROM org_links WHERE node=? AND manager_employee_id=?").run("e:" + cur.id, main); // never twice
-    if ("before_id" in body) reorder(db, sets.department_id ?? cur.department_id, cur.id, body.before_id);
-    const a = placeOf(db, cur.id);
-    audit(db, actor, action, "employee", cur.id, before, a);
-    return a;
-  });
-  if ("manager_employee_id" in values && values.manager_employee_id !== cur.manager_employee_id) rerouteFor(ctx, cur.id);
-  return { before, after, employee: getEmployee(db, cur.id) };
+  const sets = { ...values };
+  if ("chart_hidden" in body) sets.chart_hidden = body.chart_hidden ? 1 : 0;
+  if ("chart_order" in body) sets.chart_order = body.chart_order;
+  const cols = Object.keys(sets);
+  if (cols.length) db.prepare(`UPDATE employees SET ${cols.map((c) => `${c}=?`).join(",")},updated_at=? WHERE id=?`).run(...cols.map((c) => sets[c]), nowIso(), cur.id);
+  const main = "manager_employee_id" in sets ? sets.manager_employee_id : cur.manager_employee_id;
+  if (also) setLinks(db, "e:" + cur.id, also, main);
+  else if (main) db.prepare("DELETE FROM org_links WHERE node=? AND manager_employee_id=?").run("e:" + cur.id, main); // never twice
+  if (body.before_id !== undefined) reorder(db, sets.department_id ?? cur.department_id, cur.id, body.before_id);
+  const after = placeOf(db, cur.id);
+  audit(db, actor, action, "employee", cur.id, before, after);
+  return { id: cur.id, before, after, reroute: "manager_employee_id" in values && values.manager_employee_id !== cur.manager_employee_id };
 }
 
 /** Drop a person on a department (optionally before someone): the department and its manager — the head, or (for the
  * head) the manager the department sits under. */
-export function movePerson(ctx, sess, { employee_id, department_id, before_id = null }) {
+function opMove(ctx, sess, { employee_id, department_id, before_id = null }) {
   const { db } = ctx;
   const d = db.prepare("SELECT * FROM departments WHERE id=? AND active=1").get(Number(department_id));
   if (!d) throw invalid("department_id", "unknown department");
@@ -124,7 +121,7 @@ export function movePerson(ctx, sess, { employee_id, department_id, before_id = 
   const mgr = d.head_employee_id && d.head_employee_id !== id ? d.head_employee_id : d.parent_employee_id && d.parent_employee_id !== id ? d.parent_employee_id : undefined;
   const body = { department_id: d.id, before_id };
   if (mgr !== undefined) body.manager_employee_id = mgr;
-  return placePerson(ctx, sess, id, body, "org.move");
+  return opPerson(ctx, sess, id, body, "org.move");
 }
 
 function cleanDept(db, b, cur = null) {
@@ -155,6 +152,107 @@ function cleanExternal(db, b, cur = null) {
 }
 const extRow = (db, id) => { const x = db.prepare("SELECT * FROM org_externals WHERE id=?").get(id); return x && { ...x, reports_to: linksOf(db, "x:" + id) }; };
 
+
+const deptRow = (db, id) => db.prepare("SELECT * FROM departments WHERE id=?").get(id);
+function opDeptCreate(db, actor, body) {
+  const v = cleanDept(db, body), cols = Object.keys(v);
+  const r = db.prepare(`INSERT INTO departments(${cols.join(",")}) VALUES(${cols.map(() => "?").join(",")})`).run(...cols.map((c) => v[c]));
+  const row = deptRow(db, r.lastInsertRowid);
+  audit(db, actor, "org.department.create", "department", row.id, null, row);
+  return row;
+}
+function opDeptUpdate(db, actor, id, body) {
+  const cur = deptRow(db, id);
+  if (!cur) throw new HttpError(404, "not_found", "No such department");
+  const v = cleanDept(db, body, cur), cols = Object.keys(v);
+  if (cols.length) db.prepare(`UPDATE departments SET ${cols.map((c) => `${c}=?`).join(",")} WHERE id=?`).run(...cols.map((c) => v[c]), cur.id);
+  const row = deptRow(db, cur.id);
+  audit(db, actor, "org.department.update", "department", cur.id, cur, row);
+  return row;
+}
+function opDeptRemove(db, actor, id) {
+  const cur = db.prepare("SELECT * FROM departments WHERE id=? AND active=1").get(id);
+  if (!cur) throw new HttpError(404, "not_found", "No such department");
+  const n = membersOf(db, cur.id).length + db.prepare("SELECT count(*) n FROM org_externals WHERE department_id=? AND active=1").get(cur.id).n;
+  if (n) throw Object.assign(new HttpError(400, "dept_not_empty", `${n} people are still in this department — move them first`), { field: "department", count: n });
+  db.prepare("UPDATE departments SET active=0 WHERE id=?").run(cur.id);
+  audit(db, actor, "org.department.remove", "department", cur.id, cur, { ...cur, active: 0 });
+}
+function opExtCreate(db, actor, body) {
+  const v = cleanExternal(db, body), to = checkPeople(db, body.reports_to || [], "reports_to");
+  const cols = [...Object.keys(v), "created_at", "created_by"], vals = [...Object.values(v), nowIso(), actor];
+  const r = db.prepare(`INSERT INTO org_externals(${cols.join(",")}) VALUES(${cols.map(() => "?").join(",")})`).run(...vals);
+  setLinks(db, "x:" + r.lastInsertRowid, to);
+  const row = extRow(db, r.lastInsertRowid);
+  audit(db, actor, "org.external.create", "org_external", row.id, null, row);
+  return row;
+}
+function opExtUpdate(db, actor, id, body) {
+  const cur = extRow(db, id);
+  if (!cur) throw new HttpError(404, "not_found", "No such entry");
+  const v = cleanExternal(db, body, cur), to = "reports_to" in body ? checkPeople(db, body.reports_to || [], "reports_to") : null, cols = Object.keys(v);
+  if (cols.length) db.prepare(`UPDATE org_externals SET ${cols.map((c) => `${c}=?`).join(",")} WHERE id=?`).run(...cols.map((c) => v[c]), cur.id);
+  if (to) setLinks(db, "x:" + cur.id, to);
+  const row = extRow(db, cur.id);
+  audit(db, actor, "org.external.update", "org_external", cur.id, cur, row);
+  return row;
+}
+function opExtRemove(db, actor, id) {
+  const cur = extRow(db, id);
+  if (!cur || !cur.active) throw new HttpError(404, "not_found", "No such entry");
+  db.prepare("UPDATE org_externals SET active=0 WHERE id=?").run(cur.id);
+  audit(db, actor, "org.external.remove", "org_external", cur.id, cur, { ...cur, active: 0 });
+}
+
+/** What a change looks like in the change log: names (both languages), never ids — so it still reads right later. */
+function names(db) {
+  const emp = (id) => { const e = id && db.prepare("SELECT emp_no, name_ar, name_en FROM employees WHERE id=?").get(id); return e ? { no: e.emp_no, ar: e.name_ar, en: e.name_en } : null; };
+  const dept = (id) => { const d = id && deptRow(db, id); return d ? { ar: d.name_ar, en: d.name_en } : null; };
+  const place = (p) => p && { department: dept(p.department_id), manager: emp(p.manager_employee_id), also: (p.also || []).map(emp).filter(Boolean), hidden: !!p.chart_hidden, order: p.chart_order ?? null };
+  const deptView = (d) => d && { ar: d.name_ar, en: d.name_en, parent: emp(d.parent_employee_id), head: emp(d.head_employee_id), active: !!d.active };
+  const extView = (x) => x && { ar: x.name_ar, en: x.name_en, title_ar: x.title_ar, title_en: x.title_en, department: dept(x.department_id), reports_to: (x.reports_to || []).map(emp).filter(Boolean), active: !!x.active };
+  return { emp, place, deptView, extView };
+}
+
+export const OPS = ["move", "person", "dept_create", "dept_update", "dept_remove", "ext_create", "ext_update", "ext_remove"];
+/** Apply a list of chart changes (the page's unsaved draft), in order. New departments and entries carry a key ("n1")
+ * that later changes use for them. Returns the changes for the log (one per person / department / entry, first
+ * before → last after, unchanged ones left out), the people whose requests re-route, and the new keys' ids. */
+export function applyOps(ctx, sess, ops) {
+  const { db } = ctx, actor = sess.user.id, N = names(db);
+  if (!Array.isArray(ops) || !ops.length || ops.length > 300) throw invalid("ops", "Nothing to save");
+  const tmp = new Map(), reroute = new Set(), log = new Map();
+  const ref = (x) => (typeof x === "string" && /^n\d+$/.test(x) ? (tmp.has(x) ? tmp.get(x) : (() => { throw invalid("ops", "unknown new item"); })()) : x === null || x === "" || x === undefined ? x : Number(x));
+  const note = (key, type, before, after, extra = {}) => { const cur = log.get(key); log.set(key, { type, ...extra, ...(cur ? { before: cur.before } : { before }), after }); };
+  ops.forEach((o, i) => {
+    if (!o || !OPS.includes(o.op)) throw invalid("ops", `change ${i + 1}: unknown`);
+    const b = { ...(o.body || {}) };
+    for (const k of ["department_id", "before_id"]) if (k in b) b[k] = ref(b[k]);
+    if (o.op === "move" || o.op === "person") {
+      const r = o.op === "move" ? opMove(ctx, sess, { employee_id: o.employee_id, department_id: ref(o.department_id), before_id: ref(o.before_id ?? null) }) : opPerson(ctx, sess, o.id, b);
+      if (r.reroute) reroute.add(r.id);
+      note("e" + r.id, "person", N.place(r.before), N.place(r.after), { who: N.emp(r.id) });
+    } else if (o.op === "dept_create") {
+      const row = opDeptCreate(db, actor, b); if (o.tmp) tmp.set(o.tmp, row.id);
+      note("d" + row.id, "department", null, N.deptView(row));
+    } else if (o.op === "dept_update" || o.op === "dept_remove") {
+      const id = ref(o.id), before = N.deptView(deptRow(db, id));
+      if (o.op === "dept_update") opDeptUpdate(db, actor, id, b); else opDeptRemove(db, actor, id);
+      note("d" + id, "department", before, N.deptView(deptRow(db, id)));
+    } else if (o.op === "ext_create") {
+      if ("department_id" in b) b.department_id = ref(b.department_id);
+      const row = opExtCreate(db, actor, b); if (o.tmp) tmp.set(o.tmp, row.id);
+      note("x" + row.id, "external", null, N.extView(row));
+    } else {
+      const id = ref(o.id), before = N.extView(extRow(db, id));
+      if (o.op === "ext_update") opExtUpdate(db, actor, id, b); else opExtRemove(db, actor, id);
+      note("x" + id, "external", before, N.extView(extRow(db, id)));
+    }
+  });
+  const changes = [...log.values()].filter((c) => JSON.stringify(c.before) !== JSON.stringify(c.after));
+  return { changes, reroute, tmp: Object.fromEntries(tmp) };
+}
+
 export function registerOrgChart(api, ctx) {
   const { db } = ctx;
   const viewer = (req) => { if (!orgAccess(db, req.sess).view) throw forbidden(); };
@@ -162,96 +260,35 @@ export function registerOrgChart(api, ctx) {
 
   api.get("/api/org-chart", (req, res) => { viewer(req); send(req, res, 200, chartData(db, req.sess)); });
 
-  api.post("/api/org-chart/move", async (req, res) => {
+  // the page's draft as it would look — worked out on the real data and rolled back: nothing is stored until "Save"
+  api.post("/api/org-chart/preview", async (req, res) => {
     editor(req);
-    const r = movePerson(ctx, req.sess, await readJson(req));
-    send(req, res, 200, r);
+    const { ops } = await readJson(req);
+    const out = txDry(db, () => { const r = applyOps(ctx, req.sess, ops); return { ...chartData(db, req.sess), tmp: r.tmp, pending: r.changes.length }; });
+    send(req, res, 200, out);
   });
-  api.put("/api/org-chart/person/:id", async (req, res) => {
+  // "Save": the whole draft in one go (all or nothing), one entry in the change log
+  api.post("/api/org-chart/save", async (req, res) => {
     editor(req);
-    const b = await readJson(req), body = {};
-    for (const k of ["department_id", "manager_employee_id", "also", "chart_hidden", "chart_order", "before_id"]) if (k in b) body[k] = b[k];
-    send(req, res, 200, placePerson(ctx, req.sess, req.params.id, body));
-  });
-
-  api.post("/api/org-chart/departments", async (req, res) => {
-    editor(req);
-    const v = cleanDept(db, await readJson(req));
-    const d = tx(db, () => {
-      const cols = Object.keys(v);
-      const r = db.prepare(`INSERT INTO departments(${cols.join(",")}) VALUES(${cols.map(() => "?").join(",")})`).run(...cols.map((c) => v[c]));
-      const row = db.prepare("SELECT * FROM departments WHERE id=?").get(r.lastInsertRowid);
-      audit(db, req.sess.user.id, "org.department.create", "department", row.id, null, row);
-      return row;
+    const { ops } = await readJson(req);
+    const r = tx(db, () => {
+      const a = applyOps(ctx, req.sess, ops);
+      if (a.changes.length) {
+        const s = db.prepare("INSERT INTO org_saves(at, user_id, count, changes) VALUES(?,?,?,?)").run(nowIso(), req.sess.user.id, a.changes.length, JSON.stringify(a.changes));
+        audit(db, req.sess.user.id, "org.save", "org_save", Number(s.lastInsertRowid), null, { count: a.changes.length });
+      }
+      return a;
     });
-    send(req, res, 201, { department: d });
+    for (const id of r.reroute) rerouteFor(ctx, id); // the new direct managers get their waiting requests
+    send(req, res, 200, { ...chartData(db, req.sess), saved: r.changes.length });
   });
-  api.put("/api/org-chart/departments/:id", async (req, res) => {
-    editor(req);
-    const cur = db.prepare("SELECT * FROM departments WHERE id=?").get(Number(req.params.id));
-    if (!cur) throw new HttpError(404, "not_found", "No such department");
-    const v = cleanDept(db, await readJson(req), cur);
-    const d = tx(db, () => {
-      const cols = Object.keys(v);
-      if (cols.length) db.prepare(`UPDATE departments SET ${cols.map((c) => `${c}=?`).join(",")} WHERE id=?`).run(...cols.map((c) => v[c]), cur.id);
-      const row = db.prepare("SELECT * FROM departments WHERE id=?").get(cur.id);
-      audit(db, req.sess.user.id, "org.department.update", "department", cur.id, cur, row);
-      return row;
-    });
-    send(req, res, 200, { department: d });
-  });
-  api.delete("/api/org-chart/departments/:id", (req, res) => {
-    editor(req);
-    const cur = db.prepare("SELECT * FROM departments WHERE id=? AND active=1").get(Number(req.params.id));
-    if (!cur) throw new HttpError(404, "not_found", "No such department");
-    const n = membersOf(db, cur.id).length + db.prepare("SELECT count(*) n FROM org_externals WHERE department_id=? AND active=1").get(cur.id).n;
-    if (n) throw Object.assign(new HttpError(400, "dept_not_empty", `${n} people are still in this department — move them first`), { field: "department", count: n });
-    tx(db, () => {
-      db.prepare("UPDATE departments SET active=0 WHERE id=?").run(cur.id);
-      audit(db, req.sess.user.id, "org.department.remove", "department", cur.id, cur, { ...cur, active: 0 });
-    });
-    send(req, res, 200, { ok: true });
-  });
-
-  api.post("/api/org-chart/externals", async (req, res) => {
-    editor(req);
-    const b = await readJson(req), v = cleanExternal(db, b);
-    const to = checkPeople(db, b.reports_to || [], "reports_to");
-    const x = tx(db, () => {
-      const cols = [...Object.keys(v), "created_at", "created_by"], vals = [...Object.values(v), nowIso(), req.sess.user.id];
-      const r = db.prepare(`INSERT INTO org_externals(${cols.join(",")}) VALUES(${cols.map(() => "?").join(",")})`).run(...vals);
-      setLinks(db, "x:" + r.lastInsertRowid, to);
-      const row = extRow(db, r.lastInsertRowid);
-      audit(db, req.sess.user.id, "org.external.create", "org_external", row.id, null, row);
-      return row;
-    });
-    send(req, res, 201, { external: x });
-  });
-  api.put("/api/org-chart/externals/:id", async (req, res) => {
-    editor(req);
-    const cur = extRow(db, Number(req.params.id));
-    if (!cur) throw new HttpError(404, "not_found", "No such entry");
-    const b = await readJson(req), v = cleanExternal(db, b, cur);
-    const to = "reports_to" in b ? checkPeople(db, b.reports_to || [], "reports_to") : null;
-    const x = tx(db, () => {
-      const cols = Object.keys(v);
-      if (cols.length) db.prepare(`UPDATE org_externals SET ${cols.map((c) => `${c}=?`).join(",")} WHERE id=?`).run(...cols.map((c) => v[c]), cur.id);
-      if (to) setLinks(db, "x:" + cur.id, to);
-      const row = extRow(db, cur.id);
-      audit(db, req.sess.user.id, "org.external.update", "org_external", cur.id, cur, row);
-      return row;
-    });
-    send(req, res, 200, { external: x });
-  });
-  api.delete("/api/org-chart/externals/:id", (req, res) => {
-    editor(req);
-    const cur = extRow(db, Number(req.params.id));
-    if (!cur || !cur.active) throw new HttpError(404, "not_found", "No such entry");
-    tx(db, () => {
-      db.prepare("UPDATE org_externals SET active=0 WHERE id=?").run(cur.id);
-      audit(db, req.sess.user.id, "org.external.remove", "org_external", cur.id, cur, { ...cur, active: 0 });
-    });
-    send(req, res, 200, { ok: true });
+  // the change log (Admin): every save — who, when, and each change old → new
+  api.get("/api/org-chart/log", (req, res) => {
+    if (req.sess.user.role !== "admin") throw forbidden();
+    const before = Number(req.query.get("before")) || null;
+    const rows = db.prepare(`SELECT s.id, s.at, s.count, s.changes, u.username, e.name_ar, e.name_en FROM org_saves s LEFT JOIN users u ON u.id=s.user_id
+      LEFT JOIN employees e ON e.id=u.employee_id ${before ? "WHERE s.id<?" : ""} ORDER BY s.id DESC LIMIT 31`).all(...(before ? [before] : []));
+    send(req, res, 200, { items: rows.slice(0, 30).map((r) => ({ ...r, changes: JSON.parse(r.changes) })), more: rows.length > 30 });
   });
   // HR has seen the "names not found" list from the starting layout
   api.delete("/api/org-chart/seed-report", (req, res) => {

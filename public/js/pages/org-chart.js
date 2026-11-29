@@ -68,6 +68,11 @@ const CSS = `
 .oc-fsbar b{flex:1 1 auto;color:${GREEN};font-size:16px;min-width:0}
 .oc-fsbar input{max-width:220px;flex:1 1 140px;min-width:0}
 .oc-fsbar .oc-z{min-width:3.2em;text-align:center;font-size:13px;color:#5b6b68}
+.oc-draft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:#fff7e6;border:1px solid ${GOLD};border-inline-start:4px solid ${GOLD};color:#5a4510;margin-bottom:10px;padding:10px 14px}
+.oc-log{display:grid;gap:8px;max-height:65vh;overflow:auto}
+.oc-log-item{border:1px solid #dfe5e3;border-radius:10px;padding:8px 12px}
+.oc-log-item summary{cursor:pointer}
+.oc-log-item ul{margin:8px 0 2px;padding-inline-start:18px;display:grid;gap:6px}
 .oc-loose{margin-top:22px;border-top:1px dashed #cfd9d6;padding-top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:1100px}
 .oc-loose>p{flex-basis:100%;text-align:center;margin:0 0 4px;color:#a86500;font-size:12px}
 .oc-loose .oc-box{width:150px}
@@ -83,10 +88,19 @@ export async function render(el, _p, { me }) {
   addCss();
   if (!me.orgChart || !me.orgChart.view) throw { status: 403 };
   let D = await api.get("/api/org-chart");
-  let undo = null; // the last change: { label, run }
   const edit = D.canEdit;
+  // the draft: every change waits here (and in this browser tab) until "Save changes"; the chart shows it as it would
+  // be (worked out by the server, then rolled back) — nothing changes for anyone until it is saved
+  const KEY = `oc-draft-${me.user.id}`;
+  let ops = [], tmp = {}, kinds = {}, seq = 0;
+  const keep = () => { try { if (ops.length) sessionStorage.setItem(KEY, JSON.stringify({ ops, kinds, seq })); else sessionStorage.removeItem(KEY); } catch { /* private mode */ } };
+  const warn = (e) => { if (ops.length) { e.preventDefault(); e.returnValue = ""; } };
+  window.addEventListener("beforeunload", warn);
+  window.addEventListener("hashchange", () => window.removeEventListener("beforeunload", warn), { once: true });
   const findBox = h("input", { type: "search", placeholder: t("oc_find"), "aria-label": t("oc_find"), style: { maxWidth: "240px", flex: "1 1 180px" } });
   const undoBtn = h("button", { class: "btn", type: "button", disabled: true, onclick: () => doUndo() }, "↶ ", t("oc_undo"));
+  const logBtn = me.user.role === "admin" ? h("button", { class: "btn", type: "button", onclick: () => showLog() }, "🕘 ", t("oc_log")) : null;
+  const draftBar = h("div");
   const addSel = h("select", { "aria-label": t("oc_add"), style: { width: "auto", minWidth: "0" }, onchange: () => { const v = addSel.value; addSel.value = ""; if (v === "dept") deptForm(); if (v === "ext") extForm(); } },
     h("option", { value: "" }, "＋ ", t("oc_add")), h("option", { value: "dept" }, t("oc_add_dept")), h("option", { value: "ext" }, t("oc_add_ext")));
   const pdfBtn = h("button", { class: "btn", type: "button", onclick: () => exportPdf() }, "📄 ", t("oc_export"));
@@ -97,27 +111,100 @@ export async function render(el, _p, { me }) {
   // management (view-only) may export it too; staff who see it through Admin's switch only look
   const mgmt = ["ceo", "chairman", "manager"].includes(me.user.role) || !!me.isApprover || !!me.hasTeam;
   el.append(pageHead(t("nav_org")),
-    h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }, findBox, zoomCtl(), fsBtn, ...(edit ? [addSel, undoBtn, pdfBtn] : mgmt ? [pdfBtn] : [])),
-    edit ? h("p", { class: "sub" }, t("oc_drag_hint")) : h("p", { class: "sub" }, t("oc_view_only")), box);
+    h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }, findBox, zoomCtl(), fsBtn, ...(edit ? [addSel, undoBtn, pdfBtn, logBtn] : mgmt ? [pdfBtn] : [])),
+    edit ? h("p", { class: "sub" }, t("oc_drag_hint")) : h("p", { class: "sub" }, t("oc_view_only")), draftBar, box);
   findBox.addEventListener("input", () => find(findBox.value));
   findBox.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(findBox.value, true); } });
 
-  async function reload() { D = await api.get("/api/org-chart"); draw(); }
-  const setUndo = (u) => { undo = u; undoBtn.disabled = !u; const fu = box.querySelector(".oc-fsbar button[data-undo]"); if (fu) fu.disabled = !u; };
-  async function doUndo() {
-    if (!undo) return;
-    const u = undo; setUndo(null);
-    try { await u.run(); toast(t("oc_undone")); await reload(); } catch (e) { toast(errText(e), "bad"); }
+  async function reload() { D = ops.length ? await preview() : await api.get("/api/org-chart"); draw(); }
+  const preview = async () => { const r = await api.post("/api/org-chart/preview", { ops }); tmp = r.tmp || {}; return r; };
+  /** Draft references: an item added in this draft is named by its key ("n1"), never by the preview's id. */
+  const refOf = (kind, id) => { if (id === null || id === undefined || id === "") return id ?? null; const k = Object.keys(tmp).find((x) => tmp[x] === Number(id) && kinds[x] === kind); return k || Number(id); };
+  const newKey = (kind) => { const k = `n${++seq}`; kinds[k] = kind; return k; };
+  /** Add one change to the draft: the chart shows it at once; a change that can't be made is refused and left out. */
+  async function push(op, msg) {
+    ops.push(op);
+    try { D = await preview(); keep(); draw(); if (msg) toast(`${msg} · ${t("oc_not_saved")}`); return true; }
+    catch (e) { ops.pop(); toast(errText(e), "bad"); return false; }
   }
-  /** A person's change, with its undo (their place before it). */
-  async function changePerson(p, call, msg) {
-    const before = { department_id: p.department_id, manager_employee_id: p.manager_employee_id, also: p.also || [], chart_order: p.chart_order ?? null, chart_hidden: false };
+  function refreshDraft() {
+    const n = ops.length;
+    undoBtn.disabled = !n;
+    box.querySelectorAll("[data-undo]").forEach((b) => { b.disabled = !n; });
+    box.querySelectorAll("[data-save]").forEach((b) => { b.hidden = !n; b.textContent = `💾 ${t("oc_save")} (${num(n)})`; });
+    draftBar.replaceChildren(...(n ? [h("div", { class: "card oc-draft", role: "status" },
+      h("span", null, "✎ ", n === 1 ? t("oc_draft_1") : t("oc_draft_n", { n: num(n) })),
+      h("div", { class: "row", style: { gap: "8px", flexWrap: "wrap" } },
+        h("button", { class: "btn", type: "button", onclick: () => discard() }, t("oc_discard")),
+        h("button", { class: "btn primary", type: "button", onclick: () => saveDraft() }, "💾 ", t("oc_save"))))] : []));
+  }
+  async function doUndo() {
+    if (!ops.length) return;
+    ops.pop(); keep();
+    try { await reload(); toast(t("oc_undone")); } catch (e) { toast(errText(e), "bad"); }
+  }
+  async function saveDraft() {
+    if (!ops.length) return;
     try {
-      await call();
-      setUndo({ run: () => api.put(`/api/org-chart/person/${p.id}`, before) });
-      if (msg) toast(msg);
-      await reload();
+      const r = await api.post("/api/org-chart/save", { ops });
+      ops = []; tmp = {}; kinds = {}; keep();
+      D = r; draw(); toast(t("oc_saved_n", { n: num(r.saved) }));
     } catch (e) { toast(errText(e), "bad"); }
+  }
+  async function discard() {
+    if (!(await confirm(t("oc_discard_q"), { danger: true, okText: t("oc_discard") }))) return;
+    ops = []; tmp = {}; kinds = {}; keep(); await reload();
+  }
+  /** A person's change: department and "reports to" (as on the profile), extra "reports to", order, hidden. */
+  const personOp = (p, body, msg) => push({ op: "person", id: p.id, body: "department_id" in body ? { ...body, department_id: refOf("dept", body.department_id) } : body }, msg);
+
+  // the change log (Admin): each save — who, when, and every change, old → new
+  const L = (o) => (o ? (getLang() === "ar" ? o.ar || o.en : o.en || o.ar) || "" : "—");
+  const Ls = (xs) => (xs && xs.length ? xs.map(L).join(" · ") : "—");
+  function changeLines(c) {
+    const out = [], b = c.before, a = c.after, pair = (label, x, y) => { if (x !== y) out.push(`${label}: ${x || "—"} ← ${y || "—"}`.replace("←", getLang() === "ar" ? "←" : "→")); };
+    if (c.type === "person") {
+      pair(t("oc_department"), L(b && b.department), L(a && a.department));
+      pair(t("oc_reports_to"), L(b && b.manager), L(a && a.manager));
+      pair(t("oc_also"), Ls(b && b.also), Ls(a && a.also));
+      if (b && a && b.hidden !== a.hidden) out.push(a.hidden ? t("oc_l_removed_chart") : t("oc_l_put_back"));
+      if (!out.length) out.push(t("oc_l_order"));
+      return [L(c.who) + (c.who && c.who.no ? ` (${c.who.no})` : ""), out];
+    }
+    const name = L(a || b), kind = c.type === "department" ? t("oc_add_dept") : t("oc_add_ext");
+    if (!b) out.push(t("oc_l_added"));
+    else if (b.active && a && !a.active) out.push(t("oc_l_removed"));
+    else {
+      if (b.active === false && a && a.active) out.push(t("oc_l_put_back"));
+      pair(t("oc_name_ar"), b.ar, a.ar); pair(t("oc_name_en"), b.en, a.en);
+      if (c.type === "department") { pair(t("oc_parent"), L(b.parent), L(a.parent)); pair(t("oc_head_f"), L(b.head), L(a.head)); }
+      else { pair(t("oc_title_ar"), b.title_ar, a.title_ar); pair(t("oc_title_en"), b.title_en, a.title_en); pair(t("oc_department"), L(b.department), L(a.department)); pair(t("oc_reports_to"), Ls(b.reports_to), Ls(a.reports_to)); }
+    }
+    if (!b && c.type === "department") { if (a.parent) out.push(`${t("oc_parent")}: ${L(a.parent)}`); if (a.head) out.push(`${t("oc_head_f")}: ${L(a.head)}`); }
+    return [`${kind} · ${name}`, out];
+  }
+  async function showLog() {
+    const list = h("div", { class: "oc-log" }, t("loading"));
+    dialog(t("oc_log"), list).classList.add("wide");
+    const fmt = (iso) => new Intl.DateTimeFormat(getLang() === "ar" ? "ar-OM-u-nu-latn" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Muscat" }).format(new Date(iso));
+    let before = null;
+    const more = h("button", { class: "btn small", type: "button", hidden: true, onclick: () => load() }, t("oc_l_more"));
+    async function load() {
+      try {
+        const r = await api.get(`/api/org-chart/log${before ? `?before=${before}` : ""}`);
+        if (!before) list.replaceChildren();
+        if (!r.items.length && !before) list.append(h("p", { class: "muted" }, t("oc_log_empty")));
+        for (const s of r.items) {
+          const by = (getLang() === "ar" ? s.name_ar || s.name_en : s.name_en || s.name_ar) || s.username || "—";
+          list.append(h("details", { class: "oc-log-item" },
+            h("summary", null, h("b", null, fmt(s.at)), " · ", by, " · ", s.count === 1 ? t("oc_changes_1") : t("oc_changes_n", { n: num(s.count) })),
+            h("ul", null, s.changes.map((c) => { const [title, lines] = changeLines(c); return h("li", null, h("b", null, title), h("div", { class: "muted" }, lines.map((l) => h("div", null, l)))); }))));
+          before = s.id;
+        }
+        more.hidden = !r.more; list.append(more);
+      } catch (e) { list.replaceChildren(h("p", null, errText(e))); }
+    }
+    load();
   }
 
   // ---------------------------------------------------------------- the model
@@ -226,9 +313,10 @@ export async function render(el, _p, { me }) {
     if (edit && D.hidden && D.hidden.length) extras.push(h("section", { class: "card" }, h("h2", null, t("oc_hidden")),
       h("div", { class: "row", style: { flexWrap: "wrap", gap: "6px" } }, D.hidden.map((x) => h("span", { class: "chip" }, nm(x), " ",
         h("button", { class: "btn small", type: "button", onclick: async () => {
-          try { await api.put(`/api/org-chart/person/${x.id}`, { chart_hidden: false }); setUndo({ run: () => api.put(`/api/org-chart/person/${x.id}`, { chart_hidden: true }) }); await reload(); } catch (e) { toast(errText(e), "bad"); }
+          await personOp(x, { chart_hidden: false }, t("oc_l_put_back"));
         } }, t("oc_put_back")))))));
     box.className = full ? "oc-full" : "";
+    queueMicrotask(refreshDraft);
     box.replaceChildren(...(full ? [fsBar()] : extras), wrap);
     applyZoom();
     if (full) return;
@@ -265,7 +353,8 @@ export async function render(el, _p, { me }) {
     q.addEventListener("input", () => { findBox.value = q.value; find(q.value); });
     q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(q.value, true); } });
     return h("div", { class: "oc-fsbar" }, h("b", null, t("nav_org")), q, zoomCtl(),
-      edit ? h("button", { class: "btn small", type: "button", "data-undo": "1", disabled: !undo, onclick: () => doUndo() }, "↶ ", t("oc_undo")) : null,
+      edit ? h("button", { class: "btn small", type: "button", "data-undo": "1", disabled: !ops.length, onclick: () => doUndo() }, "↶ ", t("oc_undo")) : null,
+      edit ? h("button", { class: "btn small primary", type: "button", "data-save": "1", hidden: !ops.length, onclick: () => saveDraft() }, "💾 ", t("oc_save")) : null,
       h("button", { class: "btn small primary", type: "button", onclick: () => setFull(false) }, "✕ ", t("oc_exit_full")));
   }
   const onKey = (e) => { if (e.key === "Escape" && full && !document.querySelector("dialog[open]")) setFull(false); };
@@ -303,19 +392,19 @@ export async function render(el, _p, { me }) {
   const who = (id) => D.people.find((p) => p.id === id);
   async function onDept(id, d) {
     const p = who(id); if (!p) return;
-    await changePerson(p, () => api.post("/api/org-chart/move", { employee_id: id, department_id: d.id }), t("oc_moved", { name: nm(p), to: deptName(d) }));
+    await push({ op: "move", employee_id: id, department_id: refOf("dept", d.id) }, t("oc_moved", { name: nm(p), to: deptName(d) }));
   }
   async function onPerson(id, target) {
     const p = who(id); if (!p || id === target.id) return;
     if (target.department_id) {
       const d = D.departments.find((x) => x.id === target.department_id);
-      return changePerson(p, () => api.post("/api/org-chart/move", { employee_id: id, department_id: target.department_id, before_id: target.id }), t("oc_moved", { name: nm(p), to: deptName(d) || nm(target) }));
+      return push({ op: "move", employee_id: id, department_id: refOf("dept", target.department_id), before_id: target.id }, t("oc_moved", { name: nm(p), to: deptName(d) || nm(target) }));
     }
     return onManager(id, target);
   }
   async function onManager(id, m) {
     const p = who(id); if (!p || id === m.id) return;
-    await changePerson(p, () => api.put(`/api/org-chart/person/${id}`, { manager_employee_id: m.id }), t("oc_moved", { name: nm(p), to: nm(m) }));
+    await personOp(p, { manager_employee_id: m.id }, t("oc_moved", { name: nm(p), to: nm(m) }));
   }
 
   // ---------------------------------------------------------------- panels
@@ -346,7 +435,7 @@ export async function render(el, _p, { me }) {
         p.open ? h("a", { class: "btn", href: `#/staff/${p.id}`, onclick: () => dlg.close() }, t("oc_open_profile")) : null,
         edit && !p.top ? h("button", { class: "btn danger", type: "button", onclick: async () => {
           if (!(await confirm(t("oc_remove_q", { name: nm(p) }), { danger: true, okText: t("oc_remove") }))) return;
-          dlg.close(); changePerson(p, () => api.put(`/api/org-chart/person/${p.id}`, { chart_hidden: true }));
+          dlg.close(); personOp(p, { chart_hidden: true }, t("oc_l_removed_chart"));
         } }, t("oc_remove")) : null,
         edit ? h("button", { class: "btn primary", type: "button", onclick: () => { dlg.close(); personForm(p); } }, t("edit")) : null),
       edit && !p.top ? h("div", { class: "row", style: { marginTop: "10px", gap: "8px" } }, h("span", null, t("oc_move_to")), moveSel,
@@ -358,7 +447,7 @@ export async function render(el, _p, { me }) {
     const also = multi("also", p.also || [], p.id);
     const dlg = dialog(nm(p), h("form", { onsubmit: (e) => {
       e.preventDefault(); dlg.close();
-      changePerson(p, () => api.put(`/api/org-chart/person/${p.id}`, { department_id: dept.value ? Number(dept.value) : null, manager_employee_id: mgr.value ? Number(mgr.value) : null, also: picked(also) }), t("saved"));
+      personOp(p, { department_id: dept.value ? Number(dept.value) : null, manager_employee_id: mgr.value ? Number(mgr.value) : null, also: picked(also) }, nm(p));
     } }, field(t("oc_department"), dept), field(t("oc_reports_to"), mgr), field(t("oc_also"), also),
       h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary" }, t("save")))));
   }
@@ -373,22 +462,13 @@ export async function render(el, _p, { me }) {
     const body = () => ({ name_ar: ar.value, name_en: en.value, parent_employee_id: parent.value ? Number(parent.value) : null, head_employee_id: head.value ? Number(head.value) : null });
     const dlg = dialog(d ? deptName(d) : t("oc_add_dept"), h("form", { onsubmit: async (e) => {
       e.preventDefault();
-      try {
-        if (d) {
-          const before = { name_ar: d.name_ar, name_en: d.name_en, parent_employee_id: d.parent_employee_id, head_employee_id: d.head_employee_id };
-          await api.put(`/api/org-chart/departments/${d.id}`, body());
-          setUndo({ run: () => api.put(`/api/org-chart/departments/${d.id}`, before) });
-        } else {
-          const r = await api.post("/api/org-chart/departments", body());
-          setUndo({ run: () => api.del(`/api/org-chart/departments/${r.department.id}`) });
-        }
-        dlg.close(); toast(t("saved")); await reload();
-      } catch (err) { toast(errText(err), "bad"); }
+      const done = d ? await push({ op: "dept_update", id: refOf("dept", d.id), body: body() }, deptName(d)) : await push({ op: "dept_create", tmp: newKey("dept"), body: body() }, body().name_en || body().name_ar);
+      if (done) dlg.close();
     } }, field(t("oc_name_ar"), ar), field(t("oc_name_en"), en), field(t("oc_parent"), parent), field(t("oc_head_f"), head),
       h("div", { class: "row end", style: { flexWrap: "wrap" } },
         d ? h("button", { class: "btn danger", type: "button", onclick: async () => {
           if (!(await confirm(t("oc_remove_dept_q", { name: deptName(d) }), { danger: true }))) return;
-          try { await api.del(`/api/org-chart/departments/${d.id}`); setUndo({ run: () => api.put(`/api/org-chart/departments/${d.id}`, { active: true }) }); dlg.close(); await reload(); } catch (err) { toast(errText(err), "bad"); }
+          if (await push({ op: "dept_remove", id: refOf("dept", d.id) }, deptName(d))) dlg.close();
         } }, t("oc_remove")) : null,
         h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary" }, t("save")))));
   }
@@ -405,23 +485,15 @@ export async function render(el, _p, { me }) {
     const body = () => ({ ...Object.fromEntries(Object.entries(ins).map(([k, i]) => [k, i.value])), department_id: dept.value ? Number(dept.value) : null, reports_to: picked(to) });
     const dlg = dialog(x ? nm(x) : t("oc_add_ext"), h("form", { onsubmit: async (e) => {
       e.preventDefault();
-      try {
-        if (x) {
-          const before = { name_ar: x.name_ar, name_en: x.name_en, title_ar: x.title_ar, title_en: x.title_en, department_id: x.department_id, reports_to: x.reports_to };
-          await api.put(`/api/org-chart/externals/${x.id}`, body());
-          setUndo({ run: () => api.put(`/api/org-chart/externals/${x.id}`, before) });
-        } else {
-          const r = await api.post("/api/org-chart/externals", body());
-          setUndo({ run: () => api.del(`/api/org-chart/externals/${r.external.id}`) });
-        }
-        dlg.close(); toast(t("saved")); await reload();
-      } catch (err) { toast(errText(err), "bad"); }
+      const b = { ...body(), department_id: refOf("dept", body().department_id) };
+      const done = x ? await push({ op: "ext_update", id: refOf("ext", x.id), body: b }, nm(x)) : await push({ op: "ext_create", tmp: newKey("ext"), body: b }, b.name_en || b.name_ar);
+      if (done) dlg.close();
     } }, field(t("oc_name_ar"), ins.name_ar), field(t("oc_name_en"), ins.name_en), field(t("oc_title_ar"), ins.title_ar), field(t("oc_title_en"), ins.title_en),
       field(t("oc_department"), dept), field(t("oc_reports_to"), to),
       h("div", { class: "row end", style: { flexWrap: "wrap" } },
         x ? h("button", { class: "btn danger", type: "button", onclick: async () => {
           if (!(await confirm(t("oc_remove_q", { name: nm(x) }), { danger: true, okText: t("oc_remove") }))) return;
-          try { await api.del(`/api/org-chart/externals/${x.id}`); setUndo({ run: () => api.put(`/api/org-chart/externals/${x.id}`, { active: true }) }); dlg.close(); await reload(); } catch (err) { toast(errText(err), "bad"); }
+          if (await push({ op: "ext_remove", id: refOf("ext", x.id) }, nm(x))) dlg.close();
         } }, t("oc_remove")) : null,
         h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary" }, t("save")))));
   }
@@ -450,5 +522,13 @@ export async function render(el, _p, { me }) {
     pdfPreview({ title: t("nav_org"), make });
   }
 
+  // a draft left in this tab (another page opened in between): shown again, still unsaved
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(KEY) || "null");
+    if (edit && kept && Array.isArray(kept.ops) && kept.ops.length) {
+      ({ ops, kinds, seq } = kept);
+      try { D = await preview(); } catch { ops = []; kinds = {}; keep(); toast(t("oc_draft_lost"), "bad"); }
+    }
+  } catch { /* nothing kept */ }
   draw();
 }
