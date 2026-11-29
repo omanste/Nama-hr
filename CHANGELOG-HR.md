@@ -21,6 +21,11 @@ How to write an entry (one per change, under the day it was made):
 The history before this page existed (26 October – 22 November 2026) was filled in from the project history; its dates
 are the dates of each change on dev.
 
+## 2026-11-30
+- [General · Improvement] The staff guide explains «دليل الاستخدام» | دليل الموظف يشرح «دليل الاستخدام»
+  A new step in the staff guide (version 1.1): where to find your guides, searching them, choosing Arabic or English, and downloading a PDF for phone or computer; staff get a “Your guide was updated” notification. | خطوة جديدة في دليل الموظف (الإصدار 1.1): مكان أدلتك، والبحث فيها، واختيار العربية أو الإنجليزية، وتنزيلها PDF للهاتف أو الكمبيوتر؛ ويصل الموظفين إشعار «تم تحديث دليلك».
+  key: staff-guide-1-1
+
 ## 2026-11-29
 - [General · Improvement] The guides tab is now called «دليل الاستخدام» in Arabic | تبويب الأدلة أصبح اسمه «دليل الاستخدام»
   The Arabic name of the user guides tab, its menu item and its notification is now «دليل الاستخدام»; English stays “User guides”. | أصبح الاسم العربي لتبويب الأدلة وعنصره في القائمة وإشعاره «دليل الاستخدام»؛ ويبقى بالإنجليزية “User guides”.

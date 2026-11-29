@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.0",
- "updated": "2026-11-29",
- "hash": "62fb9e58dc7ad0d3",
+ "version": "1.1",
+ "updated": "2026-11-30",
+ "hash": "5b5a294b54da603e",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "خطوة جديدة: دليل الاستخدام — مكان أدلتك، والبحث فيها، واختيار اللغة، وتنزيلها PDF",
+   "en": "New step: User guides — find your guides, search them, choose the language and download a PDF"
+  },
   {
    "ar": "الأدلة الآن داخل البوابة في «دليل الاستخدام»، مع البحث وتنزيل PDF للهاتف أو الكمبيوتر.",
    "en": "The guides are now inside the portal under “User guides”, with search and PDF for phone or computer."
@@ -820,6 +824,69 @@
         "en": "You can “Cancel order” only while it is still “New”. After delivery, “Rate the service” with 1 to 5 stars. If the item isn't available you get a notification with the reason. For anything that isn't a drink (e.g. bring printer paper) choose “Other task” and write what you need."
        },
        "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "دليل الاستخدام",
+      "en": "User guides"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "افتح «دليل الاستخدام» من القائمة (على الهاتف من «المزيد»). ترى الأدلة الخاصة بدورك في البوابة: دليل الموظف للجميع، ومعه دليل المدير لمن يدير فريقاً، ودليل البانتري لعامل البانتري.",
+        "en": "Open “User guides” from the menu (on a phone, under “More”). You see the guides for your role in the portal: the staff guide for everyone, plus the manager guide if you manage a team, and the pantry guide for the office boy."
+       }
+      },
+      {
+       "type": "chips",
+       "arrow": true,
+       "items": {
+        "ar": [
+         "المزيد",
+         "دليل الاستخدام",
+         "دليل الموظف"
+        ],
+        "en": [
+         "More",
+         "User guides",
+         "Staff guide"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "اكتب في «ابحث في الدليل…» لتظهر الخطوات التي فيها الكلمة، واختر لغة الدليل: عربي أو English. ونزّله PDF من الزرين:",
+        "en": "Type in “Search the guide…” to show the steps that contain the word, and choose the guide's language: عربي or English. Download it as a PDF with the two buttons:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "PDF للهاتف",
+         "PDF للكمبيوتر",
+         "تنزيل",
+         "طباعة"
+        ],
+        "en": [
+         "PDF — Mobile",
+         "PDF — Computer",
+         "Download",
+         "Print"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "أعلى كل دليل إصداره و«آخر تحديث» وقائمة «الجديد». يتحدّث الدليل تلقائياً مع كل تغيير في البوابة، ويصلك إشعار «تم تحديث دليلك».",
+        "en": "At the top of each guide: its version, “Last updated” and a “What's new” list. The guide updates by itself with every change to the portal, and you get a notification “Your guide was updated”."
+       }
       }
      ]
     }
