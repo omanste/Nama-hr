@@ -27,6 +27,9 @@ const mins = (a, b) => (a && b ? Math.max(0, (Date.parse(b) - Date.parse(a)) / 6
 
 const pantryUsers = (db) => db.prepare("SELECT id FROM users WHERE role='pantry' AND active=1").all().map((u) => u.id);
 const itemRow = (db, id) => db.prepare("SELECT * FROM pantry_items WHERE id=?").get(id);
+// the delivery places (HR and Admin keep the list): [{ id, ar, en }]
+export const placesOf = (db) => getSetting(db, "pantry_places", []) || [];
+const placeById = (db, id) => (id ? placesOf(db).find((p) => p.id === id) || null : null);
 const parseTypes = (s) => { try { return JSON.parse(s || "null") || []; } catch { return []; } };
 const menuView = (x) => ({ ...x, types: parseTypes(x.types), sugar: !!x.sugar, milk: !!x.milk, active: !!x.active });
 
@@ -36,7 +39,8 @@ export function orderView(db, id) {
     FROM pantry_orders o JOIN employees e ON e.id=o.employee_id LEFT JOIN departments d ON d.id=e.department_id
     LEFT JOIN users au ON au.id=o.accepted_by LEFT JOIN employees ae ON ae.id=au.employee_id WHERE o.id=?`).get(id);
   if (!o) return null;
-  return { ...o, items: db.prepare("SELECT * FROM pantry_order_items WHERE order_id=? ORDER BY id").all(id) };
+  const pl = placeById(db, o.place_id); // a place from the list: its name in both languages, as it is called now
+  return { ...o, place_ar: pl ? pl.ar || pl.en : o.place, place_en: pl ? pl.en || pl.ar : o.place, items: db.prepare("SELECT * FROM pantry_order_items WHERE order_id=? ORDER BY id").all(id) };
 }
 const listOrders = (db, where, args, order = "o.created_at DESC", limit = 500) => db.prepare(`SELECT o.id FROM pantry_orders o JOIN employees e ON e.id=o.employee_id
   WHERE ${where.join(" AND ") || "1=1"} ORDER BY ${order} LIMIT ${limit}`).all(...args).map((r) => orderView(db, r.id));
@@ -55,7 +59,27 @@ export function registerPantry(api, ctx) {
     const items = db.prepare(`SELECT * FROM pantry_items ${all ? "" : "WHERE active=1"} ORDER BY sort, id`).all().map(menuView);
     const e = req.sess.employee;
     const dept = e && e.department_id ? db.prepare("SELECT name_ar, name_en FROM departments WHERE id=?").get(e.department_id) : null;
-    send(req, res, 200, { items, place: e ? e.pantry_place || (dept ? dept.name_ar || dept.name_en : "") : "", canEdit: MENU_EDIT.includes(req.sess.user.role) });
+    const places = placesOf(db), lastId = e && e.pantry_place_id && places.some((p) => p.id === e.pantry_place_id) ? e.pantry_place_id : null;
+    send(req, res, 200, { items, places, place_id: lastId, place: e ? e.pantry_place || (dept ? dept.name_ar || dept.name_en : "") : "", canEdit: MENU_EDIT.includes(req.sess.user.role) });
+  });
+  // the delivery places: HR and Admin add, rename, order and remove them (an order keeps its place's name)
+  api.put("/api/pantry/places", async (req, res) => {
+    if (!MENU_EDIT.includes(req.sess.user.role)) throw forbidden();
+    const b = await readJson(req);
+    if (!Array.isArray(b.places) || b.places.length > 100) throw bad("places must be a list", "places");
+    const seen = new Set();
+    const places = b.places.map((x, i) => {
+      const ar = String((x && x.ar) || "").trim().slice(0, 60), en = String((x && x.en) || "").trim().slice(0, 60);
+      if (!ar && !en) throw bad(`Place ${i + 1}: a name is needed`, "places");
+      let id = /^[a-z0-9-]{3,40}$/.test(String((x && x.id) || "")) ? String(x.id) : `p-${Date.now().toString(36)}-${i}`;
+      if (seen.has(id)) id = `p-${Date.now().toString(36)}-${i}`;
+      seen.add(id);
+      return { id, ar, en };
+    });
+    const before = placesOf(db);
+    setSetting(db, "pantry_places", places);
+    audit(db, req.sess.user.id, "pantry.places", "setting", null, before, places);
+    send(req, res, 200, { places });
   });
   const cleanItem = (b, cur = null) => {
     const v = {};
@@ -113,20 +137,24 @@ export function registerPantry(api, ctx) {
       const sugar = it.sugar ? (SUGAR.includes(x.sugar) ? x.sugar : "normal") : null;
       return { it, qty, note, variant: ty ? ty.en || ty.ar : variant || null, variant_ar: ty ? ty.ar || ty.en : variant || null, sugar, milk: it.milk && x.milk ? 1 : 0 };
     });
-    const place = String(b.place || "").trim().slice(0, 120); if (!place) throw bad("Where should it be brought?", "place");
+    // a place from the list (kept by its id), or one written in ("Other place")
+    const pl = b.place_id ? placeById(db, String(b.place_id)) : null;
+    if (b.place_id && !pl) throw bad("This place is no longer on the list", "place");
+    const place = pl ? pl.ar || pl.en : String(b.place || "").trim().slice(0, 120); if (!place) throw bad("Where should it be brought?", "place");
+    const placeId = pl ? pl.id : null;
     const guests = b.for_meeting ? Number(b.guests || 0) : null;
     if (b.for_meeting && !(Number.isInteger(guests) && guests >= 1 && guests <= 200)) throw bad("How many people? 1 to 200", "guests");
     const id = tx(db, () => {
-      const o = db.prepare("INSERT INTO pantry_orders(employee_id,user_id,place,note,for_meeting,guests,status,created_at) VALUES(?,?,?,?,?,?,'new',?)")
-        .run(s.employee.id, s.user.id, place, String(b.note || "").trim().slice(0, 300) || null, b.for_meeting ? 1 : 0, guests, nowIso()).lastInsertRowid;
+      const o = db.prepare("INSERT INTO pantry_orders(employee_id,user_id,place,place_id,note,for_meeting,guests,status,created_at) VALUES(?,?,?,?,?,?,?,'new',?)")
+        .run(s.employee.id, s.user.id, place, placeId, String(b.note || "").trim().slice(0, 300) || null, b.for_meeting ? 1 : 0, guests, nowIso()).lastInsertRowid;
       const li = db.prepare("INSERT INTO pantry_order_items(order_id,item_id,name_ar,name_en,kind,variant,variant_ar,qty,sugar,milk,note) VALUES(?,?,?,?,?,?,?,?,?,?,?)");
       for (const l of lines) li.run(o, l.it.id, l.it.name_ar, l.it.name_en, l.it.kind, l.variant, l.variant_ar, l.qty, l.sugar, l.milk, l.note || null);
-      db.prepare("UPDATE employees SET pantry_place=? WHERE id=?").run(place, s.employee.id); // the next order starts here
+      db.prepare("UPDATE employees SET pantry_place=?, pantry_place_id=? WHERE id=?").run(place, placeId, s.employee.id); // the next order starts here
       audit(db, s.user.id, "pantry.order", "pantry_order", o, null, { place, items: lines.map((l) => [l.it.id, l.qty]) });
       return o;
     });
     const o = orderView(db, id), w = who(o);
-    notify(ctx, pantryUsers(db), { title_ar: `☕ طلب جديد من ${w.ar}`, title_en: `☕ New order from ${w.en}`, body_ar: `${summaryOf(o, "ar")} — ${place}`, body_en: `${summaryOf(o, "en")} — ${place}`, link: "#/pantry", inAppOnly: true });
+    notify(ctx, pantryUsers(db), { title_ar: `☕ طلب جديد من ${w.ar}`, title_en: `☕ New order from ${w.en}`, body_ar: `${summaryOf(o, "ar")} — ${o.place_ar}`, body_en: `${summaryOf(o, "en")} — ${o.place_en}`, link: "#/pantry", inAppOnly: true });
     send(req, res, 201, { order: o });
   });
   // my orders (newest first), for the live status

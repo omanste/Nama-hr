@@ -8,7 +8,26 @@ import { render as rerender } from "../app.js";
 
 export async function render(el, _p, { me }) {
   if (!["hr", "admin"].includes(me.user.role)) throw { status: 403 };
-  const { items } = await api.get("/api/pantry/menu?all=1");
+  const { items, places } = await api.get("/api/pantry/menu?all=1");
+  // the delivery places staff choose from ("Other place" stays for anything not on the list)
+  function placesCard() {
+    const rows = places.map((p) => ({ ...p }));
+    const list = h("div", { class: "pt-places" });
+    const draw = () => list.replaceChildren(...(rows.length ? rows.map((r, i) => h("div", { class: "pt-placerow" },
+      h("input", { value: r.ar || "", dir: "rtl", maxlength: 60, placeholder: t("pt_place_ar"), "aria-label": t("pt_place_ar"), oninput: (e) => { r.ar = e.target.value; } }),
+      h("input", { value: r.en || "", dir: "ltr", maxlength: 60, placeholder: t("pt_place_en"), "aria-label": t("pt_place_en"), oninput: (e) => { r.en = e.target.value; } }),
+      h("button", { type: "button", class: "btn small", disabled: i === 0, "aria-label": t("pt_up"), onclick: () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; draw(); } }, "↑"),
+      h("button", { type: "button", class: "btn small", disabled: i === rows.length - 1, "aria-label": t("pt_down"), onclick: () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; draw(); } }, "↓"),
+      h("button", { type: "button", class: "btn small danger", "aria-label": t("delete"), onclick: () => { rows.splice(i, 1); draw(); } }, "✕"))) : [h("p", { class: "muted" }, t("pt_places_none"))]));
+    draw();
+    return h("section", { class: "card" }, h("h2", null, "📍 ", t("pt_places")), h("p", { class: "sub" }, t("pt_places_hint")), list,
+      h("div", { class: "row", style: { gap: "10px", marginTop: "10px" } },
+        h("button", { type: "button", class: "btn", onclick: () => { rows.push({ ar: "", en: "" }); draw(); list.lastChild.querySelector("input").focus(); } }, "＋ ", t("pt_place_add")),
+        h("span", { class: "grow" }),
+        h("button", { type: "button", class: "btn primary", onclick: async () => {
+          try { await api.put("/api/pantry/places", { places: rows.filter((r) => (r.ar || "").trim() || (r.en || "").trim()) }); toast(t("saved")); rerender(); } catch (er) { toast(errText(er), "bad"); }
+        } }, t("save"))));
+  }
   const typesText = (ts) => (ts || []).map((x) => [x.en, x.ar].filter(Boolean).join(" | ")).join("\n");
   const parseTypes = (s) => s.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const [en, ar] = l.split("|").map((x) => x.trim()); return { en: en || "", ar: ar || en || "" }; });
   function editor(it) {
@@ -33,5 +52,5 @@ export async function render(el, _p, { me }) {
           try { if (it.id) await api.put(`/api/pantry/menu/${it.id}`, body()); else await api.post("/api/pantry/menu", body()); toast(t("saved")); rerender(); } catch (er) { toast(errText(er), "bad"); }
         } }, t("save"))));
   }
-  el.append(backLink("#/pantry/reports"), pageHead(t("pt_menu_edit")), ...items.map(editor), editor({}));
+  el.append(backLink("#/pantry/reports"), pageHead(t("pt_menu_edit")), placesCard(), ...items.map(editor), editor({}));
 }

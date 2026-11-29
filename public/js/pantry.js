@@ -13,6 +13,8 @@ export const statusBadge = (s) => h("span", { class: `badge ${STATUS_CLASS[s] ||
 const clock = (iso) => (iso ? new Intl.DateTimeFormat(getLang() === "ar" ? "ar-OM-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Muscat" }).format(new Date(iso)) : "");
 export const timeOf = clock;
 /** "2× Coffee (Turkish coffee) · sugar little · milk — hot" */
+/** An order's place in the reader's language (a place from the list), else as it was written. */
+export const placeText = (o) => (getLang() === "ar" ? o.place_ar || o.place : o.place_en || o.place) || "";
 export function lineText(i) {
   const bits = [`${i.qty > 1 ? `${num(i.qty)}× ` : ""}${L2(i)}${i.variant ? ` (${getLang() === "ar" ? i.variant_ar || i.variant : i.variant})` : ""}`];
   if (i.sugar) bits.push(`${t("pt_sugar")}: ${t("pt_sugar_" + i.sugar)}`);
@@ -44,7 +46,7 @@ export function myOrders() {
   function card(o) {
     const taker = nm({ name_ar: o.taker_ar, name_en: o.taker_en }) || o.taker_username;
     return h("div", { class: "card pt-card" },
-      h("div", { class: "card-head" }, h("b", null, clock(o.created_at), " · ", o.place), statusBadge(o.status)),
+      h("div", { class: "card-head" }, h("b", null, clock(o.created_at), " · ", placeText(o)), statusBadge(o.status)),
       h("ul", { class: "pt-lines" }, o.items.map((i) => h("li", null, lineText(i)))),
       o.for_meeting ? h("div", { class: "sub" }, "👥 ", t("pt_guests", { n: num(o.guests || 0) })) : null,
       steps(o),
@@ -74,7 +76,18 @@ export async function openOrder() {
   const menu = await api.get("/api/pantry/menu").catch((e) => { toast(errText(e), "bad"); return null; });
   if (!menu) return;
   const cart = [];
-  const place = h("input", { value: menu.place || "", maxlength: 120, "aria-label": t("pt_place") });
+  // where to: a place from HR's list, or "Other place" written in; it starts at the last order's place (else the department)
+  const places = menu.places || [];
+  const place = h("input", { value: menu.place_id ? "" : menu.place || "", maxlength: 120, "aria-label": t("pt_place_other"), placeholder: t("pt_place_other_hint") });
+  const placeSel = places.length ? h("select", { "aria-label": t("pt_place") },
+    places.map((p) => h("option", { value: p.id }, getLang() === "ar" ? p.ar || p.en : p.en || p.ar)), h("option", { value: "" }, t("pt_place_other"))) : null;
+  if (placeSel) {
+    const byName = places.find((p) => menu.place && [p.ar, p.en].includes(menu.place));
+    placeSel.value = menu.place_id || (byName ? byName.id : menu.place ? "" : places[0].id);
+    if (byName && !menu.place_id) place.value = "";
+    const sync = () => { place.hidden = placeSel.value !== ""; if (!place.hidden) place.focus(); };
+    placeSel.addEventListener("change", sync); place.hidden = placeSel.value !== "";
+  }
   const meeting = h("input", { type: "checkbox" }), people = h("input", { type: "number", min: 1, max: 200, value: 2, inputmode: "numeric", hidden: true, "aria-label": t("pt_people"), style: { width: "90px" } });
   meeting.addEventListener("change", () => { people.hidden = !meeting.checked; });
   const cartBox = h("div", { class: "pt-cart" }), config = h("div", { class: "pt-config" });
@@ -110,7 +123,7 @@ export async function openOrder() {
   const grid = h("div", { class: "pt-grid" }, menu.items.map((it) => h("button", { type: "button", class: "pt-tile", onclick: () => pick(it) }, icon(it, 52), h("span", null, L2(it)))));
   const mine = myOrders();
   const orderPane = h("div", { class: "pt-pane" }, grid, config, cartBox,
-    h("label", { class: "field" }, h("span", null, t("pt_place")), place),
+    h("div", { class: "field" }, h("label", null, t("pt_place")), placeSel ? h("div", { class: "pt-placebox" }, placeSel, place) : place),
     h("div", { class: "row", style: { gap: "10px", alignItems: "center" } }, h("label", { class: "row", style: { gap: "8px" } }, meeting, t("pt_meeting")), people),
     h("div", { class: "row end" }, h("button", { type: "button", class: "btn primary", onclick: send }, "☕ ", t("pt_send"))));
   const minePane = h("div", { class: "pt-pane", hidden: true }, mine.el);
@@ -119,7 +132,7 @@ export async function openOrder() {
   async function send() {
     if (!cart.length) { toast(t("pt_cart_empty"), "bad"); return; }
     try {
-      await api.post("/api/pantry/orders", { items: cart.map(({ it, variantName, ...c }) => c), place: place.value.trim(), for_meeting: meeting.checked, guests: meeting.checked ? Number(people.value) : null });
+      await api.post("/api/pantry/orders", { items: cart.map(({ it, variantName, ...c }) => c), ...(placeSel && placeSel.value ? { place_id: placeSel.value } : { place: place.value.trim() }), for_meeting: meeting.checked, guests: meeting.checked ? Number(people.value) : null });
       toast(t("pt_sent")); cart.length = 0; drawCart(); show("mine");
     } catch (e) { toast(errText(e), "bad"); }
   }

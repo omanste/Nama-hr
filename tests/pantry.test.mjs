@@ -158,3 +158,26 @@ test("once: NAMA-027 and NAMA-028 go to a Pantry department under the HR Manager
   t.db.prepare("UPDATE employees SET department_id=? WHERE id=?").run(dept.id, a.emp.id);
   assert.equal(t.db.prepare("SELECT value FROM settings WHERE key='pantry_staff_done'").get()?.value, "true");
 });
+
+test("delivery places: HR and Admin keep the list; staff choose one (or write another); the name shows in each language and follows a rename", async () => {
+  assert.equal((await s1.c.put("/api/pantry/places", { places: [{ ar: "x", en: "x" }] })).status, 403, "staff can't edit");
+  assert.equal((await boy1.c.put("/api/pantry/places", { places: [] })).status, 403, "nor the office boy");
+  assert.equal((await hr.c.put("/api/pantry/places", { places: [{ ar: "", en: "" }] })).status, 400, "a name is needed");
+  const r = await hr.c.put("/api/pantry/places", { places: [{ ar: "قاعة الاجتماعات 1", en: "Meeting room 1" }, { ar: "الاستقبال", en: "Reception" }] });
+  assert.equal(r.status, 200); const [mr, rec] = r.data.places; assert.ok(mr.id && rec.id && mr.id !== rec.id);
+  assert.equal((await admin.put("/api/pantry/places", { places: r.data.places })).status, 200, "Admin too");
+  assert.deepEqual((await s1.c.get("/api/pantry/menu")).data.places.map((p) => p.en), ["Meeting room 1", "Reception"]);
+  const tea = item("Tea").id;
+  assert.equal((await order(s1, { items: [{ item_id: tea }], place_id: "p-nope" })).status, 400, "a place no longer on the list");
+  const o = (await order(s1, { items: [{ item_id: tea }], place_id: mr.id })).data.order;
+  assert.deepEqual([o.place_id, o.place_ar, o.place_en], [mr.id, "قاعة الاجتماعات 1", "Meeting room 1"]);
+  assert.equal((await s1.c.get("/api/pantry/menu")).data.place_id, mr.id, "the next order starts at the same place");
+  assert.ok((await boy1.c.get("/api/notifications")).data.items.some((n) => /Meeting room 1/.test(n.body_en) && /قاعة الاجتماعات 1/.test(n.body_ar)));
+  // renamed: the order shows the new name; "Other place" still works and clears the remembered list choice
+  await hr.c.put("/api/pantry/places", { places: [{ id: mr.id, ar: "قاعة مجلس الإدارة", en: "Board room" }, rec] });
+  assert.equal((await boy1.c.get("/api/pantry/queue")).data.open.find((x) => x.id === o.id).place_en, "Board room");
+  const w = (await order(s1, { items: [{ item_id: tea }], place: "Roof terrace" })).data.order;
+  assert.deepEqual([w.place_id, w.place_en, w.place_ar], [null, "Roof terrace", "Roof terrace"]);
+  assert.equal((await s1.c.get("/api/pantry/menu")).data.place_id, null);
+  for (const x of [o, w]) await s1.c.post(`/api/pantry/orders/${x.id}/cancel`, {});
+});

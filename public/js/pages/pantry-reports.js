@@ -7,7 +7,7 @@ import { h, toast, errText, num, pageHead, empty, dmy, todayIso } from "../ui.js
 import { saveXlsx } from "../xlsx-out.js";
 import { pdfPreview } from "../pdf-preview.js";
 import { letterPage, logoData, makePdf } from "../att-pdf.js";
-import { lineText, statusBadge, timeOf } from "../pantry.js";
+import { lineText, statusBadge, timeOf, placeText } from "../pantry.js";
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const WD = (d) => new Intl.DateTimeFormat(getLang() === "ar" ? "ar-OM" : "en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 10, 1 + d))); // 1 Nov 2026 is a Sunday
@@ -44,7 +44,7 @@ export async function render(el, _p, { me }) {
       dlg.lastChild.replaceWith(items.length ? h("div", { class: "table-wrap" }, h("table", { class: "rl-table" },
         h("thead", null, h("tr", null, [t("pt_when"), t("pt_who"), t("pt_items"), t("pt_place"), t("pt_by"), t("pt_status")].map((x) => h("th", null, x)))),
         h("tbody", null, items.map((o) => h("tr", null, h("td", { "data-label": t("pt_when") }, `${dmy(o.created_at)} ${timeOf(o.created_at)}`), h("td", { "data-label": t("pt_who") }, nm(o)),
-          h("td", { "data-label": t("pt_items") }, o.items.map(lineText).join("، ")), h("td", { "data-label": t("pt_place") }, o.place),
+          h("td", { "data-label": t("pt_items") }, o.items.map(lineText).join("، ")), h("td", { "data-label": t("pt_place") }, placeText(o)),
           h("td", { "data-label": t("pt_by") }, nm({ name_ar: o.taker_ar, name_en: o.taker_en }) || o.taker_username || "—"), h("td", { "data-label": t("pt_status") }, statusBadge(o.status))))))) : empty());
     } catch (e) { dlg.lastChild.replaceWith(empty(errText(e))); }
   }

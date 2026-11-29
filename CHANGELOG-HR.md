@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-11-29
+- [Pantry · Improvement] Delivery places to choose from | أماكن توصيل للاختيار منها
+  “Deliver to” is now a list: HR and Admin add the places (Arabic and English names), order and remove them at the top of the Pantry menu page; staff pick one when they order, or “Other place…” to write another. The next order starts at the last place, and the office boy sees the place in his language (a renamed place shows its new name). | أصبح «مكان التوصيل» قائمة: تضيف الموارد البشرية ومدير النظام الأماكن (بالعربية والإنجليزية) وترتّبها وتحذفها أعلى صفحة «قائمة البانتري»؛ ويختار الموظف منها عند الطلب، أو «مكان آخر…» ليكتب غيره. ويبدأ الطلب التالي بآخر مكان، ويرى عامل البانتري المكان بلغته (ويظهر الاسم الجديد إذا عُدّل).
+  key: pantry-places
 - [Pantry · Fix] The office boy has the same profile, attendance and pages as all staff | عامل البانتري له نفس الملف والحضور والصفحات مثل كل الموظفين
   The office boy now starts on Home like everyone else, with the check-in / check-out button (location, Face ID or photo, flags to his manager), his shift's check-out time and reminders, his leave balance and requests; his menu has My leave, Permissions, My attendance, Staff Voice, Calendar and My profile (documents included). Pantry orders is added as his work screen, in the menu and as a card on Home. A role changes only the work screens, never the profile or attendance. | أصبح عامل البانتري يبدأ من الرئيسية مثل الجميع، بزر تسجيل الحضور والانصراف (الموقع، ثم بصمة الوجه أو الصورة، والتنبيهات لمديره)، ووقت انصراف ورديته والتذكيرات، ورصيد إجازاته وطلباته؛ وقائمته فيها إجازاتي والاستئذانات وحضوري وصوت الموظف والتقويم وملفي (مع المستندات). وأُضيفت «طلبات البانتري» شاشةَ عمله في القائمة وبطاقةً في الرئيسية. الدور يغيّر شاشات العمل فقط، ولا يغيّر الملف أو الحضور.
   key: pantry-staff-same

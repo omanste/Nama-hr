@@ -5,7 +5,7 @@
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { h, toast, errText, confirm, num, pageHead, empty } from "../ui.js";
-import { myOrders, openOrder, lineText, statusBadge, steps, timeOf } from "../pantry.js";
+import { myOrders, openOrder, lineText, statusBadge, steps, timeOf, placeText } from "../pantry.js";
 
 let audio = null;
 function ring() {
@@ -25,7 +25,7 @@ function card(o, now, { mine = false, readOnly = false, step = null } = {}) {
   return h("div", { class: `card pt-qcard${o.status === "new" && w >= 10 ? " late" : ""}${mine ? " mine" : ""}` },
     h("div", { class: "card-head" }, h("div", null, h("b", { class: "pt-who" }, nm(o) || "—"), h("div", { class: "sub" }, `${o.emp_no} · ${(o.dept_ar || o.dept_en) ? nm({ name_ar: o.dept_ar, name_en: o.dept_en }) : ""}`)),
       h("div", { class: "pt-qside" }, statusBadge(o.status), o.status === "new" ? h("span", { class: `badge ${w >= 10 ? "b-rejected" : "b-pending"}` }, "⏱ ", t("pt_waiting", { n: num(w) })) : null)),
-    h("div", { class: "pt-place" }, "📍 ", h("b", null, o.place), o.for_meeting ? h("span", null, " · 👥 ", t("pt_guests", { n: num(o.guests || 0) })) : null),
+    h("div", { class: "pt-place" }, "📍 ", h("b", null, placeText(o)), o.for_meeting ? h("span", null, " · 👥 ", t("pt_guests", { n: num(o.guests || 0) })) : null),
     h("ul", { class: "pt-lines big" }, o.items.map((i) => h("li", null, lineText(i)))),
     steps(o),
     taker && o.status !== "new" ? h("div", { class: "sub" }, mine && !readOnly ? h("span", { class: "badge b-approved" }, t("pt_mine_badge")) : t("pt_taken_by", { name: taker })) : null,

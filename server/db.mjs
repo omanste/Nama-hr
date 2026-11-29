@@ -297,6 +297,9 @@ const MIGRATIONS = [
      ["مهمة أخرى", "Other task", "📝", "task", null, 0, 0]].forEach(([ar, en, icon, kind, types, sugar, milk], i) =>
       ins.run(ar, en, icon, kind, types ? JSON.stringify(types.map(([a, e]) => ({ ar: a, en: e }))) : null, sugar, milk, i + 1, at));
   },
+  // 49: the pantry's delivery places — HR and Admin keep the list (setting "pantry_places"); an order and a person's last
+  // choice keep the place's id, so its name shows in each reader's language (and follows a rename)
+  (db) => db.exec("ALTER TABLE pantry_orders ADD COLUMN place_id TEXT; ALTER TABLE employees ADD COLUMN pantry_place_id TEXT;"),
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record
