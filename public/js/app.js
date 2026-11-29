@@ -45,6 +45,8 @@ const ROUTES = [
   ["/attendance/upload", "att-upload"],
   ["/profile-changes", "profile-changes"],
   ["/hr-updates", "updates"],
+  ["/hr-updates/guides", "guides"],
+  ["/hr-updates/guides/:id", "guides"],
   ["/org-chart", "org-chart"],
   ["/pantry", "pantry"],
   ["/pantry/menu", "pantry-menu"],
@@ -87,7 +89,8 @@ function navItems() {
   if (["hr", "admin", "ceo", "chairman", "consultant", "accounts"].includes(me.user.role) || me.isApprover || me.hasTeam) items.push(["#/attendance/online", "nav_att_online", "finger"]);
   if (["hr", "admin", "accounts", "ceo", "chairman"].includes(me.user.role)) items.push(["#/attendance/allowances", "nav_allowances", "list"], ["#/attendance/overtime", "nav_overtime", "clock"]);
   if (can.edit()) items.push(["#/profile-changes", "nav_profile_changes", "check", me.pendingProfileChanges], ["#/cap-reviews", "nav_cap_reviews", "clock", me.pendingCapReviews], ["#/import", "nav_import", "upload"]);
-  if (can.edit()) items.push(["#/hr-updates", "nav_hr_updates", "list"]); // what changed in the HR portal (HR and Admin)
+  // HR system updates: the updates log (HR and Admin) and the user guides (everyone — each sees their role's guides)
+  items.push(can.edit() ? ["#/hr-updates", "nav_hr_updates", "book"] : ["#/hr-updates/guides", "gd_title", "book"]);
   if (["hr", "admin"].includes(me.user.role)) items.push(["#/pantry", "pt_nav_queue", "cup"]); // the live pantry orders
   if (["hr", "admin", "ceo", "chairman"].includes(me.user.role)) items.push(["#/pantry/reports", "pt_reports", "cup"]); // pantry reports (and the menu for HR / Admin)
   if (can.admin()) items.push(["#/settings", "nav_settings", "gear"], ["#/users", "nav_users", "key"], ["#/hr-backup", "nav_hr_backup", "upload"]);
@@ -100,7 +103,7 @@ export const menuItems = navItems;
 const ICONS = {
   home: "M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z", leave: "M7 3v3M17 3v3M4 8h16M5 5h14v16H5z", user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0",
   check: "M4 12l5 5L20 6", cup: "M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8zm13 2h1.5a2.5 2.5 0 0 1 0 5H17M7 3v2M10 3v2M13 3v2", org: "M9.5 3h5v4h-5zM3 17h5v4H3zm6.5 0h5v4h-5zM16 17h5v4h-5zM12 7v5M5.5 17v-5h13v5M12 12v5", people: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 10a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3",
-  list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", upload: "M12 16V4m0 0-5 5m5-5 5 5M4 20h16", gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8-3 2-1-2-4-2 .5-1.5-1L16 4h-4l-.5 2.5-1.5 1L8 7 6 11l2 1-.1 1.5L6 15l2 4 2-.5 1.5 1L12 22h4l.5-2.5 1.5-1 2 .5 2-4-2-1z",
+  list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", book: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zm0 16a2 2 0 0 1 2-2h13v2H6a2 2 0 0 1-2-2zM8 7h7M8 11h5", upload: "M12 16V4m0 0-5 5m5-5 5 5M4 20h16", gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8-3 2-1-2-4-2 .5-1.5-1L16 4h-4l-.5 2.5-1.5 1L8 7 6 11l2 1-.1 1.5L6 15l2 4 2-.5 1.5 1L12 22h4l.5-2.5 1.5-1 2 .5 2-4-2-1z",
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   finger: "M12 11v4a6 6 0 0 1-1 3.5M8.5 21A9 9 0 0 0 9 13v-2a3 3 0 0 1 6 0v1M15.5 20a14 14 0 0 0 .5-4M5 17.5A8 8 0 0 0 6 13v-2a6 6 0 0 1 11-3.3M19 16v-3a6 6 0 0 0-.4-2",
   chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM8 11h8M8 14h5",

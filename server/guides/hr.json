@@ -1,0 +1,758 @@
+{
+ "id": "hr",
+ "version": "1.0",
+ "updated": "2026-11-29",
+ "hash": "7dfe0ef9f51262e5",
+ "title": {
+  "ar": "دليل الموارد البشرية",
+  "en": "HR guide"
+ },
+ "sub": {
+  "ar": "ما ينتظر الموارد البشرية، وملفات الموظفين والحضور والتقارير والإعدادات.",
+  "en": "What waits for HR, staff profiles, attendance, reports and settings."
+ },
+ "whatsNew": [
+  {
+   "ar": "الأدلة الآن داخل البوابة في «أدلة الاستخدام» حسب دور كل موظف، وتصلهم إشعارات عند تحديثها.",
+   "en": "The guides are now inside the portal under “User guides”, by role, with a notification when they change."
+  },
+  {
+   "ar": "البانتري: عامل البانتري، قائمة الأصناف، أماكن التوصيل، الطلبات المباشرة والتقارير.",
+   "en": "Pantry: the office boy, the menu, delivery places, live orders and reports."
+  },
+  {
+   "ar": "تعديل الهيكل التنظيمي مع الحفظ أو التراجع وسجل التغييرات.",
+   "en": "Editing the organization chart with Save / Discard and a change log."
+  },
+  {
+   "ar": "سجل الطلبات: بانتظار الإجراء، حسب الحالة، حسب الموظف، والإعادة للتعديل.",
+   "en": "Requests log: awaiting action, by status, by employee, and Return for changes."
+  }
+ ],
+ "intro": [
+  {
+   "icon": "↹",
+   "title": {
+    "ar": "مسار الطلب",
+    "en": "How a request moves"
+   },
+   "blocks": [
+    {
+     "type": "chips",
+     "items": {
+      "ar": [
+       "الموظف يرسل",
+       "المدير المباشر",
+       "الموارد البشرية",
+       "✓ يصل الموظف القرار"
+      ],
+      "en": [
+       "Staff member sends",
+       "Direct manager",
+       "HR",
+       "✓ Decision reaches them"
+      ]
+     },
+     "arrow": true
+    },
+    {
+     "type": "p",
+     "text": {
+      "ar": "يصل كل من عليه قرار إشعار على الهاتف والكمبيوتر، ويظهر رقم على الصفحة التي فيها الطلب. فعّل الإشعارات من «المزيد» ← «الإشعارات».",
+      "en": "Whoever has to decide gets a notification on phone and computer, and a count shows on the page that holds the request. Turn notifications on from “More” → “Notifications”."
+     }
+    }
+   ]
+  },
+  {
+   "icon": "🔔",
+   "title": {
+    "ar": "من يصله أي إشعار",
+    "en": "Who gets which notification"
+   },
+   "blocks": [
+    {
+     "type": "list",
+     "items": {
+      "ar": [
+       "الموظف وحده: ما يخص طلباته وحضوره ومستنداته وملفه (أُرسل، وُوفق، رُفض، تنبيهات الحضور والانصراف، انتهاء مستند).",
+       "مدير الطلب وحده: طلب بانتظار موافقته، أو حضور من خارج مواقع العمل، وقائمة الصباح بمن لم يسجّل انصرافه من فريقه هو فقط. والنائب أثناء غيابه.",
+       "الموارد البشرية ومسؤول النظام: ما ينتظر الموارد البشرية (إجازة بعد المدير، استئذان، تصحيح بصمة، عمل بعد الدوام، تحديثات الملفات، انتهاء المستندات، الأرصدة فوق 60 يوماً، نهاية فترة التجربة).",
+       "الإدارة العليا: التقرير الأسبوعي (مع الموارد البشرية) والملخص الشهري.",
+       "الجميع: أعياد الميلاد ومناسبات الشركة والأيام التي لا تُقبل فيها الإجازات."
+      ],
+      "en": [
+       "Only the staff member: their own requests, attendance, documents and profile (sent, approved, rejected, check-in and check-out reminders, a document expiring).",
+       "Only that request's manager: a request waiting for their approval, a check-in outside the work sites, and the morning list of who didn't check out from their own team only. Their deputy while they're away.",
+       "HR and the system admin: what waits for HR (leave after the manager, permissions, fingerprint corrections, after-hours time, profile updates, expiring documents, balances over 60 days, probation ending).",
+       "Top management: the weekly report (with HR) and the monthly summary.",
+       "Everyone: birthdays, company occasions and days when leave can't be booked."
+      ]
+     }
+    },
+    {
+     "type": "p",
+     "text": {
+      "ar": "لا يُبلَّغ أحد بصفته «موارد بشرية» عن أمر يخصه هو؛ يصل إلى الآخرين. ورسائل «صوت الموظف» إلى الموارد البشرية خاصة بها وحدها.",
+      "en": "Nobody is notified “as HR” about their own case; it goes to the others. Staff Voice messages to HR stay with HR only."
+     },
+     "small": true
+    }
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "title": {
+    "ar": "للموارد البشرية",
+    "en": "For HR"
+   },
+   "steps": [
+    {
+     "title": {
+      "ar": "الإجازات بعد المدير",
+      "en": "Leave after the manager"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «الموافقات» تظهر على البطاقة علامة «وافق المدير — القرار النهائي لك».",
+        "en": "In “Approvals” the card says “Manager approved — final decision is yours”."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "موافقة: تُخصم الأيام",
+         "رفض + السبب",
+         "تأجيل (السنوية حتى 6 أشهر)"
+        ],
+        "en": [
+         "Approve: days come off",
+         "Reject + reason",
+         "Postpone (annual, up to 6 months)"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "يقبلها أي حساب موارد بشرية. طلب موظف الموارد البشرية نفسه يذهب إلى حساب موارد بشرية آخر.",
+        "en": "Any HR account can decide. An HR staff member's own request goes to another HR account."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "بانتظار الموارد البشرية",
+      "en": "Waiting for HR"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «تقارير الحضور» قائمة «بانتظار الموارد البشرية» وعليها العدد. اضغط على الطلب لتقرر:",
+        "en": "“Attendance reports” has a “Waiting for HR” list with its count. Open a request to decide:"
+       }
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "الاستئذان: حق نظامي مدفوع، إذن خاص مدفوع، بدون أجر، أو من الإجازة السنوية.",
+         "تصحيح البصمة: اعتماد أو رفض.",
+         "العمل بعد الدوام: اعتماد (مع تعديل وقت الانتهاء إن لزم) أو رفض."
+        ],
+        "en": [
+         "Permissions: statutory paid, special paid, unpaid, or from annual leave.",
+         "Fingerprint corrections: confirm or refuse.",
+         "Extra time after hours: confirm (changing the end if needed) or refuse."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "تحديثات الملفات",
+      "en": "Profile updates"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "ما يعدّله الموظفون في ملفاتهم (البيانات، العنوان، الحساب البنكي، المستندات) يُحفظ فوراً ويظهر هنا مع تاريخ ووقت التعديل ومن قام به، وبجانب السابق والجديد المستند للمقارنة (البطاقة أو الجواز أو الشهادات). تحقق منه، أو أعد القيمة السابقة مع ذكر السبب، فيصل الموظف إشعار.",
+        "en": "What staff change in their profile (details, address, bank account, documents) is saved at once and shows here with the date and time and who made it, and beside before / after the document to compare (ID, passport or certificates). Verify it, or put the old value back with a reason; the person is notified."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "تحقق",
+         "إعادة القيمة السابقة + السبب"
+        ],
+        "en": [
+         "Verify",
+         "Put the old value back + reason"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "مراجعة الأرصدة",
+      "en": "Balance reviews"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "من تجاوز رصيده 60 يوماً عند تاريخ تعيينه يظهر في «مراجعة الأرصدة» لتقرر الإبقاء على الزيادة لحاجة العمل أو غير ذلك. لا يُحذف شيء تلقائياً.",
+        "en": "Anyone over 60 days at their join anniversary shows in “Balance reviews”, so you decide whether to keep the excess for work needs. Nothing is removed automatically."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الموظفون",
+      "en": "Staff"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تبويب «الموظفون» للموارد البشرية والمسؤول فقط: الرقم الوظيفي، الاسم (بلغة الواجهة)، القسم، المسمى الوظيفي، تاريخ التعيين، رصيد الإجازة المتبقي، والحالة. صفِّ بالحالة والقسم والمسمى أو ابحث بالاسم أو الرقم، واضغط عنوان العمود للترتيب.",
+        "en": "The “Staff” tab is for HR and Admin only: employee no., name (in the screen's language), department, job title, date of employment, leave days left and status. Filter by status, department and job title or search by name or number; tap a column header to sort."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "نشط",
+         "في إجازة (تلقائياً)",
+         "مستقيل",
+         "منتهي الخدمة",
+         "غير نشط"
+        ],
+        "en": [
+         "Active",
+         "On leave (automatic)",
+         "Resigned",
+         "Terminated",
+         "Inactive"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«تصدير Excel» و«تصدير PDF» يتبعان التصفية واللغة. «في إجازة» تُضبط تلقائياً أثناء الإجازة المعتمدة. المستقيل ومنتهي الخدمة يحتاجان آخر يوم عمل ولا يمكنهما الدخول. ومربع «بيانات ناقصة» يعدّ من ينقصه القسم أو المسمى أو تاريخ التعيين أو الاسم بإحدى اللغتين.",
+        "en": "“Export Excel” and “Export PDF” follow the filters and the language. “On leave” is set by itself during approved leave. Resigned and Terminated need the last working day and can no longer sign in. The “Missing details” box counts who has no department, job title, join date, or a name in either language."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "أين الموظف الآن",
+      "en": "Where each person is now"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «الموظفون» تعرض الحالة لكل موظف حالي أين هو الآن من حضور اليوم، وفوق الجدول عدد كل حالة (اضغط العدد لترى من هم):",
+        "en": "On “Staff” the status of each current person shows where they are right now, from today's attendance, with a count of each above the table (tap a count to see who):"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "في الدوام 08:41",
+         "انصرف 11:10",
+         "لم يسجّل الانصراف",
+         "استراحة",
+         "مستأذن",
+         "في إجازة",
+         "مهمة خارجية",
+         "لم يحضر بعد",
+         "غائب",
+         "لا يوجد تسجيل اليوم"
+        ],
+        "en": [
+         "On duty 08:41",
+         "Out 11:10",
+         "Didn't check out",
+         "On a break",
+         "Excused",
+         "On leave",
+         "External task",
+         "Not in yet",
+         "Absent",
+         "No record today"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«لم يسجّل الانصراف» بعد وقت الانصراف المتوقع دون تسجيل انصراف (إلا إذا أبلغ أنه ما زال في العمل). «لا يوجد تسجيل اليوم»: لا حضور إلكتروني وبيانات البصمة لم تُرفع لليوم بعد. البريد الإلكتروني للعمل تضبطه الموارد البشرية من نافذة «التواصل» بجانب البريد الشخصي.",
+        "en": "“Didn't check out”: past the expected check-out time with no check-out (unless they said they are still working). “No record today”: no online check-in, and the fingerprint file doesn't reach today yet. HR sets the work e-mail from the “Contact” window, next to the personal one."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "تعديل الهيكل التنظيمي",
+      "en": "Editing the organization chart"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "للموارد البشرية والمسؤول: اسحب موظفاً إلى قسم لنقله، أو إلى موظف لترتيبه داخل القسم (على الهاتف: اضغط الصندوق ثم «نقل إلى»). تبقى التغييرات مسودة لا يراها غيرك حتى تضغط «حفظ التغييرات»، وعندها يتحدّث قسم الموظف ومديره المباشر في ملفه (ومن يعتمد طلباته). «تجاهل التغييرات» يُبقي الهيكل كما كان.",
+        "en": "For HR and Admin: drag a person onto a department to move them, or onto a person to reorder them in the department (on a phone: tap the box, then “Move to”). Changes stay a draft that only you see until you press “Save changes”; then the person’s department and direct manager change on their profile (and so does who approves their requests). “Discard changes” leaves the chart as it was."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "سحب إلى قسم",
+         "نقل إلى",
+         "تراجع",
+         "حفظ التغييرات",
+         "تجاهل التغييرات"
+        ],
+        "en": [
+         "Drag to a department",
+         "Move to",
+         "Undo",
+         "Save changes",
+         "Discard changes"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«تعديل» يضبط القسم و«يتبع» و«يتبع أيضاً» للأدوار المشتركة. «إضافة» تنشئ قسماً (تحت أي مدير ومن رئيسه) أو جهة خارجية / مستشاراً دون حساب. من أُزيل من الهيكل يظهر في قائمة «أُزيلوا من الهيكل» مع «إرجاع». مربع «أسماء لم يُعثر عليها» يعرض أسماء الهيكل المبدئي التي لم تطابق ملفاً واحداً. كل حفظ يظهر لمسؤول النظام في «سجل التغييرات»: من حفظ ومتى وكل تغيير من القديم إلى الجديد. ومن «الإعدادات» يسمح مسؤول النظام لكل الموظفين بعرض الهيكل للعرض فقط.",
+        "en": "“Edit” sets the department, “Reports to” and “Also reports to” for shared roles. “Add” creates a department (under which manager, and its head) or an External / advisor entry with no account. Anyone removed from the chart is listed under “Removed from the chart” with “Put back”. The “Names not found” box lists names from the starting layout that didn't match exactly one profile. Every save shows for Admin in “Change log”: who saved, when, and each change from old to new. In “Settings” Admin can let every staff member see the chart, view-only."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "عامل البانتري",
+      "en": "The office boy"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "من «المستخدمون» ← «إضافة مستخدم» اختر الدور «عامل البانتري» واربطه بملفه. له كل ما للموظفين: الرئيسية بزر تسجيل الحضور والانصراف، وملفه ومستنداته، وحضوري، والإجازات والاستئذان والاستراحة الشخصية، ويظهر في كل تقارير الحضور؛ ويضاف له تبويب «طلبات البانتري» وهو شاشة عمله. يضغط «🔔 تفعيل الصوت» عند فتح الشاشة (الهاتف لا يُصدر صوتاً قبل لمسة)، ويُفضّل تفعيل الإشعارات.",
+        "en": "In “Users” → “Add user” choose the role “Office boy” and link it to his profile. He has everything every staff member has: Home with the check-in / check-out button, his profile and documents, My attendance, leave, permissions and personal breaks, and he is in every attendance report; on top he has the “Pantry orders” tab, his work screen. He taps “🔔 Turn on sound” when he opens the screen (a phone plays no sound before a tap); notifications should be allowed too."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "استلمت",
+         "في الطريق",
+         "تم التوصيل"
+        ],
+        "en": [
+         "Accept",
+         "On the way",
+         "Delivered"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الطلب الجديد يصل كل عمال البانتري؛ أول من يضغط «استلمت» يأخذه ويرى الباقون «استلمه …». الطلبات الأقدم أولاً، ومدة الانتظار تصبح حمراء بعد 10 دقائق. «غير متوفر» يحتاج سبباً ويصل للموظف. وفي ملفه بطاقة «عمل البانتري هذا الشهر»: الطلبات ومتوسط دقائق الاستلام والتوصيل والتقييم. وللموارد البشرية والمسؤول تبويب «طلبات البانتري» يعرض مباشرة الطلبات المفتوحة ومن استلم كل طلب، وعمال البانتري (معه طلب أو متاح، وكم وصّل اليوم)، وما أُنجز اليوم، وأي ملاحظة إعداد مثل عامل بلا حساب — للعرض فقط. عمال البانتري في قسم «البانتري» تحت مدير الموارد البشرية، وهو مديرهم المباشر.",
+        "en": "A new order reaches every office boy; the first to tap “Accept” takes it and the others see “Taken by …”. Oldest orders come first, and the waiting time turns red after 10 minutes. “Not available” needs a reason, which is sent to the person. His profile has a “Pantry work this month” card: orders, average minutes to accept and to deliver, and his rating. HR and Admin have a “Pantry orders” tab showing, live, the open orders and who took each, the office boys (holding an order or free, and how many delivered today), what was done today, and any set-up note such as an office boy with no account — view only. The office boys are in the “Pantry” department under the HR Manager, who is their direct manager."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "قائمة البانتري",
+      "en": "Pantry menu"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "للموارد البشرية والمسؤول: من «تقارير البانتري» ← «🍵 قائمة البانتري». لكل صنف الاسم بالعربية والإنجليزية، و«صورة» أو أيقونة، والنوع (مشروب، أكل، مهمة)، والترتيب، والأنواع سطراً لكل نوع بالصيغة «English | عربي» (مثل Turkish coffee | قهوة تركية)، وهل يُسأل عن السكر والحليب.",
+        "en": "For HR and Admin: “Pantry reports” → “🍵 Pantry menu”. Each item has its Arabic and English name, a “Picture” or an icon, the kind (Drink, Food, Task), its order, the types one per line as “English | عربي” (e.g. Turkish coffee | قهوة تركية), and whether sugar and milk are asked."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "📷 صورة",
+         "في القائمة",
+         "حفظ"
+        ],
+        "en": [
+         "📷 Picture",
+         "On the menu",
+         "Save"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "أزل علامة «في القائمة» لإخفاء صنف دون حذفه. «إضافة صنف» في آخر الصفحة. وفي أعلى الصفحة «أماكن التوصيل»: «إضافة مكان» بالاسم بالعربية والإنجليزية، ورتّبها بالأسهم، واحذف بـ✕، ثم «حفظ». يختار منها الموظف عند الطلب، ويبقى «مكان آخر…» لأي مكان غير موجود. ويمكن التعديل أيضاً من نافذة الطلب بزر «✏️ تعديل الأماكن». قبل أول حفظ تبدأ القائمة بالأقسام وقاعة الاجتماعات والاستقبال.",
+        "en": "Untick “On the menu” to hide an item without deleting it. “Add an item” is at the end of the page. At the top, “Delivery places”: “Add a place” with its Arabic and English name, order them with the arrows, remove with ✕, then “Save”. Staff choose from them when they order; “Other place…” stays for anywhere not listed. You can also edit them from the order window with “✏️ Edit places”. Until the first save, the list starts with the departments, a meeting room and reception."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "تقارير البانتري",
+      "en": "Pantry reports"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تبويب «تقارير البانتري» للموارد البشرية والمسؤول والرئيس التنفيذي ورئيس مجلس الإدارة. اختر الفترة، وترى المجاميع، وحسب القسم، وأكثر الموظفين طلباً، وحسب الصنف، وحسب عامل البانتري (الطلبات ومتوسط الاستلام والتوصيل بالدقائق والتقييم)، وأكثر الساعات والأيام.",
+        "en": "The “Pantry reports” tab for HR, Admin, the CEO and the Chairman. Pick the period to see the totals, by department, who orders most, by item, by office boy (orders handled, average minutes to accept and to deliver, rating), and the busiest hours and days."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "اليوم",
+         "هذا الأسبوع",
+         "هذا الشهر",
+         "فترة محددة",
+         "⬇ تصدير Excel",
+         "📄 تصدير PDF"
+        ],
+        "en": [
+         "Today",
+         "This week",
+         "This month",
+         "Custom",
+         "⬇ Export Excel",
+         "📄 Export PDF"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "اضغط أي مربع أو سطر لترى قائمة طلباته. ومن «الإعدادات» يفعّل المسؤول «ملخص البانتري اليومي بالبريد» فيصل للموارد البشرية والمسؤول كل مساء الساعة 18:00 إذا كانت هناك طلبات.",
+        "en": "Tap any box or row to see its list of orders. In “Settings” Admin can turn on the “Daily pantry summary e-mail to HR and Admin”, sent each evening at 18:00 when there were orders."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "ملف الموظف والوردية",
+      "en": "A profile and the shift"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "افتح الملف لتعديل أي قسم أو ضبط الرصيد («تعيين الرصيد إلى» عدد أيام). في بطاقة «الوظيفة» اختر المدير المباشر والوردية: المرن (حضور 08:30–09:15، الانصراف بعد 9 ساعات)، أو 10–5، أو 10–6. يسري تغيير الوردية من اليوم التالي. سجّل الجنس لكل موظف (يحدد ظهور إجازة الأمومة أو الأبوة). الرقم الوظيفي بصيغة NAMA-007.",
+        "en": "Open a profile to edit any section or set the balance (“Set balance to” N days). On the “Job” card choose the direct manager and the shift: Flexible (in 08:30–09:15, out 9 hours later), 10–5 or 10–6. A shift change applies from the next day. Record everyone's gender (it decides whether maternity or paternity leave shows). Staff IDs are written NAMA-007."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "أرقام الهواتف تُحفظ كاملة برمز الدولة. صلة قرابة جهة الطوارئ من قائمة العائلة (يعدّلها مسؤول النظام من «الإعدادات»)، و«تقرير تحويل أرقام الهواتف وصلات القرابة» في «الموظفون» يعرض ما يحتاج مراجعة.",
+        "en": "Phone numbers are saved in full with the country code. The emergency contact's relationship comes from the family list (the system admin edits it in “Settings”), and the phone and relationship conversion report on “Staff” lists what needs a look."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الحضور",
+      "en": "Attendance"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "ارفع ملف جهاز البصمة من «رفع ملف البصمة». كل بصمة تحفظ مصدرها: البصمة أو الإلكتروني. في «تقارير الحضور» وكشف الموظف والملف الشهري اختر المصدر: الإلكتروني فقط، البصمة فقط، أو مدمج.",
+        "en": "Upload the fingerprint machine's file from “Upload fingerprint file”. Every punch keeps its source: fingerprint or online. In “Attendance reports”, a person's month and the monthly file, choose the source: Online only, Fingerprint only, or Combined."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تسجيلات قديمة لم يُعرف مصدرها تظهر في قائمة أعلى «تقارير الحضور» ولا تُحتسب حتى تُراجع. مواعيد التنبيه يغيّرها مسؤول النظام من «الإعدادات» ← «مواقع العمل».",
+        "en": "Older check-ins whose source couldn't be told are listed at the top of “Attendance reports” and count nowhere until checked. The reminder times are changed by the system admin in “Settings” › “Work sites”."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "العمل الإضافي والعلاوات",
+      "en": "Overtime and allowances"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "«العمل الإضافي»: ساعات كل موظف المعتمدة في الشهر، النهارية والليلية أو أيام الراحة، والساعات المدفوعة. «علاوات المهام الخارجية»: أسعار اليوم والمبيت وتقرير الشهر. للحسابات ملف Excel لكل منهما.",
+        "en": "“Overtime”: each person's confirmed hours this month, daytime and night or rest-day, with the paid hours. “Task allowances”: the day and overnight rates and the month's report. Each has an Excel file for Accounts."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "المعامل: نهار ×1.25",
+         "ليل وراحة وعطل ×1.5"
+        ],
+        "en": [
+         "Daytime ×1.25",
+         "Night, rest days, holidays ×1.5"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تغيّر الموارد البشرية الأسعار والمعاملات في أعلى الصفحة، ويحتفظ كل طلب بسعره عند اعتماده.",
+        "en": "HR changes the rates and multipliers at the top of the page; each request keeps the rate it was confirmed at."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "تدقيق الملفات مع المستندات",
+      "en": "Check profiles against documents"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «تحديثات الملفات» اضغط «تدقيق وتحديث الآن»: يقرأ آخر بطاقة مدنية وجواز لكل موظف. البيانات الشخصية تُؤخذ من البطاقة المدنية فقط، ومن الجواز رقمه وتاريخ انتهائه.",
+        "en": "In “Profile updates” press “Check and update now”: it reads each person's latest civil ID and passport. Personal details come from the civil ID only; the passport gives its number and expiry."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "ما صُحّح تلقائياً",
+         "للمراجعة — لم يُغيَّر",
+         "تعذّرت قراءته",
+         "تنزيل Excel"
+        ],
+        "en": [
+         "Corrected automatically",
+         "To check — not changed",
+         "Couldn't be read",
+         "Download Excel"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ما تؤكده البطاقة يُصحَّح تلقائياً؛ وما لا تؤكده يظهر «للمراجعة» مع المستند لتصحّحه يدوياً. وعلى كل مستند زر «🔍 قراءة وتحديث البيانات» لموظف واحد.",
+        "en": "What the card confirms is corrected automatically; what it can't confirm is listed “to check” with the document, to correct by hand. Each document also has “🔍 Read and update details” for one person."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "البلاغات (لمسؤول النظام)",
+      "en": "Reports (system admin)"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "ما يبلّغ عنه الموظفون والموارد البشرية بزر «⚠ الإبلاغ عن خطأ» في الملف أو «💬 ملاحظة» على المستند يُجمع في «ملاحظات على قراءة المستندات»، ولا يراه إلا مسؤول النظام.",
+        "en": "What staff and HR report with “⚠ Report a mistake” on a profile or “💬 Feedback” on a document is collected in “Feedback on document readings”, which only the system admin sees."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "📦 تنزيل ملف البلاغات والمستندات"
+        ],
+        "en": [
+         "📦 Download reports and documents"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ملف واحد (.zip) فيه البلاغات وما قرأه النظام والمستندات المرتبطة، يُرسل لمعالجة القراءة. فيه بيانات شخصية: احذفه بعد إرساله.",
+        "en": "One file (.zip) with the reports, what the reader read and the related documents, to send for fixing the reading. It holds personal data: delete it once it's sent."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "التحقق عند الحضور",
+      "en": "Check-in verification"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "بالترتيب: الموقع أولاً (إلزامي؛ خارج المواقع يُحفظ مع ⚠️ والمسافة)، ثم الوجه أو البصمة، والصورة بديل إذا فشل — محاولتان إضافيتان، وإلا يُحفظ «غير موثق».",
+        "en": "In this order: the location first (required; outside the work sites it is saved with ⚠️ and the distance), then Face ID or the fingerprint, and a photo if that fails — two more tries, otherwise it is saved “Unverified”."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "الإعدادات ← التحقق عند الحضور",
+         "لكل موظف: افتراضي / تشغيل / إيقاف"
+        ],
+        "en": [
+         "Settings › Check-in verification",
+         "Per person: Default / On / Off"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "يغيّر هذه الإعدادات مسؤول النظام فقط، للشركة أو لموظف واحد من ملفه. في ملف الموظف بطاقة «أجهزة التحقق بالوجه» للأجهزة المسجّلة وإزالة جهاز ضائع. والتسجيلات عليها تنبيه تصل المدير المباشر والموارد البشرية.",
+        "en": "Only the system admin changes these, for the company or for one person on their profile. A profile's “Phones for face verification” card lists the registered phones and removes a lost one. Flagged check-ins go to the direct manager and HR."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "التقويم",
+      "en": "Calendar"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "أضف العطل الرسمية والمناسبات، وعدّل المناسبات الوطنية لهذه السنة أو احذفها لكل السنوات.",
+        "en": "Add official holidays and occasions; edit a national day for this year, or remove it for every year."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "تحديثات نظام الموارد البشرية",
+      "en": "HR system updates"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تبويب للموارد البشرية والمسؤول: كل تحديث على بوابة الموارد البشرية بين تاريخين — المجال والنوع (ميزة جديدة، تحسين، إصلاح) والبيئة وتاريخها، مع الملخص.",
+        "en": "A tab for HR and Admin: every change to the HR portal between two dates — area and type (new feature, improvement, fix), the environment and its date — with a summary."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "تنزيل PDF",
+         "تنزيل Excel"
+        ],
+        "en": [
+         "Download PDF",
+         "Download Excel"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "يضيف مسؤول النظام تحديثاً أو يعدّل صياغته أو يخفيه؛ والموارد البشرية تعرض وتنزّل.",
+        "en": "The system admin adds an update, rewords or hides one; HR views and downloads."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "نسخ الموارد البشرية (لمسؤول النظام)",
+      "en": "HR backup (system admin)"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "نسخة كاملة لبيانات الموارد البشرية (ومعها الهيكل التنظيمي والبانتري) أو الإعدادات فقط. وعند الاستعادة تُعرض المعاينة قسماً قسماً قبل التنفيذ، ولا يتكرر شيء موجود.",
+        "en": "A full backup of the HR data (the organization chart and the pantry included), or the settings only. Restoring shows a preview section by section first, and nothing already there is duplicated."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "كل نسخة واستعادة مسجّلة مع من قام بها ومتى.",
+        "en": "Every backup and restore is logged with who and when."
+       },
+       "small": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "foot": {
+  "title": {
+   "ar": "هل يظهر لك كل شيء؟",
+   "en": "Can you see everything?"
+  },
+  "text": {
+   "ar": "إن لم يظهر تبويب «الموافقات» أو قائمة الموارد البشرية، تأكد أن دور حسابك صحيح في «المستخدمون» (مدير، موارد بشرية). وللمساعدة تواصل مع مسؤول النظام.",
+   "en": "If the “Approvals” tab or the HR lists don't show, check your account's role in “Users” (manager, HR). For help, contact the system administrator."
+  }
+ }
+}

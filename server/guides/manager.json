@@ -1,0 +1,527 @@
+{
+ "id": "manager",
+ "version": "1.0",
+ "updated": "2026-11-29",
+ "hash": "05b7d1121f0301e5",
+ "title": {
+  "ar": "دليل المدير المباشر",
+  "en": "Manager guide"
+ },
+ "sub": {
+  "ar": "اعتماد طلبات فريقك ومتابعة حضورهم: أين تصل الطلبات، ومن يقرر، وماذا يحدث بعد قرارك.",
+  "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
+ },
+ "whatsNew": [
+  {
+   "ar": "الأدلة الآن داخل البوابة في «أدلة الاستخدام»، مع البحث وتنزيل PDF للهاتف أو الكمبيوتر.",
+   "en": "The guides are now inside the portal under “User guides”, with search and PDF for phone or computer."
+  },
+  {
+   "ar": "الهيكل التنظيمي: عرض الشركة، البحث، وتصدير PDF.",
+   "en": "Organization chart: view the company, search, export PDF."
+  },
+  {
+   "ar": "الطلب من البانتري مع اختيار مكان التوصيل.",
+   "en": "Ordering from the pantry, with the delivery place list."
+  }
+ ],
+ "intro": [
+  {
+   "icon": "↹",
+   "title": {
+    "ar": "مسار الطلب",
+    "en": "How a request moves"
+   },
+   "blocks": [
+    {
+     "type": "chips",
+     "items": {
+      "ar": [
+       "الموظف يرسل",
+       "المدير المباشر",
+       "الموارد البشرية",
+       "✓ يصل الموظف القرار"
+      ],
+      "en": [
+       "Staff member sends",
+       "Direct manager",
+       "HR",
+       "✓ Decision reaches them"
+      ]
+     },
+     "arrow": true
+    },
+    {
+     "type": "p",
+     "text": {
+      "ar": "يصل كل من عليه قرار إشعار على الهاتف والكمبيوتر، ويظهر رقم على الصفحة التي فيها الطلب. فعّل الإشعارات من «المزيد» ← «الإشعارات».",
+      "en": "Whoever has to decide gets a notification on phone and computer, and a count shows on the page that holds the request. Turn notifications on from “More” → “Notifications”."
+     }
+    }
+   ]
+  },
+  {
+   "icon": "🔔",
+   "title": {
+    "ar": "من يصله أي إشعار",
+    "en": "Who gets which notification"
+   },
+   "blocks": [
+    {
+     "type": "list",
+     "items": {
+      "ar": [
+       "الموظف وحده: ما يخص طلباته وحضوره ومستنداته وملفه (أُرسل، وُوفق، رُفض، تنبيهات الحضور والانصراف، انتهاء مستند).",
+       "مدير الطلب وحده: طلب بانتظار موافقته، أو حضور من خارج مواقع العمل، وقائمة الصباح بمن لم يسجّل انصرافه من فريقه هو فقط. والنائب أثناء غيابه.",
+       "الموارد البشرية ومسؤول النظام: ما ينتظر الموارد البشرية (إجازة بعد المدير، استئذان، تصحيح بصمة، عمل بعد الدوام، تحديثات الملفات، انتهاء المستندات، الأرصدة فوق 60 يوماً، نهاية فترة التجربة).",
+       "الإدارة العليا: التقرير الأسبوعي (مع الموارد البشرية) والملخص الشهري.",
+       "الجميع: أعياد الميلاد ومناسبات الشركة والأيام التي لا تُقبل فيها الإجازات."
+      ],
+      "en": [
+       "Only the staff member: their own requests, attendance, documents and profile (sent, approved, rejected, check-in and check-out reminders, a document expiring).",
+       "Only that request's manager: a request waiting for their approval, a check-in outside the work sites, and the morning list of who didn't check out from their own team only. Their deputy while they're away.",
+       "HR and the system admin: what waits for HR (leave after the manager, permissions, fingerprint corrections, after-hours time, profile updates, expiring documents, balances over 60 days, probation ending).",
+       "Top management: the weekly report (with HR) and the monthly summary.",
+       "Everyone: birthdays, company occasions and days when leave can't be booked."
+      ]
+     }
+    },
+    {
+     "type": "p",
+     "text": {
+      "ar": "لا يُبلَّغ أحد بصفته «موارد بشرية» عن أمر يخصه هو؛ يصل إلى الآخرين. ورسائل «صوت الموظف» إلى الموارد البشرية خاصة بها وحدها.",
+      "en": "Nobody is notified “as HR” about their own case; it goes to the others. Staff Voice messages to HR stay with HR only."
+     },
+     "small": true
+    }
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "title": {
+    "ar": "للمدير المباشر",
+    "en": "For direct managers"
+   },
+   "steps": [
+    {
+     "title": {
+      "ar": "الموافقات",
+      "en": "Approvals"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تبويب «الموافقات» في الشريط السفلي (أو القائمة على الكمبيوتر) وعليه عدد الطلبات المنتظرة. كل طلب في بطاقة: الموظف، النوع، التاريخ، المدة، الرصيد والسبب.",
+        "en": "The “Approvals” tab on the bottom bar (or the menu on a computer) shows how many requests are waiting. Each request is a card: the person, type, dates, length, balance and reason."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "موافقة",
+         "رفض + السبب"
+        ],
+        "en": [
+         "Approve",
+         "Reject + reason"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تصلك طلبات الموظفين الذين عيّنتك الموارد البشرية مديراً مباشراً لهم، وإلا طلبات قسمك. الرفض يحتاج سبباً يصل للموظف. الإجازة المرضية والوفاة والزواج والحج والعمرة تحتاج مستنداً مرفقاً قبل الموافقة.",
+        "en": "You get the requests of the people HR made you direct manager of, otherwise your department's. A rejection needs a reason, which the person sees. Sick, bereavement, marriage, Hajj and Umrah leave need a document attached before approval."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "بعد موافقتك على الإجازة",
+      "en": "After you approve leave"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تنتقل الإجازة إلى الموارد البشرية للموافقة النهائية، ولا تُخصم الأيام من الرصيد إلا بعد اعتمادها. يرى الموظف في طلبه أنك وافقت وأنه بانتظار الموارد البشرية.",
+        "en": "Leave then goes to HR for the final approval; days come off the balance only after HR approves. The person sees that you approved and that it waits for HR."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الاستئذان",
+      "en": "Permissions"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "المغادرة المبكرة والتأخير والاستئذان خلال الدوام: وافق أو ارفض (الرفض لا يحتاج سبباً للاستراحة الشخصية). بعدها تصنّفه الموارد البشرية (مدفوع أو بدون أجر أو من الرصيد).",
+        "en": "Early leave, late arrival and personal breaks: approve or reject (no reason needed to reject a personal break). HR then classifies it (paid, unpaid or from annual leave)."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "طلب الموظف",
+         "موافقتك",
+         "بدء الاستراحة",
+         "العودة إلى العمل"
+        ],
+        "en": [
+         "Staff member asks",
+         "You approve",
+         "Start the break",
+         "Back to work"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في الاستراحة الشخصية يضغط الموظف «بدء الاستراحة» ثم «العودة إلى العمل»، وتُسجَّل الدقائق الفعلية. والخروج دون استئذان معتمد يظهر ⚠️ كغياب أثناء الدوام ويصلك إشعار.",
+        "en": "With a personal break the person presses “Start the break”, then “Back to work”, and the minutes actually taken are recorded. Leaving without an approved permission shows ⚠️ as time away, and you are notified."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "تصحيح البصمة",
+      "en": "Fingerprint corrections"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "عند نسيان الحضور أو الانصراف يرسل الموظف الوقت الصحيح. تأكد منه ثم وافق، فتعتمده الموارد البشرية. لا تُحتسب ساعات اليوم قبل ذلك.",
+        "en": "When someone forgot to check in or out they send the right time. Check it, then approve; HR confirms it. The day's hours don't count until then."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "العمل بعد الدوام",
+      "en": "Extra time after hours"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "يُطلب السبب من الموظف عند البقاء بعد نهاية الدوام بـ 30 دقيقة. عند الموافقة يمكنك تعديل وقت الانتهاء إلى ما كلّفته به فعلاً.",
+        "en": "Staying 30 minutes past the shift asks the person for a reason. When you approve you can change the end to the time you actually asked for."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "وافق كما هو",
+         "عدّل وقت الانتهاء ثم وافق"
+        ],
+        "en": [
+         "Approve as is",
+         "Change the end, then approve"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعدها تعتمده الموارد البشرية، فيدخل في تقرير العمل الإضافي.",
+        "en": "HR then confirms it, and it goes into the overtime report."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "تسجيلات عليها تنبيه ⚠️",
+      "en": "Flagged check-ins ⚠️"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "خارج مواقع العمل، أو «فشل التحقق بالوجه — التُقطت صورة»، أو «غير موثق»: تظهر في أعلى «الموافقات» مع السبب والمسافة والصورة 📷 والخريطة 🗺️، ويصلك إشعار.",
+        "en": "Outside the work sites, “Face ID failed — photo taken” or “Unverified”: they show at the top of “Approvals” with the reason, the distance, the photo 📷 and the map 🗺️, and you are notified."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "قبول: يُحتسب",
+         "رفض: يُحتسب بصمة ناقصة"
+        ],
+        "en": [
+         "Accept: it counts",
+         "Reject: counts as a missing punch"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "يُحفظ التسجيل ويُحتسب ما لم ترفضه. وعند الرفض يطلب الموظف تصحيحاً لذلك اليوم.",
+        "en": "The check-in is saved and counts unless you reject it. After a rejection the person asks for a correction for that day."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "المهام الخارجية",
+      "en": "External work tasks"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "يطلبها الموظف قبل الخروج (يوماً أو عدة أيام لموقع بعيد). وافق قبل موعدها، فتُحتسب وقت عمل وتُحسب علاوتها إن كانت خارج مسقط.",
+        "en": "Staff request them before they go (one day, or several for a distant site). Approve beforehand; it counts as work time, with an allowance outside Muscat."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "النائب أثناء غيابك",
+      "en": "Cover while you're away"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في أسفل «الموافقات»: «النائب أثناء غيابي». اختر النائب والتاريخين، فتذهب الطلبات الجديدة إليه ويمكنه البت في المنتظرة.",
+        "en": "At the bottom of “Approvals”: “Cover while I'm away”. Pick the deputy and the dates; new requests go to them and they can decide waiting ones."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "عند طلب إجازتك السنوية يُطلب منك اختيار النائب.",
+        "en": "When you apply for your own annual leave you are asked to pick a deputy."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "متابعة حضور الفريق",
+      "en": "Following your team's attendance"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "«تقارير الحضور» تعرض حسب القسم وحسب الموظف: الالتزام والتأخير والخروج المبكر والغياب والوقت بعد الدوام. اختر المصدر في الأعلى، ويُحسب كل شيء منه فقط:",
+        "en": "“Attendance reports” show by department and by person: compliance, lateness, early exits, absence and time after hours. Choose the source at the top; everything is worked out from it only:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "الإلكتروني فقط",
+         "البصمة فقط",
+         "مدمج (📱 إلكتروني · 👆 بصمة)"
+        ],
+        "en": [
+         "Online only",
+         "Fingerprint only",
+         "Combined (📱 online · 👆 fingerprint)"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "افتح اسم الموظف لترى شهره سطراً لكل يوم (📍 الموقع، 📷 الصورة، 🗺️ الخريطة، ⚠️ تنبيه). «تقرير الحضور الشهري (PDF / Excel)»: اختر الشهر والفريق كله أو موظفاً واحداً والمصدر. كل ملف PDF يُفتح أولاً في معاينة: كبّر، غيّر الخيارات، ثم نزّله أو اطبعه. ويصل الموظف تنبيه إن لم يسجّل حضوره أو انصرافه، وكل صباح يصلك من لم يسجّل انصرافه أمس من فريقك.",
+        "en": "Open a name to see their month, one line per day (📍 place, 📷 photo, 🗺️ map, ⚠️ flag). “Monthly attendance PDF / Excel”: pick the month, the whole team or one person, and the source. Every PDF opens in a preview first: zoom, change the options, then Download or Print. Staff are reminded when they haven't checked in or out, and each morning you get the list of who on your team didn't check out yesterday."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "سجل الحضور الإلكتروني",
+      "en": "Online check-in log"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "من سجّل حضوره إلكترونياً ومتى وأين — سطر واحد لكل موظف في اليوم: الأوقات مع أيقونات 🔐 الوجه و📷 الصورة و🗺️ الخريطة و⚠️ التنبيه، والساعات والموقع. صفِّ بالتاريخ والموظف والتنبيهات (الكل، المنبَّه عليها فقط، غير الموثقة فقط).",
+        "en": "Who checked in online, when and where — one line per person per day: the times with 🔐 Face ID, 📷 photo, 🗺️ map and ⚠️ flag icons, the hours and the place. Filter by date, person and flags (all, flagged only, unverified only)."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "تصدير Excel",
+         "تصدير PDF"
+        ],
+        "en": [
+         "Export Excel",
+         "Export PDF"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الملف يتبع التصفية: الرقم الوظيفي، الاسم، التاريخ، الحضور، الانصراف، الموقع (داخل أو خارج والمسافة)، طريقة التحقق، التنبيه، قرار المدير، والحالة.",
+        "en": "The file follows the filters: employee no., name, date, check-in, check-out, location (inside or outside and the distance), method, flag, manager decision and status."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "تقرير الاستئذانات",
+      "en": "Permissions report"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "لكل موظف: الخروج المبكر والتأخير والاستئذان خلال الدوام، وتصنيف الأجر، وما ينتظر الموارد البشرية — عدد المرات والساعات. يراه المدير لفريقه، والموارد البشرية للجميع.",
+        "en": "For each person: early leave, late arrival and personal breaks, the pay category and what waits for HR — how many times and how many hours. Managers see their team; HR sees everyone."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "تصدير PDF",
+         "تصدير Excel"
+        ],
+        "en": [
+         "Export PDF",
+         "Export Excel"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "اختر الشهر أو فترة، وفي PDF يمكن إضافة كل استئذان لكل موظف.",
+        "en": "Pick a month or a period; the PDF can also list each permission per person."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الهيكل التنظيمي",
+      "en": "Organization chart"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تبويب «الهيكل التنظيمي» يعرض الشركة من ملفات الموظفين: رئيس مجلس الإدارة والرئيس التنفيذي في الأعلى، وبينهما المرتبطون بالاثنين (إطار ذهبي متقطع)، ثم المدراء والأقسام وعدد أفراد كل قسم. ابحث بالاسم ليُبرز الصندوق، واضغط أي صندوق لترى القسم ومن يتبعه والرقم الوظيفي.",
+        "en": "The “Organization chart” tab shows the company from the staff profiles: the Chairman and the CEO at the top, the people linked to both between them (gold dashed box), then the managers and the departments with how many people each has. Search a name to highlight their box; tap any box for the department, who they report to and the employee no."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "ابحث عن شخص",
+         "اضغط الصندوق",
+         "تصدير PDF"
+        ],
+        "en": [
+         "Find a person",
+         "Tap a box",
+         "Export PDF"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "للعرض فقط للمدراء. «تصدير PDF» بحجم A3 أفقي مع الشعار والتاريخ. الهيكل بالعربية من اليمين إلى اليسار، وعلى الهاتف اسحبه يميناً ويساراً.",
+        "en": "View-only for managers. “Export PDF” is A3 landscape with the logo and the date. In Arabic the chart runs right to left; on a phone, scroll it sideways."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الطلب من البانتري",
+      "en": "Order from the pantry"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "زر «☕ اطلب من البانتري» أعلى كل صفحة يفتح القائمة بالصور: اختر الصنف ونوعه والكمية والسكر (بدون، قليل، عادي، زيادة) والحليب وملاحظة، ثم «إرسال الطلب». اختر «مكان التوصيل» من القائمة بلغتك (الأقسام وقاعات الاجتماعات والاستقبال)؛ يبدأ بآخر مكان طلبت إليه وإلا بقسمك، و«مكان آخر…» لأي مكان غير موجود. ولاجتماع اختر «لاجتماع / ضيوف» واكتب عدد الأشخاص.",
+        "en": "The “☕ Order from pantry” button at the top of every page opens the menu with pictures: choose the item, its type, the quantity, sugar (None, Little, Normal, Extra), milk and a note, then “Send the order”. Choose “Deliver to” from the list, in your language (the departments, meeting rooms and reception); it starts at your last place, else your department, and “Other place…” is for anywhere not listed. For a meeting tick “For a meeting / guests” and enter the number of people."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "جديد",
+         "تم الاستلام",
+         "في الطريق",
+         "تم التوصيل"
+        ],
+        "en": [
+         "New",
+         "Accepted",
+         "On the way",
+         "Delivered"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تتابع الطلب مباشرة في «طلباتي من البانتري». «إلغاء الطلب» ما دام جديداً فقط، وبعد التوصيل «قيّم الخدمة» من 1 إلى 5 نجوم. إذا لم يتوفر الصنف يصلك إشعار مع السبب. و«مهمة أخرى» لطلب غير المشروبات (مثل إحضار ورق للطابعة).",
+        "en": "Follow it live in “My pantry orders”. “Cancel order” works only while it is still New; after delivery, “Rate the service” with 1–5 stars. If the item isn't available you get a notification with the reason. “Other task” is for anything that isn't a drink (e.g. bring printer paper)."
+       },
+       "small": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "foot": {
+  "title": {
+   "ar": "هل يظهر لك كل شيء؟",
+   "en": "Can you see everything?"
+  },
+  "text": {
+   "ar": "إن لم يظهر تبويب «الموافقات» أو قائمة الموارد البشرية، تأكد أن دور حسابك صحيح في «المستخدمون» (مدير، موارد بشرية). وللمساعدة تواصل مع مسؤول النظام.",
+   "en": "If the “Approvals” tab or the HR lists don't show, check your account's role in “Users” (manager, HR). For help, contact the system administrator."
+  }
+ }
+}

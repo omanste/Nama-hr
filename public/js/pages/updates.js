@@ -1,4 +1,5 @@
-// HR system updates · تحديثات نظام الموارد البشرية (HR and Admin): every change to the HR portal between two dates — by
+// HR system updates · تحديثات نظام الموارد البشرية — two tabs: the updates log (HR and Admin; below) and the user guides
+// (everyone; pages/guides.js). The log: every change to the HR portal between two dates — by
 // environment, area and type, day by day — with the totals, and a PDF / Excel for management. Admin adds, edits and hides.
 import { api } from "../api.js";
 import { t, getLang, nm } from "../i18n.js";
@@ -6,6 +7,7 @@ import { h, clear, select, pageHead, empty, dmy, num, toast, field, errText } fr
 import { letterPage, logoData, makePdf } from "../att-pdf.js";
 import { pdfPreview } from "../pdf-preview.js";
 import { saveXlsx } from "../xlsx-out.js";
+import { updatesTabs } from "./guides.js";
 
 const muscatDay = (d = new Date()) => new Date(d.getTime() + 4 * 3600e3).toISOString().slice(0, 10);
 const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -21,7 +23,7 @@ export function period(kind, today = muscatDay()) {
 }
 
 export async function render(el, _p, { can }) {
-  if (!can.edit()) throw { status: 403 };
+  if (!can.edit()) { location.replace("#/hr-updates/guides"); return; } // everyone else: the user guides
   const L = getLang(), admin = can.admin();
   const T = (x, k) => (L === "ar" ? x[`${k}_ar`] || x[`${k}_en`] : x[`${k}_en`] || x[`${k}_ar`]) || "";
   let first = (await api.get("/api/hr-updates?from=0000-01-01&to=0000-01-01").catch(() => ({}))).first || null;
@@ -114,7 +116,7 @@ export async function render(el, _p, { can }) {
   xlsBtn.onclick = () => busy(xlsBtn, () => updatesXlsx(R, from.value, to.value));
   for (const c of [from, to, env, area, type, hidden]) c.addEventListener("change", load);
   q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 250); });
-  el.append(pageHead(t("upd_title"), xlsBtn, pdfBtn, admin ? h("button", { class: "btn primary", type: "button", onclick: () => editor() }, t("upd_add")) : null),
+  el.append(pageHead(t("upd_title"), xlsBtn, pdfBtn, admin ? h("button", { class: "btn primary", type: "button", onclick: () => editor() }, t("upd_add")) : null), updatesTabs("log"),
     h("div", { class: "toolbar" }, kind, from, to, env, area, type, q, admin ? h("label", { class: "row", style: { gap: "6px" } }, hidden, t("upd_show_hidden")) : null), out);
   await load();
 }

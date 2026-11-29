@@ -1,27 +1,28 @@
-# HR portal guides
+# HR portal user guides
 
-Four guides, each in Arabic and English. The examples in them are made up; no staff data is kept here.
+The guides live in the portal: **HR system updates › User guides · أدلة الاستخدام** (`#/hr-updates/guides`). Each person
+sees the guides for their role, reads them with search in Arabic or English, and downloads a PDF — **Mobile** (portrait,
+large text, one step a page) or **Computer** (A4, two columns) — from the PDF preview (Download / Print).
 
-| Guide | Source | Built file |
+| Guide | Who sees it | Source |
 |---|---|---|
-| Staff guide (one long page per language) | `Main.dc.html` (Arabic), `English.dc.html` (English) | `Nama-HR-Staff-Guide.pdf` |
-| Staff guide for phones | the same two files, through `guide-mobile-build.py` | `Nama-HR-Staff-Guide-Phone.pdf` |
-| Managers & HR guide | the text in `guide-mgr-build.py` (the phone guide's look) | `Nama-HR-Managers-HR-Guide.pdf` |
-| Pantry guide (staff ordering, the office boy) | the text in `guide-pantry-build.py` (the phone guide's look) | `Nama-HR-Pantry-Guide.pdf` (phone), `Nama-HR-Pantry-Guide-Computer.pdf` (A4 landscape) |
+| Staff guide · دليل الموظف | everyone | `server/guides/staff.json` |
+| Manager guide · دليل المدير المباشر | managers, department approvers, anyone's direct manager | `server/guides/manager.json` |
+| HR guide · دليل الموارد البشرية | HR | `server/guides/hr.json` |
+| Pantry guide · دليل البانتري | the office boy | `server/guides/pantry.json` |
 
-Build (needs Playwright's Chromium — set `PW_MODULE` if Playwright isn't a project dependency — and poppler's `pdfunite`):
+HR, the CEO, the Chairman and Admin see all four. Rules: `server/guides.mjs` (`guideIdsFor`).
 
-```sh
-OUT=/tmp/guides && mkdir -p $OUT
-node docs/guides/guide-pdf.mjs $OUT                     # staff guide, long pages
-python3 docs/guides/guide-mobile-build.py $OUT          # → $OUT/guide-mobile.html
-python3 docs/guides/guide-mgr-build.py $OUT             # → $OUT/guide-mgr.html (after the line above)
-node docs/guides/guide-print.mjs $OUT/guide-mobile.html $OUT/Nama-HR-Staff-Guide-Phone.pdf
-node docs/guides/guide-print.mjs $OUT/guide-mgr.html $OUT/Nama-HR-Managers-HR-Guide.pdf
-python3 docs/guides/guide-pantry-build.py $OUT          # → $OUT/guide-pantry.html
-node docs/guides/guide-print.mjs $OUT/guide-pantry.html $OUT/Nama-HR-Pantry-Guide.pdf
-node docs/guides/guide-desktop.mjs $OUT/guide-pantry.html $OUT/Nama-HR-Pantry-Guide-Computer.pdf   # computer version: A4 landscape, three columns
-```
+## Changing a guide
 
-Open the PDF pages as images (`pdftoppm -r 50 -png …`) and check the Arabic before sending. Built files are not kept in git.
-Keep button names exactly as the portal shows them (`public/js/i18n.js`), in both languages.
+Every change to a screen or a step updates the matching guide **in the same commit**:
+
+1. Edit `server/guides/<id>.json` — every text is `{ "ar": "…", "en": "…" }`; a step is a title and blocks
+   (`p` text, `small` for a grey note; `chips` buttons, `arrow` when they are steps; `code`; `list`). Button names exactly
+   as the portal shows them (`public/js/i18n.js`).
+2. `npm run guide:bump <id> "What changed, in English | ما الذي تغيّر، بالعربية"` — new version, today's date, the line
+   at the top of "What's new", and the content hash.
+3. `npm test` — `tests/guides.test.mjs` fails if a guide's content changed without a bump, or a text lacks a language.
+
+After the deploy, the portal shows the new version and date, and everyone who reads that guide gets a bell
+notification "Your guide was updated".

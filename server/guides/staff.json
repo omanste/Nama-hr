@@ -1,0 +1,839 @@
+{
+ "id": "staff",
+ "version": "1.0",
+ "updated": "2026-11-29",
+ "hash": "62fb9e58dc7ad0d3",
+ "title": {
+  "ar": "دليل الموظف",
+  "en": "Staff guide"
+ },
+ "sub": {
+  "ar": "استخدام بوابة الموارد البشرية من هاتفك أو جهازك: ملفك ومستنداتك، الحضور والانصراف، الإجازات والاستئذان.",
+  "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
+ },
+ "whatsNew": [
+  {
+   "ar": "الأدلة الآن داخل البوابة في «أدلة الاستخدام»، مع البحث وتنزيل PDF للهاتف أو الكمبيوتر.",
+   "en": "The guides are now inside the portal under “User guides”, with search and PDF for phone or computer."
+  },
+  {
+   "ar": "الطلب من البانتري واختيار مكان التوصيل من القائمة.",
+   "en": "Ordering from the pantry, choosing the delivery place from the list."
+  },
+  {
+   "ar": "الهيكل التنظيمي (إن سمحت الشركة).",
+   "en": "The organization chart (when allowed)."
+  },
+  {
+   "ar": "اللغات في ملفك تُختار من قائمة.",
+   "en": "Languages on your profile are chosen from a list."
+  }
+ ],
+ "intro": [],
+ "parts": [
+  {
+   "title": null,
+   "steps": [
+    {
+     "title": {
+      "ar": "ادخل إلى البوابة",
+      "en": "Sign in to the portal"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "افتح رابط بوابة الموارد البشرية الذي أرسلته لك الموارد البشرية واختر اسمك من القائمة، ثم اضغط:",
+        "en": "Open the HR portal link that HR sent you, choose your name from the list, then press:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "تسجيل الدخول"
+        ],
+        "en": [
+         "Sign in"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "افتح «ملفي»",
+      "en": "Open “My profile”"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "آخر خيار في القائمة. على الهاتف اضغط «المزيد» في الشريط السفلي ثم «ملفي».",
+        "en": "It is the last item in the menu. On a phone, tap “More” in the bottom bar, then “My profile”."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "المزيد",
+         "ملفي"
+        ],
+        "en": [
+         "More",
+         "My profile"
+        ]
+       },
+       "arrow": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "ارفع المستندات المطلوبة",
+      "en": "Upload the required documents"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "إلزامي",
+         "البطاقة المدنية",
+         "جواز السفر",
+         "الصورة الشخصية"
+        ],
+        "en": [
+         "Required",
+         "Civil ID",
+         "Passport",
+         "Personal photo"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «المستندات» اختر النوع وارفع الملف. تُؤخذ بياناتك الشخصية (الاسم بالعربية والإنجليزية، الرقم المدني، تاريخ الميلاد، الجنسية) من البطاقة المدنية، ومن الجواز رقمه وتاريخ انتهائه فقط، وتظهر لك: السابق والجديد. أزل التحديد عن أي قيمة غير صحيحة ثم «تحديث الملف». وعند انتهاء أحدهما اضغط «تجديد» وارفع الجديد.",
+        "en": "In “Documents”, choose the type and upload the file. Your personal details (Arabic and English name, civil number, date of birth, nationality) come from your civil ID; the passport gives only its number and expiry. They are shown before and after. Untick anything that’s wrong, then “Update profile”. When one expires, press “Renew” and upload the new one."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "رفع ملف",
+         "🔄 تجديد"
+        ],
+        "en": [
+         "Upload file",
+         "🔄 Renew"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الصورة الشخصية",
+      "en": "Your photo"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "التقط صورة أو ارفعها، أو خذها من بطاقتك في «المستندات»: حرّك المربع فوق الوجه ثم احفظ.",
+        "en": "Take or upload a photo, or take it from your ID in “Documents”: move the square over your face, then save."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "التقاط صورة",
+         "استخدام كصورة الملف"
+        ],
+        "en": [
+         "Take photo",
+         "Use as profile photo"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "التواصل والعنوان",
+      "en": "Contact and address"
+     },
+     "pill": {
+      "ar": "تعديل",
+      "en": "Edit"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "الهاتف، الرقم الشخصي، البريد الشخصي — اختر الدولة (العلم، عُمان أولاً، ابحث بالاسم أو الرمز) ثم اكتب الأرقام؛ الرقم العُماني 8 أرقام"
+        ],
+        "en": [
+         "Mobile, personal number, personal e-mail — pick the country (flag, Oman first, search by name or code), then type the digits; an Omani number has 8 digits"
+        ]
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "العنوان الدائم (الولاية)، العنوان الحالي (المنطقة في مسقط)، السكة والمبنى"
+        ],
+        "en": [
+         "Permanent address (wilayat), current address (area in Muscat), way and building"
+        ]
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "الاسم، صلة القرابة (فرد من العائلة من القائمة؛ «فرد آخر من العائلة»: اكتب من هو)، الهاتف — الثلاثة معاً"
+        ],
+        "en": [
+         "Name, relationship (a family member from the list; “Other family member”: write who), phone — all three together"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "لا تجد منطقتك؟ اختر «أخرى…» في آخر القائمة واكتبها. البريد الإلكتروني للعمل تضيفه الموارد البشرية.",
+        "en": "Area not listed? Choose “Other…” at the end of the list and type it. Your work e-mail is added by HR."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "البيانات البنكية",
+      "en": "Bank details"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "اختر البنك، واكتب رقم الحساب ورقم الآيبان كما في تطبيق البنك:",
+        "en": "Choose your bank, then type your account number and IBAN as shown in your bank app:"
+       }
+      },
+      {
+       "type": "code",
+       "text": {
+        "ar": "OM00 0000 0000 0000 0000 000",
+        "en": "OM00 0000 0000 0000 0000 000"
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تراها أنت والموارد البشرية والحسابات فقط، لتحويل الراتب.",
+        "en": "Only you, HR and Accounts see them, for your salary transfer."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "المؤهلات والخبرات",
+      "en": "Qualifications"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "«تعديل» في بطاقة المؤهلات. المؤهلات العلمية: لكل مؤهل اختر المستوى من القائمة (من دبلوم التعليم العام إلى الدكتوراه، أو شهادة مهنية معتمدة) واكتب التخصص وتاريخ التخرج — «+ إضافة مؤهل» لكل تخصص. الدورات: الاسم والسنة. اللغات: اختر كل لغة من القائمة، و«+ إضافة لغة» لإضافة لغة أخرى («أخرى…» لكتابة لغة غير موجودة) — وتُحفظ بالعربية والإنجليزية تلقائياً. الخبرة قبل نماء: بالسنوات والأشهر مع جهات العمل السابقة. وتُحسب خبرتك في نماء من تاريخ التعيين، ويعرض الملف كم سنة مضت على كل مؤهل.",
+        "en": "Press “Edit” on the Qualifications card. Degrees: for each one pick the level from the list (General Education Diploma to PhD, or a professional certificate), write the specialization and its graduation date — “+ Add a degree” for each specialization. Courses: the name and the year. Languages: pick each one from the list, “+ Add a language” for another (“Other…” to type one that isn’t listed) — it is saved in Arabic and English by itself. Experience before Nama: years and months, with your previous employers. Your experience at Nama is worked out from your join date, and the profile shows how many years ago each degree was."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "تعديل",
+         "حفظ"
+        ],
+        "en": [
+         "Edit",
+         "Save"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "ورديتك",
+      "en": "Your shift"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "ورديتك في بطاقة «الوظيفة». تحددها الموارد البشرية أو مسؤول النظام، ويسري التغيير من اليوم التالي. ووقت انصرافك المتوقع يظهر في «الرئيسية».",
+        "en": "Your shift is on the “Job” card. HR or the system admin sets it; a change applies from the next day. Your expected check-out time shows on Home."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "المرن · حضور 08:30–09:15، الانصراف بعد 9 ساعات",
+         "10–5 · 10–6"
+        ],
+        "en": [
+         "Flexible · in 08:30–09:15, out 9 hours later",
+         "10–5 · 10–6"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "باقي المستندات",
+      "en": "Other documents"
+     },
+     "pill": {
+      "ar": "إن وجدت",
+      "en": "If any"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "السيرة الذاتية، الشهادة العلمية، شهادات الدورات، نسخة العقد، التأشيرة، التقارير الطبية وغيرها: اختر النوع ثم صوّره أو ارفعه. تُرتّب مستنداتك حسب نوعها، وننبهك قبل انتهاء البطاقة والجواز والتأشيرة بشهر.",
+        "en": "Resume, academic certificate, course certificates, a copy of your contract, visa, medical notes and others: choose the type, then take a photo or upload it. Your documents are grouped by type, and we remind you a month before your ID, passport or visa expires."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "تصوير بالكاميرا",
+         "رفع ملف"
+        ],
+        "en": [
+         "Take photo",
+         "Upload file"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "تتحقق الموارد البشرية",
+      "en": "HR checks your updates"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تُحفظ تعديلاتك فوراً، وتظهر هذه العلامة حتى تراجعها الموارد البشرية:",
+        "en": "Your changes are saved at once and show this label until HR reviews them:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "بانتظار تحقق الموارد البشرية"
+        ],
+        "en": [
+         "Awaiting HR verification"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "إن أعادت الموارد البشرية قيمة سابقة يصلك إشعار بالسبب.",
+        "en": "If HR puts an old value back, you get a notification with the reason."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "أضف مناسباتك للتقويم",
+      "en": "Add your own events"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «التقويم» اختر اليوم ثم «إضافة حدث»، واختر من يراه:",
+        "en": "In “Calendar”, pick the day, press “Add event” and choose who sees it:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "شخصي — أنا فقط",
+         "مشترك مع جميع الموظفين"
+        ],
+        "en": [
+         "Personal — only me",
+         "Shared with all staff"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الحدث المشترك يظهر لكل الموظفين باسمك، ويمكنك حذفه متى شئت.",
+        "en": "A shared event shows on everyone’s calendar with your name. You can delete it any time."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "اطلب إجازة",
+      "en": "Ask for leave"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "من «الرئيسية» اضغط «طلب إجازة»، واختر النوع والتاريخ واكتب السبب ثم أرسل. للإجازة المرضية أرفق التقرير الطبي. يمر طلبك بموافقتين:",
+        "en": "On “Home” press “Apply for leave”, choose the type and dates, write the reason and send. For sick leave, attach the medical report. Your request has two approvals:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "1 · مديرك المباشر يوافق",
+         "2 · الموارد البشرية تعتمد",
+         "✓ تمت الموافقة"
+        ],
+        "en": [
+         "1 · Your direct manager approves",
+         "2 · HR gives the final approval",
+         "✓ Approved"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "يصلك إشعار في كل خطوة، ولا تُخصم الأيام من رصيدك إلا بعد اعتماد الموارد البشرية. يمكنك إلغاء الطلب ما دام بانتظار الموافقة.",
+        "en": "You’re notified at each step, and the days come off your balance only after HR’s approval. You can cancel the request while it’s still waiting."
+       },
+       "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "إجازة لأداء العمرة: حتى ٧ أيام مرة في السنة، تُخصم من رصيد إجازتك السنوية (سياسة الشركة). أرفق التأشيرة أو الحجز مع الطلب.",
+        "en": "Umrah leave: up to 7 days once a year, taken from your annual leave balance (company policy). Attach the visa or booking to the request."
+       },
+       "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "إجازة الأمومة والأبوة: تظهر إجازة الأمومة ورعاية الطفل للموظفات، وإجازة الأبوة للموظفين. إن لم تظهر لك، اطلب من الموارد البشرية تسجيل الجنس في ملفك.",
+        "en": "Maternity and paternity leave: maternity and child-care leave show for women, paternity leave for men. If yours doesn't show, ask HR to record your gender in your profile."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "سجّل حضورك وانصرافك",
+      "en": "Check in and out"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "من «الرئيسية» اضغط «تسجيل حضور». أولاً موقعك (إلزامي)، ثم الوجه (Face ID) أو البصمة. إن لم يعمل التحقق بالوجه فالتقط صورة بدلاً منه — محاولتان إضافيتان، وبعدها يُحفظ التسجيل «غير موثق» ليراجعه مديرك. وفي نهاية اليوم اضغط «تسجيل انصراف». في الدوام المرن احضر بين 08:30 و09:15، ويصلك تنبيه إن لم تسجّل حضورك.",
+        "en": "On “Home” press “Check in”. First your location (required), then Face ID or your fingerprint. If Face ID doesn’t work, take a photo instead — two more tries, after that the check-in is saved as “Unverified” for your manager to review. At the end of the day press “Check out”. Flexible shift: arrive between 08:30 and 09:15; you’re reminded if you haven’t checked in."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "📍 داخل موقع العمل: يُحتسب فوراً",
+         "⚠️ خارج الموقع أو فشل التحقق أو «غير موثق»: المدير يقبل أو يرفض"
+        ],
+        "en": [
+         "📍 At a work site: counts at once",
+         "⚠️ Outside, Face ID failed or Unverified: your manager accepts or rejects"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "خارج مواقع العمل اكتب السبب، ويُحفظ التسجيل مع ⚠️ والمسافة. وإن رفضه مديرك يُحتسب اليوم بصمة ناقصة — اطلب تصحيحاً.",
+        "en": "Away from the work sites, write the reason; the check-in is saved with ⚠️ and the distance. If your manager rejects it, the day counts as a missing punch — ask for a correction."
+       },
+       "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الكاميرا سوداء؟ انتظر ثوانٍ قليلة ثم اضغط «📷 فتح كاميرا الهاتف» والتقط الصورة. وإن لم تظهر النافذة فأغلق البوابة وافتحها من جديد.",
+        "en": "Camera black? Wait a few seconds, then press “📷 Open the phone’s camera” and take the photo. If the window doesn’t show, close the portal and open it again."
+       },
+       "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "🔐 أول مرة: اضغط «تسجيل هذا الجهاز» ليتعرّف الهاتف عليك بوجهك أو بصمتك؛ لا تُحفظ صورة وجهك ولا بصمتك في البوابة. هاتف جديد؟ سجّله عند تسجيل الحضور أو من «ملفي» ← «أجهزتي». في الآيفون: الإعدادات ← اسمك ← iCloud ← كلمات السر ← «مزامنة هذا الآيفون»، والإعدادات ← عام ← التعبئة التلقائية وكلمات السر ← «كلمات السر» مفعّلة — وإلا لا يستطيع الآيفون حفظ المفتاح. هاتف لا يدعم ذلك؟ تواصل مع الموارد البشرية.",
+        "en": "🔐 The first time: press “Register this phone” so the phone knows you by your face or fingerprint; your face or fingerprint is never stored in the portal. New phone? Register it at check-in or in “My profile” › “My phones”. iPhone: Settings › your name › iCloud › Passwords › “Sync this iPhone” on, and Settings › General › AutoFill & Passwords › “Passwords” on — otherwise the iPhone can't save the key. A phone without it? Contact HR."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الاستراحة الشخصية",
+      "en": "Personal break"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تحتاج أن تخرج أثناء الدوام؟ من «الاستئذانات» اطلب «استئذان خلال الدوام» مع الوقت. بعد موافقة مديرك يظهر الزر في «الرئيسية»؛ اضغطه عند خروجك واضغط «العودة إلى العمل» عند رجوعك:",
+        "en": "Need to step out during the day? In “Permissions” ask for a “Personal break” with the time. Once your manager approves it, Home shows the button; press it when you leave and press “Back to work” when you return:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "طلب استراحة شخصية",
+         "موافقة المدير",
+         "بدء الاستراحة",
+         "العودة إلى العمل"
+        ],
+        "en": [
+         "Ask for a personal break",
+         "Manager approves",
+         "Start the break",
+         "Back to work"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تُسجَّل الدقائق التي أخذتها فعلاً. والخروج والعودة دون استئذان أو استراحة معتمدة يُعلَّم ⚠️ كغياب أثناء الدوام.",
+        "en": "The minutes you actually took are recorded. Leaving and coming back without an approved permission or break is flagged ⚠️ as time away."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "نسيت الانصراف أو بقيت بعد الدوام؟",
+      "en": "Forgot to check out, or stayed late?"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد 10 دقائق من نهاية دوامك (أو ما يحدده مسؤول النظام) يصلك تنبيه: «انصراف الآن» أو «ما زلت في العمل» مع ذكر السبب. والانصراف بعد 30 دقيقة من نهاية الدوام يطلب السبب أيضاً:",
+        "en": "10 minutes after your shift ends (or the time the system admin sets) you’re asked: “Check out now” or “I’m still working” with a reason. Checking out more than 30 minutes after the shift also asks for the reason:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "السبب",
+         "المدير يعتمد أو يعدّل",
+         "الموارد البشرية"
+        ],
+        "en": [
+         "Reason",
+         "Manager approves or adjusts",
+         "HR"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "نسيت الانصراف؟ لا تُحتسب ساعات ذلك اليوم حتى يُعتمد التصحيح، ولا يُضاف حضور اليوم التالي إليه. اضغط «طلب تصحيح» في «الرئيسية» صباح اليوم التالي.",
+        "en": "Forgot to check out? That day’s hours don’t count until a correction is approved, and the next day’s check-in is never added to it. Press “Ask for a correction” on Home the next morning."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "حضوري وانصرافي",
+      "en": "My attendance"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «حضوري وانصرافي» كل يوم في سطر واحد: الحضور، الانصراف المتوقع، الانصراف، الساعات، التأخير، الخروج المبكر وبعد الدوام الرسمي. اضغط 📍 لترى الموقع، و📷 للصورة، و🗺️ للخريطة؛ و⚠️ تعني أن التسجيل عليه تنبيه. واختر المصدر في الأعلى:",
+        "en": "In “My attendance” each day is one line: check-in, expected check-out, check-out, hours, late, left early and after hours. Tap 📍 to see the place, 📷 for the photo, 🗺️ for the map; ⚠️ means the check-in was flagged. Choose the source at the top:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "الإلكتروني فقط",
+         "البصمة فقط",
+         "مدمج (📱 إلكتروني · 👆 بصمة)"
+        ],
+        "en": [
+         "Online only",
+         "Fingerprint only",
+         "Combined (📱 online · 👆 fingerprint)"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ينقص يومك بصمة؟ اضغط «طلب تصحيح» في ذلك اليوم. و«تنزيل تقريري (PDF)» يفتح معاينة أولاً: كبّر، وغيّر الشهر أو المصدر، ثم نزّله أو اطبعه.",
+        "en": "A day missing a punch? Press “Ask for a correction” on that day. “Download my report (PDF)” opens a preview first: zoom, change the month or the source, then Download or Print."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "فعّل الإشعارات على جهازك",
+      "en": "Turn on notifications on your device"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "عند الدخول إلى البوابة تظهر نافذة «فعّل الإشعارات على هذا الجهاز»: اضغط «تفعيل الإشعارات» ثم «سماح»، فتصلك المهام والموافقات وتذكير الحضور والانصراف على الشاشة حتى والبوابة مغلقة. إن اخترت «لاحقاً» تظهر مرة أخرى بعد 3 أيام، أو فعّلها في أي وقت:",
+        "en": "When you sign in, a window asks to “Turn on notifications on this device”: press “Turn on notifications”, then “Allow”, and your tasks, approvals and check-in reminders will appear on screen even with the portal closed. “Later” asks again in 3 days — or turn them on any time:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "«المزيد» أو «الإشعارات»",
+         "تفعيل الإشعارات",
+         "اسمح",
+         "إرسال تجربة ✓"
+        ],
+        "en": [
+         "“More” or “Notifications”",
+         "Turn on notifications",
+         "Allow",
+         "Send a test ✓"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الآيفون: افتح البوابة في Safari ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية»، ثم افتحها من أيقونتها وفعّل الإشعارات. يتطلب إصداراً حديثاً من iOS. الكمبيوتر: Chrome أو Edge أو Firefox.",
+        "en": "iPhone: open the portal in Safari → Share → “Add to Home Screen”, open it from its icon, then turn notifications on (iOS 16.4 or later). Computer: Chrome, Edge or Firefox."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "بياناتك غير صحيحة؟",
+      "en": "Are your details wrong?"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «المستندات» اضغط «🔍 قراءة وتحديث البيانات» بجانب «تنزيل» على بطاقتك المدنية أو جوازك: يقرأ المستند من جديد ويعرض ما يختلف عن ملفك فقط، ويُحفظ ما تحدده. وإن بقي خطأ فأبلغ عنه:",
+        "en": "In “Documents”, press “🔍 Read and update details” next to “Download” on your civil ID or passport: it reads the document again, shows only what differs from your profile, and saves what you tick. If something is still wrong, report it:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "🔍 قراءة وتحديث البيانات",
+         "⚠ الإبلاغ عن خطأ",
+         "💬 ملاحظة"
+        ],
+        "en": [
+         "🔍 Read and update details",
+         "⚠ Report a mistake",
+         "💬 Feedback"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«⚠ الإبلاغ عن خطأ» في «البيانات الشخصية»: اختر الحقل، واكتب الصحيح أو ما المشكلة، واختر المستند الذي يجب أن يطابقه. «💬 ملاحظة» على المستند: تعليق على طريقة قراءته. البلاغ لا يغيّر ملفك؛ يراجعه مسؤول النظام ويصحح القراءة.",
+        "en": "“⚠ Report a mistake” in “Personal info”: choose the field, write what’s right or what’s wrong, and pick the document it should match. “💬 Feedback” on a document: a comment on how it was read. A report doesn’t change your profile; the system admin reviews it and fixes the reading."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الهيكل التنظيمي",
+      "en": "Organization chart"
+     },
+     "pill": {
+      "ar": "إن سُمح",
+      "en": "If allowed"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "عندما تفعّله الشركة يظهر تبويب «الهيكل التنظيمي» ويعرض من هو من في نماء: رئيس مجلس الإدارة والرئيس التنفيذي في الأعلى، ثم المدراء وكل قسم مع موظفيه. ويظهر صندوقك بإطار ذهبي.",
+        "en": "When the company turns it on, an “Organization chart” tab shows who is who at Nama: the Chairman and the CEO at the top, then the managers and each department with its people. Your own box is highlighted in gold."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "الهيكل التنظيمي",
+         "ابحث عن شخص",
+         "تصغير / تكبير / ملاءمة الشاشة",
+         "ملء الشاشة"
+        ],
+        "en": [
+         "Organization chart",
+         "Find a person",
+         "− / + / Fit to screen",
+         "Full screen"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "اضغط أي صندوق لترى قسم الموظف ومن يتبع. ابحث بالاسم للوصول إلى صندوقه، وصغّر أو كبّر، أو اختر «ملء الشاشة» لرؤية الهيكل كاملاً (Esc أو «خروج» للعودة). الهيكل للعرض فقط — قسمك ومديرك تغيّرهما الموارد البشرية.",
+        "en": "Tap any box to see the person’s department and who they report to. Search a name to find their box; zoom out or in, or “Full screen” to see the whole chart (Esc or “Exit” to come back). It is for viewing only — your department or manager is changed by HR."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الطلب من البانتري",
+      "en": "Order from the pantry"
+     },
+     "pill": {
+      "ar": "☕ شاي، قهوة وغيرها",
+      "en": "☕ Tea, coffee and more"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "اضغط «☕ اطلب من البانتري» أعلى أي صفحة (على الهاتف يظهر ☕ فقط). اختر من القائمة بالصور، ثم النوع والكمية والسكر (بدون، قليل، عادي، زيادة) والحليب، واكتب ملاحظة إن أردت، واضغط «إضافة». يمكنك إضافة أكثر من صنف في الطلب نفسه.",
+        "en": "Tap “☕ Order from pantry” at the top of any page (on a phone it shows just ☕). Choose from the menu with pictures, then the type, quantity, sugar (None, Little, Normal, Extra) and milk, add a note if you like, and tap “Add”. You can add more than one item to the same order."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "☕ اطلب من البانتري",
+         "اختر الصنف",
+         "إضافة",
+         "مكان التوصيل",
+         "إرسال الطلب"
+        ],
+        "en": [
+         "☕ Order from pantry",
+         "Choose the item",
+         "Add",
+         "Deliver to",
+         "Send the order"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "اختر «مكان التوصيل» من القائمة: الأقسام وقاعات الاجتماعات والاستقبال، بلغتك. يبدأ بمكان آخر طلب لك، وإلا بقسمك. وإذا لم يكن المكان في القائمة اختر «مكان آخر…» واكتبه. القائمة تضبطها الموارد البشرية. لاجتماع أو ضيوف اختر «لاجتماع / ضيوف» واكتب عدد الأشخاص. ثم تابع طلبك مباشرة في «طلباتي من البانتري»:",
+        "en": "Choose “Deliver to” from the list — the departments, meeting rooms and reception, in your language. It starts at your last order's place, else your department. If the place isn't listed, choose “Other place…” and write it. HR keeps the list. For a meeting or guests tick “For a meeting / guests” and enter the number of people. Then follow your order live in “My pantry orders”:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "جديد",
+         "تم الاستلام",
+         "في الطريق",
+         "تم التوصيل"
+        ],
+        "en": [
+         "New",
+         "Accepted",
+         "On the way",
+         "Delivered"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تستطيع «إلغاء الطلب» ما دام «جديداً» فقط. وبعد التوصيل «قيّم الخدمة» من 1 إلى 5 نجوم. إذا لم يتوفر الصنف يصلك إشعار مع السبب. ولأي شيء غير المشروبات (مثل إحضار ورق للطابعة) اختر «مهمة أخرى» واكتب المطلوب.",
+        "en": "You can “Cancel order” only while it is still “New”. After delivery, “Rate the service” with 1 to 5 stars. If the item isn't available you get a notification with the reason. For anything that isn't a drink (e.g. bring printer paper) choose “Other task” and write what you need."
+       },
+       "small": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "foot": {
+  "title": {
+   "ar": "غيّر كلمة المرور",
+   "en": "Change your password"
+  },
+  "text": {
+   "ar": "على الهاتف من «المزيد» ← «تغيير كلمة المرور»، وعلى الكمبيوتر زر 🔑 أعلى الشاشة. نسيتها؟ تعيدها لك الموارد البشرية. تحتاج مساعدة؟ تواصل مع قسم الموارد البشرية.",
+   "en": "On a phone: “More” → “Change password”; on a computer: the 🔑 button at the top. Forgot it? HR can reset it. Need help? Contact the HR department."
+  }
+ }
+}

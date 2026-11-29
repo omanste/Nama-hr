@@ -86,7 +86,8 @@ test("cancel only while New; not available needs a reason and tells the person",
 test("the queue: open orders oldest first, for office boys only", async () => {
   const x = (await order(s1, { items: [{ item_id: item("Other task").id, note: "Bring printer paper" }], place: "Reception" })).data.order;
   const y = (await order(s2, { items: [{ item_id: item("Tea").id }], place: "Desk 4" })).data.order;
-  t.db.prepare("UPDATE pantry_orders SET created_at=? WHERE id=?").run("2026-11-29T05:00:00.000Z", y.id);
+  // y sent a second before x (the same day, whatever the time the tests run)
+  t.db.prepare("UPDATE pantry_orders SET created_at=? WHERE id=?").run(new Date(Date.parse(x.created_at) - 1000).toISOString(), y.id);
   const q = (await boy1.c.get("/api/pantry/queue")).data;
   assert.deepEqual(q.open.map((o) => o.id).slice(0, 2), [y.id, x.id]);
   for (const c of [s1.c, hr.c, admin]) assert.equal((await c.get("/api/pantry/queue")).status, 403);

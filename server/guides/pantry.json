@@ -1,0 +1,522 @@
+{
+ "id": "pantry",
+ "version": "1.0",
+ "updated": "2026-11-29",
+ "hash": "61c3aef160a8c828",
+ "title": {
+  "ar": "دليل البانتري",
+  "en": "Pantry guide"
+ },
+ "sub": {
+  "ar": "كيف تطلب الشاي والقهوة وغيرها إلى مكتبك أو اجتماعك، وتتابع طلبك حتى يصل — وكيف يستلم عامل البانتري الطلبات.",
+  "en": "How to order tea, coffee and more to your desk or meeting and follow it until it arrives — and how the office boy takes the orders."
+ },
+ "whatsNew": [
+  {
+   "ar": "اختيار «مكان التوصيل» من قائمة بلغتك.",
+   "en": "Choose “Deliver to” from a list, in your language."
+  },
+  {
+   "ar": "عامل البانتري له كل صفحات الموظفين: الرئيسية بالحضور والانصراف، والإجازات، وملفه.",
+   "en": "The office boy has every staff page: Home with check-in, leave and his profile."
+  },
+  {
+   "ar": "طلبات البانتري المباشرة للموارد البشرية.",
+   "en": "Live pantry orders for HR."
+  }
+ ],
+ "intro": [
+  {
+   "icon": "↹",
+   "title": {
+    "ar": "مسار الطلب",
+    "en": "How an order moves"
+   },
+   "blocks": [
+    {
+     "type": "chips",
+     "items": {
+      "ar": [
+       "ترسل الطلب",
+       "جديد",
+       "تم الاستلام",
+       "في الطريق",
+       "✓ تم التوصيل"
+      ],
+      "en": [
+       "You send it",
+       "New",
+       "Accepted",
+       "On the way",
+       "✓ Delivered"
+      ]
+     },
+     "arrow": true
+    },
+    {
+     "type": "p",
+     "text": {
+      "ar": "يصل طلبك فوراً إلى كل عمال البانتري، وأول من يضغط «استلمت» يأخذه. ترى كل خطوة مباشرة في «طلباتي من البانتري» ويصلك إشعار.",
+      "en": "Your order reaches every office boy at once, and the first to tap “Accept” takes it. You see each step live in “My pantry orders” and get a notification."
+     }
+    }
+   ]
+  },
+  {
+   "icon": "🔔",
+   "title": {
+    "ar": "من يصله أي إشعار",
+    "en": "Who gets which notification"
+   },
+   "blocks": [
+    {
+     "type": "list",
+     "items": {
+      "ar": [
+       "أنت: كل خطوة في طلبك (تم الاستلام، في الطريق، تم التوصيل)، و«غير متوفر» مع السبب.",
+       "كل عمال البانتري: كل طلب جديد، مع رنين على شاشة «طلبات البانتري» بعد «تفعيل الصوت».",
+       "الموارد البشرية ومدير النظام: ملخص يومي الساعة 18:00 إذا فعّله مدير النظام."
+      ],
+      "en": [
+       "You: each step of your order (Accepted, On the way, Delivered), and “Not available” with the reason.",
+       "Every office boy: each new order, with a ring on the “Pantry orders” screen once “Turn on sound” is tapped.",
+       "HR and the system admin: a daily summary at 18:00 if the system admin turned it on."
+      ]
+     }
+    },
+    {
+     "type": "p",
+     "text": {
+      "ar": "فعّل الإشعارات من «المزيد» ← «الإشعارات» حتى تصلك على الهاتف.",
+      "en": "Turn notifications on from “More” → “Notifications” so they reach your phone."
+     },
+     "small": true
+    }
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "title": {
+    "ar": "للموظفين",
+    "en": "For staff"
+   },
+   "steps": [
+    {
+     "title": {
+      "ar": "افتح القائمة",
+      "en": "Open the menu"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "اضغط «☕ اطلب من البانتري» أعلى أي صفحة (على الهاتف يظهر ☕ فقط). تظهر القائمة بالصور: شاي، قهوة، ماء، عصير، مشروبات أخرى، مهمة أخرى.",
+        "en": "Tap “☕ Order from pantry” at the top of any page (on a phone it shows just ☕). The menu shows with pictures: Tea, Coffee, Water, Juice, Other drinks, Other task."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "☕ اطلب من البانتري",
+         "القائمة",
+         "طلباتي من البانتري"
+        ],
+        "en": [
+         "☕ Order from pantry",
+         "Menu",
+         "My pantry orders"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "القائمة وصورها تضبطها الموارد البشرية.",
+        "en": "HR keeps the menu and its pictures."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "اختر الصنف وخياراته",
+      "en": "Choose the item and its options"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "اضغط الصنف، ثم اختر النوع (مثل قهوة عربية أو تركية)، والكمية بـ + و −، والسكر، والحليب إن أردت، واكتب ملاحظة، ثم «إضافة».",
+        "en": "Tap the item, then choose the type (e.g. Arabic or Turkish coffee), the quantity with + and −, sugar, milk if you like, write a note, then “Add”."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "بدون",
+         "قليل",
+         "عادي",
+         "زيادة"
+        ],
+        "en": [
+         "None",
+         "Little",
+         "Normal",
+         "Extra"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "يمكنك إضافة أكثر من صنف إلى الطلب نفسه؛ تظهر كلها تحت «طلبك»، واحذف أي صنف بـ ✕.",
+        "en": "You can add more than one item to the same order; they all show under “Your order”, and ✕ removes one."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "مكان التوصيل",
+      "en": "Deliver to"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "اختر «مكان التوصيل» من القائمة: الأقسام وقاعات الاجتماعات والاستقبال، بلغتك. يبدأ بآخر مكان طلبت إليه، وإلا بقسمك.",
+        "en": "Choose “Deliver to” from the list — the departments, meeting rooms and reception, in your language. It starts at your last order's place, else your department."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "المبيعات",
+         "قاعة الاجتماعات",
+         "الاستقبال",
+         "مكان آخر…"
+        ],
+        "en": [
+         "Sales",
+         "Meeting room",
+         "Reception",
+         "Other place…"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "إذا لم يكن المكان في القائمة اختر «مكان آخر…» واكتبه. القائمة تضبطها الموارد البشرية.",
+        "en": "If the place isn't listed, choose “Other place…” and write it. HR keeps the list."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "لاجتماع أو ضيوف",
+      "en": "For a meeting or guests"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "ضع علامة على «لاجتماع / ضيوف» واكتب «عدد الأشخاص»، ليعرف عامل البانتري كم يُحضر.",
+        "en": "Tick “For a meeting / guests” and enter the “Number of people”, so the office boy knows how many to bring."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "أرسل وتابع",
+      "en": "Send and follow"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "اضغط «إرسال الطلب». يفتح «طلباتي من البانتري» ويتحدّث وحده:",
+        "en": "Tap “Send the order”. “My pantry orders” opens and updates by itself:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "جديد",
+         "تم الاستلام",
+         "في الطريق",
+         "تم التوصيل"
+        ],
+        "en": [
+         "New",
+         "Accepted",
+         "On the way",
+         "Delivered"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ترى بجانب كل خطوة وقتها، ومن استلم طلبك.",
+        "en": "Each step shows its time, and who took your order."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "إلغاء الطلب",
+      "en": "Cancel an order"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تستطيع «إلغاء الطلب» ما دام «جديداً» فقط. بعد أن يستلمه عامل البانتري لا يمكن إلغاؤه.",
+        "en": "You can “Cancel order” only while it is still “New”. Once the office boy has accepted it, it can't be cancelled."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "قيّم الخدمة",
+      "en": "Rate the service"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد «تم التوصيل» اختر من 1 إلى 5 نجوم في «قيّم الخدمة».",
+        "en": "After “Delivered”, choose 1 to 5 stars in “Rate the service”."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "★",
+         "★★★",
+         "★★★★★"
+        ],
+        "en": [
+         "★",
+         "★★★",
+         "★★★★★"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "التقييم يظهر للموارد البشرية في تقارير البانتري.",
+        "en": "Ratings show to HR in the pantry reports."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "مهمة أخرى أو غير متوفر",
+      "en": "Other task or not available"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "لغير المشروبات (مثل إحضار ورق للطابعة) اختر «مهمة أخرى» واكتب ما المطلوب. وإذا لم يتوفر صنف يضع عامل البانتري «غير متوفر» مع السبب، ويصلك إشعار.",
+        "en": "For anything that isn't a drink (e.g. bring printer paper) choose “Other task” and write what you need. If an item isn't available, the office boy marks it “Not available” with the reason and you get a notification."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": {
+    "ar": "لعامل البانتري",
+    "en": "For the office boy"
+   },
+   "steps": [
+    {
+     "title": {
+      "ar": "يومك مثل كل الموظفين",
+      "en": "Your day, like all staff"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تبدأ من «الرئيسية» بزر «تسجيل حضور» و«تسجيل انصراف»، ولك «حضوري» والإجازات والاستئذان و«ملفي». مديرك المباشر مدير الموارد البشرية.",
+        "en": "You start on “Home” with “Check in” and “Check out”, and you have “My attendance”, leave, permissions and “My profile”. Your direct manager is the HR Manager."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "تسجيل حضور",
+         "تسجيل انصراف",
+         "حضوري",
+         "ملفي"
+        ],
+        "en": [
+         "Check in",
+         "Check out",
+         "My attendance",
+         "My profile"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "افتح طلبات البانتري",
+      "en": "Open Pantry orders"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "من القائمة أو بطاقة «طلبات البانتري» في الرئيسية (تعرض الجديد وما معك). اضغط «🔔 تفعيل الصوت» كل مرة تفتح الشاشة، ليرنّ ويهتز كل طلب جديد.",
+        "en": "From the menu, or the “Pantry orders” card on Home (it shows what is new and what is with you). Tap “🔔 Turn on sound” each time you open the screen, so every new order rings and vibrates."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "🔔 تفعيل الصوت",
+         "الطلبات المفتوحة",
+         "أُنجزت اليوم"
+        ],
+        "en": [
+         "🔔 Turn on sound",
+         "Open orders",
+         "Done today"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الهاتف لا يُصدر صوتاً قبل لمسة على الشاشة، لذلك هذا الزر مطلوب.",
+        "en": "A phone plays no sound before a tap on the screen, so this button is needed."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الطلبات المفتوحة",
+      "en": "Open orders"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "الأقدم أولاً. كل بطاقة: من طلب وقسمه، والمكان 📍، وعدد الأشخاص 👥، والأصناف بخياراتها. مدة الانتظار تصبح حمراء بعد 10 دقائق.",
+        "en": "Oldest first. Each card: who ordered and their department, the place 📍, the number of people 👥, and the items with their options. The waiting time turns red after 10 minutes."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "استلم ووصّل",
+      "en": "Accept and deliver"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "اضغط «استلمت» لتأخذ الطلب، ثم «في الطريق»، ثم «تم التوصيل». كل خطوة تصل للموظف مباشرة.",
+        "en": "Tap “Accept” to take the order, then “On the way”, then “Delivered”. Each step reaches the person straight away."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "✅ استلمت",
+         "🚶 في الطريق",
+         "☕ تم التوصيل"
+        ],
+        "en": [
+         "✅ Accept",
+         "🚶 On the way",
+         "☕ Delivered"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "أول من يضغط «استلمت» يأخذ الطلب، ويرى الباقون «استلمه …».",
+        "en": "The first to tap “Accept” takes the order; the others see “Taken by …”."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "غير متوفر",
+      "en": "Not available"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "إذا لم يتوفر الصنف اضغط «غير متوفر» واكتب السبب (مثل: لا يوجد عصير مانجو اليوم)؛ يصل السبب للموظف.",
+        "en": "If an item isn't available, tap “Not available” and write why (e.g. no mango juice today); the reason is sent to the person."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "عملك",
+      "en": "Your work"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تحت «أُنجزت اليوم» ما أنجزته اليوم. وفي «ملفي» بطاقة «عمل البانتري هذا الشهر»: الطلبات ومتوسط دقائق الاستلام والتوصيل والتقييم.",
+        "en": "“Done today” lists what you handled today. “My profile” has a “Pantry work this month” card: orders, average minutes to accept and to deliver, and your rating."
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "foot": {
+  "title": {
+   "ar": "ينقص صنف أو مكان؟",
+   "en": "Something missing?"
+  },
+  "text": {
+   "ar": "أصناف القائمة وصورها وأماكن التوصيل تضبطها الموارد البشرية ومدير النظام. اطلب منهم إضافة ما ينقص.",
+   "en": "The menu items, their pictures and the delivery places are kept by HR and the system admin. Ask them to add what's missing."
+  }
+ }
+}
