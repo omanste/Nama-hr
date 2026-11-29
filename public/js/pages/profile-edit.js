@@ -3,6 +3,7 @@ import { relations, relationInput } from "../relation.js";
 import { t, nm, getLang, splitLangs, joinLangs, tx } from "../i18n.js";
 import { countryOptions, countryName } from "../countries.js";
 import { h, field, select, toast, errText, showFieldError, backLink, emailInput, saveWithExpiryCheck } from "../ui.js";
+import { languagesEditor } from "../quals.js";
 
 const STATUSES = ["active", "on_leave", "resigned", "terminated", "disabled"];
 
@@ -24,8 +25,9 @@ export async function render(el, params, { can, query }) {
       h("div", { class: "pair" }, h("div", null, h("span", { class: "lang-tag" }, "عربي"), box("ar")), h("div", null, h("span", { class: "lang-tag" }, "English"), box("en"))),
       h("div", { class: "field-err" }));
   };
+  const langs = languagesEditor(e.languages);
   const contractTypes = [...new Set([...(settings.contract_types || []), ...(e.contract_type ? [e.contract_type] : [])])];
-  const form = h("form", { class: "form", novalidate: true, onsubmit: (ev) => save(ev, form, isNew, e) },
+  const form = h("form", { class: "form", novalidate: true, onsubmit: (ev) => save(ev, form, isNew, e, langs) },
     h("section", { class: "card", id: "sec-personal" }, h("h2", null, t("sec_personal")), h("div", { class: "fields" },
       field(t("f_name_ar"), inp("name_ar", { dir: "rtl" }), { req: true }),
       field(t("f_name_en"), inp("name_en", { dir: "ltr" })),
@@ -61,7 +63,9 @@ export async function render(el, params, { can, query }) {
       field(t("f_contract_end"), date("contract_end")))),
     h("section", { class: "card", id: "sec-qualifications" }, h("h2", null, t("sec_qualifications")), h("div", { class: "fields" },
       h("p", { class: "sub full", style: { margin: 0 } }, t("both_boxes_hint")),
-      ["education", "specialization", "experience", "languages"].map((k) => both(k)),
+      ["education", "specialization", "experience"].map((k) => both(k)),
+      // the languages from a list (saved in both languages by itself)
+      h("div", { class: "field full", "data-field": "languages" }, h("label", null, t("f_languages")), langs, h("div", { class: "field-err" })),
       ["certifications", "skills", "main_tasks"].map((k) => both(k, { long: true })))),
     h("div", { class: "form-actions" },
       h("a", { class: "btn", href: isNew ? "#/staff" : `#/staff/${e.id}` }, t("cancel")),
@@ -79,9 +83,10 @@ export async function render(el, params, { can, query }) {
   if (sec) requestAnimationFrame(() => { const box = el.querySelector(`#sec-${CSS.escape(sec)}`); if (box) { box.scrollIntoView({ block: "start" }); const f = box.querySelector("input,select,textarea"); if (f) f.focus({ preventScroll: true }); } });
 }
 
-async function save(ev, form, isNew, e) {
+async function save(ev, form, isNew, e, langs) {
   ev.preventDefault();
   const data = Object.fromEntries(new FormData(form).entries());
+  data.languages = langs.read();
   // two-language fields are stored as "English | عربي"
   for (const k of Object.keys(data)) if (k.endsWith("__ar")) { const f = k.slice(0, -4); data[f] = joinLangs(data[k], data[f + "__en"]); delete data[k]; delete data[f + "__en"]; }
   if (!data.name_ar.trim() && !data.name_en.trim()) { showFieldError(form, "name_ar", t("required")); return; }

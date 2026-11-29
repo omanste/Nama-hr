@@ -811,7 +811,7 @@ const D = {
   q_hint: ["لكل مؤهل: المستوى من القائمة والتخصص وتاريخ التخرج — أضف سطراً لكل تخصص، فيظهر كم سنة مضت عليه.", "For each degree: the level from the list, the specialization and the graduation date — a line for each specialization; the profile shows how many years ago."],
   q_this_year: ["هذه السنة", "this year"], q_one_year: ["سنة واحدة", "1 year"], q_n_years: ["{n} سنة", "{n} years"], q_two_years: ["سنتان", "2 years"], q_few_years: ["{n} سنوات", "{n} years"],
   dl_general: ["دبلوم التعليم العام", "General Education Diploma"], dl_professional: ["شهادة مهنية معتمدة", "Professional certificate"],
-  q_grad_date: ["تاريخ التخرج", "Graduation date"], q_other_langs: ["لغات أخرى (افصل بفاصلة)", "Other languages (separate with commas)"],
+  q_grad_date: ["تاريخ التخرج", "Graduation date"], q_other_langs: ["لغات أخرى (افصل بفاصلة)", "Other languages (separate with commas)"], q_add_lang: ["إضافة لغة", "Add a language"], q_lang_pick: ["اختر اللغة", "Choose a language"], q_lang_other: ["أخرى…", "Other…"], q_lang_other_name: ["اسم اللغة", "Language name"],
   lang_ar: ["العربية", "Arabic"], lang_en: ["الإنجليزية", "English"], f_experience_join: ["الخبرة في نماء (من تاريخ التعيين)", "Experience at Nama (from the join date)"],
   f_prior_exp: ["الخبرة قبل نماء", "Experience before Nama"], f_total_exp: ["إجمالي الخبرة", "Total experience"], q_years: ["سنوات", "Years"], q_months: ["أشهر", "Months"],
   q_exp_hint: ["تُحسب تلقائياً من تاريخ التعيين.", "Worked out from the join date."], q_before: ["المكتوب سابقاً:", "Typed before:"],

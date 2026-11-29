@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-11-29
+- [Profiles · Improvement] Languages from a list, as many as needed | اللغات من قائمة وبالعدد المطلوب
+  On the profile each language is picked from a drop-down list and “+ Add a language” adds another (“Other…” to type one not on the list); it is saved in Arabic and English by itself, and languages written before are read into the list. | في ملف الموظف تُختار كل لغة من قائمة منسدلة و«+ إضافة لغة» تضيف لغة أخرى («أخرى…» لكتابة لغة غير موجودة)، وتُحفظ بالعربية والإنجليزية تلقائياً، واللغات المكتوبة سابقاً تُقرأ إلى القائمة.
+  key: languages-list
 - [Profiles · Improvement] Organization chart: changes are saved with “Save changes”, and a change log for Admin | الهيكل التنظيمي: الحفظ بزر «حفظ التغييرات» وسجل تغييرات لمسؤول النظام
   Moves and edits on the chart now stay a draft — nothing changes for anyone until HR or Admin presses “Save changes” (or “Discard changes” to drop them), and the draft is kept if they open another page in between. Admin sees a “Change log” on the chart: each save with who, when and every change from old to new. | النقل والتعديل في الهيكل يبقيان مسودة الآن، ولا يتغير شيء لأحد حتى تضغط الموارد البشرية أو مسؤول النظام «حفظ التغييرات» (أو «تجاهل التغييرات» لإلغائها)، وتبقى المسودة إذا فُتحت صفحة أخرى في الأثناء. ويرى مسؤول النظام «سجل التغييرات» في الهيكل: كل حفظ مع من قام به ومتى وكل تغيير من القديم إلى الجديد.
   key: org-chart-save-log
