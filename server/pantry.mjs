@@ -27,8 +27,16 @@ const mins = (a, b) => (a && b ? Math.max(0, (Date.parse(b) - Date.parse(a)) / 6
 
 const pantryUsers = (db) => db.prepare("SELECT id FROM users WHERE role='pantry' AND active=1").all().map((u) => u.id);
 const itemRow = (db, id) => db.prepare("SELECT * FROM pantry_items WHERE id=?").get(id);
-// the delivery places (HR and Admin keep the list): [{ id, ar, en }]
-export const placesOf = (db) => getSetting(db, "pantry_places", []) || [];
+// the delivery places (HR and Admin keep the list): [{ id, ar, en }]. Until they save one, the list starts from the
+// departments (each in Arabic and English), a meeting room and reception — so staff always have places to choose from
+export function defaultPlaces(db) {
+  const depts = db.prepare("SELECT id, name_ar, name_en FROM departments WHERE active=1 ORDER BY coalesce(chart_order, 999), name_en, id").all()
+    .map((d) => ({ id: `d-${d.id}`, ar: d.name_ar || d.name_en, en: d.name_en || d.name_ar }));
+  const has = (re) => depts.some((d) => re.test(`${d.ar} ${d.en}`));
+  return [...depts, ...(has(/meeting|اجتماع/i) ? [] : [{ id: "p-meeting", ar: "قاعة الاجتماعات", en: "Meeting room" }]),
+    ...(has(/recep|استقبال/i) ? [] : [{ id: "p-reception", ar: "الاستقبال", en: "Reception" }])];
+}
+export const placesOf = (db) => { const v = getSetting(db, "pantry_places", null); return Array.isArray(v) ? v : defaultPlaces(db); };
 const placeById = (db, id) => (id ? placesOf(db).find((p) => p.id === id) || null : null);
 const parseTypes = (s) => { try { return JSON.parse(s || "null") || []; } catch { return []; } };
 const menuView = (x) => ({ ...x, types: parseTypes(x.types), sugar: !!x.sugar, milk: !!x.milk, active: !!x.active });
@@ -59,7 +67,10 @@ export function registerPantry(api, ctx) {
     const items = db.prepare(`SELECT * FROM pantry_items ${all ? "" : "WHERE active=1"} ORDER BY sort, id`).all().map(menuView);
     const e = req.sess.employee;
     const dept = e && e.department_id ? db.prepare("SELECT name_ar, name_en FROM departments WHERE id=?").get(e.department_id) : null;
-    const places = placesOf(db), lastId = e && e.pantry_place_id && places.some((p) => p.id === e.pantry_place_id) ? e.pantry_place_id : null;
+    // where the next order starts: the last place chosen, else one matching what was written last time, else the department
+    const places = placesOf(db), inList = (id) => (id && places.some((p) => p.id === id) ? id : null);
+    const byName = e && e.pantry_place ? places.find((p) => [p.ar, p.en].includes(e.pantry_place)) : null;
+    const lastId = e ? inList(e.pantry_place_id) || (byName && byName.id) || (!e.pantry_place && e.department_id ? inList(`d-${e.department_id}`) : null) : null;
     send(req, res, 200, { items, places, place_id: lastId, place: e ? e.pantry_place || (dept ? dept.name_ar || dept.name_en : "") : "", canEdit: MENU_EDIT.includes(req.sess.user.role) });
   });
   // the delivery places: HR and Admin add, rename, order and remove them (an order keeps its place's name)

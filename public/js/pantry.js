@@ -70,24 +70,54 @@ export function myOrders() {
   return { el, refresh, stop };
 }
 
+/** HR and Admin: the delivery places staff choose from ("Other place…" stays for anywhere not listed) — on the Pantry menu
+ * page and from the order window. onSaved(places) runs after a save. */
+export function placesEditor(places, onSaved) {
+  const rows = places.map((p) => ({ ...p }));
+  const list = h("div", { class: "pt-places" });
+  const draw = () => list.replaceChildren(...(rows.length ? rows.map((r, i) => h("div", { class: "pt-placerow" },
+    h("input", { value: r.ar || "", dir: "rtl", maxlength: 60, placeholder: t("pt_place_ar"), "aria-label": t("pt_place_ar"), oninput: (e) => { r.ar = e.target.value; } }),
+    h("input", { value: r.en || "", dir: "ltr", maxlength: 60, placeholder: t("pt_place_en"), "aria-label": t("pt_place_en"), oninput: (e) => { r.en = e.target.value; } }),
+    h("button", { type: "button", class: "btn small", disabled: i === 0, "aria-label": t("pt_up"), onclick: () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; draw(); } }, "↑"),
+    h("button", { type: "button", class: "btn small", disabled: i === rows.length - 1, "aria-label": t("pt_down"), onclick: () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; draw(); } }, "↓"),
+    h("button", { type: "button", class: "btn small danger", "aria-label": t("delete"), onclick: () => { rows.splice(i, 1); draw(); } }, "✕"))) : [h("p", { class: "muted" }, t("pt_places_none"))]));
+  draw();
+  return h("section", { class: "card" }, h("h2", null, "📍 ", t("pt_places")), h("p", { class: "sub" }, t("pt_places_hint")), list,
+    h("div", { class: "row", style: { gap: "10px", marginTop: "10px" } },
+      h("button", { type: "button", class: "btn", onclick: () => { rows.push({ ar: "", en: "" }); draw(); list.lastChild.querySelector("input").focus(); } }, "＋ ", t("pt_place_add")),
+      h("span", { class: "grow" }),
+      h("button", { type: "button", class: "btn primary", onclick: async () => {
+        try { const r = await api.put("/api/pantry/places", { places: rows.filter((r) => (r.ar || "").trim() || (r.en || "").trim()) }); toast(t("saved")); onSaved(r.places); } catch (er) { toast(errText(er), "bad"); }
+      } }, t("save"))));
+}
+
 /** The order window. */
 export async function openOrder() {
   document.querySelectorAll("dialog.pt-dlg").forEach((d) => d.close());
   const menu = await api.get("/api/pantry/menu").catch((e) => { toast(errText(e), "bad"); return null; });
   if (!menu) return;
   const cart = [];
-  // where to: a place from HR's list, or "Other place" written in; it starts at the last order's place (else the department)
-  const places = menu.places || [];
+  // where to: a place from HR's list (in the reader's language), or "Other place…" written in; it starts at the last
+  // order's place, else the person's department. HR and Admin can edit the list from here.
   const place = h("input", { value: menu.place_id ? "" : menu.place || "", maxlength: 120, "aria-label": t("pt_place_other"), placeholder: t("pt_place_other_hint") });
-  const placeSel = places.length ? h("select", { "aria-label": t("pt_place") },
-    places.map((p) => h("option", { value: p.id }, getLang() === "ar" ? p.ar || p.en : p.en || p.ar)), h("option", { value: "" }, t("pt_place_other"))) : null;
-  if (placeSel) {
-    const byName = places.find((p) => menu.place && [p.ar, p.en].includes(menu.place));
-    placeSel.value = menu.place_id || (byName ? byName.id : menu.place ? "" : places[0].id);
-    if (byName && !menu.place_id) place.value = "";
-    const sync = () => { place.hidden = placeSel.value !== ""; if (!place.hidden) place.focus(); };
-    placeSel.addEventListener("change", sync); place.hidden = placeSel.value !== "";
+  const placeSel = h("select", { "aria-label": t("pt_place") });
+  const pName = (p) => (getLang() === "ar" ? p.ar || p.en : p.en || p.ar);
+  const sync = () => { place.hidden = placeSel.hidden || placeSel.value !== ""; };
+  function fillPlaces(keep) {
+    const places = menu.places || [];
+    placeSel.replaceChildren(...places.map((p) => h("option", { value: p.id }, pName(p))), h("option", { value: "" }, t("pt_place_other")));
+    placeSel.hidden = !places.length;
+    const want = keep !== undefined ? keep : menu.place_id || (menu.place ? "" : places[0] && places[0].id) || "";
+    placeSel.value = places.some((p) => p.id === want) ? want : places.length && !place.value ? places[0].id : "";
+    sync();
   }
+  placeSel.addEventListener("change", () => { sync(); if (!place.hidden) place.focus(); });
+  fillPlaces();
+  const editPlaces = menu.canEdit ? h("button", { type: "button", class: "btn small", onclick: () => {
+    const d = h("dialog", { class: "dialog wide" }, h("div", { class: "viewer-head" }, h("span", { style: { flex: 1 } }), h("button", { class: "btn small", type: "button", "aria-label": t("close"), onclick: () => d.close() }, "✕")),
+      placesEditor(menu.places || [], (saved) => { const keep = placeSel.value; menu.places = saved; fillPlaces(keep); d.close(); }));
+    d.addEventListener("close", () => d.remove()); document.body.append(d); d.showModal();
+  } }, "✏️ ", t("pt_places_edit")) : null;
   const meeting = h("input", { type: "checkbox" }), people = h("input", { type: "number", min: 1, max: 200, value: 2, inputmode: "numeric", hidden: true, "aria-label": t("pt_people"), style: { width: "90px" } });
   meeting.addEventListener("change", () => { people.hidden = !meeting.checked; });
   const cartBox = h("div", { class: "pt-cart" }), config = h("div", { class: "pt-config" });
@@ -123,7 +153,7 @@ export async function openOrder() {
   const grid = h("div", { class: "pt-grid" }, menu.items.map((it) => h("button", { type: "button", class: "pt-tile", onclick: () => pick(it) }, icon(it, 52), h("span", null, L2(it)))));
   const mine = myOrders();
   const orderPane = h("div", { class: "pt-pane" }, grid, config, cartBox,
-    h("div", { class: "field" }, h("label", null, t("pt_place")), placeSel ? h("div", { class: "pt-placebox" }, placeSel, place) : place),
+    h("div", { class: "field" }, h("div", { class: "row", style: { alignItems: "center", gap: "8px" } }, h("label", { class: "grow" }, t("pt_place")), editPlaces), h("div", { class: "pt-placebox" }, placeSel, place)),
     h("div", { class: "row", style: { gap: "10px", alignItems: "center" } }, h("label", { class: "row", style: { gap: "8px" } }, meeting, t("pt_meeting")), people),
     h("div", { class: "row end" }, h("button", { type: "button", class: "btn primary", onclick: send }, "☕ ", t("pt_send"))));
   const minePane = h("div", { class: "pt-pane", hidden: true }, mine.el);
@@ -132,7 +162,7 @@ export async function openOrder() {
   async function send() {
     if (!cart.length) { toast(t("pt_cart_empty"), "bad"); return; }
     try {
-      await api.post("/api/pantry/orders", { items: cart.map(({ it, variantName, ...c }) => c), ...(placeSel && placeSel.value ? { place_id: placeSel.value } : { place: place.value.trim() }), for_meeting: meeting.checked, guests: meeting.checked ? Number(people.value) : null });
+      await api.post("/api/pantry/orders", { items: cart.map(({ it, variantName, ...c }) => c), ...(!placeSel.hidden && placeSel.value ? { place_id: placeSel.value } : { place: place.value.trim() }), for_meeting: meeting.checked, guests: meeting.checked ? Number(people.value) : null });
       toast(t("pt_sent")); cart.length = 0; drawCart(); show("mine");
     } catch (e) { toast(errText(e), "bad"); }
   }

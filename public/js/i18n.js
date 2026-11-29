@@ -867,6 +867,7 @@ const D = {
   pt_place_other: ["مكان آخر…", "Other place…"], pt_place_other_hint: ["اكتب المكان", "Write the place"],
   pt_places: ["أماكن التوصيل", "Delivery places"], pt_places_hint: ["تظهر للموظفين في «مكان التوصيل» عند الطلب، ويبقى «مكان آخر…» لأي مكان غير موجود. الترتيب هنا هو ترتيب القائمة.", "Staff choose from these under “Deliver to” when they order; “Other place…” stays for anywhere not listed. The order here is the list's order."],
   pt_places_none: ["لا توجد أماكن بعد — أضف المكاتب وقاعات الاجتماعات والاستقبال", "No places yet — add the offices, meeting rooms and reception"],
+  pt_places_edit: ["تعديل الأماكن", "Edit places"],
   pt_place_add: ["إضافة مكان", "Add a place"], pt_place_ar: ["الاسم بالعربية", "Name in Arabic"], pt_place_en: ["الاسم بالإنجليزية", "Name in English"], pt_up: ["أعلى", "Up"], pt_down: ["أسفل", "Down"],
   pt_boys: ["عمال البانتري", "Office boys"], pt_holding: ["معه {n} طلب", "Holding {n}"], pt_free: ["متاح", "Free"], pt_delivered_n: ["وصّل اليوم {n}", "Delivered today {n}"],
   pt_no_boys: ["لا يوجد عامل بانتري بحساب فعّال بعد", "No office boy with an active account yet"], pt_notes: ["ملاحظات الإعداد", "Set-up notes"],

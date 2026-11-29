@@ -160,6 +160,17 @@ test("once: NAMA-027 and NAMA-028 go to a Pantry department under the HR Manager
 });
 
 test("delivery places: HR and Admin keep the list; staff choose one (or write another); the name shows in each language and follows a rename", async () => {
+  // before HR saves a list: the departments (both languages), a meeting room and reception; a new person starts at their department
+  const s3 = await makePerson(t.base, admin, { emp_no: "NAMA-530", name_ar: "جديد", name_en: "New Sales", join_date: "2024-01-01", department_id: dept.id }, "staff");
+  const m0 = (await s3.c.get("/api/pantry/menu")).data;
+  const d0 = m0.places.find((p) => p.id === `d-${dept.id}`);
+  assert.deepEqual([d0.ar, d0.en], ["المبيعات", "Sales"]);
+  assert.ok(m0.places.some((p) => p.en === "Meeting room") && m0.places.some((p) => p.en === "Reception"));
+  assert.equal(m0.place_id, `d-${dept.id}`); assert.equal(m0.canEdit, false);
+  assert.equal((await hr.c.get("/api/pantry/menu")).data.canEdit, true);
+  const od = (await order(s3, { items: [{ item_id: item("Tea").id }], place_id: `d-${dept.id}` })).data.order;
+  assert.deepEqual([od.place_ar, od.place_en], ["المبيعات", "Sales"], "the department as a place, in both languages");
+  await s3.c.post(`/api/pantry/orders/${od.id}/cancel`, {});
   assert.equal((await s1.c.put("/api/pantry/places", { places: [{ ar: "x", en: "x" }] })).status, 403, "staff can't edit");
   assert.equal((await boy1.c.put("/api/pantry/places", { places: [] })).status, 403, "nor the office boy");
   assert.equal((await hr.c.put("/api/pantry/places", { places: [{ ar: "", en: "" }] })).status, 400, "a name is needed");

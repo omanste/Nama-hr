@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-11-29
+- [Pantry · Fix] The delivery places list always shows, in the reader's language | قائمة أماكن التوصيل تظهر دائماً وبلغة القارئ
+  Until HR saves its own list, “Deliver to” offers the departments (in Arabic and English), a meeting room and reception, with “Other place…” last; it starts at the last place chosen, else the person's department, so it no longer stays in Arabic on the English screen. HR and Admin now also have “✏️ Edit places” in the order window, next to “Deliver to”; staff only choose. | حتى تحفظ الموارد البشرية قائمتها، يعرض «مكان التوصيل» الأقسام (بالعربية والإنجليزية) وقاعة الاجتماعات والاستقبال، وآخرها «مكان آخر…»؛ ويبدأ بآخر مكان اختاره الموظف وإلا بقسمه، فلم يعد يبقى بالعربية في الواجهة الإنجليزية. وأصبح للموارد البشرية ومدير النظام زر «✏️ تعديل الأماكن» في نافذة الطلب بجانب «مكان التوصيل»؛ والموظف يختار فقط.
+  key: pantry-places-fix
 - [Pantry · Improvement] Delivery places to choose from | أماكن توصيل للاختيار منها
   “Deliver to” is now a list: HR and Admin add the places (Arabic and English names), order and remove them at the top of the Pantry menu page; staff pick one when they order, or “Other place…” to write another. The next order starts at the last place, and the office boy sees the place in his language (a renamed place shows its new name). | أصبح «مكان التوصيل» قائمة: تضيف الموارد البشرية ومدير النظام الأماكن (بالعربية والإنجليزية) وترتّبها وتحذفها أعلى صفحة «قائمة البانتري»؛ ويختار الموظف منها عند الطلب، أو «مكان آخر…» ليكتب غيره. ويبدأ الطلب التالي بآخر مكان، ويرى عامل البانتري المكان بلغته (ويظهر الاسم الجديد إذا عُدّل).
   key: pantry-places
