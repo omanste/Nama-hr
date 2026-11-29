@@ -33,7 +33,7 @@ export const SELF_DOC_TYPES = ["civil_id", "passport", "visa", "resume", "certif
 /** Store an uploaded body; returns the files row. Caller checks permissions. */
 export async function storeUpload(ctx, req, { employeeId, requestId = null, voiceId = null, kind = "doc", body: given = null }) {
   const mime = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
-  const image = kind === "photo" || kind === "checkin";
+  const image = kind === "photo" || kind === "checkin" || kind === "pantry";
   if (!(image ? IMAGES : DOCS).includes(mime)) throw new HttpError(415, "unsupported_type", image ? "Photo must be JPG, PNG or WebP" : "Only PDF, JPG, PNG or WebP files are accepted");
   const body = given || (await readBody(req, MAX_FILE)); // (a check-in reads its photo first, before its checks)
   if (!body.length) throw new HttpError(400, "empty_file", "The file is empty");
@@ -366,7 +366,8 @@ export function registerFiles(api, ctx) {
     const emp = getEmployee(db, f.employee_id);
     const reqRow = f.request_id && db.prepare("SELECT * FROM leave_requests WHERE id=?").get(f.request_id);
     const approverOfRequest = !!reqRow && (reqRow.approver_user_id === req.sess.user.id || deputyOf(db, reqRow.approver_user_id, ctx.today()) === req.sess.user.id);
-    if (f.voice_id) { // Staff Voice attachments: only the people who can read the message
+    if (f.kind === "pantry") { /* a picture on the pantry menu: everyone who can order sees it */ }
+    else if (f.voice_id) { // Staff Voice attachments: only the people who can read the message
       const m = db.prepare("SELECT * FROM voice_messages WHERE id=?").get(f.voice_id);
       if (!m || !canReadVoice(req.sess, m)) throw forbidden();
     } else if (f.kind === "checkin") { // a check-in photo: the person, HR/Admin and their manager — like their attendance

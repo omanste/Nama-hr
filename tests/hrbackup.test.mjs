@@ -98,7 +98,7 @@ test("restore into an empty portal: preview first, typed RESTORE, then the same 
   adminB = await adminClient(B.base);
   const p = await preview(B, adminB, fullZip);
   assert.equal(p.status, 200, JSON.stringify(p.data));
-  assert.deepEqual(p.data.available, ["settings", "staff", "attendance", "requests", "calendar", "documents"]);
+  assert.deepEqual(p.data.available, ["settings", "staff", "attendance", "requests", "calendar", "documents", "pantry"]);
   assert.ok(p.data.preview.staff.added >= 3 && p.data.preview.documents.added >= 2 && p.data.preview.attendance.added >= 4);
   assert.equal(B.db.prepare("SELECT count(*) n FROM employees").get().n, 0, "a preview changes nothing");
   assert.equal((await adminB.post("/api/admin/hr-backup/restore", { token: p.data.token, sections: p.data.available, confirm: "restore" })).status, 400, "typed exactly");

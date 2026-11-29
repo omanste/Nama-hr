@@ -5,7 +5,7 @@ import { t } from "../i18n.js";
 import { h, pageHead, field, toast, errText, num, dateTime, empty, bothLabel } from "../ui.js";
 import { render as rerender } from "../app.js";
 
-const SECTIONS = ["settings", "staff", "attendance", "requests", "calendar", "documents"];
+const SECTIONS = ["settings", "staff", "attendance", "requests", "calendar", "documents", "pantry"];
 
 /** Download through fetch (the file name comes from the server), so a slow full backup shows that it's working. */
 async function download(url, btn) {

@@ -32,6 +32,7 @@ export async function render(el, _p, { can }) {
   const rEnd = h("input", { type: "date", value: settings.ramadan_end || "" });
   const rHours = select("ramadan_hours", [[5, "5"], [5.5, "5.5"], [6, "6"], [6.5, "6.5"], [7, "7"]], settings.ramadan_hours);
   const hol = holidayEditor(settings.official_holidays || []);
+  const pantrySwitch = h("input", { type: "checkbox", name: "pantry_daily_email", checked: settings.pantry_daily_email === true, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
   const orgSwitch = h("input", { type: "checkbox", name: "org_chart_staff", checked: settings.org_chart_staff === true, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
 
   el.append(pageHead(t("nav_settings"), h("a", { class: "btn", href: "/api/admin/backup" }, t("backup_download"))),
@@ -53,6 +54,10 @@ export async function render(el, _p, { can }) {
       h("label", { class: "row", style: { gap: "10px", alignItems: "center" } }, orgSwitch, h("b", null, t("oc_switch"))),
       h("p", { class: "sub" }, t("oc_switch_hint")),
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { org_chart_staff: orgSwitch.checked })) }, t("save")))),
+    h("section", { class: "card", id: "pantry" }, h("h2", null, "☕ ", t("pt_nav")),
+      h("label", { class: "row", style: { gap: "10px", alignItems: "center" } }, pantrySwitch, h("b", null, t("pt_daily_email"))),
+      h("p", { class: "sub" }, t("pt_daily_email_hint")),
+      h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { pantry_daily_email: pantrySwitch.checked })) }, t("save")))),
     h("section", { class: "card" }, h("h2", null, t("work_hours")),
       h("p", { class: "sub" }, t("work_hours_hint")),
       h("div", { class: "fields" },

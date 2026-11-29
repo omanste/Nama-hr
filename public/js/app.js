@@ -46,6 +46,9 @@ const ROUTES = [
   ["/profile-changes", "profile-changes"],
   ["/hr-updates", "updates"],
   ["/org-chart", "org-chart"],
+  ["/pantry", "pantry"],
+  ["/pantry/menu", "pantry-menu"],
+  ["/pantry/reports", "pantry-reports"],
   ["/menu", "menu"],
 ].map(([pattern, page, opts = {}]) => {
   const keys = [];
@@ -65,6 +68,9 @@ export const can = {
 
 function navItems() {
   const me = state.me;
+  // the office boy: his pantry orders, his attendance, leave and permissions, his profile — nothing else
+  if (me.user.role === "pantry") return [["#/pantry", "pt_nav_queue", "cup"], ...(me.employee && !me.attendanceExempt ? [["#/attendance", "nav_attendance", "finger"]] : []),
+    ...(me.employee ? [["#/leave", "nav_leave", "leave"], ["#/permissions", "nav_permissions", "clock"], ["#/me", "nav_me", "user"]] : [])];
   const items = [["#/", "nav_home", "home"]];
   // the Chairman has no leave in the portal; he and the CEO are outside the fingerprint policy
   if (me.employee && !me.noLeave) items.push(["#/leave", "nav_leave", "leave"], ["#/permissions", "nav_permissions", "clock"]);
@@ -74,7 +80,6 @@ function navItems() {
   if (can.edit()) items.push(["#/staff", "nav_staff", "people"]); // the Staff tab: HR and Admin only
   if (me.orgChart && me.orgChart.view) items.push(["#/org-chart", "nav_org", "org"]); // Admin, HR, management; staff when Admin allows
   items.push(["#/calendar", "nav_calendar", "leave"]); // everyone: holidays, occasions, birthdays and their own leave
-  if (me.isApprover && !can.viewAll()) items.push(["#/team", "team_requests", "list"]);
   if (can.viewAll()) items.push(["#/requests", "rl_title", "list"]); // the requests log (HR / Admin: everyone)
   else if (me.isApprover || me.hasTeam) items.push(["#/team", "rl_title", "list"]); // a manager: their team
   if (can.viewAll() || me.isApprover || me.hasTeam) items.push(["#/reports", "nav_reports", "chart"]); // the Permissions report (and Staff Voice figures)
@@ -83,6 +88,7 @@ function navItems() {
   if (["hr", "admin", "accounts", "ceo", "chairman"].includes(me.user.role)) items.push(["#/attendance/allowances", "nav_allowances", "list"], ["#/attendance/overtime", "nav_overtime", "clock"]);
   if (can.edit()) items.push(["#/profile-changes", "nav_profile_changes", "check", me.pendingProfileChanges], ["#/cap-reviews", "nav_cap_reviews", "clock", me.pendingCapReviews], ["#/import", "nav_import", "upload"]);
   if (can.edit()) items.push(["#/hr-updates", "nav_hr_updates", "list"]); // what changed in the HR portal (HR and Admin)
+  if (["hr", "admin", "ceo", "chairman"].includes(me.user.role)) items.push(["#/pantry/reports", "pt_nav", "cup"]); // pantry reports (and the menu for HR / Admin)
   if (can.admin()) items.push(["#/settings", "nav_settings", "gear"], ["#/users", "nav_users", "key"], ["#/hr-backup", "nav_hr_backup", "upload"]);
   if (can.viewAll() && me.user.role !== "consultant") items.push(["#/audit", "nav_audit", "clock"]);
   if (me.employee) items.push(["#/me", "nav_me", "user"]); // my profile is always the last entry
@@ -92,7 +98,7 @@ export const menuItems = navItems;
 
 const ICONS = {
   home: "M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z", leave: "M7 3v3M17 3v3M4 8h16M5 5h14v16H5z", user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0",
-  check: "M4 12l5 5L20 6", org: "M9.5 3h5v4h-5zM3 17h5v4H3zm6.5 0h5v4h-5zM16 17h5v4h-5zM12 7v5M5.5 17v-5h13v5M12 12v5", people: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 10a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3",
+  check: "M4 12l5 5L20 6", cup: "M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8zm13 2h1.5a2.5 2.5 0 0 1 0 5H17M7 3v2M10 3v2M13 3v2", org: "M9.5 3h5v4h-5zM3 17h5v4H3zm6.5 0h5v4h-5zM16 17h5v4h-5zM12 7v5M5.5 17v-5h13v5M12 12v5", people: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 10a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3",
   list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", upload: "M12 16V4m0 0-5 5m5-5 5 5M4 20h16", gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8-3 2-1-2-4-2 .5-1.5-1L16 4h-4l-.5 2.5-1.5 1L8 7 6 11l2 1-.1 1.5L6 15l2 4 2-.5 1.5 1L12 22h4l.5-2.5 1.5-1 2 .5 2-4-2-1z",
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   finger: "M12 11v4a6 6 0 0 1-1 3.5M8.5 21A9 9 0 0 0 9 13v-2a3 3 0 0 1 6 0v1M15.5 20a14 14 0 0 0 .5-4M5 17.5A8 8 0 0 0 6 13v-2a6 6 0 0 1 11-3.3M19 16v-3a6 6 0 0 0-.4-2",
@@ -141,6 +147,9 @@ function header() {
       me.env === "dev" || me.env === "test" ? h("span", { class: "dev" }, t("dev_badge")) : null,
       h("span", { class: "spacer" }),
       me.employee && !me.attendanceExempt ? outChip() : null,
+      // order from the pantry, from any page (not for the office boy himself)
+      me.employee && me.user.role !== "pantry" ? h("button", { class: "hbtn pantry-btn", type: "button", title: t("pt_order"), "aria-label": t("pt_order"), onclick: () => import("./pantry.js").then((m) => m.openOrder()) },
+        "☕", h("span", { class: "hide-phone" }, " ", t("pt_order"))) : null,
       h("a", { class: "hbtn bell", href: "#/notifications", "aria-label": t("nav_notifications") }, icon("bell"), h("span", { class: "count", hidden: !unread }, unread)),
       themeButton("hbtn"),
       h("button", { class: "hbtn", type: "button", onclick: toggleLang, lang: getLang() === "ar" ? "en" : "ar" }, t("lang_toggle")),
@@ -211,6 +220,7 @@ export async function render() {
   }
   if (state.me && state.me.user.mustChange && path !== "/password" && path !== "/login") { location.hash = "#/password"; return; }
   if (!route) { location.hash = "#/"; return; }
+  if (state.me && state.me.user.role === "pantry" && path === "/") { location.hash = "#/pantry"; return; } // the office boy starts at his orders
   const main = h("main", { id: "main", tabindex: "-1" }, h("div", { class: "loading" }, t("loading")));
   if (route.opts.bare || !state.me) root.replaceChildren(h("div", { class: "bare" }, main));
   else root.replaceChildren(header(), h("div", { class: "shell" }, sidebar(path), main), bottomBar(path));

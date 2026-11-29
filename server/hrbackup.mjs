@@ -16,7 +16,7 @@ import { normEmpNo } from "./employees.mjs";
 import { makeZip, readZip } from "./zip.mjs";
 
 export const VERSION = 1;
-export const SECTIONS = ["settings", "staff", "attendance", "requests", "calendar", "documents"];
+export const SECTIONS = ["settings", "staff", "attendance", "requests", "calendar", "documents", "pantry"];
 const START_PASSWORD = "2026";
 // never in a backup: secrets and the jobs' own bookkeeping
 const SECRET_OR_STATE = /^(push_vapid|attendance_week_sent|birthday_notified|expiry_notified|monthly_summary_sent|id_reread_last)$|_(sent|notified|last|secret|token|key)$/;
@@ -105,6 +105,12 @@ export function buildBackup(ctx, { type = "full", photos = false, by = null } = 
       uploaded_by: U(f.uploaded_by), replaced_by: F(f.replaced_by), sha256: hash, path: p });
   }
   sections.documents = { files: docs, checkin_photos: photos };
+  // the pantry: its menu (the picture is one of the documents above) and every order with its items
+  sections.pantry = {
+    items: all("SELECT * FROM pantry_items ORDER BY id").map((x) => ({ ...without(x, "id", "photo_file_id"), photo: F(x.photo_file_id) })),
+    orders: all("SELECT * FROM pantry_orders ORDER BY id").map((o) => ({ ...without(o, "id", "employee_id", "user_id", "accepted_by"), employee: E(o.employee_id), user: U(o.user_id), accepted_by: U(o.accepted_by),
+      items: all("SELECT * FROM pantry_order_items WHERE order_id=? ORDER BY id", o.id).map((i) => without(i, "id", "order_id", "item_id")) })),
+  };
   return finish(ctx, { type, by, sections, files });
 }
 
@@ -381,6 +387,25 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
       for (const s of C.shifts || []) {
         const id = empId(s.emp_no); if (!id) continue;
         upsert("calendar", "employees", one("SELECT id, shift, shift_locked FROM employees WHERE id=?", id), { shift: s.shift, shift_locked: s.shift_locked });
+      }
+    }
+    // ---- 7. the pantry: the menu by name, each order by person + when it was made (its items replaced as in the backup)
+    if (pick.has("pantry")) {
+      const P = S.pantry, itemByName = (ar, en) => one("SELECT * FROM pantry_items WHERE (name_ar<>'' AND name_ar=?) OR (name_en<>'' AND name_en=?)", ar || "", en || "");
+      for (const x of P.items || []) {
+        const { photo, ...row } = x;
+        upsert("pantry", "pantry_items", itemByName(x.name_ar, x.name_en), { ...row, photo_file_id: fileId(photo) ?? undefined });
+      }
+      for (const o of P.orders || []) {
+        const emp = empId(o.employee);
+        if (!emp) { skipped.push({ section: "pantry", what: `${o.employee} · ${o.created_at}`, why: "staff not found" }); tally("pantry", "skipped"); continue; }
+        const { employee, user, accepted_by, items, ...row } = o;
+        const ex = one("SELECT * FROM pantry_orders WHERE employee_id=? AND created_at=?", emp, o.created_at);
+        const [id, r] = upsert("pantry", "pantry_orders", ex, { ...row, employee_id: emp, user_id: userId(user), accepted_by: userId(accepted_by) });
+        if (r !== "unchanged" || !one("SELECT 1 FROM pantry_order_items WHERE order_id=?", id)) {
+          db.prepare("DELETE FROM pantry_order_items WHERE order_id=?").run(id);
+          for (const i of items || []) { const it = itemByName(i.name_ar, i.name_en); db.prepare("INSERT INTO pantry_order_items(order_id,item_id,name_ar,name_en,kind,variant,variant_ar,qty,sugar,milk,note) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(id, it ? it.id : null, i.name_ar, i.name_en, i.kind, i.variant, i.variant_ar ?? i.variant ?? null, i.qty, i.sugar, i.milk, i.note); }
+        }
       }
     }
     if (db.prepare("PRAGMA foreign_key_check").all().length) throw new HttpError(400, "invalid", "The backup's records don't fit together");

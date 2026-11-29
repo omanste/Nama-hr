@@ -1,0 +1,125 @@
+// The pantry: the menu (Admin / HR edit it), a staff order with options, every office boy told, the first to accept takes
+// it, each step reaches the person, cancel while New, "not available" with a reason, the rating, the reports and who may
+// do what, the office boy's work for his file, and the pantry in the HR backup. Made-up people.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { boot, adminClient, makePerson } from "./helpers.mjs";
+
+let t, admin, hr, ceo, s1, s2, boy1, boy2, dept, menu;
+before(async () => {
+  t = await boot({ FAKE_TODAY: "2026-11-29" });
+  admin = await adminClient(t.base);
+  dept = (await admin.post("/api/departments", { name_ar: "المبيعات", name_en: "Sales" })).data.department;
+  hr = await makePerson(t.base, admin, { emp_no: "NAMA-501", name_ar: "موارد", name_en: "HR One", join_date: "2020-01-01" }, "hr");
+  ceo = await makePerson(t.base, admin, { emp_no: "NAMA-502", name_ar: "التنفيذي", name_en: "Chief", join_date: "2020-01-01" }, "ceo");
+  s1 = await makePerson(t.base, admin, { emp_no: "NAMA-503", name_ar: "سالم", name_en: "Salim Test", join_date: "2021-01-01", department_id: dept.id }, "staff");
+  s2 = await makePerson(t.base, admin, { emp_no: "NAMA-504", name_ar: "منى", name_en: "Muna Test", join_date: "2021-01-01", department_id: dept.id }, "staff");
+  boy1 = await makePerson(t.base, admin, { emp_no: "NAMA-505", name_ar: "عامل أول", name_en: "Pantry One", join_date: "2022-01-01" }, "pantry");
+  boy2 = await makePerson(t.base, admin, { emp_no: "NAMA-506", name_ar: "عامل ثان", name_en: "Pantry Two", join_date: "2022-01-01" }, "pantry");
+  menu = (await s1.c.get("/api/pantry/menu")).data;
+});
+after(async () => { await t.close(); });
+const item = (en) => menu.items.find((x) => x.name_en === en);
+const order = (p, b) => p.c.post("/api/pantry/orders", b);
+
+test("the menu: tea, coffee (types), water, juice, other drinks, other task; the place starts at the department; Admin and HR edit it", async () => {
+  assert.deepEqual(menu.items.map((x) => x.name_en), ["Tea", "Coffee", "Water", "Juice", "Other drinks", "Other task"]);
+  assert.ok(item("Coffee").types.some((x) => x.en === "Turkish coffee") && item("Coffee").sugar && item("Coffee").milk);
+  assert.equal(menu.place, "المبيعات");
+  assert.equal((await s1.c.post("/api/pantry/menu", { name_en: "Cake" })).status, 403);
+  const add = await hr.c.post("/api/pantry/menu", { name_ar: "كيك", name_en: "Cake", icon: "🍰", kind: "food" });
+  assert.equal(add.status, 201);
+  const jpg = Buffer.from("ffd8ffe000104a46494600010100000100010000ffd9", "hex");
+  const ph = await hr.c.upload(`/api/pantry/menu/${add.data.item.id}/photo?name=cake.jpg`, jpg, "image/jpeg");
+  assert.equal(ph.status, 200); assert.ok(ph.data.item.photo_file_id);
+  assert.equal((await s1.c.get(`/api/files/${ph.data.item.photo_file_id}`)).status, 200, "everyone sees the menu picture");
+  assert.equal((await hr.c.put(`/api/pantry/menu/${add.data.item.id}`, { active: false })).status, 200);
+  assert.ok(!(await s1.c.get("/api/pantry/menu")).data.items.some((x) => x.name_en === "Cake"), "hidden from the menu");
+});
+
+let o1;
+test("an order with options reaches every office boy; the first to accept takes it; each step reaches the person", async () => {
+  assert.equal((await order(s1, { items: [{ item_id: item("Other task").id }], place: "x" })).status, 400, "a task says what is needed");
+  assert.equal((await order(s1, { items: [{ item_id: item("Tea").id }], place: "Room 2", for_meeting: true })).status, 400, "how many people");
+  const r = await order(s1, { items: [{ item_id: item("Coffee").id, qty: 2, variant: "Turkish coffee", sugar: "little", milk: true, note: "hot" },
+    { item_id: item("Water").id, qty: 3 }], place: "Meeting room 1", for_meeting: true, guests: 5 });
+  assert.equal(r.status, 201, JSON.stringify(r.data)); o1 = r.data.order;
+  assert.deepEqual(o1.items.map((i) => [i.name_en, i.qty, i.variant, i.sugar, i.milk]), [["Coffee", 2, "Turkish coffee", "little", 1], ["Water", 3, null, null, 0]]);
+  assert.equal(o1.items[0].variant_ar, (item("Coffee").types.find((x) => x.en === "Turkish coffee") || {}).ar);
+  assert.ok(o1.items[0].variant_ar && o1.items[0].variant_ar !== "Turkish coffee");
+  assert.deepEqual([o1.status, o1.for_meeting, o1.guests, o1.place], ["new", 1, 5, "Meeting room 1"]);
+  for (const b of [boy1, boy2]) assert.ok((await b.c.get("/api/notifications")).data.items.some((n) => n.link === "#/pantry" && /Salim/.test(n.title_en)), "every office boy told");
+  assert.equal((await s1.c.get("/api/pantry/menu")).data.place, "Meeting room 1", "the next order starts at the last place");
+  // both tap Accept: one wins, the other is told who took it
+  const [a, b] = await Promise.all([boy1.c.post(`/api/pantry/orders/${o1.id}/accept`), boy2.c.post(`/api/pantry/orders/${o1.id}/accept`)]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+  const loser = a.status === 409 ? a : b, winner = a.status === 200 ? boy1 : boy2, other = winner === boy1 ? boy2 : boy1;
+  assert.match(loser.data.message, /Already taken by Pantry (One|Two)/);
+  assert.equal((await other.c.post(`/api/pantry/orders/${o1.id}/on_way`)).status, 409, "only who took it moves it on");
+  assert.equal((await winner.c.post(`/api/pantry/orders/${o1.id}/on_way`)).status, 200);
+  assert.equal((await winner.c.post(`/api/pantry/orders/${o1.id}/delivered`)).status, 200);
+  const mine = (await s1.c.get("/api/pantry/my")).data.items.find((x) => x.id === o1.id);
+  assert.equal(mine.status, "delivered"); assert.ok(mine.accepted_at && mine.on_way_at && mine.delivered_at, "each step has its time");
+  const titles = (await s1.c.get("/api/notifications")).data.items.map((n) => n.title_en);
+  for (const x of ["accepted", "on the way", "delivered"]) assert.ok(titles.some((tt) => tt.includes(x)), x);
+  // a rating once delivered
+  assert.equal((await s1.c.post(`/api/pantry/orders/${o1.id}/rate`, { stars: 6 })).status, 400);
+  assert.equal((await s1.c.post(`/api/pantry/orders/${o1.id}/rate`, { stars: 5, note: "Thank you" })).status, 200);
+  assert.equal((await s2.c.post(`/api/pantry/orders/${o1.id}/rate`, { stars: 1 })).status, 403, "only one's own");
+});
+
+test("cancel only while New; not available needs a reason and tells the person", async () => {
+  const a = (await order(s2, { items: [{ item_id: item("Tea").id, sugar: "none" }], place: "Desk 4" })).data.order;
+  assert.equal((await s1.c.post(`/api/pantry/orders/${a.id}/cancel`)).status, 403);
+  assert.equal((await s2.c.post(`/api/pantry/orders/${a.id}/cancel`)).status, 200);
+  assert.equal((await boy1.c.post(`/api/pantry/orders/${a.id}/accept`)).status, 409, "a cancelled order can't be taken");
+  const b = (await order(s2, { items: [{ item_id: item("Juice").id, variant: "Mango" }], place: "Desk 4" })).data.order;
+  assert.equal((await boy2.c.post(`/api/pantry/orders/${b.id}/accept`)).status, 200);
+  assert.equal((await s2.c.post(`/api/pantry/orders/${b.id}/cancel`)).status, 409, "taken: too late to cancel");
+  assert.equal((await boy2.c.post(`/api/pantry/orders/${b.id}/unavailable`, {})).status, 400);
+  assert.equal((await boy2.c.post(`/api/pantry/orders/${b.id}/unavailable`, { reason: "No mango juice left" })).status, 200);
+  const n = (await s2.c.get("/api/notifications")).data.items.find((x) => /not available/.test(x.title_en));
+  assert.ok(n && n.body_en.includes("No mango juice left"));
+});
+
+test("the queue: open orders oldest first, for office boys only", async () => {
+  const x = (await order(s1, { items: [{ item_id: item("Other task").id, note: "Bring printer paper" }], place: "Reception" })).data.order;
+  const y = (await order(s2, { items: [{ item_id: item("Tea").id }], place: "Desk 4" })).data.order;
+  t.db.prepare("UPDATE pantry_orders SET created_at=? WHERE id=?").run("2026-11-29T05:00:00.000Z", y.id);
+  const q = (await boy1.c.get("/api/pantry/queue")).data;
+  assert.deepEqual(q.open.map((o) => o.id).slice(0, 2), [y.id, x.id]);
+  for (const c of [s1.c, hr.c, admin]) assert.equal((await c.get("/api/pantry/queue")).status, 403);
+  assert.equal((await hr.c.post(`/api/pantry/orders/${x.id}/accept`)).status, 403);
+});
+
+test("reports for Admin, HR and management: totals, departments, people, items, office boys, hours, meetings; each box's list", async () => {
+  const day = new Date(Date.now() + 4 * 36e5).toISOString().slice(0, 10);
+  for (const c of [s1.c, boy1.c]) assert.equal((await c.get(`/api/pantry/report?from=${day}&to=${day}`)).status, 403);
+  const R = (await ceo.c.get(`/api/pantry/report?from=${day}&to=${day}`)).data;
+  const n = t.db.prepare("SELECT count(*) n FROM pantry_orders").get().n;
+  assert.equal(R.total.orders, n); assert.equal(R.total.meeting, 1); assert.equal(R.total.guests, 5); assert.equal(R.total.cancelled, 1); assert.equal(R.total.unavailable, 1);
+  assert.equal(R.departments.find((d) => d.name_en === "Sales").orders, n);
+  assert.equal(R.items.find((i) => i.name_en === "Water").qty, 3);
+  const winner = R.boys.find((b) => b.delivered === 1);
+  assert.ok(winner && winner.rating === 5 && winner.avgAccept !== null && winner.avgDeliver !== null);
+  assert.equal(R.boys.length, 2);
+  const list = (await hr.c.get(`/api/pantry/orders?from=${day}&to=${day}&meeting=1`)).data.items;
+  assert.deepEqual(list.map((o) => o.id), [o1.id]);
+  assert.equal((await hr.c.get(`/api/pantry/orders?from=${day}&to=${day}&item=${item("Water").id}`)).data.items.length, 1);
+  // his work, for his HR file
+  const w = (await hr.c.get(`/api/pantry/work/${(winner.id === boy1.user.id ? boy1 : boy2).emp.id}`)).data;
+  assert.equal(w.pantry, true); assert.equal(w.delivered, 1); assert.equal(w.rating, 5);
+  assert.equal((await s1.c.get(`/api/pantry/work/${boy1.emp.id}`)).status, 403);
+});
+
+test("the office boy's menu: pantry, his profile and his attendance — not the rest; the pantry is in the HR backup", async () => {
+  const me = (await boy1.c.get("/api/me")).data;
+  assert.equal(me.user.role, "pantry");
+  assert.equal((await boy1.c.get("/api/staff-list")).status, 403);
+  const zip = await fetch(t.base + "/api/admin/hr-backup?type=full", { headers: { cookie: admin.cookie } });
+  assert.equal(zip.status, 200);
+  const { readZip } = await import("../server/zip.mjs");
+  const j = JSON.parse(readZip(Buffer.from(await zip.arrayBuffer())).get("backup.json").toString());
+  assert.ok(j.pantry.items.length >= 7 && j.pantry.orders.length >= 5);
+  assert.ok(j.pantry.orders.some((o) => o.employee === "NAMA-503" && o.items.some((i) => i.variant === "Turkish coffee")));
+});

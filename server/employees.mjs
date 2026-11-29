@@ -495,7 +495,7 @@ export function registerEmployees(api, ctx) {
   });
 }
 
-export const ROLES = ["staff", "manager", "hr", "accounts", "ceo", "chairman", "consultant", "admin"];
+export const ROLES = ["staff", "manager", "hr", "accounts", "ceo", "chairman", "consultant", "pantry", "admin"];
 export function createUser(db, sess, { username, role, employee_id }) {
   username = String(username || "").trim().toLowerCase();
   if (!/^[a-z0-9._-]{2,40}$/.test(username)) throw bad("username", "Username may use letters, digits, dot, dash and underscore");

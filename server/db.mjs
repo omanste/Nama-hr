@@ -270,6 +270,33 @@ const MIGRATIONS = [
     rebuildWithCheck(db, "leave_requests", "CHECK(status IN ('pending','approved','rejected','cancelled'))", "CHECK(status IN ('pending','approved','rejected','cancelled','returned'))");
     db.exec("CREATE INDEX IF NOT EXISTS lr_status ON leave_requests(status, created_at)");
   },
+  // 48: the pantry — a new role (the office boy), the menu (pictures, types, sugar / milk), staff orders and their items,
+  //     each step's time and who took it, "not available" with a reason, the 1–5 rating; where a person's orders go
+  (db) => {
+    rebuildWithCheck(db, "users", "CHECK(role IN ('staff','manager','hr','accounts','ceo','chairman','consultant','admin'))", "CHECK(role IN ('staff','manager','hr','accounts','ceo','chairman','consultant','pantry','admin'))");
+    db.exec(`ALTER TABLE employees ADD COLUMN pantry_place TEXT;
+      CREATE TABLE pantry_items(id INTEGER PRIMARY KEY, name_ar TEXT NOT NULL DEFAULT '', name_en TEXT NOT NULL DEFAULT '', icon TEXT, photo_file_id INTEGER,
+        kind TEXT NOT NULL DEFAULT 'drink' CHECK(kind IN ('drink','food','task')), types TEXT, sugar INTEGER NOT NULL DEFAULT 0, milk INTEGER NOT NULL DEFAULT 0,
+        sort INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL);
+      CREATE TABLE pantry_orders(id INTEGER PRIMARY KEY, employee_id INTEGER NOT NULL REFERENCES employees(id), user_id INTEGER, place TEXT, note TEXT,
+        for_meeting INTEGER NOT NULL DEFAULT 0, guests INTEGER,
+        status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','accepted','on_way','delivered','cancelled','unavailable')),
+        created_at TEXT NOT NULL, accepted_at TEXT, accepted_by INTEGER, on_way_at TEXT, delivered_at TEXT, cancelled_at TEXT, unavailable_at TEXT, unavailable_reason TEXT,
+        rating INTEGER CHECK(rating BETWEEN 1 AND 5), rating_note TEXT, rated_at TEXT);
+      CREATE INDEX po_status ON pantry_orders(status, created_at); CREATE INDEX po_emp ON pantry_orders(employee_id, created_at);
+      CREATE TABLE pantry_order_items(id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL REFERENCES pantry_orders(id) ON DELETE CASCADE, item_id INTEGER,
+        name_ar TEXT, name_en TEXT, kind TEXT, variant TEXT, variant_ar TEXT, qty INTEGER NOT NULL DEFAULT 1, sugar TEXT, milk INTEGER NOT NULL DEFAULT 0, note TEXT);
+      CREATE INDEX poi_order ON pantry_order_items(order_id);`);
+    // the starting menu (Admin and HR change it, add pictures)
+    const ins = db.prepare("INSERT INTO pantry_items(name_ar,name_en,icon,kind,types,sugar,milk,sort,created_at) VALUES(?,?,?,?,?,?,?,?,?)"), at = new Date().toISOString();
+    [["شاي", "Tea", "🍵", "drink", [["شاي أحمر", "Black tea"], ["شاي أخضر", "Green tea"], ["كرك", "Karak"]], 1, 1],
+     ["قهوة", "Coffee", "☕", "drink", [["قهوة عربية", "Arabic coffee"], ["قهوة تركية", "Turkish coffee"], ["نسكافيه", "Nescafé"], ["إسبريسو", "Espresso"], ["كابتشينو", "Cappuccino"]], 1, 1],
+     ["ماء", "Water", "💧", "drink", [["بارد", "Cold"], ["عادي", "Room temperature"]], 0, 0],
+     ["عصير", "Juice", "🧃", "drink", [["برتقال", "Orange"], ["تفاح", "Apple"], ["مانجو", "Mango"]], 0, 0],
+     ["مشروبات أخرى", "Other drinks", "🥤", "drink", [["مشروب غازي", "Soft drink"], ["حليب", "Milk"]], 0, 0],
+     ["مهمة أخرى", "Other task", "📝", "task", null, 0, 0]].forEach(([ar, en, icon, kind, types, sugar, milk], i) =>
+      ins.run(ar, en, icon, kind, types ? JSON.stringify(types.map(([a, e]) => ({ ar: a, en: e }))) : null, sugar, milk, i + 1, at));
+  },
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

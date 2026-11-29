@@ -193,7 +193,7 @@ export async function render(el, params, { me, can, opts, query }) {
         can.edit() ? h("button", { class: "btn", type: "button", onclick: () => encashDialog(e, p.files.filter((f) => f.doc_type === "consent")) }, t("encash")) : null,
         // disable (keeps history) / enable; Admin may delete a mistaken record with no history
         // reset password (creates the login first if there isn't one); HR can't reset Admin, CEO or HR logins
-        can.edit() && !own && (can.admin() || !p.login || ["staff", "manager", "accounts"].includes(p.login.role))
+        can.edit() && !own && (can.admin() || !p.login || ["staff", "manager", "accounts", "pantry"].includes(p.login.role))
           ? h("button", { class: "btn", type: "button", onclick: () => (p.login ? resetPassword(e, p.login) : createLogin(e)) }, "🔑 ", t("reset_password")) : null,
         can.edit() && !own ? h("button", { class: e.status === "disabled" ? "btn" : "btn danger", type: "button", onclick: () => setDisabled(e, e.status !== "disabled") }, t(e.status === "disabled" ? "staff_enable" : "staff_disable")) : null,
         can.admin() && !own ? h("button", { class: "btn danger", type: "button", onclick: () => deleteStaff(e) }, t("staff_delete")) : null,
@@ -240,7 +240,7 @@ export async function render(el, params, { me, can, opts, query }) {
         p.login !== undefined && !own && !opts.me ? h("div", { style: { marginTop: "14px" } }, h("h3", null, t("login_account")),
           p.login ? h("div", { class: "row", style: { justifyContent: "space-between" } },
               h("span", { class: "sub" }, `${p.login.username} · ${t("role_" + p.login.role)}${p.login.active ? "" : " · " + t("inactive")}`),
-              (can.admin() || (can.edit() && ["staff", "manager", "accounts"].includes(p.login.role))) && p.login.id !== me.user.id
+              (can.admin() || (can.edit() && ["staff", "manager", "accounts", "pantry"].includes(p.login.role))) && p.login.id !== me.user.id
                 ? h("button", { class: "btn small", type: "button", onclick: () => resetPassword(e, p.login) }, "🔑 ", t("reset_password")) : null)
             : h("div", { class: "row" }, h("span", { class: "sub" }, t("no_login")), can.edit() ? h("button", { class: "btn small", type: "button", onclick: () => createLogin(e) }, "🔑 ", t("reset_password")) : null)) : null)),
 
@@ -264,7 +264,8 @@ export async function render(el, params, { me, can, opts, query }) {
     documents(p, e, can, mayUpload, setPhoto),
     own || can.edit() ? devicesCard(e, own, can) : null,
     can.edit() && !own ? signIns(e) : null,
-    h("section", { class: "card kpi-placeholder" }, h("h2", null, t("sec_kpi")), h("p", null, t("kpi_later"))));
+    // the office boy's work counts in his file: the pantry orders he handled this month
+    (p.login && p.login.role === "pantry") || (own && me.user.role === "pantry") ? pantryWork(e) : h("section", { class: "card kpi-placeholder" }, h("h2", null, t("sec_kpi")), h("p", null, t("kpi_later"))));
   requestTabs(el, e, query && query.get("tab"));
 }
 
@@ -909,4 +910,16 @@ function resetPassword(e, login, { created = null } = {}) {
     dlg.addEventListener("close", () => { dlg.remove(); resolve(); });
     document.body.append(dlg); dlg.showModal(); pw.focus();
   });
+}
+
+/** The pantry orders an office boy handled this month: count, delivered, minutes to accept and to deliver, rating. */
+function pantryWork(e) {
+  const box = h("section", { class: "card" }, h("h2", null, "☕ ", t("pt_work")), h("div", { class: "loading" }, t("loading")));
+  api.get(`/api/pantry/work/${e.id}`).then((w) => {
+    if (!w.pantry) { box.remove(); return; }
+    box.lastChild.replaceWith(h("dl", { class: "facts" },
+      [["pt_handled", num(w.handled)], ["pt_k_delivered", num(w.delivered)], ["pt_k_unavail", num(w.unavailable)], ["pt_avg_accept", w.avgAccept ?? "—"], ["pt_avg_deliver", w.avgDeliver ?? "—"],
+        ["pt_rating", w.rating === null ? "—" : `★ ${w.rating} (${num(w.ratings)})`]].map(([k, v]) => h("div", null, h("dt", null, t(k)), h("dd", null, String(v))))));
+  }).catch(() => box.remove());
+  return box;
 }
