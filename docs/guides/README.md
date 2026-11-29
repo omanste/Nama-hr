@@ -1,6 +1,6 @@
 # HR portal user guides
 
-The guides live in the portal: **HR system updates › User guides · أدلة الاستخدام** (`#/hr-updates/guides`). Each person
+The guides live in the portal: **HR system updates › User guides · دليل الاستخدام** (`#/hr-updates/guides`). Each person
 sees the guides for their role, reads them with search in Arabic or English, and downloads a PDF — **Mobile** (portrait,
 large text, one step a page) or **Computer** (A4, two columns) — from the PDF preview (Download / Print).
 

@@ -869,7 +869,7 @@ const D = {
   pt_places_none: ["لا توجد أماكن بعد — أضف المكاتب وقاعات الاجتماعات والاستقبال", "No places yet — add the offices, meeting rooms and reception"],
   pt_places_edit: ["تعديل الأماكن", "Edit places"],
   pt_place_add: ["إضافة مكان", "Add a place"], pt_place_ar: ["الاسم بالعربية", "Name in Arabic"], pt_place_en: ["الاسم بالإنجليزية", "Name in English"], pt_up: ["أعلى", "Up"], pt_down: ["أسفل", "Down"],
-  gd_title: ["أدلة الاستخدام", "User guides"], gd_tab_log: ["سجل التحديثات", "Updates log"],
+  gd_title: ["دليل الاستخدام", "User guides"], gd_tab_log: ["سجل التحديثات", "Updates log"],
   gd_intro: ["أدلتك حسب دورك في البوابة. اقرأها هنا وابحث فيها، أو نزّلها PDF للهاتف أو الكمبيوتر. تتحدّث تلقائياً مع كل تغيير في البوابة، ويصلك إشعار.", "Your guides, by your role in the portal. Read and search them here, or download a PDF for phone or computer. They update with every change to the portal, and you get a notification."],
   gd_version: ["الإصدار {v}", "Version {v}"], gd_updated: ["آخر تحديث {d}", "Last updated {d}"], gd_steps: ["{n} خطوة", "{n} steps"],
   gd_whats_new: ["الجديد", "What's new"], gd_search: ["ابحث في الدليل…", "Search the guide…"], gd_results: ["{n} نتيجة", "{n} results"],

@@ -1,4 +1,4 @@
-/* User guides · أدلة الاستخدام: one source per guide (server/guides/<id>.json, Arabic and English), shown in the portal
+/* User guides · دليل الاستخدام: one source per guide (server/guides/<id>.json, Arabic and English), shown in the portal
  * by role, read online with search and downloaded as PDF (phone or A4) by the page itself.
  *  - Who sees what: the staff guide — everyone; the pantry guide — the office boy; the manager guide — anyone who
  *    manages people (a "manager" account, a department approver or someone's direct manager); HR, the CEO, the
@@ -49,8 +49,8 @@ export function announceGuides(ctx, guides = loadGuides()) {
   const sent = [];
   if (!seen) {
     const ids = users.map((u) => u.id);
-    notify(ctx, ids, { title_ar: "📘 أدلة الاستخدام في البوابة", title_en: "📘 Your user guides are in the portal",
-      body_ar: "اقرأ دليلك في «أدلة الاستخدام»، وابحث فيه، ونزّله PDF للهاتف أو الكمبيوتر.", body_en: "Read your guide under “User guides”, search it, and download it as a PDF for phone or computer.",
+    notify(ctx, ids, { title_ar: "📘 دليل الاستخدام في البوابة", title_en: "📘 Your user guides are in the portal",
+      body_ar: "اقرأ دليلك في «دليل الاستخدام»، وابحث فيه، ونزّله PDF للهاتف أو الكمبيوتر.", body_en: "Read your guide under “User guides”, search it, and download it as a PDF for phone or computer.",
       link: "#/hr-updates/guides", inAppOnly: true });
     sent.push(...ids.map((u) => ({ user: u, guide: "*" })));
   } else {

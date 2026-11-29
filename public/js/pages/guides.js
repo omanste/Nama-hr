@@ -1,4 +1,4 @@
-// User guides · أدلة الاستخدام (#/hr-updates/guides, #/hr-updates/guides/<id>): the guides this person's role gets
+// User guides · دليل الاستخدام (#/hr-updates/guides, #/hr-updates/guides/<id>): the guides this person's role gets
 // (the server decides), read online with search, in Arabic or English (the screen's language first), and downloaded as
 // a PDF — Mobile (portrait, large text, one step a page) or Computer (A4, two columns, no step split) — through the
 // PDF preview (Download / Print). HR and Admin also see the tab "Updates log" here.
