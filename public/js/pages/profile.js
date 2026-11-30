@@ -131,6 +131,7 @@ async function readDialog(e, r, docType, canEditAll) {
       h("h2", null, t("read_update_title")),
       filled.length ? h("div", { class: "note" }, t("read_filled", { n: filled.length })) : null,
       h("p", { class: "sub" }, t("read_update_intro")),
+      found.read_by ? h("p", { class: "sub read-by" }, found.read_by.startsWith("ai:") ? `🤖 ${t("read_by_ai", { p: t("ai_p_" + found.read_by.slice(3).split("/")[0]) })}` : `🖥️ ${t("read_by_local")}`) : null,
       rows.length > 1 ? h("div", { class: "row", style: { gap: "8px" } },
         h("button", { class: "btn small", type: "button", onclick: () => rows.forEach((x) => { x.box.checked = true; }) }, t("select_all")),
         h("button", { class: "btn small", type: "button", onclick: () => rows.forEach((x) => { x.box.checked = false; }) }, t("select_none"))) : null,

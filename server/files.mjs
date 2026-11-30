@@ -12,6 +12,7 @@ import { isIsoDate } from "./leave.mjs";
 import { getEmployee } from "./employees.mjs";
 import { deputyOf } from "./requests.mjs";
 import { readDocument, readPdf } from "./idread.mjs";
+import { aiActive, aiReadDocument } from "./ai.mjs";
 import { toArabicName, completeArabicName } from "./names-ar.mjs";
 import { canReadVoice } from "./voice.mjs";
 import { canSeeAttendance } from "./attendance.mjs";
@@ -108,16 +109,28 @@ export function registerFiles(api, ctx) {
     : docType === "passport" ? { passport_no: "passport_no", expiry: "passport_expiry" }
     : docType === "visa" ? { expiry: "visa_expiry" } : {};
   /** Only what this kind of document may fill (plus how it was read). */
-  const forDoc = (docType, read) => read && Object.fromEntries(Object.entries(read).filter(([k]) => readMap(docType)[k] || ["verified", "kind", "name_ar_from"].includes(k)));
+  const forDoc = (docType, read) => read && Object.fromEntries(Object.entries(read).filter(([k]) => readMap(docType)[k] || ["verified", "kind", "name_ar_from", "read_by"].includes(k)));
   /** Read a stored ID, passport or visa (image or PDF) on our server; keeps what was read on the file. Returns the values, or null. */
   async function readStored(file) {
     const pdf = file.mime === "application/pdf";
-    if (!READABLE.includes(file.doc_type) || !(file.mime.startsWith("image/") || pdf) || ctx.env.OCR === "off") return null;
+    if (!READABLE.includes(file.doc_type) || !(file.mime.startsWith("image/") || pdf)) return null;
+    const ai = aiActive(ctx);
+    if (!ai && ctx.env.OCR === "off") return null;
     try {
       const body = fs.readFileSync(path.join(ctx.dataDir, "uploads", String(file.id)));
-      const opts = { arabic: ["civil_id", "passport"].includes(file.doc_type) }; // the Arabic name is printed on IDs and passports
-      const r = pdf ? await readPdf(body, ctx.readDocument || readDocument, opts) : await (ctx.readDocument || readDocument)(body, opts);
-      const read = r && Object.keys(r.found).some((k) => k !== "verified" && k !== "kind") ? r.found : null;
+      const useful = (f) => f && Object.keys(f).some((k) => !["verified", "kind", "read_by"].includes(k));
+      let r = null;
+      // the AI chosen in Settings › AI & ID reader reads it first; when it is off, fails or reads nothing, our own reader does
+      if (ai) {
+        try { const a = await aiReadDocument(ctx, body, file.mime, ai); if (useful(a.found)) r = { found: { ...a.found, read_by: a.by } }; }
+        catch (e) { console.error(`AI reading of document ${file.id} failed (${e.code || "error"}): ${e.message}`); }
+      }
+      if (!r && ctx.env.OCR !== "off") {
+        const opts = { arabic: ["civil_id", "passport"].includes(file.doc_type) }; // the Arabic name is printed on IDs and passports
+        r = pdf ? await readPdf(body, ctx.readDocument || readDocument, opts) : await (ctx.readDocument || readDocument)(body, opts);
+        if (r && r.found) r.found.read_by = "local";
+      }
+      const read = r && useful(r.found) ? r.found : null;
       if (read) {
         db.prepare("UPDATE files SET extracted=? WHERE id=?").run(JSON.stringify(read), file.id);
         // a date read only from the printed front (not check-digit verified) that is today or earlier, or before the birth date, is a misread

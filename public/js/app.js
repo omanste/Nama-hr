@@ -30,6 +30,7 @@ const ROUTES = [
   ["/notifications", "notifications"],
   ["/import", "import"],
   ["/settings", "settings"],
+  ["/settings/:tab", "settings"],
   ["/hr-backup", "hr-backup"],
   ["/users", "users"],
   ["/audit", "audit"],

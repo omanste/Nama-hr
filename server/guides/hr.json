@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.1",
+ "version": "1.2",
  "updated": "2026-11-30",
- "hash": "b3d14fabf6d1a7de",
+ "hash": "0950b3a35247500d",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "جديد: الإعدادات في تبويبات، وقارئ الهوية بالذكاء الاصطناعي — OpenRouter أو OpenAI أو Gemini أو Claude، مع الخطوات والنماذج الموصى بها",
+   "en": "New: Settings in tabs, and the AI ID reader — OpenRouter, OpenAI, Gemini or Claude, with steps and recommended models"
+  },
   {
    "ar": "خطوة جديدة: دليل الاستخدام — من يرى أي دليل، والبحث، وPDF، وإشعارات التحديث؛ وتبويبان في تحديثات نظام الموارد البشرية",
    "en": "New step: User guides — who sees which guide, search, PDF and update notifications; HR system updates has two tabs"
@@ -352,8 +356,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "«تعديل» يضبط القسم و«يتبع» و«يتبع أيضاً» للأدوار المشتركة. «إضافة» تنشئ قسماً (تحت أي مدير ومن رئيسه) أو جهة خارجية / مستشاراً دون حساب. من أُزيل من الهيكل يظهر في قائمة «أُزيلوا من الهيكل» مع «إرجاع». مربع «أسماء لم يُعثر عليها» يعرض أسماء الهيكل المبدئي التي لم تطابق ملفاً واحداً. كل حفظ يظهر لمسؤول النظام في «سجل التغييرات»: من حفظ ومتى وكل تغيير من القديم إلى الجديد. ومن «الإعدادات» يسمح مسؤول النظام لكل الموظفين بعرض الهيكل للعرض فقط.",
-        "en": "“Edit” sets the department, “Reports to” and “Also reports to” for shared roles. “Add” creates a department (under which manager, and its head) or an External / advisor entry with no account. Anyone removed from the chart is listed under “Removed from the chart” with “Put back”. The “Names not found” box lists names from the starting layout that didn't match exactly one profile. Every save shows for Admin in “Change log”: who saved, when, and each change from old to new. In “Settings” Admin can let every staff member see the chart, view-only."
+        "ar": "«تعديل» يضبط القسم و«يتبع» و«يتبع أيضاً» للأدوار المشتركة. «إضافة» تنشئ قسماً (تحت أي مدير ومن رئيسه) أو جهة خارجية / مستشاراً دون حساب. من أُزيل من الهيكل يظهر في قائمة «أُزيلوا من الهيكل» مع «إرجاع». مربع «أسماء لم يُعثر عليها» يعرض أسماء الهيكل المبدئي التي لم تطابق ملفاً واحداً. كل حفظ يظهر لمسؤول النظام في «سجل التغييرات»: من حفظ ومتى وكل تغيير من القديم إلى الجديد. ومن «الإعدادات» ← «المؤسسة» يسمح مسؤول النظام لكل الموظفين بعرض الهيكل للعرض فقط.",
+        "en": "“Edit” sets the department, “Reports to” and “Also reports to” for shared roles. “Add” creates a department (under which manager, and its head) or an External / advisor entry with no account. Anyone removed from the chart is listed under “Removed from the chart” with “Put back”. The “Names not found” box lists names from the starting layout that didn't match exactly one profile. Every save shows for Admin in “Change log”: who saved, when, and each change from old to new. In “Settings” › “Organization” Admin can let every staff member see the chart, view-only."
        },
        "small": true
       }
@@ -473,8 +477,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "اضغط أي مربع أو سطر لترى قائمة طلباته. ومن «الإعدادات» يفعّل المسؤول «ملخص البانتري اليومي بالبريد» فيصل للموارد البشرية والمسؤول كل مساء الساعة 18:00 إذا كانت هناك طلبات.",
-        "en": "Tap any box or row to see its list of orders. In “Settings” Admin can turn on the “Daily pantry summary e-mail to HR and Admin”, sent each evening at 18:00 when there were orders."
+        "ar": "اضغط أي مربع أو سطر لترى قائمة طلباته. ومن «الإعدادات» ← «البانتري» يفعّل المسؤول «ملخص البانتري اليومي بالبريد» فيصل للموارد البشرية والمسؤول كل مساء الساعة 18:00 إذا كانت هناك طلبات.",
+        "en": "Tap any box or row to see its list of orders. In “Settings” › “Pantry” Admin can turn on the “Daily pantry summary e-mail to HR and Admin”, sent each evening at 18:00 when there were orders."
        },
        "small": true
       }
@@ -496,8 +500,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "أرقام الهواتف تُحفظ كاملة برمز الدولة. صلة قرابة جهة الطوارئ من قائمة العائلة (يعدّلها مسؤول النظام من «الإعدادات»)، و«تقرير تحويل أرقام الهواتف وصلات القرابة» في «الموظفون» يعرض ما يحتاج مراجعة.",
-        "en": "Phone numbers are saved in full with the country code. The emergency contact's relationship comes from the family list (the system admin edits it in “Settings”), and the phone and relationship conversion report on “Staff” lists what needs a look."
+        "ar": "أرقام الهواتف تُحفظ كاملة برمز الدولة. صلة قرابة جهة الطوارئ من قائمة العائلة (يعدّلها مسؤول النظام من «الإعدادات» ← «العطل والقوائم»)، و«تقرير تحويل أرقام الهواتف وصلات القرابة» في «الموظفون» يعرض ما يحتاج مراجعة.",
+        "en": "Phone numbers are saved in full with the country code. The emergency contact's relationship comes from the family list (the system admin edits it in “Settings” › “Holidays & lists”), and the phone and relationship conversion report on “Staff” lists what needs a look."
        },
        "small": true
       }
@@ -519,8 +523,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تسجيلات قديمة لم يُعرف مصدرها تظهر في قائمة أعلى «تقارير الحضور» ولا تُحتسب حتى تُراجع. مواعيد التنبيه يغيّرها مسؤول النظام من «الإعدادات» ← «مواقع العمل».",
-        "en": "Older check-ins whose source couldn't be told are listed at the top of “Attendance reports” and count nowhere until checked. The reminder times are changed by the system admin in “Settings” › “Work sites”."
+        "ar": "تسجيلات قديمة لم يُعرف مصدرها تظهر في قائمة أعلى «تقارير الحضور» ولا تُحتسب حتى تُراجع. مواعيد التنبيه يغيّرها مسؤول النظام من «الإعدادات» ← «الحضور والدوام» ← «مواقع العمل».",
+        "en": "Older check-ins whose source couldn't be told are listed at the top of “Attendance reports” and count nowhere until checked. The reminder times are changed by the system admin in “Settings” › “Attendance” › “Work sites”."
        },
        "small": true
       }
@@ -653,11 +657,11 @@
        "type": "chips",
        "items": {
         "ar": [
-         "الإعدادات ← التحقق عند الحضور",
+         "الإعدادات ← الحضور والدوام ← التحقق عند الحضور",
          "لكل موظف: افتراضي / تشغيل / إيقاف"
         ],
         "en": [
-         "Settings › Check-in verification",
+         "Settings › Attendance › Check-in verification",
          "Per person: Default / On / Off"
         ]
        }
@@ -787,6 +791,121 @@
        "text": {
         "ar": "الأدلة تتحدّث مع كل تغيير في البوابة: أعلى كل دليل إصداره و«آخر تحديث» وقائمة «الجديد»، ويصل لقرّائه وحدهم إشعار «تم تحديث دليلك». لا حاجة لإرسال الأدلة للموظفين؛ وجّههم إلى «دليل الاستخدام».",
         "en": "The guides update with every change to the portal: each shows its version, “Last updated” and a “What's new” list, and only its readers get a “Your guide was updated” notification. No need to send guides to staff — point them to “User guides”."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الإعدادات في تبويبات (لمسؤول النظام)",
+      "en": "Settings in tabs (system admin)"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "صفحة «الإعدادات» مقسّمة إلى تبويبات في الأعلى، ولكل تبويب سطر يشرح ما فيه، ولكل بطاقة زر «حفظ» خاص بها:",
+        "en": "The “Settings” page is split into tabs along the top; each tab opens with a line saying what it holds, and each card has its own “Save”:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "🏢 المؤسسة",
+         "🕘 الحضور والدوام",
+         "📅 العطل والقوائم",
+         "☕ البانتري",
+         "🤖 الذكاء الاصطناعي وقارئ الهوية",
+         "💾 النسخ الاحتياطي"
+        ],
+        "en": [
+         "🏢 Organization",
+         "🕘 Attendance",
+         "📅 Holidays & lists",
+         "☕ Pantry",
+         "🤖 AI & ID reader",
+         "💾 Backup"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "البطاقة التي فيها تغييرات لم تُحفظ تظهر عليها «تغييرات غير محفوظة»، وعند الانتقال إلى تبويب آخر يُسأل قبل ترك التغييرات. على الهاتف اسحب شريط التبويبات جانباً.",
+        "en": "A card with changes not yet saved shows “Unsaved changes”, and moving to another tab asks before leaving them. On a phone, swipe the tab bar sideways."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "قارئ الهوية بالذكاء الاصطناعي (لمسؤول النظام)",
+      "en": "The AI ID reader (system admin)"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تُقرأ البطاقة المدنية والجواز والتأشيرة على خادم نما (بدون ذكاء اصطناعي، ولا يُرسل شيء للخارج). ويمكن لمسؤول النظام أن يجعل الذكاء الاصطناعي يقرؤها، ويغيّر المزوّد أو النموذج في أي وقت دون تعديل الخادم:",
+        "en": "Civil IDs, passports and visas are read on Nama's server (no AI, nothing sent outside). The system admin can have an AI read them instead, and change the provider or the model at any time without touching the server:"
+       }
+      },
+      {
+       "type": "chips",
+       "arrow": true,
+       "items": {
+        "ar": [
+         "الإعدادات",
+         "🤖 الذكاء الاصطناعي وقارئ الهوية",
+         "اختر المزوّد",
+         "مفتاح API",
+         "النموذج",
+         "اختبار ببطاقة نموذجية",
+         "تشغيل"
+        ],
+        "en": [
+         "Settings",
+         "🤖 AI & ID reader",
+         "Choose the provider",
+         "API key",
+         "Model",
+         "Test with a sample card",
+         "Turn on"
+        ]
+       }
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "OpenRouter — مفتاح واحد لنماذج كثيرة (Claude وGemini وGPT): openrouter.ai ← Credits ← Keys ← Create Key.",
+         "OpenAI — platform.openai.com ← Billing ← API keys ← Create new secret key.",
+         "Google Gemini — aistudio.google.com ← Get API key ← Create API key، مع تفعيل الفوترة للمشروع.",
+         "Claude (Anthropic) — platform.claude.com ← Billing ← API keys ← Create Key."
+        ],
+        "en": [
+         "OpenRouter — one key for many models (Claude, Gemini, GPT): openrouter.ai › Credits › Keys › Create Key.",
+         "OpenAI — platform.openai.com › Billing › API keys › Create new secret key.",
+         "Google Gemini — aistudio.google.com › Get API key › Create API key, with billing on for the project.",
+         "Claude (Anthropic) — platform.claude.com › Billing › API keys › Create Key."
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "لكل مزوّد خطوات مفصّلة في الصفحة. النماذج الموصى بها: ⭐ موصى به (دقيق وسريع ومنخفض التكلفة)، ⚡ الأرخص والأسرع، 🎯 الأدق للنسخ الصعبة؛ وتتحدث التوصيات تلقائياً إلى أحدث إصدار في حسابك، ويمكن اختيار أي نموذج آخر أو كتابة اسمه.",
+        "en": "Each provider has detailed steps on the page. Recommended models: ⭐ Recommended (accurate, fast, low cost), ⚡ Cheapest & fastest, 🎯 Most accurate for hard copies; the recommendations move to the newest version in your account by themselves, and any other model can be chosen or typed."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "المفتاح يُحفظ مشفّراً ولا يظهر مرة أخرى (آخر 4 أحرف فقط). عند التشغيل تُرسل صور المستندات للمزوّد؛ وإن تعذّرت القراءة يقرؤها خادم نما تلقائياً. القيم المقروءة تبقى اقتراحات يؤكدها الموظف أو الموارد البشرية، ونافذة القراءة تذكر من قرأها (🤖 الذكاء الاصطناعي أو 🖥️ خادم نما).",
+        "en": "The key is stored encrypted and never shown again (only its last 4 characters). When on, document photos are sent to the provider; if it can't read one, Nama's server reads it automatically. Read values stay suggestions the person or HR confirms, and the reading window says what read them (🤖 AI or 🖥️ Nama's server)."
        }
       }
      ]

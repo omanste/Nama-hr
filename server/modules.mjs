@@ -24,6 +24,7 @@ import { registerOrgChart } from "./orgchart.mjs";
 import { registerRequestsLog } from "./requests-log.mjs";
 import { registerPantry } from "./pantry.mjs";
 import { registerGuides } from "./guides.mjs";
+import { registerAi } from "./ai.mjs";
 export async function registerModules(api, ctx) {
   registerAuth(api, ctx);
   registerEmployees(api, ctx);
@@ -46,6 +47,7 @@ export async function registerModules(api, ctx) {
   registerOrgChart(api, ctx);
   registerPantry(api, ctx);
   registerGuides(api, ctx);
+  registerAi(api, ctx);
   registerWebauthn(api, ctx);
   registerBackup(api, ctx);
   registerHrBackup(api, ctx);

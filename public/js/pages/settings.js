@@ -1,10 +1,11 @@
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
-import { h, field, select, toast, errText, pageHead } from "../ui.js";
+import { h, field, select, toast, errText, pageHead, confirm } from "../ui.js";
+import { aiTab } from "../ai-settings.js";
 import { render as rerender } from "../app.js";
 import { holidayEditor } from "../holidays.js";
 
-export async function render(el, _p, { can }) {
+export async function render(el, p, { can }) {
   if (!can.admin()) throw { status: 403 };
   const [depts, emps, settings] = await Promise.all([api.get("/api/departments"), api.get("/api/employees?status=active"), api.get("/api/settings")]);
   const people = [["", t("no_approver")], ...emps.items.map((e) => [e.id, `${nm(e)} (${e.emp_no})`])];
@@ -35,7 +36,9 @@ export async function render(el, _p, { can }) {
   const pantrySwitch = h("input", { type: "checkbox", name: "pantry_daily_email", checked: settings.pantry_daily_email === true, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
   const orgSwitch = h("input", { type: "checkbox", name: "org_chart_staff", checked: settings.org_chart_staff === true, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
 
-  el.append(pageHead(t("nav_settings"), h("a", { class: "btn", href: "/api/admin/backup" }, t("backup_download"))),
+  // the cards, by tab (each card keeps its own Save)
+  const TABS = {
+    org: () => [
     h("section", { class: "card" }, h("h2", null, t("departments")),
       h("div", { class: "table-wrap" }, h("table", null,
         h("thead", null, h("tr", null, [t("dept_name_ar"), t("dept_name_en"), t("dept_approver"), t("nav_staff"), t("active"), ""].map((x) => h("th", null, x)))),
@@ -54,10 +57,10 @@ export async function render(el, _p, { can }) {
       h("label", { class: "row", style: { gap: "10px", alignItems: "center" } }, orgSwitch, h("b", null, t("oc_switch"))),
       h("p", { class: "sub" }, t("oc_switch_hint")),
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { org_chart_staff: orgSwitch.checked })) }, t("save")))),
-    h("section", { class: "card", id: "pantry" }, h("h2", null, "☕ ", t("pt_nav")),
-      h("label", { class: "row", style: { gap: "10px", alignItems: "center" } }, pantrySwitch, h("b", null, t("pt_daily_email"))),
-      h("p", { class: "sub" }, t("pt_daily_email_hint")),
-      h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { pantry_daily_email: pantrySwitch.checked })) }, t("save")))),
+    h("section", { class: "card" }, h("h2", null, t("contract_types")),
+      field(t("contract_types"), types, { hint: t("contract_types_hint") }),
+      h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { contract_types: types.value.split("\n").map((x) => x.trim()).filter(Boolean) })) }, t("save"))))],
+    attendance: () => [
     h("section", { class: "card" }, h("h2", null, t("work_hours")),
       h("p", { class: "sub" }, t("work_hours_hint")),
       h("div", { class: "fields" },
@@ -66,19 +69,50 @@ export async function render(el, _p, { can }) {
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
         ...(attStart.value ? { attendance_start: attStart.value } : {}),
         ramadan_start: rStart.value || null, ramadan_end: rEnd.value || null, ramadan_hours: Number(rHours.value) })) }, t("save")))),
-    verifyCard(settings, save),
-    shiftsCard(settings, save),
-    sitesCard(settings, save),
+      shiftsCard(settings, save), verifyCard(settings, save), sitesCard(settings, save)],
+    lists: () => [
     h("section", { class: "card" }, h("h2", null, t("official_holidays")),
       hol.el,
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("span", { class: "sub" }, t("holidays_save_hint")), h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
         official_holidays: hol.value(),
       })) }, t("save")))),
-    relationsCard(settings, save),
-    h("section", { class: "card" }, h("h2", null, t("contract_types")),
-      field(t("contract_types"), types, { hint: t("contract_types_hint") }),
-      h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { contract_types: types.value.split("\n").map((x) => x.trim()).filter(Boolean) })) }, t("save")))),
-    restoreCard());
+      relationsCard(settings, save)],
+    pantry: () => [
+    h("section", { class: "card", id: "pantry" }, h("h2", null, "☕ ", t("pt_nav")),
+      h("label", { class: "row", style: { gap: "10px", alignItems: "center" } }, pantrySwitch, h("b", null, t("pt_daily_email"))),
+      h("p", { class: "sub" }, t("pt_daily_email_hint")),
+      h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { pantry_daily_email: pantrySwitch.checked })) }, t("save"))))],
+    ai: () => [aiTab()],
+    backup: () => [backupCard(), restoreCard()],
+  };
+  // old links to a card (#/settings with a card id) and the tab in the address: #/settings/<tab>
+  const CARD_TAB = { "org-chart": "org", pantry: "pantry", verify: "attendance", shifts: "attendance", relations: "lists" };
+  const tab = TABS[p.tab] ? p.tab : CARD_TAB[p.tab] || "org";
+  const cards = TABS[tab]();
+  const panel = h("div", { class: "st-panel", role: "tabpanel", id: "st-panel" }, h("p", { class: "sub st-intro" }, t(`st_${tab}_hint`)), cards);
+  // a card with changes not yet saved is marked; leaving the tab asks first
+  for (const c of panel.querySelectorAll("section.card:not([data-own-save])")) {
+    const mark = () => { if (!c.classList.contains("dirty")) { c.classList.add("dirty"); c.querySelector("h2")?.append(h("span", { class: "badge b-pending st-dirty" }, t("st_unsaved"))); } };
+    c.addEventListener("input", mark); c.addEventListener("change", (e) => { if (e.target.type !== "file") mark(); });
+  }
+  const go = async (k) => {
+    if (k === tab) return;
+    if (panel.querySelector("section.card.dirty") && !(await confirm(t("st_leave_q")))) return;
+    location.hash = `#/settings/${k}`;
+  };
+  const strip = h("div", { class: "st-tabs", role: "tablist", "aria-label": t("nav_settings") }, Object.keys(TABS).map((k) =>
+    h("button", { type: "button", role: "tab", class: `st-tab${k === tab ? " on" : ""}`, "aria-selected": String(k === tab), "aria-controls": "st-panel", onclick: () => go(k) },
+      h("span", { class: "st-ic", "aria-hidden": "true" }, TAB_ICON[k]), h("span", null, t(`st_${k}`)))));
+  el.append(pageHead(t("nav_settings")), strip, panel);
+  strip.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "center" });
+  if (p.tab && CARD_TAB[p.tab]) document.getElementById(p.tab)?.scrollIntoView({ block: "start" });
+}
+const TAB_ICON = { org: "🏢", attendance: "🕘", lists: "📅", pantry: "☕", ai: "🤖", backup: "💾" };
+
+/** Download a full backup (Admin). */
+function backupCard() {
+  return h("section", { class: "card" }, h("h2", null, t("backup_download")), h("p", { class: "sub" }, t("st_backup_dl_hint")),
+    h("div", { class: "row end" }, h("a", { class: "btn primary", href: "/api/admin/backup" }, "⬇ ", t("backup_download"))));
 }
 
 /** Load a full backup (e.g. from the test portal into production). Replaces everything; typed confirmation required. */

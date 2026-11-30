@@ -429,7 +429,7 @@ test("«Read and update details» on an ID already on file: the person, HR and A
   // a passport offers only its number and expiry; a certificate can't be read
   const pass = await p.c.upload(`/api/employees/${p.emp.id}/files?kind=doc&doc_type=passport&name=p.pdf`, fs.readFileSync(new URL("./fixtures/fake-passport.pdf", import.meta.url)), "application/pdf");
   const rp = await p.c.post(`/api/files/${pass.data.file.id}/reread`, {});
-  if (rp.status === 200) assert.deepEqual(Object.keys(rp.data.read).filter((k) => !["verified", "kind"].includes(k)).sort(), ["expiry", "passport_no"]);
+  if (rp.status === 200) assert.deepEqual(Object.keys(rp.data.read).filter((k) => !["verified", "kind", "read_by"].includes(k)).sort(), ["expiry", "passport_no"]);
   const cert = await p.c.upload(`/api/employees/${p.emp.id}/files?kind=doc&doc_type=certificate&name=c.pdf`, Buffer.from("%PDF-1.4"), "application/pdf");
   assert.equal((await p.c.post(`/api/files/${cert.data.file.id}/reread`, {})).status, 404);
 });
