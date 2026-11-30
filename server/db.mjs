@@ -300,6 +300,8 @@ const MIGRATIONS = [
   // 49: the pantry's delivery places — HR and Admin keep the list (setting "pantry_places"); an order and a person's last
   // choice keep the place's id, so its name shows in each reader's language (and follows a rename)
   (db) => db.exec("ALTER TABLE pantry_orders ADD COLUMN place_id TEXT; ALTER TABLE employees ADD COLUMN pantry_place_id TEXT;"),
+  // 50: WhatsApp notifications (Settings › WhatsApp): a person can turn them off for themselves
+  (db) => db.exec("ALTER TABLE employees ADD COLUMN wa_off INTEGER NOT NULL DEFAULT 0;"),
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.2",
+ "version": "1.3",
  "updated": "2026-11-30",
- "hash": "0950b3a35247500d",
+ "hash": "02f6154209ea041a",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "خطوة جديدة: إشعارات واتساب عبر ميتا أو iOmniHub؛ وفي الإعدادات تبويب واتساب",
+   "en": "New step: WhatsApp notifications through Meta or iOmniHub; Settings has a WhatsApp tab"
+  },
   {
    "ar": "جديد: الإعدادات في تبويبات، وقارئ الهوية بالذكاء الاصطناعي — OpenRouter أو OpenAI أو Gemini أو Claude، مع الخطوات والنماذج الموصى بها",
    "en": "New: Settings in tabs, and the AI ID reader — OpenRouter, OpenAI, Gemini or Claude, with steps and recommended models"
@@ -31,10 +35,6 @@
   {
    "ar": "تعديل الهيكل التنظيمي مع الحفظ أو التراجع وسجل التغييرات.",
    "en": "Editing the organization chart with Save / Discard and a change log."
-  },
-  {
-   "ar": "سجل الطلبات: بانتظار الإجراء، حسب الحالة، حسب الموظف، والإعادة للتعديل.",
-   "en": "Requests log: awaiting action, by status, by employee, and Return for changes."
   }
  ],
  "intro": [
@@ -817,6 +817,7 @@
          "📅 العطل والقوائم",
          "☕ البانتري",
          "🤖 الذكاء الاصطناعي وقارئ الهوية",
+         "💬 واتساب",
          "💾 النسخ الاحتياطي"
         ],
         "en": [
@@ -825,6 +826,7 @@
          "📅 Holidays & lists",
          "☕ Pantry",
          "🤖 AI & ID reader",
+         "💬 WhatsApp",
          "💾 Backup"
         ]
        }
@@ -906,6 +908,66 @@
        "text": {
         "ar": "المفتاح يُحفظ مشفّراً ولا يظهر مرة أخرى (آخر 4 أحرف فقط). عند التشغيل تُرسل صور المستندات للمزوّد؛ وإن تعذّرت القراءة يقرؤها خادم نما تلقائياً. القيم المقروءة تبقى اقتراحات يؤكدها الموظف أو الموارد البشرية، ونافذة القراءة تذكر من قرأها (🤖 الذكاء الاصطناعي أو 🖥️ خادم نما).",
         "en": "The key is stored encrypted and never shown again (only its last 4 characters). When on, document photos are sent to the provider; if it can't read one, Nama's server reads it automatically. Read values stay suggestions the person or HR confirms, and the reading window says what read them (🤖 AI or 🖥️ Nama's server)."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "إشعارات واتساب — ميتا أو iOmniHub (لمسؤول النظام)",
+      "en": "WhatsApp notifications — Meta or iOmniHub (system admin)"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "الإشعارات التي تُرسل بالبريد (القرارات، والطلبات التي تنتظر، وأمور الموارد البشرية) يمكن أن تصل أيضاً بالواتساب إلى جوال الموظف، بلغته في البوابة. يختار مسؤول النظام طريقة الإرسال ويبدّلها في أي وقت، ولكل طريقة إعداداتها المحفوظة:",
+        "en": "Notifications that go by e-mail (decisions, requests waiting, HR matters) can also reach the person's mobile by WhatsApp, in their portal language. The system admin chooses how they are sent and can switch at any time; each option keeps its own saved settings:"
+       }
+      },
+      {
+       "type": "chips",
+       "arrow": true,
+       "items": {
+        "ar": [
+         "الإعدادات",
+         "💬 واتساب",
+         "ميتا أو iOmniHub",
+         "الإعدادات والقالب",
+         "رسالة تجريبية",
+         "الإرسال عبر…",
+         "تشغيل"
+        ],
+        "en": [
+         "Settings",
+         "💬 WhatsApp",
+         "Meta or iOmniHub",
+         "Settings and template",
+         "Test message",
+         "Send through…",
+         "Turn on"
+        ]
+       }
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "ميتا (WhatsApp Cloud API): تطبيق في ميتا للمطوّرين، ومعرّف رقم الهاتف، ورمز وصول دائم، وقالب «hr_notification» معتمد بالعربية والإنجليزية.",
+         "iOmniHub: مفتاح API من إعدادات الفريق (باقة Business أو Enterprise)، ثم اختيار قناة واتساب والقالب العربي والقالب الإنجليزي من القوائم."
+        ],
+        "en": [
+         "Meta (WhatsApp Cloud API): an app in Meta for Developers, the phone number ID, a permanent access token and an approved “hr_notification” template in Arabic and English.",
+         "iOmniHub: an API key from Team settings (Business or Enterprise plan), then the WhatsApp channel and the Arabic and English templates chosen from lists."
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "الخطوات المفصّلة ونص القالب في الصفحة نفسها. «من يستلم»: كل الموظفين، أو الموارد البشرية والمدراء والإدارة فقط. ويمكن لكل موظف إيقافها لنفسه من «الإشعارات». الرموز والمفاتيح تُحفظ مشفّرة ولا تظهر مرة أخرى، وتعذّر الإرسال لا يوقف أي إجراء ويظهر في «آخر الرسائل».",
+        "en": "The detailed steps and the template text are on the page itself. “Who receives them”: all staff, or only HR, managers and management. Each person can turn it off for themselves under “Notifications”. Tokens and keys are stored encrypted and never shown again; a message that can't be sent never stops anything and shows under “Latest messages”."
        }
       }
      ]

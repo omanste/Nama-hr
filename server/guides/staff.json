@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.1",
+ "version": "1.2",
  "updated": "2026-11-30",
- "hash": "5b5a294b54da603e",
+ "hash": "dec3380cba9a40f1",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الإشعارات: إشعارات واتساب، وكيف توقفها لنفسك",
+   "en": "Notifications: WhatsApp notifications, and how to turn them off for yourself"
+  },
   {
    "ar": "خطوة جديدة: دليل الاستخدام — مكان أدلتك، والبحث فيها، واختيار اللغة، وتنزيلها PDF",
    "en": "New step: User guides — find your guides, search them, choose the language and download a PDF"
@@ -669,6 +673,14 @@
         "en": "iPhone: open the portal in Safari → Share → “Add to Home Screen”, open it from its icon, then turn notifications on (iOS 16.4 or later). Computer: Chrome, Edge or Firefox."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "💬 إذا فعّلت الإدارة إشعارات واتساب، تصلك الإشعارات المهمة أيضاً بالواتساب على رقم جوالك في ملفك. ويمكنك إيقافها لنفسك من «الإشعارات» ← «إشعارات واتساب» ← «إيقاف لي».",
+        "en": "💬 If management turned on WhatsApp notifications, important notifications also reach you by WhatsApp on the mobile number in your profile. You can turn them off for yourself under “Notifications” › “WhatsApp notifications” › “Turn off for me”."
+       }
       }
      ]
     },

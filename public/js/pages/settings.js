@@ -2,6 +2,7 @@ import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { h, field, select, toast, errText, pageHead, confirm } from "../ui.js";
 import { aiTab } from "../ai-settings.js";
+import { waTab } from "../wa-settings.js";
 import { render as rerender } from "../app.js";
 import { holidayEditor } from "../holidays.js";
 
@@ -83,6 +84,7 @@ export async function render(el, p, { can }) {
       h("p", { class: "sub" }, t("pt_daily_email_hint")),
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { pantry_daily_email: pantrySwitch.checked })) }, t("save"))))],
     ai: () => [aiTab()],
+    whatsapp: () => [waTab()],
     backup: () => [backupCard(), restoreCard()],
   };
   // old links to a card (#/settings with a card id) and the tab in the address: #/settings/<tab>
@@ -107,7 +109,7 @@ export async function render(el, p, { can }) {
   strip.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "center" });
   if (p.tab && CARD_TAB[p.tab]) document.getElementById(p.tab)?.scrollIntoView({ block: "start" });
 }
-const TAB_ICON = { org: "🏢", attendance: "🕘", lists: "📅", pantry: "☕", ai: "🤖", backup: "💾" };
+const TAB_ICON = { org: "🏢", attendance: "🕘", lists: "📅", pantry: "☕", ai: "🤖", whatsapp: "💬", backup: "💾" };
 
 /** Download a full backup (Admin). */
 function backupCard() {
