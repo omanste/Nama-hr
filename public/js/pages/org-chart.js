@@ -221,7 +221,14 @@ export async function render(el, _p, { me }) {
     const depts = D.departments.filter((d) => d.parent_employee_id && byId.has(d.parent_employee_id));
     const deptOf = new Map(depts.map((d) => [d.id, d]));
     const ledBy = new Map(), leaderOf = new Map();
+    // the manager's own department first; else the one department under them that they manage (a manager of several
+    // departments keeps them all under their box)
     for (const d of depts) { const p = byId.get(d.parent_employee_id); if (p && !p.top && p.department_id === d.id && !ledBy.has(p.id)) { ledBy.set(p.id, d); leaderOf.set(d.id, p); } }
+    for (const d of depts) {
+      const p = byId.get(d.parent_employee_id);
+      if (!p || p.top || ledBy.has(p.id) || leaderOf.has(d.id) || d.approver_employee_id !== p.id) continue;
+      if (depts.filter((x) => x.parent_employee_id === p.id && x.approver_employee_id === p.id).length === 1) { ledBy.set(p.id, d); leaderOf.set(d.id, p); }
+    }
     const up = (p) => (p.ext ? byId.get(p.manager_employee_id) : byId.get(p.manager_employee_id)) || null;
     const chainHas = (a, p) => { const seen = new Set(); for (let x = a; x && !seen.has(x.id); x = up(x)) { if (x === p) return true; seen.add(x.id); } return false; };
     // the main manager: the profile's; a top person with none sits under the Chairman

@@ -28,6 +28,9 @@ are the dates of each change on dev.
 - [General · Fix] Organization chart colours in full screen follow light / dark mode | ألوان الهيكل التنظيمي في ملء الشاشة تتبع الوضع الفاتح أو الداكن
   In full screen the chart, its cards, search results, highlights, lines, legend and controls now use the current theme's colours — light in light mode, dark in dark mode — and switching updates at once. | في ملء الشاشة أصبح الهيكل وصناديقه ونتائج البحث والإبراز والخطوط والدليل والأزرار تتبع ألوان الوضع الحالي — فاتح في الوضع الفاتح وداكن في الوضع الداكن — ويتغيّر فوراً عند التبديل.
   key: org-chart-theme
+- [General · Fix] Organization chart: a department above its manager | الهيكل التنظيمي: القسم فوق مديره
+  A department whose Manager it sits under is now drawn on top with the manager under it (for example Information Technology above Hassan Al Riyami), even when the manager's own profile is in no department or another one; a manager of several departments still shows them all under him. | القسم الذي يتبع مديره يظهر الآن في الأعلى ومديره تحته (مثل تقنية المعلومات فوق حسن الريامي)، حتى لو لم يكن ملف المدير في القسم نفسه؛ ويبقى المدير المسؤول عن عدة أقسام وتحته كل أقسامه.
+  key: org-chart-dept-above
 
 ## 2026-11-30
 - [Leave · Improvement] The manager's decision is final; sick leave goes on to HR | قرار المدير نهائي؛ والإجازة المرضية تُحال للموارد البشرية
