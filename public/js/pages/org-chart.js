@@ -32,6 +32,9 @@ const CSS = `
 .oc-legend i.ext{width:16px;height:11px;border:2px dashed ${GOLD};border-radius:3px;background:var(--oc-ext)}
 .oc-links{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:0}
 .oc-links path{fill:none;stroke:var(--oc-also);stroke-width:2;stroke-dasharray:5 4}
+.oc-links path.main{stroke:var(--oc-link);stroke-dasharray:none}
+.oc-off{position:relative;z-index:3}
+.oc li.oc-off-li::before,.oc li.oc-off-li::after{border-color:transparent}
 .oc-node{display:flex;flex-direction:column;align-items:center}
 .oc ul{display:flex;justify-content:center;margin:0;padding:18px 0 0;position:relative}
 .oc ul.oc-root{padding-top:0}
@@ -105,6 +108,11 @@ export async function render(el, _p, { me }) {
   const addDept = h("button", { class: "btn", type: "button", onclick: () => deptForm() }, t("oc_add_dept_btn"));
   const addExt = h("button", { class: "btn", type: "button", onclick: () => extForm() }, t("oc_add_ext_btn"));
   const pdfBtn = h("button", { class: "btn", type: "button", onclick: () => exportPdf() }, "📄 ", t("oc_export"));
+  const resetBtn = h("button", { class: "btn", type: "button", onclick: async () => {
+    const L0 = Object.entries(D.layout || {}); if (!L0.length) { toast(t("oc_reset_none")); return; }
+    if (!(await confirm(t("oc_reset_q"), { okText: t("oc_reset_layout") }))) return;
+    commit(L0.map(([key]) => ({ op: "pos", key, dx: null, dy: null })), L0.map(([key, v]) => ({ op: "pos", key, dx: v[0], dy: v[1] })), t("oc_reset_layout"));
+  } }, "⟲ ", t("oc_reset_layout"));
   const box = h("div");
   // full screen: the chart over the whole window (the browser's own full screen where it has one), with zoom and fit
   // the view (zoom and position) is kept while browsing (this tab); "Fit to screen" resets it
@@ -116,7 +124,7 @@ export async function render(el, _p, { me }) {
   // management (view-only) may export it too; staff who see it through Admin's switch only look
   const mgmt = ["ceo", "chairman", "manager"].includes(me.user.role) || !!me.isApprover || !!me.hasTeam;
   el.append(pageHead(t("nav_org")),
-    h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }, findBox, fsBtn, ...(edit ? [addDept, addExt, undoBtn, pdfBtn, logBtn] : mgmt ? [pdfBtn] : [])),
+    h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }, findBox, fsBtn, ...(edit ? [addDept, addExt, undoBtn, resetBtn, pdfBtn, logBtn] : mgmt ? [pdfBtn] : [])),
     edit ? h("p", { class: "sub" }, t("oc_drag_hint")) : h("p", { class: "sub" }, t("oc_view_only")), doneBar, box);
   findBox.addEventListener("input", () => find(findBox.value));
   findBox.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(findBox.value, true); } });
@@ -161,6 +169,7 @@ export async function render(el, _p, { me }) {
   const Ls = (xs) => (xs && xs.length ? xs.map(L).join(" · ") : "—");
   function changeLines(c) {
     const out = [], b = c.before, a = c.after, pair = (label, x, y) => { if (x !== y) out.push(`${label}: ${x || "—"} ← ${y || "—"}`.replace("←", getLang() === "ar" ? "←" : "→")); };
+    if (c.type === "layout") return [L(c.who), [c.after ? t("oc_l_layout") : t("oc_l_layout_back")]];
     if (c.type === "person") {
       if (b && a && b.name && a.name) { pair(t("oc_l_name"), L(b.name), L(a.name)); pair(t("oc_job"), b.title, a.title); }
       pair(t("oc_department"), L(b && b.department), L(a && a.department));
@@ -263,7 +272,7 @@ export async function render(el, _p, { me }) {
   }
 
   // ---------------------------------------------------------------- drawing
-  let M = null;
+  let M = null, dragStart = null;
   const keyName = (k) => (k[0] === "d" ? deptName(D.departments.find((d) => d.id === Number(k.slice(1)))) : nm(M.byKey.get(k) || {}));
   function personBox(p, kind, parentKey) {
     M.placed.add(p.key); M.parent.set(p.key, parentKey);
@@ -281,13 +290,13 @@ export async function render(el, _p, { me }) {
   /** Admin and HR drag any box: a person (staff, manager, the CEO, the Chairman), an external entry, a department. */
   function dragFrom(b, key) {
     b.draggable = true;
-    b.addEventListener("dragstart", (e) => { e.stopPropagation(); e.dataTransfer.setData("text/plain", key); e.dataTransfer.effectAllowed = "move"; b.classList.add("dragging"); });
+    b.addEventListener("dragstart", (e) => { e.stopPropagation(); dragStart = { key, x: e.clientX, y: e.clientY }; e.dataTransfer.setData("text/plain", key); e.dataTransfer.effectAllowed = "move"; b.classList.add("dragging"); });
     b.addEventListener("dragend", () => b.classList.remove("dragging"));
   }
   function dropOn(target, key) {
     target.addEventListener("dragover", (e) => { e.preventDefault(); target.classList.add("drop"); });
     target.addEventListener("dragleave", () => target.classList.remove("drop"));
-    target.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); target.classList.remove("drop"); const k = e.dataTransfer.getData("text/plain"); if (/^[exd]\d+$/.test(k)) onDrop(k, key); });
+    target.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); target.classList.remove("drop"); dragStart = null; const k = e.dataTransfer.getData("text/plain"); if (/^[exd]\d+$/.test(k)) onDrop(k, key); });
   }
   function deptBox(d, parentKey) {
     M.placed.add("d" + d.id); M.parent.set("d" + d.id, parentKey);
@@ -344,9 +353,11 @@ export async function render(el, _p, { me }) {
   /** The dotted lines: from a box to each person it also reports to (drawn over the chart, in its own coordinates). */
   function drawLinks(oc) {
     oc.querySelectorAll(":scope > svg.oc-links").forEach((x) => x.remove());
-    const cards = [...oc.querySelectorAll(".oc-box[data-also]")]; if (!cards.length) return;
+    const cards = [...oc.querySelectorAll(".oc-box[data-also]")], moved = [...oc.querySelectorAll(".oc-off[data-off]")];
+    if (!cards.length && !moved.length) return;
     const was = oc.style.zoom; oc.style.zoom = "";
-    const pos = (n0) => { let x = 0, y = 0, n = n0; while (n && n !== oc) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return n === oc ? { x, y, w: n0.offsetWidth, h: n0.offsetHeight } : null; };
+    const o = oc.getBoundingClientRect();
+    const pos = (n0) => { if (!n0 || !oc.contains(n0)) return null; const r = n0.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }; };
     const NS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("class", "oc-links"); svg.setAttribute("width", oc.scrollWidth); svg.setAttribute("height", oc.scrollHeight);
@@ -363,11 +374,42 @@ export async function render(el, _p, { me }) {
       const path = document.createElementNS(NS, "path"); path.setAttribute("d", d);
       svg.append(path);
     }
+    // a box placed by hand: a solid line from its manager (or department) to it
+    for (const m of moved) {
+      const pk = M && M.parent.get(m.dataset.off), top = m.matches(".oc-box, .oc-dbox") ? m : m.querySelector(".oc-box, .oc-dbox");
+      const a = pos(top), b = pk && pos(oc.querySelector(`.oc-box[data-key="${pk}"], .oc-dbox[data-key="${pk}"]`)); if (!a || !b) continue;
+      const ax = a.x + a.w / 2, bx = b.x + b.w / 2, below = a.y > b.y, ay = below ? a.y : a.y + a.h, by = below ? b.y + b.h : b.y, my = (ay + by) / 2;
+      const path = document.createElementNS(NS, "path"); path.setAttribute("class", "main"); path.setAttribute("d", `M${bx},${by} C${bx},${my} ${ax},${my} ${ax},${ay}`);
+      svg.append(path);
+    }
     oc.prepend(svg);
     oc.style.zoom = was;
   }
+  /** Boxes placed by hand: moved by their offset, everything under them with them. */
+  function applyLayout(oc) {
+    for (const [k, v] of Object.entries(D.layout || {})) {
+      const n = oc.querySelector(`[data-block="${k}"]`) || oc.querySelector(`.oc-box[data-key="${k}"], .oc-dbox[data-key="${k}"]`);
+      if (!n || !Array.isArray(v)) continue;
+      n.style.translate = `${v[0]}px ${v[1]}px`; n.classList.add("oc-off"); n.dataset.off = k;
+      if (n.parentElement && n.parentElement.tagName === "LI") n.parentElement.classList.add("oc-off-li"); // its tree line is drawn to where it is
+    }
+  }
+  /** Dropped on empty space: the box stays where it was dropped (who reports to whom doesn't change). */
+  async function place(key, e) {
+    const s0 = dragStart; dragStart = null;
+    if (!s0 || s0.key !== key) return;
+    const dx = (e.clientX - s0.x) / zoom, dy = (e.clientY - s0.y) / zoom;
+    if (Math.abs(dx) + Math.abs(dy) < 8) return;
+    const old = (D.layout || {})[key] || null, nx = (old ? old[0] : 0) + dx, ny = (old ? old[1] : 0) + dy;
+    await commit([{ op: "pos", key, dx: Math.round(nx), dy: Math.round(ny) }], [{ op: "pos", key, dx: old ? old[0] : null, dy: old ? old[1] : null }], t("oc_placed", { name: keyName(key) }));
+  }
   function draw() {
     const wrap = h("div", { class: "oc-wrap" }, chart());
+    applyLayout(wrap.querySelector(".oc"));
+    if (edit) {
+      wrap.addEventListener("dragover", (e) => { if (dragStart) e.preventDefault(); });
+      wrap.addEventListener("drop", (e) => { e.preventDefault(); const k = e.dataTransfer.getData("text/plain"); if (/^[exd]\d+$/.test(k)) place(k, e); });
+    }
     const extras = [];
     if (edit && D.seed && D.seed.missing && D.seed.missing.length) extras.push(h("section", { class: "card", style: { borderInlineStart: `4px solid ${GOLD}` } },
       h("h2", null, t("oc_seed_title")), h("p", { class: "sub" }, t("oc_seed_hint")),
@@ -577,6 +619,8 @@ export async function render(el, _p, { me }) {
     const srcLeader = src[0] === "d" && M.leaderOf.get(Number(src.slice(1)));
     if (below.has(dst) || (srcLeader && (dst === "e" + srcLeader.id))) { toast(t("oc_loop", { name, to }), "bad"); return; }
     const pl = plan(src, dst); if (!pl) return;
+    const off = (D.layout || {})[src];
+    if (off) { pl.ops.push({ op: "pos", key: src, dx: null, dy: null }); pl.back.push({ op: "pos", key: src, dx: off[0], dy: off[1] }); } // back into the tree
     const n = [...below].filter((k) => k[0] !== "d").length;
     const q = n ? t("oc_move_qn", { name, to, n: num(n) }) : t("oc_move_q0", { name, to });
     if (!(await confirm(q, { okText: t("oc_move_ok") }))) return;

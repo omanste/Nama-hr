@@ -123,3 +123,17 @@ test("only Admin and HR move and edit; management views", async () => {
   for (const c of [tawfiq.c, ceo.c, chair.c, jaber.c]) assert.equal((await save(c, [{ op: "person", id: amjad.emp.id, body: { job_title: "x" } }])).status, 403);
   assert.equal((await ceo.c.get("/api/org-chart")).data.canEdit, false);
 });
+
+test("a box placed anywhere on the drawing: kept with its offset, who reports to whom unchanged, undone, logged", async () => {
+  const key = "d" + sales.id;
+  assert.equal((await save(hr.c, [{ op: "pos", key, dx: -320, dy: 140 }])).status, 200);
+  const d = await chart();
+  assert.deepEqual(d.layout[key], [-320, 140]);
+  assert.equal(d.departments.find((x) => x.id === sales.id).parent_employee_id, tawfiq.emp.id, "still under the same person");
+  assert.equal((await save(hr.c, [{ op: "pos", key: "e<1>", dx: 1, dy: 1 }])).status, 400, "only a real box");
+  assert.equal((await save(tawfiq.c, [{ op: "pos", key, dx: 0, dy: 0 }])).status, 403, "only Admin and HR");
+  assert.equal((await save(hr.c, [{ op: "pos", key, dx: null, dy: null }])).status, 200, "Undo / back into the tree");
+  assert.equal((await chart()).layout[key], undefined);
+  const c = (await admin.get("/api/org-chart/log")).data.items.flatMap((s) => s.changes).find((x) => x.type === "layout");
+  assert.ok(c && c.who && c.who.en === "Sales & Leasing", "the log names the box");
+});

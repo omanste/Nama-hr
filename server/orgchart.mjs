@@ -52,7 +52,7 @@ export function chartData(db, sess) {
   const externals = db.prepare("SELECT id, name_ar, name_en, title_ar, title_en, department_id, chart_order FROM org_externals WHERE active=1 ORDER BY id").all()
     .map((x) => ({ ...x, reports_to: links["x:" + x.id] || [] }));
   const departments = db.prepare("SELECT id, name_ar, name_en, parent_employee_id, head_employee_id, approver_employee_id, head_team, chart_order FROM departments WHERE active=1 ORDER BY coalesce(chart_order, 9999), name_en, name_ar").all();
-  const out = { people, externals, departments, canEdit: acc.edit, me: sess.employee ? sess.employee.id : null, generated_at: nowIso() };
+  const out = { people, externals, departments, layout: getSetting(db, "org_layout", {}) || {}, canEdit: acc.edit, me: sess.employee ? sess.employee.id : null, generated_at: nowIso() };
   if (acc.edit) {
     out.hidden = db.prepare(`SELECT id, emp_no, name_ar, name_en FROM employees WHERE ${CURRENT} AND chart_hidden=1 ORDER BY emp_no`).all();
     out.seed = getSetting(db, "org_seed_report", null);
@@ -222,7 +222,20 @@ function names(db) {
   return { emp, place, deptView, extView };
 }
 
-export const OPS = ["move", "person", "dept_create", "dept_update", "dept_remove", "ext_create", "ext_update", "ext_remove"];
+/** Where a box (and everything under it) was placed by hand on the drawing: an offset from its place in the tree, kept
+ * in the settings. Who reports to whom doesn't change. */
+function opPos(db, actor, { key, dx = null, dy = null }) {
+  if (typeof key !== "string" || !/^[exd]\d+$/.test(key)) throw invalid("key", "unknown box");
+  const ok = (v) => v === null || (Number.isFinite(v) && Math.abs(v) <= 20000);
+  if (!ok(dx) || !ok(dy)) throw invalid("dx", "out of range");
+  const all = { ...(getSetting(db, "org_layout", {}) || {}) }, before = all[key] || null;
+  if (dx === null && dy === null) delete all[key]; else all[key] = [Math.round(dx || 0), Math.round(dy || 0)];
+  setSetting(db, "org_layout", all);
+  audit(db, actor, "org.layout", "org_chart", key, before, all[key] || null);
+  return { before, after: all[key] || null };
+}
+
+export const OPS = ["move", "person", "pos", "dept_create", "dept_update", "dept_remove", "ext_create", "ext_update", "ext_remove"];
 /** Apply a list of chart changes (the page's unsaved draft), in order. New departments and entries carry a key ("n1")
  * that later changes use for them. Returns the changes for the log (one per person / department / entry, first
  * before → last after, unchanged ones left out), the people whose requests re-route, and the new keys' ids. */
@@ -236,7 +249,11 @@ export function applyOps(ctx, sess, ops) {
     if (!o || !OPS.includes(o.op)) throw invalid("ops", `change ${i + 1}: unknown`);
     const b = { ...(o.body || {}) };
     for (const k of ["department_id", "before_id"]) if (k in b) b[k] = ref(b[k]);
-    if (o.op === "move" || o.op === "person") {
+    if (o.op === "pos") {
+      const r = opPos(db, actor, o), id = Number(String(o.key).slice(1)), k = o.key[0];
+      const who = k === "e" ? N.emp(id) : k === "d" ? (() => { const d = deptRow(db, id); return d && { ar: d.name_ar, en: d.name_en }; })() : (() => { const x = extRow(db, id); return x && { ar: x.name_ar, en: x.name_en }; })();
+      note("p" + o.key, "layout", r.before, r.after, { who });
+    } else if (o.op === "move" || o.op === "person") {
       const r = o.op === "move" ? opMove(ctx, sess, { employee_id: o.employee_id, department_id: ref(o.department_id), before_id: ref(o.before_id ?? null) }) : opPerson(ctx, sess, o.id, b);
       if (r.reroute) reroute.add(r.id);
       note("e" + r.id, "person", N.place(r.before), N.place(r.after), { who: N.emp(r.id) });

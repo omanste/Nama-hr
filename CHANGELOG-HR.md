@@ -31,6 +31,9 @@ are the dates of each change on dev.
 - [General · Fix] Organization chart: a department above its manager | الهيكل التنظيمي: القسم فوق مديره
   A department whose Manager it sits under is now drawn on top with the manager under it (for example Information Technology above Hassan Al Riyami), even when the manager's own profile is in no department or another one; a manager of several departments still shows them all under him. | القسم الذي يتبع مديره يظهر الآن في الأعلى ومديره تحته (مثل تقنية المعلومات فوق حسن الريامي)، حتى لو لم يكن ملف المدير في القسم نفسه؛ ويبقى المدير المسؤول عن عدة أقسام وتحته كل أقسامه.
   key: org-chart-dept-above
+- [General · Improvement] Organization chart: place departments and managers anywhere | الهيكل التنظيمي: وضع الأقسام والمدراء في أي مكان
+  Admin and HR can drop any box on empty space to place it anywhere on the chart; everyone under it moves with it and the tree line follows. Who reports to whom doesn't change. It is saved at once, kept for everyone and in the PDF, can be undone, and "Reset positions" puts every box back in its place. | تستطيع الموارد البشرية والمسؤول إفلات أي صندوق في مساحة فارغة ليبقى حيث وُضع في الهيكل، وينتقل معه كل من تحته ويتبعه خط الهيكل، دون تغيير من يتبع من. ويُحفظ فوراً ويظهر للجميع وفي PDF، ويمكن التراجع عنه، و«إعادة الترتيب التلقائي» تُرجع كل الصناديق إلى أماكنها.
+  key: org-chart-free-place
 
 ## 2026-11-30
 - [Leave · Improvement] The manager's decision is final; sick leave goes on to HR | قرار المدير نهائي؛ والإجازة المرضية تُحال للموارد البشرية
