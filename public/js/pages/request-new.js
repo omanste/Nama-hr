@@ -120,6 +120,8 @@ export async function render(el, _p, { me, query }) {
     if (R.event) body.event_date = birth.value;
     if (type === "comp_day") body.comp_choice = compChoice.value;
     if (deputySel && R.deduct) body.deputy_user_id = Number(deputySel.value) || null;
+    // sick leave can't be sent without its medical certificate (photo or PDF)
+    if (type === "sick" && !proofFile.files[0]) { toast(t("sick_needs_cert"), "bad"); proofFile.focus(); return; }
     submit.disabled = true;
     try {
       const r = await api.post("/api/requests", body);

@@ -40,7 +40,7 @@ test("late arrival and personal break are measured in hours inside the working d
   assert.equal((await ask(s.c, { type: "late", date: "2026-11-05", time: "10:00" })).status, 409);
 });
 
-test("the manager decides, then HR classifies; only \"from annual leave\" touches the balance", async () => {
+test("the manager decides (final); HR may classify it afterwards (optional); only \"from annual leave\" touches the balance", async () => {
   const before = (await hr.c.get(`/api/employees/${other.emp.id}`)).data.leave.remaining;
   const ids = [];
   for (const b of [{ type: "late", date: "2026-11-09", time: "11:00" }, { type: "break", date: "2026-11-10", time: "12:00", end_time: "13:00" }, { type: "early", date: "2026-11-11", time: "15:00" }]) {
@@ -52,7 +52,8 @@ test("the manager decides, then HR classifies; only \"from annual leave\" touche
   for (const id of ids) assert.equal((await mgr.c.post(`/api/requests/${id}/approve`, {})).status, 200);
   assert.equal((await hr.c.get(`/api/employees/${other.emp.id}`)).data.leave.remaining, before, "approval alone deducts nothing");
   const q = (await hr.c.get("/api/attendance/hr-queue")).data.items.map((x) => x.id);
-  assert.ok(ids.every((id) => q.includes(id)));
+  assert.ok(!ids.some((id) => q.includes(id)), "nothing waits for HR: the manager's decision is final");
+  assert.ok(!t.db.prepare("SELECT 1 FROM notifications WHERE title_en LIKE '%awaiting HR%'").get(), "HR isn't notified");
   assert.equal((await mgr.c.post(`/api/requests/${ids[2]}/hr`, { class: "leave" })).status, 403); // HR only
   assert.equal((await hr.c.post(`/api/requests/${ids[2]}/hr`, { class: "free" })).status, 400);
   assert.equal((await hr.c.post(`/api/requests/${ids[0]}/hr`, { class: "statutory" })).status, 200);

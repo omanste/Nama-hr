@@ -77,7 +77,9 @@ export function registerPermissionReports(api, ctx) {
           let d = {}; try { d = JSON.parse(r.details || "{}") || {}; } catch { d = {}; }
           return { id: r.id, employee: ids.get(r.employee_id), date: r.start_date, type: r.type, from: hhmm(a), to: hhmm(b), minutes: r.minutes, hr_class: r.hr_class || null,
             status: r.status, decided_by: name(r.decided_by), comment: r.decision_comment || null, reason: r.reason || null,
-            taken: d.actual_start ? { from: d.actual_start, to: d.actual_end || null, minutes: d.actual_minutes ?? null } : null };
+            taken: d.actual_start ? { from: d.actual_start, to: d.actual_end || null, minutes: d.actual_minutes ?? null } : null,
+            // early leave: planned time, the actual check-out, minutes used (or "Not used"), minutes before the approved time
+            early: r.type === "early" ? { planned: r.early_time, actual: d.actual_out || null, used: d.actual_out ? d.used_min : null, unapproved: d.unapproved_min || 0, notUsed: !!d.not_used } : null };
         });
     }
     for (const r of items) delete r.employee._row;

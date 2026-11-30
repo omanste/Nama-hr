@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.4",
+ "version": "1.5",
  "updated": "2026-12-01",
- "hash": "cd666a87b127ff24",
+ "hash": "2b21d7438b67ef5e",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "قرار مديرك نهائي؛ والإجازة المرضية تحتاج الشهادة؛ والمغادرة المبكرة من انصرافك الفعلي",
+   "en": "Your manager's decision is final; sick leave needs the certificate; early leave from your actual check-out"
+  },
   {
    "ar": "ورديتك: دوام 10–5 و10–6 ينتهي بعد 7 / 8 ساعات من حضورك",
    "en": "Your shift: 10–5 and 10–6 end 7 / 8 hours after your arrival"
@@ -31,10 +35,6 @@
   {
    "ar": "دليل الموظف الآن داخل البوابة في «دليل الاستخدام»، مع البحث وتنزيل PDF للهاتف أو الكمبيوتر.",
    "en": "The staff guide is now inside the portal under “User guides”, with search and PDF for phone or computer."
-  },
-  {
-   "ar": "الطلب من البانتري واختيار مكان التوصيل من القائمة.",
-   "en": "Ordering from the pantry, choosing the delivery place from the list."
   }
  ],
  "intro": [],
@@ -429,22 +429,20 @@
       {
        "type": "p",
        "text": {
-        "ar": "من «الرئيسية» اضغط «طلب إجازة»، واختر النوع والتاريخ واكتب السبب ثم أرسل. للإجازة المرضية أرفق التقرير الطبي. يمر طلبك بموافقتين:",
-        "en": "On “Home” press “Apply for leave”, choose the type and dates, write the reason and send. For sick leave, attach the medical report. Your request has two approvals:"
+        "ar": "من «الرئيسية» اضغط «طلب إجازة»، واختر النوع والتاريخ واكتب السبب ثم أرسل. يقرر طلبك مديرك المباشر (بعد رئيس القسم إن وُجد)، وقراره نهائي:",
+        "en": "On “Home” press “Apply for leave”, choose the type and dates, write the reason and send. Your direct manager decides (after your department head, if there is one), and the decision is final:"
        }
       },
       {
        "type": "chips",
        "items": {
         "ar": [
-         "1 · مديرك المباشر يوافق",
-         "2 · الموارد البشرية تعتمد",
-         "✓ تمت الموافقة"
+         "1 · مديرك المباشر يقرر",
+         "✓ تمت الموافقة (تُخصم الأيام)"
         ],
         "en": [
-         "1 · Your direct manager approves",
-         "2 · HR gives the final approval",
-         "✓ Approved"
+         "1 · Your direct manager decides",
+         "✓ Approved (days come off)"
         ]
        },
        "arrow": true
@@ -452,8 +450,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "يصلك إشعار في كل خطوة، ولا تُخصم الأيام من رصيدك إلا بعد اعتماد الموارد البشرية. يمكنك إلغاء الطلب ما دام بانتظار الموافقة.",
-        "en": "You’re notified at each step, and the days come off your balance only after HR’s approval. You can cancel the request while it’s still waiting."
+        "ar": "الإجازة المرضية: أرفق الشهادة الطبية (صورة أو PDF) — لا تُرسل دونها. يوافق مديرك ثم تتحقق الموارد البشرية وتعطي القرار النهائي. يصلك إشعار في كل خطوة.",
+        "en": "Sick leave: attach the medical certificate (photo or PDF) — it can't be sent without it. Your manager approves, then HR checks it and gives the final decision. You're notified at each step."
        },
        "small": true
       },
@@ -480,6 +478,14 @@
         "ar": "يُرفع طلبك إلى رئيس قسمك أولاً (إن وُجد) ثم إلى مدير القسم، ويظهر ذلك في صفحة الطلب.",
         "en": "Your request goes to your department head first (if there is one), then to the department's manager — the request page shows who has it."
        }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "المغادرة المبكرة: بعد الموافقة («تمت الموافقة · الانصراف من 15:00») سجّل الانصراف عند خروجك فعلاً. يُحتسب من وقت انصرافك الفعلي، وإن بقيت حتى نهاية دوامك يظهر «لم يُستخدم».",
+        "en": "Early leave: once approved (“Approved · leave from 15:00”) check out when you actually leave. It's counted from your actual check-out; if you stay until the end of your day it shows “Not used”."
+       },
+       "small": true
       }
      ]
     },
@@ -763,13 +769,15 @@
         "ar": [
          "الهيكل التنظيمي",
          "ابحث عن شخص",
-         "تصغير / تكبير / ملاءمة الشاشة",
+         "اسحب لتحريكه · العجلة أو إصبعان للتكبير",
+         "− / + / 1:1 / ملاءمة الشاشة",
          "ملء الشاشة"
         ],
         "en": [
          "Organization chart",
          "Find a person",
-         "− / + / Fit to screen",
+         "Drag to move · wheel or two fingers to zoom",
+         "− / + / 1:1 / Fit to screen",
          "Full screen"
         ]
        },

@@ -39,11 +39,10 @@ before(async () => {
   }
   await adminA.post("/api/attendance/upload", { name: "m.xls", punches: [{ no: "35", name: "SALIM", at: "2026-11-04 08:40" }, { no: "35", name: "SALIM", at: "2026-11-04 17:31" }] });
   await adminA.put("/api/attendance/devices/35", { employee_id: s.emp.id });
-  // a leave request approved by the manager and HR, with a comment
+  // a leave request approved by the manager (final), with a comment
   A.app.ctx.fakeToday = "2026-11-05"; A.app.ctx.fakeClock = "10:00";
   const r = (await s.c.post("/api/requests", { type: "annual", start: "2026-11-10", end: "2026-11-11", reason: "سفر" })).data.request;
   assert.equal((await mgr.c.post(`/api/requests/${r.id}/approve`, { comment: "موافق" })).status, 200);
-  assert.equal((await hr.c.post(`/api/requests/${r.id}/approve`, {})).status, 200);
   // a company occasion
   assert.equal((await hr.c.post("/api/calendar/entries", { kind: "event", visibility: "company", start: "2026-12-20", name: "غداء الشركة" })).status, 201);
   // the organization chart: the department's place, an extra "reports to", someone's order, an External / advisor entry

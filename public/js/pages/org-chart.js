@@ -106,12 +106,16 @@ export async function render(el, _p, { me }) {
   const pdfBtn = h("button", { class: "btn", type: "button", onclick: () => exportPdf() }, "📄 ", t("oc_export"));
   const box = h("div");
   // full screen: the chart over the whole window (the browser's own full screen where it has one), with zoom and fit
-  let full = false, zoom = 1, normalZoom = 1;
+  // the view (zoom and position) is kept while browsing (this tab); "Fit to screen" resets it
+  const VIEW_KEY = "oc_view";
+  const readView = () => { try { const v = JSON.parse(sessionStorage.getItem(VIEW_KEY) || "null"); return v && Number.isFinite(v.z) ? v : null; } catch { return null; } };
+  const saved = readView();
+  let full = false, zoom = saved ? saved.z : 1, normalZoom = 1, viewKept = !!saved;
   const fsBtn = h("button", { class: "btn", type: "button", onclick: () => setFull(true) }, "⛶ ", t("oc_full"));
   // management (view-only) may export it too; staff who see it through Admin's switch only look
   const mgmt = ["ceo", "chairman", "manager"].includes(me.user.role) || !!me.isApprover || !!me.hasTeam;
   el.append(pageHead(t("nav_org")),
-    h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }, findBox, zoomCtl(), fsBtn, ...(edit ? [addSel, undoBtn, pdfBtn, logBtn] : mgmt ? [pdfBtn] : [])),
+    h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }, findBox, fsBtn, ...(edit ? [addSel, undoBtn, pdfBtn, logBtn] : mgmt ? [pdfBtn] : [])),
     edit ? h("p", { class: "sub" }, t("oc_drag_hint")) : h("p", { class: "sub" }, t("oc_view_only")), draftBar, box);
   findBox.addEventListener("input", () => find(findBox.value));
   findBox.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(findBox.value, true); } });
@@ -317,9 +321,15 @@ export async function render(el, _p, { me }) {
         } }, t("oc_put_back")))))));
     box.className = full ? "oc-full" : "";
     queueMicrotask(refreshDraft);
-    box.replaceChildren(...(full ? [fsBar()] : extras), wrap);
+    // the zoom controls sit in the chart's corner (in full screen they are on the top bar)
+    const stage = h("div", { class: "oc-stage" }, wrap, full ? null : h("div", { class: "oc-corner" }, zoomCtl()));
+    box.replaceChildren(...(full ? [fsBar()] : extras), stage);
     applyZoom();
+    navigate(wrap);
     if (full) return;
+    // a kept view: the same zoom and place as before
+    const v = viewKept && readView();
+    if (v) { requestAnimationFrame(() => { wrap.scrollLeft = v.x; wrap.scrollTop = v.y; }); return; }
     // the viewer's own box in view; a wide chart starts centred on the top
     requestAnimationFrame(() => {
       const mine = wrap.querySelector(".oc-box.me");
@@ -342,12 +352,70 @@ export async function render(el, _p, { me }) {
   /** Zoom out / the size / zoom in / fit — on the page and in full screen. */
   function zoomCtl() {
     return h("div", { class: "row", style: { gap: "4px", flexWrap: "nowrap", alignItems: "center" } },
-      h("button", { class: "btn small", type: "button", "aria-label": t("pv_zoom_out"), title: t("pv_zoom_out"), onclick: () => setZoom(zoom - 0.1) }, "−"),
+      h("button", { class: "btn small", type: "button", "aria-label": t("pv_zoom_out"), title: t("pv_zoom_out"), onclick: () => zoomAt(zoom - 0.1) }, "−"),
       h("span", { class: "oc-z", "aria-live": "polite", style: { minWidth: "3.2em", textAlign: "center", fontSize: "13px" } }, `${Math.round(zoom * 100)}%`),
-      h("button", { class: "btn small", type: "button", "aria-label": t("pv_zoom_in"), title: t("pv_zoom_in"), onclick: () => setZoom(zoom + 0.1) }, "+"),
-      h("button", { class: "btn small", type: "button", onclick: () => setZoom(fitZoom()) }, t("oc_fit")));
+      h("button", { class: "btn small", type: "button", "aria-label": t("pv_zoom_in"), title: t("pv_zoom_in"), onclick: () => zoomAt(zoom + 0.1) }, "+"),
+      h("button", { class: "btn small", type: "button", title: "100%", onclick: () => zoomAt(1) }, "1:1"),
+      h("button", { class: "btn small", type: "button", onclick: () => fitView() }, t("oc_fit")));
   }
-  const setZoom = (z) => { zoom = Math.min(2, Math.max(0.2, Math.round(z * 100) / 100)); applyZoom(); };
+  const setZoom = (z) => { zoom = Math.min(2, Math.max(0.25, Math.round(z * 100) / 100)); applyZoom(); };
+  const wrapEl = () => box.querySelector(".oc-wrap");
+  /** Zoom to z keeping the chart point under (cx, cy) in place (default: the middle of the view). */
+  function zoomAt(z, cx, cy) {
+    const wrap = wrapEl(), oc = wrap && wrap.querySelector(".oc"); if (!oc) { setZoom(z); return; }
+    const w = wrap.getBoundingClientRect();
+    if (cx === undefined) { cx = w.left + w.width / 2; cy = w.top + w.height / 2; }
+    const r = oc.getBoundingClientRect(), z0 = zoom, px = (cx - r.left) / z0, py = (cy - r.top) / z0;
+    setZoom(z);
+    const r2 = oc.getBoundingClientRect();
+    wrap.scrollLeft += r2.left + px * zoom - cx; wrap.scrollTop += r2.top + py * zoom - cy;
+    keepView();
+  }
+  /** "Fit to screen": the whole chart, centred; the kept view is reset. */
+  function fitView() {
+    try { sessionStorage.removeItem(VIEW_KEY); } catch {}
+    viewKept = false; setZoom(fitZoom());
+    const wrap = wrapEl(); if (!wrap) return;
+    requestAnimationFrame(() => { wrap.scrollTop = 0; wrap.scrollLeft = getLang() === "ar" ? -(wrap.scrollWidth - wrap.clientWidth) / 2 : (wrap.scrollWidth - wrap.clientWidth) / 2; });
+  }
+  let keepT = null;
+  function keepView() {
+    clearTimeout(keepT);
+    keepT = setTimeout(() => { const wrap = wrapEl(); if (!wrap || full) return; viewKept = true; try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ z: zoom, x: wrap.scrollLeft, y: wrap.scrollTop })); } catch {} }, 150);
+  }
+  /** Moving around: drag on empty space to pan (hand cursor), the mouse wheel to zoom around the pointer (the page doesn't
+   * scroll), and on a phone one finger to pan (native scroll) and two to pinch-zoom. Dragging a person still moves them. */
+  function navigate(wrap) {
+    wrap.addEventListener("wheel", (e) => { if (e.ctrlKey && !e.deltaY) return; e.preventDefault(); zoomAt(zoom * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.04 : 0.0012)), e.clientX, e.clientY); }, { passive: false });
+    let pan = null;
+    wrap.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch" || e.button !== 0) return;
+      if (e.target.closest(".oc-box, button, a, input, select, textarea, label, [draggable=true]")) return; // a person: dragged as before
+      pan = { x: e.clientX, y: e.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop, moved: false };
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener("pointermove", (e) => {
+      if (!pan) return;
+      const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+      if (!pan.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      pan.moved = true; wrap.classList.add("panning");
+      wrap.scrollLeft = pan.sl - dx; wrap.scrollTop = pan.st - dy;
+    });
+    const end = () => { if (!pan) return; pan = null; wrap.classList.remove("panning"); keepView(); };
+    wrap.addEventListener("pointerup", end); wrap.addEventListener("pointercancel", end);
+    wrap.addEventListener("scroll", () => keepView(), { passive: true });
+    // two fingers: pinch to zoom around the middle of the fingers
+    let pinch = null;
+    const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    wrap.addEventListener("touchstart", (e) => { if (e.touches.length === 2) pinch = { d: dist(e.touches[0], e.touches[1]), z: zoom }; }, { passive: true });
+    wrap.addEventListener("touchmove", (e) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const [a, b] = e.touches;
+      zoomAt(pinch.z * dist(a, b) / pinch.d, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+    }, { passive: false });
+    wrap.addEventListener("touchend", (e) => { if (e.touches.length < 2) pinch = null; });
+  }
   function fsBar() {
     const q = h("input", { type: "search", placeholder: t("oc_find"), "aria-label": t("oc_find"), value: findBox.value });
     q.addEventListener("input", () => { findBox.value = q.value; find(q.value); });

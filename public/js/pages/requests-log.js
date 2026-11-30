@@ -6,7 +6,7 @@
 // The view is remembered per user; each view exports to Excel and PDF (with the preview).
 import { api } from "../api.js";
 import { t, nm, getLang } from "../i18n.js";
-import { h, clear, select, pageHead, empty, num, dmy, toast, errText, confirm, when, todayIso } from "../ui.js";
+import { h, clear, select, pageHead, empty, num, dmy, toast, errText, confirm, when, todayIso, dateTime } from "../ui.js";
 import { decide } from "./request.js";
 import { saveXlsx } from "../xlsx-out.js";
 import { pdfPreview } from "../pdf-preview.js";
@@ -18,7 +18,14 @@ const VIEWS = ["awaiting", "status", "employee"];
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 const iso = (d) => d.toISOString().slice(0, 10);
 const deptOf = (r) => (getLang() === "en" ? r.dept_en || r.dept_ar : r.dept_ar || r.dept_en) || "—";
-const decidedBy = (r) => nm({ name_ar: r.decided_ar, name_en: r.decided_en }) || r.decided_username || (r.first_ar || r.first_en ? nm({ name_ar: r.first_ar, name_en: r.first_en }) : "");
+const decidedName = (r) => nm({ name_ar: r.decided_ar, name_en: r.decided_en }) || r.decided_username || (r.first_ar || r.first_en ? nm({ name_ar: r.first_ar, name_en: r.first_en }) : "");
+/** "Approved by manager · name · time" (sick leave: "by HR" — the one type HR decides); the manager's decision is final */
+const decidedBy = (r) => {
+  const name = decidedName(r);
+  if (!name || !["approved", "rejected"].includes(r.status) || !r.decided_by) return name;
+  const who = r.type === "sick" && r.first_approved_by && r.first_approved_by !== r.decided_by ? "hr" : "manager";
+  return `${t(`rl_${r.status}_by_${who}`)} · ${name}${r.decided_at ? ` · ${dateTime(r.decided_at)}` : ""}`;
+};
 /** How long a request has been waiting: "5 h", "2 d 3 h" — orange after 24 h, red after 48 h. */
 function waited(since, now = Date.now()) {
   const hrs = Math.max(0, Math.floor((now - Date.parse(since)) / 36e5));

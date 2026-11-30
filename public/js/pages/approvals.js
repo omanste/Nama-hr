@@ -56,9 +56,9 @@ function coverSection(cover, me) {
 
 export async function render(el, _p, { me }) {
   const [{ items }, cover, outside] = await Promise.all([api.get("/api/requests?scope=approvals"), api.get("/api/cover"), api.get("/api/attendance/checkins/pending").catch(() => ({ items: [] }))]);
-  el.append(pageHead(t("nav_approvals")),
-    outsideSection(outside.items),
-    items.length ? h("div", { class: "grid cols2" }, items.map((r) => h("article", { class: "card" },
+  // HR: sick leave the manager approved, waiting for HR to verify the medical certificate (HR's final decision)
+  const sick = items.filter((r) => r.route_reason === "hr_final"), rest = items.filter((r) => r.route_reason !== "hr_final");
+  const card = (r) => h("article", { class: "card" },
       h("div", { class: "card-head" }, h("h2", null, h("a", { href: `#/leave/${r.id}` }, nm(r))),
         h("div", { class: "row" }, PROOF.has(r.type) && !r.file_count ? h("span", { class: "badge b-rejected" }, t("proof_missing")) : null,
           r.first_approved_by ? h("span", { class: "badge b-approved" }, "✓ ", t("first_approved")) : null, h("span", { class: "badge b-pending" }, t("lt_" + r.type)))),
@@ -70,6 +70,11 @@ export async function render(el, _p, { me }) {
       h("div", { class: "row", style: { marginTop: "14px" } },
         h("button", { class: "btn ok", type: "button", onclick: async () => { if (await decide(r.id, "approve", r)) rerender(); } }, t("approve")),
         h("button", { class: "btn danger", type: "button", onclick: async () => { if (await decide(r.id, "reject")) rerender(); } }, t("reject")),
-        h("button", { class: "btn", type: "button", onclick: async () => { if (await decide(r.id, "return", r)) rerender(); } }, "↩ ", t("return_req")))))) : empty(t("no_approvals")),
+        h("button", { class: "btn", type: "button", onclick: async () => { if (await decide(r.id, "return", r)) rerender(); } }, "↩ ", t("return_req"))));
+  el.append(pageHead(t("nav_approvals")),
+    outsideSection(outside.items),
+    sick.length ? h("section", { class: "card sick-verify" }, h("h2", null, "🩺 ", t("sick_to_verify"), " ", h("span", { class: "badge b-pending" }, sick.length)),
+      h("p", { class: "sub" }, t("sick_to_verify_hint")), h("div", { class: "grid cols2" }, sick.map(card))) : null,
+    rest.length ? h("div", { class: "grid cols2" }, rest.map(card)) : sick.length ? null : empty(t("no_approvals")),
     coverSection(cover, me));
 }

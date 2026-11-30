@@ -34,7 +34,7 @@ test("without a direct manager the request goes to the department's approver", a
   assert.equal(r.route_reason, "dept"); assert.equal(r.approver_user_id, head.user.id);
 });
 
-test("HR assigns a direct manager: the waiting request moves to them, they see and approve it, then HR decides", async () => {
+test("HR assigns a direct manager: the waiting request moves to them, they see and approve it (final)", async () => {
   const waiting = (await s.c.get("/api/requests")).data.items.find((x) => x.start_date === "2026-11-22");
   assert.equal((await hr.c.put(`/api/employees/${s.emp.id}`, { manager_employee_id: lead.emp.id })).status, 200);
   let r = (await hr.c.get(`/api/requests/${waiting.id}`)).data.request;
@@ -47,12 +47,11 @@ test("HR assigns a direct manager: the waiting request moves to them, they see a
   assert.equal((await lead.c.get(`/api/employees/${s.emp.id}`)).status, 200);
   assert.equal((await head.c.post(`/api/requests/${waiting.id}/approve`, {})).status, 403, "the department approver no longer decides it");
   const a = await lead.c.post(`/api/requests/${waiting.id}/approve`, {});
-  assert.equal(a.data.request.route_reason, "hr_final");
-  // changing the manager now doesn't take it away from HR
+  assert.equal(a.data.request.status, "approved", "the direct manager's decision is final");
+  // changing the manager now doesn't change a decided request
   assert.equal((await hr.c.put(`/api/employees/${s.emp.id}`, { manager_employee_id: lead2.emp.id })).status, 200);
   r = (await hr.c.get(`/api/requests/${waiting.id}`)).data.request;
-  assert.equal(r.route_reason, "hr_final");
-  assert.equal((await hr.c.post(`/api/requests/${waiting.id}/approve`, {})).data.request.status, "approved");
+  assert.equal(r.status, "approved");
   // a new request goes straight to the new direct manager
   const n = (await ask(s, "2026-11-29")).data.request;
   assert.equal(n.approver_user_id, lead2.user.id); assert.equal(n.route_reason, "direct");

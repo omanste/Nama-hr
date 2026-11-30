@@ -112,7 +112,7 @@ test("the monthly sheet: each day against the person's own shift", async () => {
   assert.equal((await hr.c.get(`/api/attendance/employee/${s.emp.id}`)).status, 200);
 });
 
-test("a forgotten fingerprint: the employee asks, the manager verifies, HR confirms — then the day counts", async () => {
+test("a forgotten fingerprint: the employee asks, the manager verifies (final) — then the day counts; no HR step", async () => {
   assert.equal((await s.c.post("/api/requests", { type: "correction", date: "2026-10-27", end_time: "18:05" })).status, 400, "reason required");
   assert.equal((await s.c.post("/api/requests", { type: "correction", date: "2026-10-30", end_time: "18:05", reason: "x" })).status, 400, "future");
   const r = await s.c.post("/api/requests", { type: "correction", date: "2026-10-27", end_time: "18:05", reason: "نسيت البصمة" });
@@ -122,10 +122,8 @@ test("a forgotten fingerprint: the employee asks, the manager verifies, HR confi
   let day27 = async () => (await s.c.get(`/api/attendance/employee/${s.emp.id}?month=2026-10`)).data.days.find((x) => x.date === "2026-10-27");
   assert.equal((await day27()).correctionPending, id);
   assert.equal((await mgr.c.post(`/api/requests/${id}/approve`, {})).status, 200);
-  assert.equal((await day27()).status, "missing", "not until HR confirms");
-  assert.ok((await hr.c.get("/api/attendance/hr-queue")).data.items.some((x) => x.id === id));
-  assert.equal((await hr.c.post(`/api/requests/${id}/hr`, { class: "leave" })).status, 400, "a correction is confirmed or refused");
-  assert.equal((await hr.c.post(`/api/requests/${id}/hr`, { class: "confirmed" })).status, 200);
+  assert.ok(!(await hr.c.get("/api/attendance/hr-queue")).data.items.some((x) => x.id === id), "nothing left for HR");
+  assert.equal((await hr.c.post(`/api/requests/${id}/hr`, { class: "confirmed" })).status, 400, "HR doesn't confirm or refuse a correction any more");
   const d = await day27();
   assert.equal(d.status, "present"); assert.equal(d.out, 18 * 60 + 5); assert.equal(d.correctionPending, undefined);
   // the leave list doesn't show attendance requests; their own list does
@@ -167,7 +165,7 @@ test("weekly report: by department without names for the CEO; HR and the manager
   assert.equal(sales.mission, 1);
   const h = (await hr.c.get(`/api/attendance/report?${q}`)).data;
   assert.ok(h.people.some((p) => p.employee.id === s.emp.id));
-  // HR's confirmation is stamped with the real clock, so count corrections settled up to today
+  // the manager's decision is stamped with the real clock, so count corrections settled up to today
   const realToday = new Date().toISOString().slice(0, 10);
   assert.equal((await hr.c.get(`/api/attendance/report?from=2026-10-25&to=${realToday > "2026-10-29" ? realToday : "2026-10-29"}`)).data.corrections, 1);
   const m = (await mgr.c.get(`/api/attendance/report?${q}`)).data;

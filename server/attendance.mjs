@@ -70,7 +70,7 @@ export function computeDay(c) {
   // hours attended: time on site minus the break (included automatically, never punched) and any time away in between
   if (d.onSite) d.worked = Math.max(0, d.onSite - (c.shift.brk || 0) - (c.awayMin || 0));
   // time worked after the official end of the shift (a rest day or holiday: all the time on site). Shown for information;
-  // what is paid as overtime is the approved, HR-confirmed extra time.
+  // what is paid as overtime is the extra time the manager approved.
   if (c.rest || c.holiday) d.after = d.onSite;
   else if (out !== null && out > c.shift.end && (inn === null || inn < out)) d.after = out - Math.max(c.shift.end, inn ?? c.shift.end);
   if (c.leave) return { ...d, status: "leave", leave: c.leave };
@@ -151,7 +151,8 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     const on = reqs.filter((r) => r.start_date <= date && r.end_date >= date);
     const approved = on.filter((r) => r.status === "approved");
     const leaveReq = approved.find((r) => !TYPES[r.type].permission && !TYPES[r.type].attendance && r.type !== "comp_day");
-    const corr = approved.find((r) => r.type === "correction" && r.hr_class === "confirmed");
+    // the manager's approval is final: an approved correction counts (one HR refused under the older rule doesn't)
+    const corr = approved.find((r) => r.type === "correction" && r.hr_class !== "refused");
     const machine = useMachine && !!(dataFrom && dataTo && date >= dataFrom && date <= dataTo);
     const viaPortal = useOnline && !!(firstOnline && (emp.att_mode || "both") !== "machine" && date >= firstOnline);
     const covered = (machine || viaPortal) && date <= today && (!emp.join_date || date >= emp.join_date);
@@ -177,16 +178,20 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     if (awayMin) day.away = awayMin; // ⚠️ time away without an approved permission or break
     const brk = approved.find((r) => r.type === "break" && r.start_date === date);
     if (brk) { const dt = (() => { try { return JSON.parse(brk.details || "{}"); } catch { return {}; } })(); if (dt.actual_minutes !== undefined) day.breakTaken = { from: dt.actual_start, to: dt.actual_end, minutes: dt.actual_minutes }; }
+    // an approved early leave: planned time, the actual check-out, minutes used (or "Not used"), and unapproved minutes
+    const el = approved.find((r) => r.type === "early" && r.start_date === date);
+    if (el) { const dt = (() => { try { return JSON.parse(el.details || "{}"); } catch { return {}; } })();
+      day.earlyLeave = { planned: el.early_time, actual: dt.actual_out || null, used: dt.actual_out ? dt.used_min : null, unapproved: dt.unapproved_min || 0, notUsed: !!dt.not_used }; }
     day.shift = { no: shift.no, start: shift.start, end: day.expectedOut ?? shift.end, brk: shift.brk || 0, ramadan: shift.ramadan, ...(shift.flex ? { flex: true, from: shift.flex.from, to: shift.flex.to, hours: shift.flex.hours } : {}), ...(shift.slide ? { slide: true, from: shift.slide.from, hours: shift.slide.hours } : {}) };
     day.info = !start || date < start; // before the policy applies: for information only (§17)
     if (holidays.has(date)) day.holiday = holidays.get(date);
     if (useOnline && byDay.has(date)) day.checkins = byDay.get(date);
     day.requests = on.map((r) => ({ id: r.id, type: r.type, status: r.status, hr_class: r.hr_class, minutes: r.minutes, end_time: r.end_time }));
-    // extra time after hours approved by the manager and confirmed by HR (paid as overtime: see overtime.mjs)
-    const extra = on.filter((r) => r.type === "overtime" && r.status === "approved" && r.hr_class === "confirmed").reduce((a, r) => a + (r.minutes || 0), 0);
+    // extra time after hours approved by the manager (final; paid as overtime: see overtime.mjs)
+    const extra = on.filter((r) => r.type === "overtime" && r.status === "approved" && r.hr_class !== "refused").reduce((a, r) => a + (r.minutes || 0), 0);
     if (extra) day.extra = extra;
-    // the correction waits on the manager or HR
-    const pc = on.find((r) => r.type === "correction" && (r.status === "pending" || !r.hr_class));
+    // the correction waits on the manager
+    const pc = on.find((r) => r.type === "correction" && r.status === "pending");
     if (pc) day.correctionPending = pc.id;
     days.push(day);
   }
@@ -297,9 +302,10 @@ export function attendanceReport(db, sess, from, to, today, deptId = 0, source =
   const ids = all.filter((e) => !mineDepts || mineDepts.includes(e.department_id) || named.has(e.id)).map((e) => e.id);
   const inIds = ids.length ? `(${ids.join(",")})` : "(-1)";
   const open = db.prepare(`SELECT count(*) n FROM leave_requests WHERE employee_id IN ${inIds} AND start_date<=? AND end_date>=?
-    AND (status='pending' OR (status='approved' AND hr_class IS NULL AND type IN ('early','late','break','correction')))`).get(to, from).n;
-  const turn = db.prepare(`SELECT avg((julianday(hr_at)-julianday(created_at))*24) h, count(*) n FROM leave_requests WHERE employee_id IN ${inIds}
-    AND type='correction' AND hr_at IS NOT NULL AND substr(hr_at,1,10)>=? AND substr(hr_at,1,10)<=?`).get(from, to);
+    AND status='pending'`).get(to, from).n;
+  // how long fingerprint corrections took to be settled (the manager's decision is final)
+  const turn = db.prepare(`SELECT avg((julianday(decided_at)-julianday(created_at))*24) h, count(*) n FROM leave_requests WHERE employee_id IN ${inIds}
+    AND type='correction' AND status IN ('approved','rejected') AND decided_at IS NOT NULL AND substr(decided_at,1,10)>=? AND substr(decided_at,1,10)<=?`).get(from, to);
   return { from, to, departments: rows, total, people, openRequests: open, correctionHours: turn.n ? Math.round(turn.h * 10) / 10 : null, corrections: turn.n,
     start: getSetting(db, "attendance_start", null), dataTo: db.prepare("SELECT max(to_date) d FROM att_uploads").get().d, named: named.size > 0 };
 }
@@ -505,11 +511,12 @@ export function registerAttendance(api, ctx) {
     send(req, res, 200, { fingerprint, online, unclear });
   });
 
-  // ---- what HR still has to settle: permissions to classify (§8), corrections to confirm (§5)
+  // ---- what HR has to settle: sick leave waiting for HR to verify the medical certificate (the one request type HR decides);
+  // every other request is final at the manager (permissions can still be classified by HR, optionally, for payroll)
   api.get("/api/attendance/hr-queue", (req, res) => {
     if (!can(req.sess, "employee.edit")) throw forbidden();
     const items = db.prepare(`SELECT r.*, e.emp_no, e.name_ar, e.name_en FROM leave_requests r JOIN employees e ON e.id=r.employee_id
-      WHERE r.status='approved' AND r.hr_class IS NULL AND r.type IN ('early','late','break','correction','overtime') ORDER BY r.start_date, r.id`).all();
+      WHERE r.status='pending' AND r.route_reason='hr_final' AND r.type='sick' ORDER BY r.start_date, r.id`).all();
     send(req, res, 200, { items });
   });
 }

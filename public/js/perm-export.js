@@ -6,6 +6,10 @@ import { t, getLang, nm } from "./i18n.js";
 import { h, num, dmy } from "./ui.js";
 import { letterPage, logoData, makePdf, saveBlob, loadScript } from "./att-pdf.js";
 
+// early leave: the approved time → the actual check-out; "Not used", or the minutes before the approved time (unapproved)
+const earlySpan = (d) => (d.early && d.early.actual ? `${d.early.planned} → ${d.early.actual}` : "");
+const earlyNote = (d) => (!d.early || !d.early.actual ? "" : d.early.notUsed ? t("el_not_used") : d.early.unapproved ? `⚠️ ${t("el_unapproved")}: ${d.early.unapproved}′` : "");
+
 const HOURS = (m) => Math.round((m || 0) / 6) / 10; // 210 → 3.5
 export const pairText = (n, m) => (n ? t("times_hours", { n: num(n), h: num(HOURS(m)) }) : "—");
 const nameOf = (e) => (getLang() === "en" ? e.name_en || e.name_ar : e.name_ar || e.name_en) || "";
@@ -79,9 +83,9 @@ export async function permissionsPdf(qs, { details = false, onStep } = {}) {
           h("table", { class: "days" }, h("colgroup", null, [10, 12, 11, 8, 13, 10, 18, 18].map((w) => h("col", { style: `width:${w}%` }))),
             h("thead", null, h("tr", null, ["date", "permission_type", "perm_from_to", "pdf_hours", "perm_paid", "status", "perm_approved_by", "comment"].map((k) => h("th", null, t(k))))),
             h("tbody", null, part.map((d) => h("tr", null, h("td", null, dmy(d.date)), h("td", { class: "st" }, t("lt_" + d.type)),
-              h("td", null, h("span", { dir: "ltr" }, d.taken ? `${d.taken.from}–${d.taken.to || "…"}` : `${d.from || ""}–${d.to || ""}`)), h("td", null, num(HOURS(d.minutes))),
-              h("td", null, d.hr_class ? t("pc_" + d.hr_class) : d.status === "approved" ? t("att_awaiting_hr") : "—"), h("td", null, t("rs_" + d.status)),
-              h("td", { class: "st" }, d.decided_by ? nm(d.decided_by) : "—"), h("td", { class: "st" }, d.comment || ""))))));
+              h("td", null, h("span", { dir: "ltr" }, d.taken ? `${d.taken.from}–${d.taken.to || "…"}` : earlySpan(d) || `${d.from || ""}–${d.to || ""}`)), h("td", null, num(HOURS(d.minutes))),
+              h("td", null, d.hr_class ? t("pc_" + d.hr_class) : "—"), h("td", null, t("rs_" + d.status)),
+              h("td", { class: "st" }, d.decided_by ? nm(d.decided_by) : "—"), h("td", { class: "st" }, [earlyNote(d), d.comment].filter(Boolean).join(" · ")))))));
         used += part.length + 3;
       }
     }
@@ -108,8 +112,8 @@ export async function permissionsXlsx(qs) {
   ws1["!cols"] = [{ wch: 11 }, { wch: Math.max(24, ...R.items.map((r) => nameOf(r.employee).length + 2)) }, { wch: 16 }, ...head.slice(3).map((x) => ({ wch: Math.max(10, Math.min(28, x.length + 2)) }))];
   ws1["!autofilter"] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(1, sum.length - 2), c: head.length - 1 } }) };
   const dh = [t("emp_no_short"), t("employee"), t("date"), t("permission_type"), t("perm_from"), t("perm_to"), `${t("pdf_hours")}`, t("perm_paid"), t("status"), t("perm_approved_by"), t("comment")];
-  const rows = (R.details || []).map((d) => [d.employee.emp_no, nameOf(d.employee), d.date, t("lt_" + d.type), d.taken ? d.taken.from : d.from || "", d.taken ? d.taken.to || "" : d.to || "", H(d.minutes),
-    d.hr_class ? t("pc_" + d.hr_class) : d.status === "approved" ? t("att_awaiting_hr") : "", t("rs_" + d.status), d.decided_by ? nm(d.decided_by) : "", d.comment || ""]);
+  const rows = (R.details || []).map((d) => [d.employee.emp_no, nameOf(d.employee), d.date, t("lt_" + d.type), d.taken ? d.taken.from : d.early ? d.early.planned || "" : d.from || "", d.taken ? d.taken.to || "" : d.early ? d.early.actual || "" : d.to || "", H(d.minutes),
+    d.hr_class ? t("pc_" + d.hr_class) : "", t("rs_" + d.status), d.decided_by ? nm(d.decided_by) : "", [earlyNote(d), d.comment].filter(Boolean).join(" · ")]);
   const ws2 = X.utils.aoa_to_sheet([dh, ...rows]);
   ws2["!cols"] = [{ wch: 11 }, { wch: Math.max(24, ...rows.map((r) => String(r[1]).length + 2)) }, { wch: 11 }, { wch: 16 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 18 }, { wch: 12 }, { wch: 24 }, { wch: 40 }];
   ws2["!autofilter"] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(1, rows.length), c: dh.length - 1 } }) };

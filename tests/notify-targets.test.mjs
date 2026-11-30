@@ -34,15 +34,28 @@ const who = (since, re) => {
   return Object.entries(all()).filter(([, id]) => ids.has(id)).map(([k]) => k).sort();
 };
 
-test("a staff member's leave: their manager only; then HR and Admin; the person gets their own updates", async () => {
+test("a staff member's leave: their manager only, whose decision is final; HR isn't notified; the person is told", async () => {
   let at = mark();
   const r = (await s.c.post("/api/requests", { type: "annual", start: "2026-12-06", end: "2026-12-07", reason: "x" })).data.request;
   assert.deepEqual(who(at, /awaiting your approval/), ["m"]);
   assert.deepEqual(who(at, /submitted/), ["s"]);
   at = mark();
   assert.equal((await m.c.post(`/api/requests/${r.id}/approve`, {})).status, 200);
-  assert.deepEqual(who(at, /awaiting HR approval/), ["admin", "h1", "h2"]);
-  assert.deepEqual(who(at, /now with HR/), ["s"]);
+  assert.deepEqual(who(at, /./), ["s"], "only the person: no HR, no Admin");
+  assert.deepEqual(who(at, /was approved/), ["s"]);
+});
+
+test("sick leave: the manager once the certificate is attached; then HR and Admin verify; the person told at each step", async () => {
+  let at = mark();
+  const r = (await s.c.post("/api/requests", { type: "sick", start: "2026-11-20", end: "2026-11-20", reason: "x" })).data.request;
+  assert.deepEqual(who(at, /awaiting your approval/), [], "not before the certificate");
+  at = mark();
+  assert.equal((await s.c.upload(`/api/requests/${r.id}/files?name=cert.pdf`, Buffer.from("%PDF-1.4 cert"), "application/pdf")).status, 201);
+  assert.deepEqual(who(at, /Sick leave awaiting your approval/), ["m"]);
+  at = mark();
+  assert.equal((await m.c.post(`/api/requests/${r.id}/approve`, {})).status, 200);
+  assert.deepEqual(who(at, /Sick leave waiting for verification/), ["admin", "h1", "h2"]);
+  assert.deepEqual(who(at, /HR now checks/), ["s"]);
   at = mark();
   assert.equal((await h1.c.post(`/api/requests/${r.id}/approve`, {})).status, 200);
   assert.deepEqual(who(at, /was approved/), ["s"], "not the other HR, not s2");
@@ -56,11 +69,12 @@ test("an HR person's own leave at the HR step goes to the other HR account and A
   if (a.data.request.route_reason === "hr_final") assert.deepEqual(who(at, /awaiting HR approval/), ["admin", "h2"]);
 });
 
-test("a permission waiting for HR: HR and Admin, not the person, not other managers", async () => {
+test("a permission: the manager's approval is final — the person is told, HR and Admin aren't", async () => {
   const r = (await s.c.post("/api/requests", { type: "early", reason: "موعد", date: "2026-11-24", time: "16:30" })).data.request;
   const at = mark();
   assert.equal((await m.c.post(`/api/requests/${r.id}/approve`, {})).status, 200);
-  assert.deepEqual(who(at, /awaiting HR/), ["admin", "h1", "h2"]);
+  assert.deepEqual(who(at, /./), ["s"]);
+  assert.deepEqual(who(at, /leave from 16:30/), ["s"], "“Approved · leave from 16:30”");
 });
 
 test("an expiring civil ID: HR, Admin and the person — nobody else; an HR person's own: the others and them, once", async () => {

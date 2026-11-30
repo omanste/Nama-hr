@@ -738,7 +738,7 @@ const D = {
   pc_leave_q: ["ستُخصم ساعات هذا الاستئذان من رصيد الإجازة السنوية. متابعة؟", "These hours will be taken from the annual leave balance. Continue?"],
   hr_classification: ["تصنيف الموارد البشرية", "HR classification"], hr_confirmation: ["اعتماد الموارد البشرية", "HR confirmation"],
   hr_classify_title: ["تصنيف الاستئذان", "Classify this permission"], hr_confirm_title: ["اعتماد تصحيح البصمة", "Confirm this correction"],
-  hr_classify_hint: ["بعد موافقة المدير. «من الإجازة السنوية» فقط يخصم من الرصيد؛ تغيير التصنيف يُعيد ما خُصم.", "After the manager's approval. Only \"from annual leave\" uses the balance; changing it gives back what was taken."],
+  hr_classify_hint: ["اختياري — تصنيف للرواتب وليس اعتماداً؛ قرار المدير نهائي. «من الإجازة السنوية» فقط يخصم من الرصيد؛ تغيير التصنيف يُعيد ما خُصم.", "Optional — a payroll tag, not an approval; the manager's decision is final. Only “from annual leave” uses the balance; changing it gives back what was taken."],
   hr_confirm_hint: ["بعد تحقق المدير. يُحتسب الوقت المصحح في الكشف عند الاعتماد، ويبقى السجل الأصلي محفوظاً.", "After the manager has checked it. The corrected time counts on the sheet once confirmed; the original record is kept."],
   ev_hr_statutory: ["صنّفته الموارد البشرية: حق نظامي", "HR: statutory paid"], ev_hr_special: ["صنّفته الموارد البشرية: إذن خاص", "HR: special paid"],
   ev_hr_unpaid: ["صنّفته الموارد البشرية: بدون أجر", "HR: unpaid"], ev_hr_leave: ["صنّفته الموارد البشرية: من الإجازة السنوية", "HR: from annual leave"],
@@ -1084,6 +1084,19 @@ const D = {
   sl_reports_to: ["يتبع", "Reports to"],
   route_head: ["رئيس القسم (ثم المدير)", "Department head (then the manager)"],
   ev_approved_by_head: ["وافق رئيس القسم — أُحيل إلى المدير", "Approved by the department head — sent to the manager"],
+  // approval rule: the manager is final (sick leave: HR verifies), early leave counted from the actual check-out
+  sick_to_verify: ["إجازات مرضية للتحقق", "Sick leave to verify"],
+  sick_to_verify_hint: ["وافق عليها المدير. تحقق من الشهادة الطبية ثم وافق (قرار نهائي) أو ارفض أو أعدها للتعديل.", "Approved by the manager. Check the medical certificate, then approve (final), reject or return it."],
+  sick_needs_cert: ["أرفق الشهادة الطبية (صورة أو PDF) لإرسال الإجازة المرضية", "Attach the medical certificate (photo or PDF) to send sick leave"],
+  rl_approved_by_manager: ["وافق المدير", "Approved by manager"], rl_rejected_by_manager: ["رفض المدير", "Rejected by manager"],
+  rl_approved_by_hr: ["وافقت الموارد البشرية", "Approved by HR"], rl_rejected_by_hr: ["رفضت الموارد البشرية", "Rejected by HR"],
+  el_planned: ["وقت الانصراف المعتمد", "Approved leave time"], el_actual: ["الانصراف الفعلي", "Actual check-out"], el_used: ["المستخدم", "Used"],
+  el_not_used: ["لم يُستخدم", "Not used"], el_unapproved: ["خروج مبكر غير معتمد", "Unapproved early exit"], minutes_n: ["{n} دقيقة", "{n} min"],
+  ci_early_ok_q: ["لديك استئذان معتمد للانصراف من {t} — تسجيل الانصراف الآن؟", "You have approved early leave from {t} — check out now?"],
+  req_correct: ["تصحيح القرار", "Correct decision"], req_correct_reason: ["سبب التصحيح", "Reason for the correction"],
+  req_correct_to_approved: ["سيصبح الطلب «موافَق عليه» ويُخصم الرصيد إن لزم. يُسجَّل التصحيح ويُبلَّغ الموظف.", "The request becomes approved and the balance is used if needed. The correction is logged and the person is told."],
+  req_correct_to_rejected: ["سيصبح الطلب «مرفوضاً» ويُعاد ما خُصم من الرصيد. يُسجَّل التصحيح ويُبلَّغ الموظف.", "The request becomes rejected and anything taken from the balance is given back. The correction is logged and the person is told."],
+  ev_corrected: ["صحّح القرار", "Corrected the decision"],
 };
 
 let lang = "ar";

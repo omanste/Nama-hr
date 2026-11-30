@@ -53,7 +53,7 @@ function filters(qs) {
 
 // a request with the names the page shows: the person and department, who decided and who approved first
 const SELECT = `SELECT r.id, r.employee_id, r.type, r.start_date, r.end_date, r.early_time, r.end_time, r.minutes, r.reason, r.status, r.created_at,
-    r.decided_at, r.decision_comment, r.route_reason, r.first_approved_at, r.approver_user_id, r.alt_approver_user_id, r.details, r.relation, r.event_date, r.comp_choice,
+    r.decided_at, r.decided_by, r.first_approved_by, r.decision_comment, r.route_reason, r.first_approved_at, r.approver_user_id, r.alt_approver_user_id, r.details, r.relation, r.event_date, r.comp_choice,
     e.emp_no, e.name_ar, e.name_en, e.department_id, d.name_ar dept_ar, d.name_en dept_en,
     du.username decided_username, de.name_ar decided_ar, de.name_en decided_en,
     fe.name_ar first_ar, fe.name_en first_en, fu.username first_username,

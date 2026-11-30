@@ -67,6 +67,24 @@ export function canCheckIn(db, emp) {
   return { ok: true };
 }
 
+/** Today's approved early leave (permission to leave early), or null. */
+export const approvedEarlyOf = (db, empId, day) => db.prepare("SELECT * FROM leave_requests WHERE employee_id=? AND type='early' AND status='approved' AND start_date=? ORDER BY id DESC LIMIT 1").get(empId, day) || null;
+/** An approved early leave is counted from the actual check-out (out, in minutes; end = the person's own check-out time):
+ * at or after the approved time → the real early time is used (no penalty); before it → the approved part is used and
+ * the minutes before the approved time are unapproved early exit (flagged); at or after the normal time → "Not used". */
+export function useEarlyLeave(db, emp, day, out, end) {
+  const r = approvedEarlyOf(db, emp.id, day);
+  if (!r) return null;
+  const approved = clockMin(r.early_time);
+  let d = {}; try { d = JSON.parse(r.details || "{}") || {}; } catch { d = {}; }
+  const notUsed = out >= end;
+  const used = notUsed ? 0 : out >= approved ? end - out : Math.max(0, end - approved);
+  const unapproved = notUsed || out >= approved ? 0 : approved - out;
+  Object.assign(d, { actual_out: pad2(out), used_min: used, unapproved_min: unapproved, not_used: notUsed });
+  db.prepare("UPDATE leave_requests SET details=?, minutes=? WHERE id=?").run(JSON.stringify(d), used, r.id);
+  return { id: r.id, planned: r.early_time, actual: pad2(out), used, unapproved, not_used: notUsed };
+}
+
 /** The day's check-out time is known: a shift that ends from the arrival (Flexible, 10–5, 10–6) once the person arrived. */
 const arrivedOrFixed = (sh) => { const sl = sh.flex || sh.slide; return !sl || sl.effIn !== null; };
 /** Who approves a person's check-in outside the work sites: their direct manager, else their department's approver. */
@@ -385,7 +403,9 @@ export function registerCheckin(api, ctx) {
       } else extra = fileForPerson(ctx, emp, sess.user.id, { type: "overtime", ...v, reason: extraReason, details: { source: "checkout", checkin_id: row.id } });
     }
     const after = dayShift(db, emp, today); // with today's arrival saved: the person's own check-out time
-    send(req, res, 201, { checkin: { id: row.id, kind: row.kind, at: row.at, outside: !!row.outside, approval: row.approval, site: where.inside, checks, flags }, extra: extra && { id: extra.id, minutes: extra.minutes },
+    // an approved early leave today: counted from this (actual) check-out — the latest one decides
+    const earlyLeave = kind === "out" ? useEarlyLeave(db, emp, today, now, after.end) : null;
+    send(req, res, 201, { checkin: { id: row.id, kind: row.kind, at: row.at, outside: !!row.outside, approval: row.approval, site: where.inside, checks, flags }, extra: extra && { id: extra.id, minutes: extra.minutes }, early_leave: earlyLeave,
       expected_out: workingDay(db, emp, today) ? pad2(after.end) : null, early: kind === "out" && workingDay(db, emp, today) && now < after.end ? after.end - now : 0 });
   });
 
@@ -404,7 +424,9 @@ export function registerCheckin(api, ctx) {
     send(req, res, 200, { inside: !!where.inside, site: where.inside === true ? null : where.inside, nearest: where.nearest, distance: where.distance,
       after_hours: after && !(open && open.reason), shift_end: pad2(shift.end),
       // flexible hours: checking out before one's own check-out time counts as leaving early (the page asks first)
-      early: kind === "out" && arrivedOrFixed(shift) && workingDay(db, emp, today) && now < shift.end ? shift.end - now : 0 });
+      early: kind === "out" && arrivedOrFixed(shift) && workingDay(db, emp, today) && now < shift.end ? shift.end - now : 0,
+      // an approved early leave today: "You have approved early leave from 15:00 — check out now?"
+      approved_early: kind === "out" ? (approvedEarlyOf(db, emp.id, today) || {}).early_time || null : null });
   });
 
   // "I'm still working" (asked 30 minutes after the shift): a reason; the extra time goes to the manager once they check out

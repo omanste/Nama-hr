@@ -77,7 +77,11 @@ export function mayDecide(db, sess, r, today) {
 
 /** Leave of every kind goes to HR after the direct manager (permissions and fingerprint corrections already have their own
  * HR step after approval; external missions are an attendance matter). */
-export const needsHrStep = (type) => !isPermission(type) && !TYPES[type].attendance;
+/* Approval rule: the direct manager's decision (after the department head, when there is one) is final for every request —
+ * leave, permissions, personal breaks, corrections, extra time, outside tasks — and HR is informed through the requests log,
+ * not asked. The one exception is sick leave: after the manager, HR verifies the medical certificate and decides (final).
+ * The CEO's final word on the leave types ticked in Settings › Top management stays. */
+export const needsHrStep = (type) => type === "sick";
 const hrUsers = (db) => db.prepare("SELECT id FROM users WHERE role='hr' AND active=1").all().map((u) => u.id);
 
 /** Undo whatever a request took from (or added to) the balance — the net per leave year, so it can run more than once. */
@@ -353,7 +357,8 @@ export function registerRequests(api, ctx) {
     });
     const d = describe(r, emp);
     const dep = deputyOf(db, r.approver_user_id, ctx.today());
-    notify(ctx, [r.approver_user_id, r.alt_approver_user_id, dep && dep !== sess.user.id ? dep : null], { title_ar: "طلب إجازة بانتظار موافقتك", title_en: "Leave request awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+    // sick leave: the approver is told once the medical certificate is attached (the form sends it right after)
+    if (r.type !== "sick") notify(ctx, [r.approver_user_id, r.alt_approver_user_id, dep && dep !== sess.user.id ? dep : null], { title_ar: "طلب إجازة بانتظار موافقتك", title_en: "Leave request awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
     notify(ctx, [sess.user.id], { title_ar: "تم إرسال طلبك", title_en: "Your request was submitted", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}`, inAppOnly: true });
     send(req, res, 201, { request: r });
   });
@@ -411,7 +416,7 @@ export function registerRequests(api, ctx) {
       sickPay = sickPayBands(prior, daysBetweenInclusive(r.start_date, r.end_date));
     }
     const deducted = -db.prepare("SELECT coalesce(sum(minutes),0) n FROM leave_ledger WHERE request_id=?").get(r.id).n;
-    const classes = isPermission(r.type) ? PERM_CLASSES : ["correction", "overtime"].includes(r.type) ? CORRECTION_CLASSES : null;
+    const classes = isPermission(r.type) ? PERM_CLASSES : null; // HR's optional payroll tag on permissions (not an approval)
     send(req, res, 200, { request: r, events, approver, altApprover, decider, files, sickPay, deducted, classes, canClassify: !!classes && r.status === "approved" && can(req.sess, "employee.edit") && !(req.sess.employee && req.sess.employee.id === r.employee_id), needsProof: !!TYPES[r.type].proof && !files.length,
       canDecide: r.status === "pending" && mayDecide(db, req.sess, r, ctx.today()), canPostpone: r.status === "pending" && r.type === "annual" && mayDecide(db, req.sess, r, ctx.today()) });
   });
@@ -487,6 +492,12 @@ export function registerRequests(api, ctx) {
             audit(db, sess.user.id, "request.approve_first", "request", r.id, r, after);
             return { r: after, emp, escalated: ceoUser };
           }
+          // extra time: the overtime multipliers in force when it was approved (the manager's approval is final)
+          if (r.type === "overtime") {
+            const s = overtimeRates(db), d0 = JSON.parse(getReq(db, r.id).details || "{}");
+            d0.ot_rates = { day: s.overtime_rate_day, night: s.overtime_rate_night, night_start: s.overtime_night_start };
+            db.prepare("UPDATE leave_requests SET details=? WHERE id=?").run(JSON.stringify(d0), r.id);
+          }
           const effect = TYPES[r.type].effect;
           if (effect === "deduct") {
             const available = balanceOf(db, emp.id) - pendingMinutes(db, emp.id, r.id);
@@ -526,8 +537,8 @@ export function registerRequests(api, ctx) {
       return send(req, res, 200, { request: r });
     }
     if (out.toHr) { // approved by the manager, now with HR
-      notify(ctx, hrTeam(db, { except: [ownerUser(db, r.employee_id), sess.user.id] }), { title_ar: "طلب إجازة بانتظار موافقة الموارد البشرية", title_en: "A leave request awaiting HR approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
-      notify(ctx, [ownerUser(db, r.employee_id)].filter((id) => id && id !== sess.user.id), { title_ar: "وافق مديرك على طلبك — بانتظار موافقة الموارد البشرية", title_en: "Your manager approved — now with HR", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+      notify(ctx, hrTeam(db, { except: [ownerUser(db, r.employee_id), sess.user.id] }), { title_ar: "إجازة مرضية بانتظار التحقق من الشهادة الطبية", title_en: "Sick leave waiting for verification", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+      notify(ctx, [ownerUser(db, r.employee_id)].filter((id) => id && id !== sess.user.id), { title_ar: "وافق مديرك على إجازتك المرضية — بانتظار تحقق الموارد البشرية", title_en: "Your manager approved — HR now checks the certificate", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
       return send(req, res, 200, { request: r });
     }
     if (out.escalated) { // approved by the manager, now with the CEO
@@ -538,13 +549,12 @@ export function registerRequests(api, ctx) {
     const T = { approved: ["تمت الموافقة على طلبك", "Your request was approved"], rejected: ["تم رفض طلبك", "Your request was rejected"], cancelled: ["تم إلغاء الطلب", "The request was cancelled"],
       returned: ["أُعيد طلبك للتعديل — عدّله وأرسله من جديد", "Your request was returned — change it and send it again"] }[r.status];
     const extra = comment ? { ar: ` — ${comment}`, en: ` — ${comment}` } : { ar: "", en: "" };
+    // early leave: the approval is permission to leave from that time ("Approved · leave from 15:00")
+    if (r.type === "early" && r.status === "approved" && r.early_time) T.splice(0, 2, `تمت الموافقة · الانصراف من ${r.early_time}`, `Approved · leave from ${r.early_time}`);
     // tell the owner and the approver, except whoever just acted
     const to = [ownerUser(db, r.employee_id), r.approver_user_id, r.alt_approver_user_id].filter((id) => id && id !== sess.user.id); // with two approvers the other is told too
     notify(ctx, to, { title_ar: T[0], title_en: T[1], body_ar: d.ar + extra.ar, body_en: d.en + extra.en, link: `#/leave/${r.id}` });
-    // §5, §8: after the manager, HR classifies a permission or confirms a fingerprint correction
-    if (r.status === "approved" && (isPermission(r.type) || r.type === "correction" || r.type === "overtime"))
-      notify(ctx, hrTeam(db, { except: [ownerUser(db, r.employee_id), sess.user.id] }), { title_ar: r.type === "correction" ? "تصحيح بصمة بانتظار اعتماد الموارد البشرية" : r.type === "overtime" ? "عمل بعد الدوام بانتظار اعتماد الموارد البشرية" : "استئذان بانتظار تصنيف الموارد البشرية",
-        title_en: r.type === "correction" ? "Fingerprint correction awaiting HR" : r.type === "overtime" ? "Extra time after hours awaiting HR" : "Permission awaiting HR classification", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+    // the manager's decision is final: HR isn't notified (it shows in the requests log and the calendar)
     send(req, res, 200, { request: r });
   }
 
@@ -611,7 +621,9 @@ export function registerRequests(api, ctx) {
       const r = getReq(db, req.params.id);
       if (!r) throw new HttpError(404, "not_found", "Request not found");
       if (sess.employee && sess.employee.id === r.employee_id) throw forbidden();
-      const classes = isPermission(r.type) ? PERM_CLASSES : ["correction", "overtime"].includes(r.type) ? CORRECTION_CLASSES : null;
+      // permissions only, and optional: a payroll tag, not an approval (the manager's decision is final; corrections and
+      // extra time count once the manager approves)
+      const classes = isPermission(r.type) ? PERM_CLASSES : null;
       if (!classes) throw err(400, "invalid", "This request has no HR classification");
       if (r.type === "overtime" && b.end_time && b.end_time !== r.end_time) { // HR adjusts the approved end again
         if (clockMin(b.end_time) === null || clockMin(b.end_time) <= clockMin(r.early_time)) throw err(400, "invalid", "The end must be after the shift's end", "end_time");
@@ -639,14 +651,45 @@ export function registerRequests(api, ctx) {
       audit(db, sess.user.id, "request.hr_class", "request", r.id, r, after);
       return { r: after, emp };
     });
-    const d = describe(out.r, out.emp), [ar, en] = CLASS_NAMES[out.r.hr_class];
-    notify(ctx, [ownerUser(db, out.r.employee_id)].filter(Boolean), { title_ar: `الموارد البشرية: ${ar}`, title_en: `HR: ${en}`, body_ar: d.ar, body_en: d.en, link: `#/leave/${out.r.id}` });
     send(req, res, 200, { request: out.r });
   });
   api.post("/api/requests/:id/approve", (req, res) => decide(req, res, "approve"));
   api.post("/api/requests/:id/reject", (req, res) => decide(req, res, "reject"));
   api.post("/api/requests/:id/cancel", (req, res) => decide(req, res, "cancel"));
   api.post("/api/requests/:id/return", (req, res) => decide(req, res, "return"));
+  // Admin corrects a decision already made (approved ↔ rejected), with a reason: the balance follows, it's logged, the
+  // person is told. Nobody else can change a manager's final decision.
+  api.post("/api/requests/:id/correct", async (req, res) => {
+    const sess = req.sess;
+    if (sess.user.role !== "admin") throw forbidden();
+    const b = await readJson(req), to = b.to, reason = String(b.reason || "").trim().slice(0, 1000);
+    if (!["approved", "rejected"].includes(to)) throw err(400, "invalid", "Choose approved or rejected", "to");
+    if (!reason) throw err(400, "invalid", "Say why the decision is corrected", "reason");
+    const out = tx(db, () => {
+      const r = getReq(db, req.params.id);
+      if (!r) throw new HttpError(404, "not_found", "Request not found");
+      if (!["approved", "rejected"].includes(r.status) || r.status === to) throw err(409, "not_correctable", "Only an approved or rejected request can be corrected to the other decision");
+      const emp = getEmployee(db, r.employee_id);
+      if (to === "rejected") reverseRequest(db, emp, r.id, ctx.today(), sess.user.id, `Corrected by Admin: ${reason}`);
+      else {
+        const effect = TYPES[r.type].effect;
+        if (effect === "deduct") {
+          const available = balanceOf(db, emp.id) - pendingMinutes(db, emp.id, r.id);
+          if (r.minutes > available) throw err(409, "insufficient_balance", `The balance is not enough (${fmtDays(available)} days available)`);
+          postLedger(db, emp, { kind: r.type === "emergency" ? "emergency_leave" : "annual_leave", minutes: -r.minutes, date: r.start_date, requestId: r.id, note: `Corrected by Admin: ${reason}`, by: sess.user.id });
+        } else if (effect === "credit" && r.comp_choice !== "pay") postLedger(db, emp, { kind: "comp_credit", minutes: DAY, date: r.start_date, requestId: r.id, note: `Corrected by Admin: ${reason}`, by: sess.user.id });
+      }
+      db.prepare("UPDATE leave_requests SET status=?, decided_by=?, decided_at=?, decision_comment=? WHERE id=?").run(to, sess.user.id, nowIso(), reason, r.id);
+      event(db, r.id, "corrected", sess.user.id, `${r.status} → ${to}: ${reason}`);
+      const after = getReq(db, r.id);
+      audit(db, sess.user.id, "request.correct", "request", r.id, r, { ...after, reason });
+      return { r: after, emp };
+    });
+    const d = describe(out.r, out.emp);
+    notify(ctx, [ownerUser(db, out.r.employee_id)].filter(Boolean), { title_ar: to === "approved" ? "صُحّح القرار: تمت الموافقة على طلبك" : "صُحّح القرار: رُفض طلبك", title_en: to === "approved" ? "Decision corrected: your request is approved" : "Decision corrected: your request is rejected",
+      body_ar: `${d.ar} — ${reason}`, body_en: `${d.en} — ${reason}`, link: `#/leave/${out.r.id}` });
+    send(req, res, 200, { request: out.r });
+  });
   // the employee changes a returned request and sends it again: checked like a new one, then waiting for approval again
   api.post("/api/requests/:id/resubmit", async (req, res) => {
     const sess = req.sess, body = await readJson(req);
@@ -763,8 +806,14 @@ export function registerRequests(api, ctx) {
     const isOwner = req.sess.employee && req.sess.employee.id === r.employee_id;
     if (!isOwner && !can(req.sess, "employee.edit")) throw forbidden();
     req.query.set("doc_type", r.type === "sick" ? "medical" : "other");
+    const first = !db.prepare("SELECT 1 FROM files WHERE request_id=?").get(r.id);
     const file = await storeUpload(ctx, req, { employeeId: r.employee_id, requestId: r.id, kind: "doc" });
     audit(db, req.sess.user.id, "request.attach", "request", r.id, null, file);
+    // a sick leave's certificate: now it goes to the manager (or, at HR's step, HR sees it on the request)
+    if (first && r.type === "sick" && r.status === "pending" && r.route_reason !== "hr_final") {
+      const d = describe(r, getEmployee(db, r.employee_id)), dep = deputyOf(db, r.approver_user_id, ctx.today());
+      notify(ctx, [r.approver_user_id, r.alt_approver_user_id, dep].filter(Boolean), { title_ar: "إجازة مرضية بانتظار موافقتك", title_en: "Sick leave awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+    }
     send(req, res, 201, { file });
   });
 }

@@ -93,7 +93,9 @@ async function start(kind, st, btn) {
       const q = { kind, ...(pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude } : {}) };
       const c = await api.get(`/api/attendance/checkin/check?${new URLSearchParams(q)}`);
       if (pos && !c.inside) { reason = await reasonDialog(c); if (!reason) return; }
-      if (kind === "out" && c.early && !(await confirm(t("ci_early_q", { t: c.shift_end }), { okText: t("ci_early_go") }))) return;
+      // an approved early leave: "You have approved early leave from 15:00 — check out now?"; otherwise the early-exit warning
+      if (kind === "out" && c.early && c.approved_early && !(await confirm(t("ci_early_ok_q", { t: c.approved_early }), { okText: t("ci_check_out") }))) return;
+      if (kind === "out" && c.early && !c.approved_early && !(await confirm(t("ci_early_q", { t: c.shift_end }), { okText: t("ci_early_go") }))) return;
       if (c.after_hours) { extraReason = await reasonDialog(null, { title: t("ci_extra_title"), hint: t("ci_extra_hint", { t: c.shift_end }) }); if (!extraReason) return; }
     } catch (e) { if (e.status && e.status !== 404) throw e; } // an older server: it asks after the photo instead
     const faceOk = V.faceid ? await faceId() : false;

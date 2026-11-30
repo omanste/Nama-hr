@@ -81,8 +81,8 @@ export async function render(el, params, { me, can }) {
       row("date", when(r)), r.type === "correction" ? null : row("amount", amountText(r)),
       r.type === "mission" && r.details ? row("mission_place", JSON.parse(r.details).place) : null,
       ...(r.type === "mission" ? missionRows(r, row, can) : []),
-      d.classes ? row(["correction", "overtime"].includes(r.type) ? "hr_confirmation" : "hr_classification", r.hr_class ? h("span", { class: `badge ${r.hr_class === "refused" ? "b-rejected" : "b-approved"}` }, t("pc_" + r.hr_class))
-        : r.status === "approved" ? h("span", { class: "badge b-pending" }, t("att_awaiting_hr")) : "—") : null,
+      d.classes && r.hr_class ? row("hr_classification", h("span", { class: "badge b-approved" }, t("pc_" + r.hr_class))) : null,
+      ...earlyRows(r, row),
       ["annual", "emergency", "umrah"].includes(r.type) ? row("current_balance", daysText(r.balance)) : null,
       isPermission(r.type) && d.deducted > 0 ? row("deducted_from_annual", t("hours", { n: d.deducted / 60 })) : null,
       r.type === "comp_day" ? row("comp_choice", t(r.comp_choice === "pay" ? "comp_pay" : "comp_leave")) : null,
@@ -111,11 +111,39 @@ export async function render(el, params, { me, can }) {
       d.canDecide ? h("button", { class: "btn", type: "button", onclick: act("return") }, "↩ ", t("return_req")) : null,
       d.canPostpone ? h("button", { class: "btn", type: "button", onclick: () => postpone(r) }, t("postpone")) : null,
       canCancel ? h("button", { class: "btn", type: "button", onclick: act("cancel") }, t("cancel_request")) : null) : null,
+    // Admin only: correct a final decision (approved ↔ rejected), with a reason — logged, the balance follows
+    can.admin() && ["approved", "rejected"].includes(r.status) ? h("div", { class: "row" }, h("button", { class: "btn small", type: "button", onclick: () => correctDialog(r) }, "✎ ", t("req_correct"))) : null,
     d.canClassify ? classifyBox(r, d.classes) : null,
     h("section", { class: "card" }, h("h2", null, t("history")),
       h("ol", { class: "timeline" }, d.events.map((e) => h("li", null, h("div", null,
         h("div", null, h("b", null, (e.actor_name && (nm({ name_ar: e.actor_name, name_en: e.actor_name_en }))) || e.actor_username || "—"), " · ", t("ev_" + e.action)),
         h("div", { class: "sub" }, dateTime(e.at)), e.comment ? h("div", null, e.comment) : null))))));
+}
+
+/** Early leave: the approved time, when the person really checked out, and the minutes used (or "Not used"). */
+function earlyRows(r, row) {
+  if (r.type !== "early") return [];
+  let x = {}; try { x = JSON.parse(r.details || "{}") || {}; } catch { x = {}; }
+  const out = [row("el_planned", r.early_time)];
+  if (r.status === "approved" && x.actual_out) {
+    out.push(row("el_actual", x.actual_out));
+    out.push(row("el_used", x.not_used ? h("span", { class: "badge b-cancelled" }, t("el_not_used")) : t("minutes_n", { n: num(x.used_min || 0) })));
+    if (x.unapproved_min) out.push(row("el_unapproved", h("span", { class: "badge b-rejected" }, "⚠️ ", t("minutes_n", { n: num(x.unapproved_min) }))));
+  }
+  return out;
+}
+/** Admin: correct an approved or rejected request to the other decision, with a reason. */
+function correctDialog(r) {
+  const to = r.status === "approved" ? "rejected" : "approved";
+  const reason = h("textarea", { rows: 3, required: true, placeholder: t("req_correct_reason") });
+  const errBox = h("div", { class: "form-error" });
+  const dlg = h("dialog", { class: "dialog" }, h("form", { class: "form", onsubmit: async (ev) => {
+    ev.preventDefault();
+    try { await api.post(`/api/requests/${r.id}/correct`, { to, reason: reason.value.trim() }); dlg.close(); toast(t("saved")); rerender(); } catch (e) { errBox.textContent = errText(e); }
+  } }, h("h2", null, t("req_correct")), h("p", { class: "sub" }, t(to === "approved" ? "req_correct_to_approved" : "req_correct_to_rejected")),
+    field(t("req_correct_reason"), reason), errBox,
+    h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary" }, t("req_correct")))));
+  dlg.addEventListener("close", () => dlg.remove()); document.body.append(dlg); dlg.showModal();
 }
 
 /** An external task's days, outside Muscat, nights and allowance; HR/Admin may correct the allowance. */

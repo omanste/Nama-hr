@@ -256,7 +256,7 @@ test("every sign-in is logged; the browser adds its location; HR sees a person's
   assert.equal((await s.c.get(`/api/employees/${s.emp.id}/logins`)).status, 403);
 });
 
-test("leaving after hours: a reason; the extra time goes to the manager (who may adjust the end), then HR confirms; \"still working\"", async () => {
+test("leaving after hours: a reason; the extra time goes to the manager (who may adjust the end; final, no HR step); \"still working\"", async () => {
   const w = await makePerson(t.base, admin, { emp_no: "OT1", name_ar: "إضافي", join_date: "2022-01-01", department_id: dept.id, shift: 2 }, "staff");
   await w.c.post("/api/attendance/checkin/consent", {});
   const day = "2026-11-03"; // a Tuesday
@@ -280,22 +280,20 @@ test("leaving after hours: a reason; the extra time goes to the manager (who may
   assert.equal((await w.c.post("/api/requests", { type: "overtime", date: day })).status, 400, "not filed by hand");
   const a = await mgr.c.post(`/api/requests/${r.id}/approve`, { end_time: "19:30" });
   assert.equal(a.status, 200); assert.equal(a.data.request.status, "approved"); assert.equal(a.data.request.minutes, 90);
-  // it now waits in HR's list on the attendance reports, and counts on its badge
-  assert.ok((await hr.c.get("/api/attendance/hr-queue")).data.items.some((x) => x.id === r.id));
-  assert.ok((await hr.c.get("/api/me")).data.pendingHr >= 1);
-  // HR confirms (adjusting to 19:45)
-  assert.equal((await hr.c.post(`/api/requests/${r.id}/hr`, { class: "confirmed", end_time: "19:45" })).status, 200);
+  // the manager's approval is final: nothing waits for HR, and HR can't confirm or refuse it
+  assert.ok(!(await hr.c.get("/api/attendance/hr-queue")).data.items.some((x) => x.id === r.id));
+  assert.equal((await hr.c.post(`/api/requests/${r.id}/hr`, { class: "confirmed", end_time: "19:45" })).status, 400);
   r = t.db.prepare("SELECT * FROM leave_requests WHERE id=?").get(r.id);
-  assert.equal(r.hr_class, "confirmed"); assert.equal(r.minutes, 105);
+  assert.equal(r.hr_class, null); assert.equal(r.minutes, 90);
   // the sheet and the report show the approved extra time
   t.app.ctx.fakeClock = "23:59";
   const sheet = (await hr.c.get(`/api/attendance/employee/${w.emp.id}?month=2026-11&source=online`)).data;
-  assert.equal(sheet.days.find((x) => x.date === day).extra, 105); assert.equal(sheet.summary.extraMin, 105);
+  assert.equal(sheet.days.find((x) => x.date === day).extra, 90); assert.equal(sheet.summary.extraMin, 90);
   // time after the official end is shown each day and totalled (21:10 − 18:00), whatever was approved
   assert.equal(sheet.days.find((x) => x.date === day).after, 190); assert.equal(sheet.summary.afterMin, 190); assert.equal(sheet.summary.afterDays, 1);
   const rep = (await hr.c.get(`/api/attendance/report?from=${day}&to=${day}&source=online`)).data;
   assert.equal(rep.total.afterMin, 190);
-  // overtime pay: HR's multipliers are kept at confirmation; Accounts see the paid hours
+  // overtime pay: the multipliers are kept at the manager's approval; Accounts see the paid hours
   assert.deepEqual(JSON.parse(r.details).ot_rates, { day: 1.25, night: 1.5, night_start: "21:00" });
   assert.equal((await w.c.get("/api/reports/overtime?month=2026-11")).status, 403);
   assert.equal((await mgr.c.put("/api/settings/overtime", { overtime_rate_day: 2 })).status, 403);
@@ -303,10 +301,10 @@ test("leaving after hours: a reason; the extra time goes to the manager (who may
   assert.equal((await hr.c.put("/api/settings/overtime", { overtime_rate_day: 1.5, overtime_night_start: "20:00" })).status, 200);
   const ot = (await hr.c.get("/api/reports/overtime?month=2026-11")).data;
   const row = ot.rows.find((x) => x.id === r.id);
-  assert.equal(row.minutes, 105); assert.equal(row.day_min, 105); assert.equal(row.night_min, 0); assert.equal(row.paid_min, 131, "105 × 1.25, the rate it was confirmed at");
+  assert.equal(row.minutes, 90); assert.equal(row.day_min, 90); assert.equal(row.night_min, 0); assert.equal(row.paid_min, Math.round(90 * 1.25), "90 × 1.25, the rate it was approved at");
   assert.equal(ot.rates.overtime_rate_day, 1.5);
   const csvText = await (await fetch(`${t.base}/api/reports/overtime?month=2026-11&format=csv`, { headers: { cookie: hr.c.cookie } })).text();
-  assert.match(csvText, /OT1/); assert.match(csvText, /2\.18/);
+  assert.match(csvText, /OT1/); assert.match(csvText, new RegExp((Math.round(90 * 1.25) / 60).toFixed(2).replace('.', '\\.')));
   await hr.c.put("/api/settings/overtime", { overtime_rate_day: 1.25, overtime_night_start: "21:00" });
   // another day: leaving at 19:00 without having said anything — asked why, then filed
   const day2 = "2026-11-04"; t.app.ctx.fakeToday = day2;

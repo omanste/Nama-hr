@@ -1,4 +1,4 @@
-// Overtime pay: extra time after hours counts once the manager has approved it and HR has confirmed it. The portal holds
+// Overtime pay: extra time after hours counts once the manager has approved it (final). The portal holds
 // no salaries, so it gives Accounts the hours: each request's minutes split into daytime and night (or rest day /
 // official holiday) hours, with the multiplier for each, and the "paid hours" (hours × multiplier). Accounts multiply by the
 // person's hourly basic wage in payroll.
@@ -11,7 +11,7 @@ export const OT_DEFAULTS = { overtime_rate_day: 1.25, overtime_rate_night: 1.5, 
 
 export const overtimeRates = (db) => Object.fromEntries(Object.entries(OT_DEFAULTS).map(([k, v]) => [k, getSetting(db, k, v)]));
 
-/** The rates a confirmed request is paid at: those stored when HR confirmed it, else today's. */
+/** The rates an approved request is paid at: those stored when it was approved, else today's. */
 export function ratesFor(db, r) {
   const d = typeof r.details === "string" ? JSON.parse(r.details || "{}") : r.details || {};
   if (d.ot_rates) return d.ot_rates;
@@ -43,7 +43,7 @@ export function registerOvertime(api, ctx) {
     const holidays = new Set(getSetting(db, "official_holidays", []).map((h) => h.date));
     const rows = db.prepare(`SELECT r.*, e.emp_no, e.name_ar, e.name_en, d.name_ar dept_ar, d.name_en dept_en FROM leave_requests r
       JOIN employees e ON e.id=r.employee_id LEFT JOIN departments d ON d.id=e.department_id
-      WHERE r.type='overtime' AND r.status='approved' AND r.hr_class='confirmed' AND substr(r.start_date,1,7)=? ORDER BY e.name_ar, r.start_date`).all(month).map((r) => {
+      WHERE r.type='overtime' AND r.status='approved' AND coalesce(r.hr_class,'')<>'refused' AND substr(r.start_date,1,7)=? ORDER BY e.name_ar, r.start_date`).all(month).map((r) => {
       const rates = ratesFor(db, r);
       return { id: r.id, employee: { id: r.employee_id, emp_no: r.emp_no, name_ar: r.name_ar, name_en: r.name_en, dept_ar: r.dept_ar, dept_en: r.dept_en },
         date: r.start_date, from: r.early_time, to: r.end_time, rates, ...overtimePay(r, rates, holidays) };
