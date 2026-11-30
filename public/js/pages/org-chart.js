@@ -34,6 +34,9 @@ const CSS = `
 .oc-links path{fill:none;stroke:var(--oc-also);stroke-width:2;stroke-dasharray:5 4}
 .oc-links path.main{stroke:var(--oc-link);stroke-dasharray:none}
 .oc-off{position:relative;z-index:3}
+.oc-box,.oc-dbox{-webkit-touch-callout:none}
+.oc-ghost{position:fixed;z-index:5000;pointer-events:none;opacity:.9;transform:translate(-50%,-60%) scale(1.04);box-shadow:0 8px 24px rgba(0,0,0,.25);margin:0}
+.oc-box.lift,.oc-dbox.lift{outline:3px dashed var(--oc-hit);outline-offset:2px}
 .oc li.oc-off-li::before,.oc li.oc-off-li::after{border-color:transparent}
 .oc-node{display:flex;flex-direction:column;align-items:center}
 .oc ul{display:flex;justify-content:center;margin:0;padding:18px 0 0;position:relative}
@@ -273,6 +276,7 @@ export async function render(el, _p, { me }) {
 
   // ---------------------------------------------------------------- drawing
   let M = null, dragStart = null;
+  const FINE = !window.matchMedia || matchMedia("(any-pointer: fine)").matches;
   const keyName = (k) => (k[0] === "d" ? deptName(D.departments.find((d) => d.id === Number(k.slice(1)))) : nm(M.byKey.get(k) || {}));
   function personBox(p, kind, parentKey) {
     M.placed.add(p.key); M.parent.set(p.key, parentKey);
@@ -289,9 +293,57 @@ export async function render(el, _p, { me }) {
   }
   /** Admin and HR drag any box: a person (staff, manager, the CEO, the Chairman), an external entry, a department. */
   function dragFrom(b, key) {
-    b.draggable = true;
+    b.draggable = FINE; // a mouse or trackpad: the browser's drag and drop; a finger: press and hold (below)
+    touchDrag(b, key);
     b.addEventListener("dragstart", (e) => { e.stopPropagation(); dragStart = { key, x: e.clientX, y: e.clientY }; e.dataTransfer.setData("text/plain", key); e.dataTransfer.effectAllowed = "move"; b.classList.add("dragging"); });
     b.addEventListener("dragend", () => b.classList.remove("dragging"));
+  }
+  /** On a phone or iPad: press and hold a box (about half a second), then drag it with the finger — onto a person or a
+   * department as with the mouse, or onto empty space to place it there. A quick swipe still scrolls the chart, and two
+   * fingers still zoom. Near the chart's edge it scrolls along. */
+  function touchDrag(b, key) {
+    let timer = null, start = null, on = false, ghost = null, over = null, edgeT = null, last = null;
+    const wrap = () => b.closest(".oc-wrap");
+    const targetAt = (x, y) => { const n = document.elementFromPoint(x, y); return n && n.closest(".oc-box[data-key], .oc-dbox[data-key]"); };
+    const mark = (n) => { if (over === n) return; over && over.classList.remove("drop"); over = n && n !== b && !n.dataset.key.startsWith("x") ? n : null; over && over.classList.add("drop"); };
+    const stop = () => { clearTimeout(timer); timer = null; clearInterval(edgeT); edgeT = null; if (ghost) ghost.remove(); ghost = null; mark(null); b.classList.remove("lift"); on = false; };
+    const edge = () => {
+      const w = wrap(); if (!w || !last) return; const r = w.getBoundingClientRect(), m = 44, v = 14;
+      const dx = last.x < r.left + m ? -v : last.x > r.right - m ? v : 0, dy = last.y < r.top + m ? -v : last.y > r.bottom - m ? v : 0;
+      if (dx || dy) { w.scrollLeft += dx; w.scrollTop += dy; start.x -= dx; start.y -= dy; mark(targetAt(last.x, last.y)); }
+    };
+    b.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) { stop(); return; }
+      const t0 = e.touches[0]; start = { x: t0.clientX, y: t0.clientY };
+      timer = setTimeout(() => {
+        timer = null; on = true; last = { ...start };
+        b.classList.add("lift"); if (navigator.vibrate) navigator.vibrate(15);
+        ghost = b.cloneNode(true); ghost.classList.add("oc-ghost"); ghost.classList.remove("lift", "hit", "me");
+        Object.assign(ghost.style, { left: `${start.x}px`, top: `${start.y}px`, width: `${b.offsetWidth * Math.min(1, zoom)}px`, translate: "" });
+        document.body.append(ghost);
+        edgeT = setInterval(edge, 40);
+      }, 450);
+    }, { passive: true });
+    b.addEventListener("touchmove", (e) => {
+      const t0 = e.touches[0]; if (!t0 || !start) return;
+      if (e.touches.length > 1) { stop(); return; }
+      if (!on) { if (Math.abs(t0.clientX - start.x) + Math.abs(t0.clientY - start.y) > 10) { clearTimeout(timer); timer = null; } return; } // a scroll
+      e.preventDefault();
+      last = { x: t0.clientX, y: t0.clientY };
+      ghost.style.left = `${last.x}px`; ghost.style.top = `${last.y}px`;
+      mark(targetAt(last.x, last.y));
+    }, { passive: false });
+    b.addEventListener("touchend", (e) => {
+      if (!on) { stop(); return; }
+      e.preventDefault(); // no tap (the details) after a drag
+      const end = last, s0 = start, tgt = over;
+      stop();
+      const w = wrap(), r = w && w.getBoundingClientRect();
+      if (tgt) { dragStart = null; if (tgt.dataset.key !== key) onDrop(key, tgt.dataset.key); }
+      else if (r && end.x >= r.left && end.x <= r.right && end.y >= r.top && end.y <= r.bottom && !targetAt(end.x, end.y)) { dragStart = { key, x: s0.x, y: s0.y }; place(key, { clientX: end.x, clientY: end.y }); }
+    }, { passive: false });
+    b.addEventListener("touchcancel", stop);
+    b.addEventListener("contextmenu", (e) => { if (on || timer) e.preventDefault(); });
   }
   function dropOn(target, key) {
     target.addEventListener("dragover", (e) => { e.preventDefault(); target.classList.add("drop"); });

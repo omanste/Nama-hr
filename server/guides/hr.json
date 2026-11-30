@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.9",
+ "version": "1.10",
  "updated": "2026-12-01",
- "hash": "367213adcf62d94f",
+ "hash": "41b076950ce8f5c7",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الهيكل التنظيمي: السحب بالإصبع على الهاتف والآيباد",
+   "en": "Organization chart: drag with a finger on a phone or iPad"
+  },
   {
    "ar": "الهيكل التنظيمي: وضع أي صندوق في أي مكان، وإعادة الترتيب التلقائي",
    "en": "Organization chart: place any box anywhere; Reset positions"
@@ -31,10 +35,6 @@
   {
    "ar": "قائمة الموظفين والملف: يتبع ورئيس القسم والمدير",
    "en": "Staff list and profile: Reports to, Department head and Manager"
-  },
-  {
-   "ar": "خطوة جديدة: الأقسام — المدير ورئيس القسم، والاعتماد من رئيس القسم ثم المدير",
-   "en": "New step: Departments — Manager and Department head, approvals head → manager"
   }
  ],
  "intro": [
@@ -360,8 +360,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "للموارد البشرية والمسؤول: اسحب أي صندوق — موظفاً أو مديراً أو رئيس القسم أو الرئيس التنفيذي أو رئيس مجلس الإدارة أو مستشاراً أو قسماً كاملاً — إلى شخص ليصبح تحته، أو إلى قسم لينضم إليه. ينتقل معه كل من تحته، ولا حد لعدد الأقسام تحت المدير، ويُمنع فقط ما يجعل الهيكل حلقة. تظهر رسالة «نقل … (ومعه N تحته) إلى …؟» فاضغط «تأكيد»، فيُحفظ فوراً في ملف الموظف (القسم والمدير المباشر) ويُسجَّل، ويظهر «تراجع» مباشرة لإلغائه. على الهاتف: اضغط الصندوق ثم «تعديل» أو «نقل إلى». أو أفلت الصندوق في مساحة فارغة ليبقى حيث وضعته مع كل من تحته، دون تغيير من يتبع من. و«إعادة الترتيب التلقائي» تُرجع كل الصناديق إلى أماكنها في الهيكل.",
-        "en": "For HR and Admin: drag any box — a person, a manager, a department head, the CEO, the Chairman, an advisor or a whole department — onto a person to put it under them, or onto a department to join it. Everyone under it moves too, a manager can have any number of departments, and only a loop is refused. A box asks “Move … (and N people under) to …?” — press “Confirm” and it is saved at once on the profile (department and direct manager) and logged, with “Undo” right there to put it back. On a phone: tap the box, then “Edit” or “Move to”. Or drop a box on empty space to place it anywhere, with everyone under it; who reports to whom doesn’t change. “Reset positions” puts every box back in its place in the tree."
+        "ar": "للموارد البشرية والمسؤول: اسحب أي صندوق — موظفاً أو مديراً أو رئيس القسم أو الرئيس التنفيذي أو رئيس مجلس الإدارة أو مستشاراً أو قسماً كاملاً — إلى شخص ليصبح تحته، أو إلى قسم لينضم إليه. ينتقل معه كل من تحته، ولا حد لعدد الأقسام تحت المدير، ويُمنع فقط ما يجعل الهيكل حلقة. تظهر رسالة «نقل … (ومعه N تحته) إلى …؟» فاضغط «تأكيد»، فيُحفظ فوراً في ملف الموظف (القسم والمدير المباشر) ويُسجَّل، ويظهر «تراجع» مباشرة لإلغائه. على الهاتف أو الآيباد: اضغط مطوّلاً على الصندوق نصف ثانية ثم اسحبه بإصبعك (السحب السريع يحرّك الهيكل، وإصبعان للتكبير، واللمسة تفتح التفاصيل). أو أفلت الصندوق في مساحة فارغة ليبقى حيث وضعته مع كل من تحته، دون تغيير من يتبع من. و«إعادة الترتيب التلقائي» تُرجع كل الصناديق إلى أماكنها في الهيكل.",
+        "en": "For HR and Admin: drag any box — a person, a manager, a department head, the CEO, the Chairman, an advisor or a whole department — onto a person to put it under them, or onto a department to join it. Everyone under it moves too, a manager can have any number of departments, and only a loop is refused. A box asks “Move … (and N people under) to …?” — press “Confirm” and it is saved at once on the profile (department and direct manager) and logged, with “Undo” right there to put it back. On a phone or iPad: press and hold a box for half a second, then drag it with your finger (a quick swipe still scrolls, two fingers zoom, a tap opens the details). Or drop a box on empty space to place it anywhere, with everyone under it; who reports to whom doesn’t change. “Reset positions” puts every box back in its place in the tree."
        }
       },
       {

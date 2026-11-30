@@ -34,6 +34,9 @@ are the dates of each change on dev.
 - [General · Improvement] Organization chart: place departments and managers anywhere | الهيكل التنظيمي: وضع الأقسام والمدراء في أي مكان
   Admin and HR can drop any box on empty space to place it anywhere on the chart; everyone under it moves with it and the tree line follows. Who reports to whom doesn't change. It is saved at once, kept for everyone and in the PDF, can be undone, and "Reset positions" puts every box back in its place. | تستطيع الموارد البشرية والمسؤول إفلات أي صندوق في مساحة فارغة ليبقى حيث وُضع في الهيكل، وينتقل معه كل من تحته ويتبعه خط الهيكل، دون تغيير من يتبع من. ويُحفظ فوراً ويظهر للجميع وفي PDF، ويمكن التراجع عنه، و«إعادة الترتيب التلقائي» تُرجع كل الصناديق إلى أماكنها.
   key: org-chart-free-place
+- [General · Improvement] Organization chart: drag on a phone and iPad | الهيكل التنظيمي: السحب على الهاتف والآيباد
+  On a phone or iPad, press and hold a box for half a second, then drag it with your finger onto a person, a department or empty space — the same as with a mouse, with the confirm box and Undo. A quick swipe still scrolls the chart, two fingers zoom, a tap opens the details, and near the edge the chart scrolls along. | على الهاتف أو الآيباد اضغط مطوّلاً على أي صندوق نصف ثانية ثم اسحبه بإصبعك إلى شخص أو قسم أو مساحة فارغة — كما بالفأرة، مع رسالة التأكيد والتراجع. ويبقى السحب السريع لتحريك الهيكل، وإصبعان للتكبير، واللمسة لفتح التفاصيل، ويتحرك الهيكل تلقائياً عند الاقتراب من حافته.
+  key: org-chart-touch-drag
 
 ## 2026-11-30
 - [Leave · Improvement] The manager's decision is final; sick leave goes on to HR | قرار المدير نهائي؛ والإجازة المرضية تُحال للموارد البشرية
