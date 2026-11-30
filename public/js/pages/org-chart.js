@@ -80,6 +80,11 @@ const CSS = `
 .oc-fsbar input{max-width:220px;flex:1 1 140px;min-width:0}
 .oc-z{min-width:3.2em;text-align:center;font-size:13px;color:var(--oc-sub)}
 .oc-done{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:var(--oc-bar);border:1px solid ${GOLD};border-inline-start:4px solid ${GOLD};color:var(--oc-bar-text);margin-bottom:10px;padding:8px 14px}
+.oc-draft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:repeating-linear-gradient(135deg,var(--oc-bar),var(--oc-bar) 14px,transparent 14px,transparent 28px),var(--oc-bar);border:2px dashed ${GOLD};color:var(--oc-bar-text);margin-bottom:10px;padding:10px 14px}
+.oc-problem{color:var(--bad,#B42318);font-size:13px;margin-top:4px}
+.oc-effect{font-size:12.5px;color:var(--info,#2C5C8A);margin-top:3px}
+.oc-rev.bad{border-color:var(--bad,#B42318);opacity:.85}
+.oc-wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:120px;font-weight:600;letter-spacing:0;color:rgba(180,35,24,.08);transform:rotate(-18deg);z-index:9}
 .oc-log{display:grid;gap:8px;max-height:65vh;overflow:auto}
 .oc-log-item{border:1px solid var(--line,#dfe5e3);border-radius:10px;padding:8px 12px}
 .oc-log-item summary{cursor:pointer}
@@ -100,7 +105,10 @@ export async function render(el, _p, { me }) {
   addCss();
   if (!me.orgChart || !me.orgChart.view) throw { status: 403 };
   let D = await api.get("/api/org-chart");
-  const edit = D.canEdit;
+  // Live (changes save at once) or Draft (a named plan that changes nothing until it is applied)
+  const MODE_KEY = "oc_mode", canDraft = !!D.canDraft;
+  let mode = "live", cur = null, drafts = [], tmp = {};
+  let edit = D.canEdit;
   try { sessionStorage.removeItem(`oc-draft-${me.user.id}`); } catch { /* the old unsaved-draft store, no longer used */ }
   // every change is confirmed (for a move), saved at once, and can be undone: the opposite change, also saved and logged
   const undos = [];
@@ -126,9 +134,19 @@ export async function render(el, _p, { me }) {
   const fsBtn = h("button", { class: "btn", type: "button", onclick: () => setFull(true) }, "⛶ ", t("oc_full"));
   // management (view-only) may export it too; staff who see it through Admin's switch only look
   const mgmt = ["ceo", "chairman", "manager"].includes(me.user.role) || !!me.isApprover || !!me.hasTeam;
-  el.append(pageHead(t("nav_org")),
-    h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }, findBox, fsBtn, ...(edit ? [addDept, addExt, undoBtn, resetBtn, pdfBtn, logBtn] : mgmt ? [pdfBtn] : [])),
-    edit ? h("p", { class: "sub" }, t("oc_drag_hint")) : h("p", { class: "sub" }, t("oc_view_only")), doneBar, box);
+  const modeRow = h("div"), toolRow = h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }), hint = h("p", { class: "sub" }), draftBar = h("div");
+  function tools() {
+    edit = mode === "draft" ? !!cur : D.canEdit;
+    const seg = (m, label) => h("button", { class: `btn small${mode === m ? " primary" : ""}`, type: "button", "aria-pressed": String(mode === m), onclick: () => setMode(m) }, label);
+    modeRow.replaceChildren(...(canDraft ? [h("div", { class: "row oc-mode", style: { gap: "6px", flexWrap: "wrap", alignItems: "center", marginBottom: "8px" } },
+      h("div", { class: "row", role: "group", style: { gap: "0" } }, seg("live", t("oc_live")), seg("draft", t("oc_draft"))),
+      mode === "draft" ? draftPicker() : null)] : []));
+    toolRow.replaceChildren(findBox, fsBtn, ...(edit ? [addDept, addExt, undoBtn, resetBtn, pdfBtn, mode === "live" ? logBtn : null].filter(Boolean) : mgmt || canDraft ? [pdfBtn] : []));
+    hint.textContent = mode === "draft" ? (cur ? t("oc_draft_hint") : t("oc_draft_pick")) : edit ? t("oc_drag_hint") : t("oc_view_only");
+    draftBanner();
+    refreshUndo();
+  }
+  el.append(pageHead(t("nav_org")), modeRow, toolRow, hint, draftBar, doneBar, box);
   findBox.addEventListener("input", () => find(findBox.value));
   findBox.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(findBox.value, true); } });
   let resizeT = null;
@@ -140,6 +158,7 @@ export async function render(el, _p, { me }) {
   /** Save one change now (all or nothing, in the change log); `back` is the opposite change (or a function of the reply,
    * for a new item's id) that Undo saves. */
   async function commit(ops, back, msg) {
+    if (mode === "draft") return draftAdd(ops, msg);
     try {
       const r = await api.post("/api/org-chart/save", { ops });
       D = r;
@@ -156,22 +175,158 @@ export async function render(el, _p, { me }) {
     refreshUndo();
   }
   function refreshUndo() {
-    undoBtn.disabled = !undos.length;
-    el.querySelectorAll("[data-undo]").forEach((b) => { b.disabled = !undos.length; });
-    if (!undos.length) doneBar.replaceChildren();
+    const n = mode === "draft" ? (cur ? draftSteps.length : 0) : undos.length;
+    undoBtn.disabled = !n;
+    el.querySelectorAll("[data-undo]").forEach((b) => { b.disabled = !n; });
+    if (!undos.length || mode === "draft") doneBar.replaceChildren();
   }
   async function doUndo() {
+    if (mode === "draft") return draftUndo();
     const u = undos.pop(); if (!u) return;
+    if (u.draft) { // the opposite of an applied draft
+      try { D = await api.post("/api/org-chart/drafts/undo", { ops: u.ops, name: u.draft }); draw(); doneBar.replaceChildren(); toast(t("oc_undone")); }
+      catch (e) { undos.push(u); toast(errText(e), "bad"); }
+      refreshUndo(); return;
+    }
     try { D = await api.post("/api/org-chart/save", { ops: u.ops }); draw(); doneBar.replaceChildren(); toast(t("oc_undone")); }
     catch (e) { undos.push(u); toast(errText(e), "bad"); }
     refreshUndo();
   }
 
+
+  // ---------------------------------------------------------------- drafts
+  let draftSteps = []; // how many changes each step added (Undo in a draft takes the last step off)
+  const keepMode = () => { try { sessionStorage.setItem(MODE_KEY, JSON.stringify({ mode, id: cur && cur.id })); } catch {} };
+  const nextKey = () => { let n = 0; for (const o of (cur && cur.ops) || []) { const m = /^n(\d+)$/.exec(o.tmp || ""); if (m) n = Math.max(n, Number(m[1])); } return n; };
+  const kindOf = (k) => { const o = cur && cur.ops.find((x) => x.tmp === k); return o ? (o.op === "dept_create" ? "dept" : "ext") : null; };
+  /** An item added in this draft is named by its key ("n1"), never by the preview's id (which is not kept). */
+  const refOf = (kind, id) => { if (id === null || id === undefined || id === "") return id ?? null; const k = Object.keys(tmp).find((x) => tmp[x] === Number(id) && kindOf(x) === kind); return k || id; };
+  function draftRef(op, seq) {
+    const o = JSON.parse(JSON.stringify(op));
+    if (o.op === "move") o.department_id = refOf("dept", o.department_id);
+    if (o.body && "department_id" in o.body) o.body.department_id = refOf("dept", o.body.department_id);
+    if (o.op === "dept_update" || o.op === "dept_remove") o.id = refOf("dept", o.id);
+    if (o.op === "ext_update" || o.op === "ext_remove") o.id = refOf("ext", o.id);
+    if (o.tmp) o.tmp = `n${seq.n = seq.n + 1}`;
+    return o;
+  }
+  function showDraft(v) {
+    D = v; tmp = v.tmp || {};
+    if (v.draft) cur = { id: v.draft.id, name: v.draft.name, ops: v.draft.ops, version: v.draft.version };
+    keepMode(); tools(); draw();
+  }
+  async function saveDraftOps(ops, extra = {}) {
+    try { showDraft(await api.put(`/api/org-chart/drafts/${cur.id}`, { ops, version: cur.version, ...extra })); return true; }
+    catch (e) {
+      toast(errText(e), "bad");
+      if (e && e.status === 409) await openDraft(cur.id);
+      return false;
+    }
+  }
+  async function draftAdd(ops, msg) {
+    if (!cur) { toast(t("oc_draft_pick"), "bad"); return false; }
+    const seq = { n: nextKey() }, add = ops.map((o) => draftRef(o, seq));
+    if (!(await saveDraftOps([...cur.ops, ...add]))) return false;
+    draftSteps.push(add.length); refreshUndo();
+    toast(`${msg} · ${t("oc_draft_not_applied")}`);
+    return true;
+  }
+  async function draftUndo() {
+    if (!cur || !draftSteps.length) return;
+    const n = draftSteps.pop();
+    if (await saveDraftOps(cur.ops.slice(0, Math.max(0, cur.ops.length - n)))) toast(t("oc_undone")); else draftSteps.push(n);
+    refreshUndo();
+  }
+  async function loadDrafts() { try { drafts = (await api.get("/api/org-chart/drafts")).items; } catch { drafts = []; } }
+  async function openDraft(id) {
+    try { const v = await api.get(`/api/org-chart/drafts/${id}`); draftSteps = (v.draft.ops || []).map(() => 1); showDraft(v); }
+    catch (e) { toast(errText(e), "bad"); cur = null; await loadDrafts(); keepMode(); tools(); }
+  }
+  async function newDraft() {
+    const name = await confirm(t("oc_draft_name_q"), { input: t("oc_draft_name"), required: true, okText: t("oc_draft_create") });
+    if (!name) { tools(); return; }
+    try { const v = await api.post("/api/org-chart/drafts", { name }); draftSteps = []; await loadDrafts(); showDraft(v); toast(t("oc_draft_created", { name })); }
+    catch (e) { toast(errText(e), "bad"); }
+  }
+  async function setMode(m) {
+    if (m === mode) return;
+    mode = m; doneBar.replaceChildren();
+    if (m === "live") { cur = null; tmp = {}; keepMode(); D = await api.get("/api/org-chart"); tools(); draw(); return; }
+    await loadDrafts();
+    if (drafts.length === 1) return openDraft(drafts[0].id);
+    cur = null; keepMode(); D = await api.get("/api/org-chart"); tools(); draw();
+  }
+  function draftPicker() {
+    const sel = h("select", { "aria-label": t("oc_draft_choose"), style: { width: "auto", minWidth: "0", maxWidth: "260px" }, onchange: () => { const v = sel.value; if (v === "new") newDraft(); else if (v) openDraft(Number(v)); } },
+      h("option", { value: "" }, cur ? "" : t("oc_draft_choose")),
+      ...drafts.map((d) => h("option", { value: d.id, selected: cur && cur.id === d.id }, `${d.name} (${num(d.count)})`)),
+      h("option", { value: "new" }, "＋ ", t("oc_draft_new")));
+    if (cur) sel.firstChild.remove();
+    const rename = cur ? h("button", { class: "btn small", type: "button", onclick: async () => {
+      const name = await confirm(t("oc_draft_name_q"), { input: cur.name, required: true, okText: t("save") });
+      if (name && name !== cur.name && await saveDraftOps(cur.ops, { name })) await loadDrafts().then(tools);
+    } }, "✎ ", t("oc_draft_rename")) : null;
+    return h("div", { class: "row", style: { gap: "6px", alignItems: "center" } }, sel, rename);
+  }
+  function draftBanner() {
+    if (mode !== "draft" || !cur) { draftBar.replaceChildren(); return; }
+    const n = cur.ops.length;
+    draftBar.replaceChildren(h("div", { class: "card oc-draft", role: "status" },
+      h("div", null, h("b", null, "✎ ", t("oc_draft_banner", { name: cur.name })), " · ", n === 1 ? t("oc_draft_count_1") : t("oc_draft_count_n", { n: num(n) }),
+        D.problem ? h("div", { class: "oc-problem" }, "⚠️ ", t("oc_draft_problem", { n: num((D.problem.index ?? 0) + 1) }), " ", D.problem.message) : null),
+      h("div", { class: "row", style: { gap: "8px", flexWrap: "wrap" } },
+        h("button", { class: "btn small", type: "button", disabled: !n, onclick: () => review() }, "🔍 ", t("oc_review")),
+        h("button", { class: "btn small primary", type: "button", disabled: !n, onclick: () => review(true) }, "✓ ", t("oc_apply")),
+        h("button", { class: "btn small danger", type: "button", onclick: () => discardDraft() }, t("oc_discard")))));
+  }
+  async function discardDraft() {
+    if (!(await confirm(t("oc_discard_draft_q", { name: cur.name }), { danger: true, okText: t("oc_discard") }))) return;
+    try { await api.del(`/api/org-chart/drafts/${cur.id}`); toast(t("oc_draft_discarded")); cur = null; draftSteps = []; await loadDrafts(); keepMode(); D = await api.get("/api/org-chart"); tools(); draw(); }
+    catch (e) { toast(errText(e), "bad"); }
+  }
+  /** Review: every change with a tick box, from → to and its effect; Apply the ticked ones. */
+  async function review(applyNow = false) {
+    let rows;
+    try { rows = (await api.post(`/api/org-chart/drafts/${cur.id}/review`, {})).rows; } catch (e) { toast(errText(e), "bad"); return; }
+    const ticks = new Map();
+    const count = h("b"), upd = () => { const k = [...ticks.values()].filter((b) => b.checked).length; count.textContent = t("oc_ticked", { n: num(k), of: num(rows.length) }); go.disabled = !k; };
+    const list = h("div", { class: "oc-log" }, rows.map((r) => {
+      const box = h("input", { type: "checkbox", checked: !r.error, disabled: !!r.error, style: { width: "20px", height: "20px", minHeight: "0", flex: "none" }, onchange: () => upd() });
+      ticks.set(r.index, box);
+      const [title, lines] = r.error ? [`${num(r.index + 1)}. ${t("oc_draft_problem", { n: num(r.index + 1) })}`, [r.error]] : changeLines(r);
+      const eff = (r.effects || []).map((e) => h("div", { class: "oc-effect" }, "→ ", e.to ? t("oc_effect_to", { who: L(e.who), to: L(e.to) }) : t("oc_effect_none", { who: L(e.who) })));
+      return h("label", { class: `oc-log-item oc-rev${r.error ? " bad" : ""}`, style: { display: "flex", gap: "10px", alignItems: "flex-start", cursor: r.error ? "default" : "pointer" } }, box,
+        h("div", { style: { flex: "1", minWidth: "0" } }, h("b", null, title), h("div", { class: "muted" }, lines.map((l) => h("div", null, l))), ...eff));
+    }));
+    const go = h("button", { class: "btn primary", type: "button", onclick: async () => {
+      const keep = [...ticks].filter(([, b]) => b.checked).map(([i]) => i);
+      if (!(await confirm(t("oc_apply_q", { n: num(keep.length), name: cur.name }), { okText: t("oc_apply") }))) return;
+      try {
+        const name = cur.name, r = await api.post(`/api/org-chart/drafts/${cur.id}/apply`, { keep });
+        dlg.close();
+        mode = "live"; cur = null; tmp = {}; draftSteps = []; keepMode();
+        D = r;
+        if (r.undo && r.undo.length) undos.push({ ops: r.undo, msg: t("oc_applied", { name, n: num(r.applied) }), draft: name });
+        tools(); draw(); done(t("oc_applied", { name, n: num(r.applied) }));
+      } catch (e) {
+        toast(errText(e), "bad");
+        const i = e && e.index; if (i !== undefined && ticks.has(i)) { ticks.get(i).checked = false; ticks.get(i).closest("label").classList.add("bad"); upd(); }
+      }
+    } }, "✓ ", t("oc_apply_ticked"));
+    const dlg = dialog(`${t("oc_review")} · ${cur.name}`, h("p", { class: "sub" }, t("oc_review_hint")), list,
+      h("div", { class: "row", style: { justifyContent: "space-between", alignItems: "center", marginTop: "10px", flexWrap: "wrap", gap: "8px" } }, count,
+        h("div", { class: "row", style: { gap: "8px" } }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("close")), go)));
+    dlg.classList.add("wide");
+    upd();
+    if (applyNow) go.focus();
+  }
   // the change log (Admin): each save — who, when, and every change, old → new
   const L = (o) => (o ? (getLang() === "ar" ? o.ar || o.en : o.en || o.ar) || "" : "—");
   const Ls = (xs) => (xs && xs.length ? xs.map(L).join(" · ") : "—");
   function changeLines(c) {
     const out = [], b = c.before, a = c.after, pair = (label, x, y) => { if (x !== y) out.push(`${label}: ${x || "—"} ← ${y || "—"}`.replace("←", getLang() === "ar" ? "←" : "→")); };
+    if (c.type === "draft") return [t("oc_l_draft", { name: c.name }), [c.count === 1 ? t("oc_changes_1") : t("oc_changes_n", { n: num(c.count) })]];
+    if (c.type === "draft_undo") return [t("oc_l_draft_undo", { name: c.name }), [c.count === 1 ? t("oc_changes_1") : t("oc_changes_n", { n: num(c.count) })]];
     if (c.type === "layout") return [L(c.who), [c.after ? t("oc_l_layout") : t("oc_l_layout_back")]];
     if (c.type === "person") {
       if (b && a && b.name && a.name) { pair(t("oc_l_name"), L(b.name), L(a.name)); pair(t("oc_job"), b.title, a.title); }
@@ -675,7 +830,7 @@ export async function render(el, _p, { me }) {
     if (off) { pl.ops.push({ op: "pos", key: src, dx: null, dy: null }); pl.back.push({ op: "pos", key: src, dx: off[0], dy: off[1] }); } // back into the tree
     const n = [...below].filter((k) => k[0] !== "d").length;
     const q = n ? t("oc_move_qn", { name, to, n: num(n) }) : t("oc_move_q0", { name, to });
-    if (!(await confirm(q, { okText: t("oc_move_ok") }))) return;
+    if (mode !== "draft" && !(await confirm(q, { okText: t("oc_move_ok") }))) return;
     await commit(pl.ops, pl.back, t("oc_moved", { name, to }));
   }
   /** "Move to" a department from the details panel (phones). */
@@ -797,6 +952,7 @@ export async function render(el, _p, { me }) {
   function pdfFor(deptId) {
     const PW = 1587, PH = 1123;
     const d = deptId && D.departments.find((x) => x.id === deptId);
+    const isDraft = mode === "draft" && !!cur, draftName = cur ? cur.name : "";
     const make = async (onStep) => {
       const logo = await logoData();
       const src = box.querySelector(".oc");
@@ -820,15 +976,19 @@ export async function render(el, _p, { me }) {
       const availW = PW - 60, availH = PH - 70 - 3 - 40 - 50;
       const s = Math.min(1.25, availW / w, availH / ht);
       oc.setAttribute("style", `position:absolute;top:0;left:50%;width:${w}px;min-width:0;transform:translateX(-50%) scale(${s});transform-origin:top center`);
-      const area = h("div", { style: `position:relative;height:${availH}px;margin-top:22px` }, oc);
+      const area = h("div", { style: `position:relative;height:${availH}px;margin-top:22px` }, oc, isDraft ? h("div", { class: "oc-wm" }, t("oc_draft_wm")) : null);
       const when = new Intl.DateTimeFormat(getLang() === "ar" ? "ar-OM-u-nu-latn" : "en-GB", { dateStyle: "long", timeZone: "Asia/Muscat" }).format(new Date());
-      const page = letterPage({ title: d ? `${t("nav_org")} · ${deptName(d)}` : t("nav_org"), period: t("oc_pdf_date", { d: when }), range: "", generated: D.generated_at || new Date().toISOString(), note: t("company") }, logo, area);
+      const base = d ? `${t("nav_org")} · ${deptName(d)}` : t("nav_org");
+      const page = letterPage({ title: isDraft ? `${base} · ${t("oc_draft_pdf", { name: draftName })}` : base, period: t("oc_pdf_date", { d: when }), range: "", generated: D.generated_at || new Date().toISOString(), note: t("company") }, logo, area);
       const slug = d ? `-${(d.name_en || String(d.id)).toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : "";
-      return makePdf([page], `nama-organization-chart${slug}-${new Date().toISOString().slice(0, 10)}.pdf`, onStep,
+      return makePdf([page], `nama-organization-chart${isDraft ? "-draft" : ""}${slug}-${new Date().toISOString().slice(0, 10)}.pdf`, onStep,
         { w: PW, h: PH, css: CSS.replace(/\.oc-wrap\{[^}]*\}/, "") + `.oc{${LIGHT}}.oc-box,.oc-dbox{box-shadow:none}` });
     };
     pdfPreview({ title: t("nav_org"), make });
   }
 
-  draw();
+  // the mode and draft left in this tab
+  let kept = null; try { kept = JSON.parse(sessionStorage.getItem(MODE_KEY) || "null"); } catch {}
+  if (canDraft && kept && kept.mode === "draft") { mode = "draft"; await loadDrafts(); if (kept.id && drafts.some((d) => d.id === kept.id)) await openDraft(kept.id); else { tools(); draw(); } }
+  else { tools(); draw(); }
 }

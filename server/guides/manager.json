@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.5",
+ "version": "1.6",
  "updated": "2026-12-01",
- "hash": "bfe4840f43b6a6b0",
+ "hash": "bf0b4d832a568412",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "مسودات الهيكل التنظيمي للرئيس التنفيذي ورئيس المجلس",
+   "en": "Organization chart drafts for the CEO and the Chairman"
+  },
   {
    "ar": "الهيكل التنظيمي: الرئيس ثم الرئيس التنفيذي ثم الأقسام، وخطوط متصلة ومنقطة، وPDF لقسم واحد",
    "en": "Organization chart: Chairman, CEO, then departments; solid and dotted lines; PDF of one department"
@@ -31,10 +35,6 @@
   {
    "ar": "خطوة جديدة: دليل الاستخدام — أدلتك، والبحث، واللغة، وتنزيلها PDF",
    "en": "New step: User guides — your guides, search, language and PDF"
-  },
-  {
-   "ar": "دليل المدير المباشر الآن داخل البوابة في «دليل الاستخدام»، مع البحث وتنزيل PDF للهاتف أو الكمبيوتر.",
-   "en": "The manager guide is now inside the portal under “User guides”, with search and PDF for phone or computer."
   }
  ],
  "intro": [
@@ -555,6 +555,14 @@
         "en": "View-only for managers. “Export PDF” is A3 landscape with the logo, the date and the legend: the whole company or one department. In Arabic the chart runs right to left; on a phone, drag it or pinch to zoom."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "en": "CEO and Chairman: switch to “Draft” to plan changes without touching the system — move people and departments freely, review every change and its effect on approvals, then “Apply” the ticked ones (with Undo) or “Discard”. Drafts are kept and can be printed as PDF.",
+        "ar": "للرئيس التنفيذي ورئيس المجلس: بدّل إلى «مسودة» لتخطيط التغييرات دون المساس بالنظام — حرّك الموظفين والأقسام بحرية، وراجع كل تغيير وأثره على الموافقات، ثم «تطبيق» المحدد منها (مع التراجع) أو «تجاهل». وتُحفظ المسودات ويمكن طباعتها PDF."
+       }
       }
      ]
     },

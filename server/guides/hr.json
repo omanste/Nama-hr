@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.10",
+ "version": "1.11",
  "updated": "2026-12-01",
- "hash": "41b076950ce8f5c7",
+ "hash": "5f35e07492dc8ae1",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الهيكل التنظيمي: وضع المسودة — خطّط وراجع وطبّق أو تجاهل",
+   "en": "Organization chart: Draft mode — plan, review, apply or discard"
+  },
   {
    "ar": "الهيكل التنظيمي: السحب بالإصبع على الهاتف والآيباد",
    "en": "Organization chart: drag with a finger on a phone or iPad"
@@ -31,10 +35,6 @@
   {
    "ar": "الورديات: 10–5 (7 ساعات) و10–6 (8 ساعات) تنتهي من وقت الحضور، والتأخير من 10:00",
    "en": "Shifts: 10–5 (7 h) and 10–6 (8 h) end from the arrival, late from 10:00"
-  },
-  {
-   "ar": "قائمة الموظفين والملف: يتبع ورئيس القسم والمدير",
-   "en": "Staff list and profile: Reports to, Department head and Manager"
   }
  ],
  "intro": [
@@ -368,19 +368,28 @@
        "type": "chips",
        "items": {
         "ar": [
-         "سحب إلى قسم",
-         "نقل إلى",
+         "مباشر",
+         "مسودة",
+         "مراجعة التغييرات",
+         "تطبيق",
          "تراجع",
-         "حفظ التغييرات",
-         "تجاهل التغييرات"
+         "تجاهل"
         ],
         "en": [
-         "Drag to a department",
-         "Move to",
+         "Live",
+         "Draft",
+         "Review changes",
+         "Apply",
          "Undo",
-         "Save changes",
-         "Discard changes"
+         "Discard"
         ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "en": "To plan without changing anything, switch the top of the chart from “Live” to “Draft” and create a named draft (e.g. “Plan 2027”). In a draft, move people and departments, rename, add departments and set dotted lines freely — nothing changes in profiles, departments, managers or approvals. The draft saves itself, so you can leave and continue later, keep several drafts, and print any of them (“Export PDF”, marked Draft). “Review changes” lists every change (who, from → to) with its effect, such as “requests will go to …”; untick any change to leave it out. “Apply” saves the ticked changes at once, logged as one batch with Undo, and the other Admin, HR, CEO and Chairman users are told. “Discard” throws the draft away. The CEO and the Chairman can work with drafts too.",
+        "ar": "للتخطيط دون تغيير أي شيء، بدّل أعلى الهيكل من «مباشر» إلى «مسودة» وأنشئ مسودة باسم (مثل «خطة 2027»). في المسودة حرّك الموظفين والأقسام وغيّر الأسماء وأضف أقساماً واضبط الخطوط المنقطة بحرية — دون أي تغيير في الملفات أو الأقسام أو المدراء أو الموافقات. تُحفظ المسودة تلقائياً، فتستطيع الخروج والمتابعة لاحقاً، والاحتفاظ بعدة مسودات، وطباعة أي منها («تصدير PDF» بعلامة مسودة). «مراجعة التغييرات» تعرض كل تغيير (من، من ← إلى) وأثره مثل «طلبات … ستذهب إلى …»، وأزل العلامة عن أي تغيير لاستبعاده. «تطبيق» يحفظ التغييرات المحددة دفعة واحدة تُسجَّل مع إمكانية التراجع، ويُبلَّغ بقية المسؤولين والموارد البشرية والرئيس التنفيذي ورئيس المجلس. «تجاهل» يحذف المسودة. ويستطيع الرئيس التنفيذي ورئيس المجلس العمل على المسودات أيضاً."
        }
       },
       {

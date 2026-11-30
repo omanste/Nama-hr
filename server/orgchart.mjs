@@ -9,7 +9,8 @@ import { send, readJson, HttpError } from "./http.mjs";
 import { canViewEmployee } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { cleanEmployee, getEmployee, notSelf } from "./employees.mjs";
-import { rerouteFor } from "./requests.mjs";
+import { rerouteFor, routeFor } from "./requests.mjs";
+import { notify } from "./notify.mjs";
 import { envName } from "./updates.mjs";
 
 const CURRENT = "status IN ('active','on_leave')";
@@ -52,7 +53,7 @@ export function chartData(db, sess) {
   const externals = db.prepare("SELECT id, name_ar, name_en, title_ar, title_en, department_id, chart_order FROM org_externals WHERE active=1 ORDER BY id").all()
     .map((x) => ({ ...x, reports_to: links["x:" + x.id] || [] }));
   const departments = db.prepare("SELECT id, name_ar, name_en, parent_employee_id, head_employee_id, approver_employee_id, head_team, chart_order FROM departments WHERE active=1 ORDER BY coalesce(chart_order, 9999), name_en, name_ar").all();
-  const out = { people, externals, departments, layout: getSetting(db, "org_layout", {}) || {}, canEdit: acc.edit, me: sess.employee ? sess.employee.id : null, generated_at: nowIso() };
+  const out = { people, externals, departments, layout: getSetting(db, "org_layout", {}) || {}, canEdit: acc.edit, canDraft: draftAccess(sess), me: sess.employee ? sess.employee.id : null, generated_at: nowIso() };
   if (acc.edit) {
     out.hidden = db.prepare(`SELECT id, emp_no, name_ar, name_en FROM employees WHERE ${CURRENT} AND chart_hidden=1 ORDER BY emp_no`).all();
     out.seed = getSetting(db, "org_seed_report", null);
@@ -239,13 +240,18 @@ export const OPS = ["move", "person", "pos", "dept_create", "dept_update", "dept
 /** Apply a list of chart changes (the page's unsaved draft), in order. New departments and entries carry a key ("n1")
  * that later changes use for them. Returns the changes for the log (one per person / department / entry, first
  * before → last after, unchanged ones left out), the people whose requests re-route, and the new keys' ids. */
-export function applyOps(ctx, sess, ops) {
+export function applyOps(ctx, sess, ops, hooks = {}) {
   const { db } = ctx, actor = sess.user.id, N = names(db);
   if (!Array.isArray(ops) || !ops.length || ops.length > 300) throw invalid("ops", "Nothing to save");
   const tmp = new Map(), reroute = new Set(), log = new Map();
   const ref = (x) => (typeof x === "string" && /^n\d+$/.test(x) ? (tmp.has(x) ? tmp.get(x) : (() => { throw invalid("ops", "unknown new item"); })()) : x === null || x === "" || x === undefined ? x : Number(x));
-  const note = (key, type, before, after, extra = {}) => { const cur = log.get(key); log.set(key, { type, ...extra, ...(cur ? { before: cur.before } : { before }), after }); };
+  let last = null;
+  const note = (key, type, before, after, extra = {}) => { last = { key, type, ...extra, before, after }; const cur = log.get(key); log.set(key, { type, ...extra, ...(cur ? { before: cur.before } : { before }), after }); };
   ops.forEach((o, i) => {
+    try { last = null; if (hooks.before) hooks.before(i, o, ref); step(o, i); if (hooks.each) hooks.each(i, o, last, ref); }
+    catch (e) { if (e instanceof HttpError) { e.extra = { ...(e.extra || {}), index: i }; if (!/^change \d+/.test(e.message)) e.message = `change ${i + 1}: ${e.message}`; } throw e; }
+  });
+  function step(o, i) {
     if (!o || !OPS.includes(o.op)) throw invalid("ops", `change ${i + 1}: unknown`);
     const b = { ...(o.body || {}) };
     for (const k of ["department_id", "before_id"]) if (k in b) b[k] = ref(b[k]);
@@ -277,7 +283,7 @@ export function applyOps(ctx, sess, ops) {
       if (o.op === "ext_update") opExtUpdate(db, actor, id, b); else opExtRemove(db, actor, id);
       note("x" + id, "external", before, N.extView(extRow(db, id)));
     }
-  });
+  }
   const changes = [...log.values()].filter((c) => JSON.stringify(c.before) !== JSON.stringify(c.after));
   return { changes, reroute, tmp: Object.fromEntries(tmp) };
 }
@@ -311,6 +317,104 @@ export function registerOrgChart(api, ctx) {
     for (const id of r.reroute) rerouteFor(ctx, id); // the new direct managers get their waiting requests
     send(req, res, 200, { ...chartData(db, req.sess), saved: r.changes.length, tmp: r.tmp });
   });
+  // ------------------------------------------------------------ drafts: named plans that change nothing until applied
+  const drafter = (req) => { if (!draftAccess(req.sess)) throw forbidden(); };
+  const draftRow = (id) => {
+    const d = db.prepare(`SELECT d.*, e1.name_ar by_ar, e1.name_en by_en, e2.name_ar up_ar, e2.name_en up_en FROM org_drafts d
+      LEFT JOIN users u1 ON u1.id=d.created_by LEFT JOIN employees e1 ON e1.id=u1.employee_id
+      LEFT JOIN users u2 ON u2.id=d.updated_by LEFT JOIN employees e2 ON e2.id=u2.employee_id WHERE d.id=?`).get(Number(id));
+    if (!d || d.status !== "open") throw new HttpError(404, "not_found", "No such draft");
+    return { ...d, ops: JSON.parse(d.ops || "[]") };
+  };
+  const cleanName = (n) => { const v = String(n ?? "").trim(); if (!v) throw invalid("name", "A name is required"); if (v.length > 80) throw invalid("name", "too long"); return v; };
+  const checkOps = (ops) => { if (!Array.isArray(ops) || ops.length > 300) throw invalid("ops", "Too many changes"); return ops; };
+  /** The chart as the draft would make it (worked out and rolled back); a change that no longer fits is reported. */
+  const draftView = (req, d) => {
+    if (!d.ops.length) return { ...chartData(db, req.sess), tmp: {}, draft: d };
+    try { return txDry(db, () => { const r = applyOps(ctx, req.sess, d.ops); return { ...chartData(db, req.sess), tmp: r.tmp, draft: d }; }); }
+    catch (e) { if (!(e instanceof HttpError)) throw e; return { ...chartData(db, req.sess), tmp: {}, draft: d, problem: { index: e.extra && e.extra.index, message: e.message } }; }
+  };
+  api.get("/api/org-chart/drafts", (req, res) => {
+    drafter(req);
+    const items = db.prepare(`SELECT d.id, d.name, d.ops, d.updated_at, d.version, e.name_ar up_ar, e.name_en up_en FROM org_drafts d
+      LEFT JOIN users u ON u.id=d.updated_by LEFT JOIN employees e ON e.id=u.employee_id WHERE d.status='open' ORDER BY d.updated_at DESC`).all()
+      .map((d) => ({ ...d, ops: undefined, count: JSON.parse(d.ops || "[]").length }));
+    send(req, res, 200, { items });
+  });
+  api.post("/api/org-chart/drafts", async (req, res) => {
+    drafter(req);
+    const b = await readJson(req), now = nowIso();
+    const r = db.prepare("INSERT INTO org_drafts(name, ops, created_by, created_at, updated_by, updated_at) VALUES(?,?,?,?,?,?)").run(cleanName(b.name), "[]", req.sess.user.id, now, req.sess.user.id, now);
+    audit(db, req.sess.user.id, "org.draft.create", "org_draft", Number(r.lastInsertRowid), null, { name: cleanName(b.name) });
+    send(req, res, 201, draftView(req, draftRow(r.lastInsertRowid)));
+  });
+  api.get("/api/org-chart/drafts/:id", (req, res) => { drafter(req); send(req, res, 200, draftView(req, draftRow(req.params.id))); });
+  // autosave: the whole list of changes (checked on the real data, rolled back), refused when someone else saved in between
+  api.put("/api/org-chart/drafts/:id", async (req, res) => {
+    drafter(req);
+    const d = draftRow(req.params.id), b = await readJson(req);
+    if (b.version !== undefined && Number(b.version) !== d.version)
+      throw Object.assign(new HttpError(409, "draft_changed", `This draft was changed by ${d.up_en || d.up_ar || "someone else"} — reload it`), { extra: { by_ar: d.up_ar, by_en: d.up_en } });
+    const name = "name" in b ? cleanName(b.name) : d.name, ops = "ops" in b ? checkOps(b.ops) : d.ops;
+    if (ops.length) txDry(db, () => applyOps(ctx, req.sess, ops)); // a change that can't be made is refused (with its number)
+    db.prepare("UPDATE org_drafts SET name=?, ops=?, version=version+1, updated_by=?, updated_at=? WHERE id=?").run(name, JSON.stringify(ops), req.sess.user.id, nowIso(), d.id);
+    send(req, res, 200, draftView(req, draftRow(d.id)));
+  });
+  // the review: every change in order — who or what, from → to, and whose requests will go to someone else
+  api.post("/api/org-chart/drafts/:id/review", (req, res) => {
+    drafter(req);
+    const d = draftRow(req.params.id);
+    send(req, res, 200, { draft: { id: d.id, name: d.name, version: d.version }, rows: reviewOps(ctx, req.sess, d.ops) });
+  });
+  // Apply: only the ticked changes, all at once (all or nothing), one entry in the change log; the opposite changes come
+  // back for Undo; the other Admin / HR / CEO / Chairman are told
+  api.post("/api/org-chart/drafts/:id/apply", async (req, res) => {
+    drafter(req);
+    const d = draftRow(req.params.id), b = await readJson(req);
+    const keep = Array.isArray(b.keep) ? [...new Set(b.keep.map(Number))].filter((i) => i >= 0 && i < d.ops.length).sort((x, y) => x - y) : d.ops.map((_, i) => i);
+    if (!keep.length) throw invalid("keep", "Nothing ticked to apply");
+    const ops = keep.map((i) => d.ops[i]);
+    let r;
+    try {
+      r = tx(db, () => {
+        const undo = undoRecorder(db);
+        const a = applyOps(ctx, req.sess, ops, { before: undo.before, each: undo.each });
+        const changes = [{ type: "draft", name: d.name, count: a.changes.length }, ...a.changes];
+        const s = db.prepare("INSERT INTO org_saves(at, user_id, count, changes) VALUES(?,?,?,?)").run(nowIso(), req.sess.user.id, a.changes.length, JSON.stringify(changes));
+        db.prepare("UPDATE org_drafts SET status='applied', applied_by=?, applied_at=?, applied_count=? WHERE id=?").run(req.sess.user.id, nowIso(), a.changes.length, d.id);
+        audit(db, req.sess.user.id, "org.draft.apply", "org_draft", d.id, { name: d.name, ops: d.ops.length }, { applied: keep.length, changes: a.changes.length, save_id: Number(s.lastInsertRowid) });
+        return { ...a, undo: undo.ops() };
+      });
+    } catch (e) { if (e instanceof HttpError && e.extra && e.extra.index !== undefined) e.extra.index = keep[e.extra.index]; throw e; }
+    for (const id of r.reroute) rerouteFor(ctx, id);
+    const me = req.sess.employee || {}, who = { ar: me.name_ar || me.name_en || req.sess.user.username, en: me.name_en || me.name_ar || req.sess.user.username };
+    const others = db.prepare("SELECT id FROM users WHERE role IN ('admin','hr','ceo','chairman') AND active=1 AND id<>?").all(req.sess.user.id).map((u) => u.id);
+    notify(ctx, others, { title_ar: "طُبّقت مسودة على الهيكل التنظيمي", title_en: "An organization chart draft was applied",
+      body_ar: `طبّق ${who.ar} المسودة «${d.name}» — ${r.changes.length} تغييرات`, body_en: `${who.en} applied draft '${d.name}' — ${r.changes.length} changes`, link: "#/org-chart" });
+    send(req, res, 200, { ...chartData(db, req.sess), applied: r.changes.length, undo: r.undo, name: d.name });
+  });
+  // Undo of an applied draft (the opposite changes Apply returned), for whoever may apply drafts; one log entry
+  api.post("/api/org-chart/drafts/undo", async (req, res) => {
+    drafter(req);
+    const b = await readJson(req);
+    const r = tx(db, () => {
+      const a = applyOps(ctx, req.sess, checkOps(b.ops));
+      const changes = [{ type: "draft_undo", name: String(b.name || "").slice(0, 80), count: a.changes.length }, ...a.changes];
+      if (a.changes.length) db.prepare("INSERT INTO org_saves(at, user_id, count, changes) VALUES(?,?,?,?)").run(nowIso(), req.sess.user.id, a.changes.length, JSON.stringify(changes));
+      audit(db, req.sess.user.id, "org.draft.undo", "org_chart", null, null, { name: b.name, changes: a.changes.length });
+      return a;
+    });
+    for (const id of r.reroute) rerouteFor(ctx, id);
+    send(req, res, 200, { ...chartData(db, req.sess), saved: r.changes.length });
+  });
+  api.delete("/api/org-chart/drafts/:id", (req, res) => {
+    drafter(req);
+    const d = draftRow(req.params.id);
+    db.prepare("UPDATE org_drafts SET status='discarded', updated_by=?, updated_at=? WHERE id=?").run(req.sess.user.id, nowIso(), d.id);
+    audit(db, req.sess.user.id, "org.draft.discard", "org_draft", d.id, { name: d.name, ops: d.ops.length }, null);
+    send(req, res, 200, { ok: true });
+  });
+
   // the change log (Admin): every save — who, when, and each change old → new
   api.get("/api/org-chart/log", (req, res) => {
     if (req.sess.user.role !== "admin") throw forbidden();
@@ -363,6 +467,88 @@ export function fixAdvisor(ctx) {
     setSetting(db, "ishaq_fix_done", true);
   });
   return report;
+}
+
+/** Who works with drafts: Admin, HR, the CEO and the Chairman. */
+export function draftAccess(sess) { return !!sess && ["admin", "hr", "ceo", "chairman"].includes(sess.user.role); }
+
+/** The entity a change touches (its kind and id), with draft keys resolved. */
+function target(o, ref) {
+  if (o.op === "move") return ["e", Number(o.employee_id)];
+  if (o.op === "person") return ["e", Number(o.id)];
+  if (o.op === "pos") return ["p", o.key];
+  if (o.op.startsWith("dept_")) return ["d", o.op === "dept_create" ? null : ref(o.id)];
+  return ["x", o.op === "ext_create" ? null : ref(o.id)];
+}
+
+/** Every change of a draft in order, worked out on the real data and rolled back: who or what, from → to, and the people
+ * whose requests would go to someone else. A change that can't be made is marked (and left out of the rest). */
+export function reviewOps(ctx, sess, ops) {
+  const { db } = ctx, today = ctx.today();
+  const errors = new Map();
+  for (let guard = 0; guard <= ops.length; guard++) {
+    const use = ops.map((o, i) => [o, i]).filter(([, i]) => !errors.has(i));
+    const rows = [];
+    try {
+      if (use.length) txDry(db, () => {
+        const approverOf = (id) => {
+          const e = getEmployee(db, id); if (!e) return null;
+          const u = routeFor(db, e, today).userId;
+          const p = u && db.prepare("SELECT e.id, e.name_ar, e.name_en FROM users u JOIN employees e ON e.id=u.employee_id WHERE u.id=?").get(u);
+          return p ? { id: p.id, ar: p.name_ar, en: p.name_en } : null;
+        };
+        const affected = (o, ref) => {
+          if (o.op === "move" || o.op === "person") return [Number(o.op === "move" ? o.employee_id : o.id)];
+          if (o.op === "dept_update") return membersOf(db, ref(o.id)).map((m) => m.id);
+          return [];
+        };
+        let pre = new Map();
+        applyOps(ctx, sess, use.map(([o]) => o), {
+          before: (i, o, ref) => { pre = new Map(affected(o, ref).map((id) => [id, approverOf(id)])); },
+          each: (i, o, last) => {
+            const effects = [];
+            for (const [id, was] of pre) {
+              const now = approverOf(id);
+              if ((was && was.id) !== (now && now.id)) { const e = db.prepare("SELECT name_ar, name_en FROM employees WHERE id=?").get(id); effects.push({ who: { ar: e.name_ar, en: e.name_en }, to: now && { ar: now.ar, en: now.en } }); }
+            }
+            rows.push({ index: use[i][1], op: o.op, ...(last || { type: o.op }), effects });
+          },
+        });
+      });
+      for (const [i, message] of errors) rows.push({ index: i, op: ops[i] && ops[i].op, error: message });
+      return rows.sort((a, b) => a.index - b.index);
+    } catch (e) {
+      if (!(e instanceof HttpError) || !e.extra || e.extra.index === undefined) throw e;
+      errors.set(use[e.extra.index][1], e.message.replace(/^change \d+: /, ""));
+    }
+  }
+  return ops.map((o, i) => ({ index: i, op: o && o.op, error: errors.get(i) || "not checked" }));
+}
+
+/** Records the state before each change of a batch, so the batch can be undone: the opposite changes, in a safe order
+ * (people and entries first, the departments and entries the batch created removed last). */
+function undoRecorder(db) {
+  const seen = new Set(), people = [], exts = [], pos = [], depts = [], made = [];
+  const layout = getSetting(db, "org_layout", {}) || {};
+  return {
+    before(i, o, ref) {
+      const [k, id] = target(o, ref);
+      if (id === null || seen.has(k + id)) return;
+      seen.add(k + id);
+      if (k === "e") { const e = db.prepare("SELECT name_ar, name_en, job_title, department_id, manager_employee_id, chart_hidden FROM employees WHERE id=?").get(id);
+        if (e) people.push({ op: "person", id, body: { name_ar: e.name_ar, name_en: e.name_en, job_title: e.job_title || "", department_id: e.department_id, manager_employee_id: e.manager_employee_id, also: linksOf(db, "e:" + id), chart_hidden: !!e.chart_hidden } }); }
+      else if (k === "d") { const d = deptRow(db, id);
+        if (d) depts.push({ op: "dept_update", id, body: { name_ar: d.name_ar, name_en: d.name_en, parent_employee_id: d.parent_employee_id, head_employee_id: d.head_employee_id, approver_employee_id: d.approver_employee_id, head_team: d.head_team !== 0, active: !!d.active } }); }
+      else if (k === "x") { const x = extRow(db, id);
+        if (x) exts.push({ op: "ext_update", id, body: { name_ar: x.name_ar, name_en: x.name_en, title_ar: x.title_ar, title_en: x.title_en, department_id: x.department_id, reports_to: x.reports_to, active: !!x.active } }); }
+      else if (k === "p") { const v = layout[id]; pos.push({ op: "pos", key: id, dx: v ? v[0] : null, dy: v ? v[1] : null }); }
+    },
+    each(i, o, last, ref) {
+      if (o.op === "dept_create" && o.tmp) { const id = ref(o.tmp); seen.add("d" + id); made.push({ op: "dept_remove", id }); }
+      if (o.op === "ext_create" && o.tmp) { const id = ref(o.tmp); seen.add("x" + id); made.unshift({ op: "ext_remove", id }); }
+    },
+    ops: () => [...depts.filter((d) => d.body.active), ...people, ...exts, ...pos, ...depts.filter((d) => !d.body.active), ...made],
+  };
 }
 
 /** The Information Technology department (once): created if missing, with Hassan Al Riyami as its Manager (when exactly one

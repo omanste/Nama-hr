@@ -314,6 +314,12 @@ const MIGRATIONS = [
     for (const [n, hours] of [[6, 7], [7, 8]]) s[n] = { start: (s[n] && s[n].start) || "10:00", work_hours: hours, break_min: 0 };
     db.prepare("UPDATE settings SET value=? WHERE key='shifts'").run(JSON.stringify(s));
   },
+  // 53: organization chart drafts — named plans (people, departments, dotted lines, placement) that change nothing until
+  // they are applied; Admin, HR, the CEO and the Chairman keep them
+  `CREATE TABLE org_drafts(id INTEGER PRIMARY KEY, name TEXT NOT NULL, ops TEXT NOT NULL DEFAULT '[]',
+     status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','applied','discarded')), version INTEGER NOT NULL DEFAULT 1,
+     created_by INTEGER, created_at TEXT NOT NULL, updated_by INTEGER, updated_at TEXT NOT NULL,
+     applied_by INTEGER, applied_at TEXT, applied_count INTEGER);`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record
