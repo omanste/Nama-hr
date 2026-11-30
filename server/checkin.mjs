@@ -75,8 +75,9 @@ export function approversOf(db, emp) {
     const ids = [emp.reports_to_top !== "chairman" ? userOf("managers_approver_employee_id") : null, emp.reports_to_top !== "ceo" ? userOf("chairman_employee_id") : null].filter(Boolean);
     if (ids.length) return ids;
   }
-  const dept = emp.department_id && db.prepare("SELECT approver_employee_id FROM departments WHERE id=?").get(emp.department_id);
-  return [emp.manager_employee_id, dept && dept.approver_employee_id].filter((id) => id && id !== emp.id)
+  const dept = emp.department_id && db.prepare("SELECT approver_employee_id, head_employee_id, head_team FROM departments WHERE id=?").get(emp.department_id);
+  // the department head first (when set and its team view is on), then the direct manager, then the department's manager
+  return [dept && dept.head_team ? dept.head_employee_id : null, emp.manager_employee_id, dept && dept.approver_employee_id].filter((id) => id && id !== emp.id)
     .map((id) => (db.prepare("SELECT id FROM users WHERE employee_id=? AND active=1").get(id) || {}).id).filter(Boolean).slice(0, 1);
 }
 /** May this session approve or reject this check-in? The person's manager or department approver, HR or Admin — never one's own. */

@@ -911,7 +911,7 @@ const D = {
   oc_remove_dept_q: ["حذف قسم «{name}»؟", "Remove the department “{name}”?"],
   oc_reports_to: ["يتبع", "Reports to"], oc_also: ["يتبع أيضاً (الأدوار المشتركة)", "Also reports to (shared roles)"],
   oc_department: ["القسم", "Department"], oc_no_dept: ["بدون قسم", "No department"], oc_empno: ["الرقم الوظيفي", "Employee no."], oc_job: ["المسمى الوظيفي", "Job title"],
-  oc_parent: ["تحت المدير", "Under manager"], oc_head_f: ["رئيس القسم", "Head of department"],
+  oc_parent: ["تحت المدير", "Under manager"], oc_head_f: ["رئيس القسم", "Department head"],
   oc_name_ar: ["الاسم بالعربية", "Name in Arabic"], oc_name_en: ["الاسم بالإنجليزية", "Name in English"],
   oc_title_ar: ["المسمى بالعربية", "Title in Arabic"], oc_title_en: ["المسمى بالإنجليزية", "Title in English"],
   oc_hidden: ["أُزيلوا من الهيكل", "Removed from the chart"], oc_put_back: ["إرجاع", "Put back"],
@@ -1074,6 +1074,16 @@ const D = {
   wa_me_off: ["أوقفت إشعارات الواتساب لنفسك (رقمك المنتهي بـ {p}).", "You turned WhatsApp notifications off for yourself (number ending {p})."],
   wa_me_no_phone: ["لا يوجد رقم جوال في ملفك — أضفه ليصلك الواتساب.", "There is no mobile number on your profile — add one to get WhatsApp."],
   wa_me_turn_off: ["إيقاف لي", "Turn off for me"], wa_me_turn_on: ["تشغيل", "Turn on"],
+  // departments: Manager and Department head (Task 28)
+  dept_manager: ["المدير", "Manager"], dept_head: ["رئيس القسم", "Department head"],
+  dept_manager_hint: ["يعتمد طلبات الفريق ويرى حضوره.", "Approves the team's requests and sees its attendance."],
+  dept_head_team: ["رئيس القسم يرى الفريق ويعتمد أولاً (ثم المدير)", "The department head sees the team and approves first (then the manager)"],
+  dept_head_team_short: ["رئيس القسم يرى الفريق", "Head sees team"], dept_nobody: ["— لا أحد —", "— nobody —"],
+  dept_hint: ["لكل قسم «المدير» و«رئيس القسم»، ويمكن ترك أي منهما فارغاً. تُرفع طلبات الفريق إلى رئيس القسم أولاً ثم إلى المدير؛ وإن لم يُحدد رئيس قسم تذهب مباشرة إلى المدير. ويمكن إيقاف رؤية رئيس القسم للفريق لكل قسم.", "Each department has a Manager and a Department head; either can be empty. Team requests go to the department head first, then the manager; with no head they go straight to the manager. The head's team view can be turned off per department."],
+  dept_move_hint: ["لنقل موظف: غيّر «القسم» في ملفه. ولتعيين رئيس القسم: اختره في حقل «رئيس القسم» هنا.", "To move someone: change the department on their profile. To set a head: pick them in the Department head field here."],
+  sl_reports_to: ["يتبع", "Reports to"],
+  route_head: ["رئيس القسم (ثم المدير)", "Department head (then the manager)"],
+  ev_approved_by_head: ["وافق رئيس القسم — أُحيل إلى المدير", "Approved by the department head — sent to the manager"],
 };
 
 let lang = "ar";

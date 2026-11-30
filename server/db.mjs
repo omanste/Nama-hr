@@ -302,6 +302,9 @@ const MIGRATIONS = [
   (db) => db.exec("ALTER TABLE pantry_orders ADD COLUMN place_id TEXT; ALTER TABLE employees ADD COLUMN pantry_place_id TEXT;"),
   // 50: WhatsApp notifications (Settings › WhatsApp): a person can turn them off for themselves
   (db) => db.exec("ALTER TABLE employees ADD COLUMN wa_off INTEGER NOT NULL DEFAULT 0;"),
+  // 51: the department head (head_employee_id, already on the organization chart) also gets the team view and approves first,
+  // before the department's manager — unless HR turns that off for the department (head_team = 0)
+  (db) => db.exec("ALTER TABLE departments ADD COLUMN head_team INTEGER NOT NULL DEFAULT 1;"),
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

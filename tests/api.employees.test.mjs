@@ -122,9 +122,9 @@ test("documents: allowed types upload and download; others are refused", async (
   assert.equal((await hr.c.get(`/api/employees/${staff.emp.id}`)).data.files.filter((f) => f.kind === "doc").length, 0);
 });
 
-test("settings and departments are admin-only to change", async () => {
+test("settings are admin-only to change; departments are HR and Admin (Task 28)", async () => {
   assert.equal((await hr.c.put("/api/settings", { managers_approver_title: "chairman" })).status, 403);
-  assert.equal((await hr.c.post("/api/departments", { name_ar: "x" })).status, 403);
+  assert.equal((await staff.c.post("/api/departments", { name_ar: "x" })).status, 403);
   assert.equal((await staff.c.get("/api/departments")).status, 200);
   const r = await admin.put("/api/settings", { managers_approver_employee_id: hr.emp.id, managers_approver_title: "chairman", contract_types: ["Unlimited", "Limited"] });
   assert.equal(r.status, 200);

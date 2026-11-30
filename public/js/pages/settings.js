@@ -3,25 +3,19 @@ import { t, nm } from "../i18n.js";
 import { h, field, select, toast, errText, pageHead, confirm } from "../ui.js";
 import { aiTab } from "../ai-settings.js";
 import { waTab } from "../wa-settings.js";
+import { departmentsCard } from "../departments.js";
 import { render as rerender } from "../app.js";
 import { holidayEditor } from "../holidays.js";
 
 export async function render(el, p, { can }) {
   if (!can.admin()) throw { status: 403 };
-  const [depts, emps, settings] = await Promise.all([api.get("/api/departments"), api.get("/api/employees?status=active"), api.get("/api/settings")]);
+  const [emps, settings] = await Promise.all([api.get("/api/employees?status=active"), api.get("/api/settings")]);
   const people = [["", t("no_approver")], ...emps.items.map((e) => [e.id, `${nm(e)} (${e.emp_no})`])];
   const save = async (fn) => { try { await fn(); toast(t("saved")); rerender(); } catch (e) { toast(errText(e), "bad"); } };
 
-  const deptRow = (d) => {
-    const ar = h("input", { value: d.name_ar, "aria-label": t("dept_name_ar") });
-    const en = h("input", { value: d.name_en, dir: "ltr", "aria-label": t("dept_name_en") });
-    const appr = select("approver", people, d.approver_employee_id, { "aria-label": t("dept_approver") });
-    const active = h("input", { type: "checkbox", checked: !!d.active, "aria-label": t("active") });
-    return h("tr", null, h("td", null, ar), h("td", null, en), h("td", null, appr), h("td", { class: "num" }, t("staff_n", { n: d.staff_count })),
-      h("td", null, active), h("td", null, h("button", { class: "btn small primary", type: "button", onclick: () => save(() => api.put(`/api/departments/${d.id}`, { name_ar: ar.value, name_en: en.value, approver_employee_id: appr.value ? Number(appr.value) : null, active: active.checked })) }, t("save"))));
-  };
-  const newAr = h("input", { placeholder: t("dept_name_ar") }), newEn = h("input", { placeholder: t("dept_name_en"), dir: "ltr" });
-
+  // the departments (also on the Departments page for HR): Manager and Department head
+  const deptSlot = h("div", null, h("p", { class: "sub" }, t("loading")));
+  departmentsCard({ onSaved: () => rerender() }).then((c) => deptSlot.replaceWith(c)).catch((e) => deptSlot.replaceChildren(h("div", { class: "note bad" }, errText(e))));
   const mgr = select("managers", people, settings.managers_approver_employee_id);
   const chair = select("chairman", people, settings.chairman_employee_id);
   const FINAL = ["unpaid", "annual", "umrah", "hajj", "exam", "patient_care", "childcare", "comp_day"];
@@ -40,11 +34,7 @@ export async function render(el, p, { can }) {
   // the cards, by tab (each card keeps its own Save)
   const TABS = {
     org: () => [
-    h("section", { class: "card" }, h("h2", null, t("departments")),
-      h("div", { class: "table-wrap" }, h("table", null,
-        h("thead", null, h("tr", null, [t("dept_name_ar"), t("dept_name_en"), t("dept_approver"), t("nav_staff"), t("active"), ""].map((x) => h("th", null, x)))),
-        h("tbody", null, depts.items.map(deptRow),
-          h("tr", null, h("td", null, newAr), h("td", null, newEn), h("td", { colspan: 3 }), h("td", null, h("button", { class: "btn small", type: "button", onclick: () => save(() => api.post("/api/departments", { name_ar: newAr.value, name_en: newEn.value })) }, t("add_department")))))))),
+    deptSlot,
     // top management: who the CEO and the Chairman are, and which leave needs the CEO's final approval
     h("section", { class: "card" }, h("h2", null, t("top_mgmt")), h("p", { class: "sub" }, t("top_mgmt_hint")),
       h("div", { class: "fields" }, field(t("role_ceo"), mgr, { hint: t("ceo_hint") }), field(t("role_chairman"), chair, { hint: t("chairman_hint") })),

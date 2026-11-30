@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.3",
- "updated": "2026-11-30",
- "hash": "02f6154209ea041a",
+ "version": "1.4",
+ "updated": "2026-12-01",
+ "hash": "fb4cb0900c84bc56",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "خطوة جديدة: الأقسام — المدير ورئيس القسم، والاعتماد من رئيس القسم ثم المدير",
+   "en": "New step: Departments — Manager and Department head, approvals head → manager"
+  },
   {
    "ar": "خطوة جديدة: إشعارات واتساب عبر ميتا أو iOmniHub؛ وفي الإعدادات تبويب واتساب",
    "en": "New step: WhatsApp notifications through Meta or iOmniHub; Settings has a WhatsApp tab"
@@ -31,10 +35,6 @@
   {
    "ar": "البانتري: عامل البانتري، قائمة الأصناف، أماكن التوصيل، الطلبات المباشرة والتقارير.",
    "en": "Pantry: the office boy, the menu, delivery places, live orders and reports."
-  },
-  {
-   "ar": "تعديل الهيكل التنظيمي مع الحفظ أو التراجع وسجل التغييرات.",
-   "en": "Editing the organization chart with Save / Discard and a change log."
   }
  ],
  "intro": [
@@ -360,6 +360,64 @@
         "en": "“Edit” sets the department, “Reports to” and “Also reports to” for shared roles. “Add” creates a department (under which manager, and its head) or an External / advisor entry with no account. Anyone removed from the chart is listed under “Removed from the chart” with “Put back”. The “Names not found” box lists names from the starting layout that didn't match exactly one profile. Every save shows for Admin in “Change log”: who saved, when, and each change from old to new. In “Settings” › “Organization” Admin can let every staff member see the chart, view-only."
        },
        "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الأقسام: المدير ورئيس القسم",
+      "en": "Departments: Manager and Department head"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "من «الأقسام» (للموارد البشرية والمسؤول) أضف قسماً أو غيّر اسمه، واختر لكل قسم «المدير» و«رئيس القسم» من قائمة الموظفين — ويمكن ترك أي منهما فارغاً. ويُعدَّل الشيء نفسه من الهيكل التنظيمي أو من الإعدادات ← المؤسسة.",
+        "en": "Under “Departments” (HR and Admin) add or rename a department and pick its Manager and Department head from the staff list — either can be empty. The same can be done from the organization chart or Settings › Organization."
+       }
+      },
+      {
+       "type": "chips",
+       "arrow": true,
+       "items": {
+        "ar": [
+         "طلب الموظف",
+         "رئيس القسم",
+         "المدير",
+         "الموارد البشرية (للإجازات)"
+        ],
+        "en": [
+         "Staff request",
+         "Department head",
+         "Manager",
+         "HR (for leave)"
+        ]
+       }
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "إذا حُدد رئيس القسم: يعتمد أولاً ثم المدير. وإن كان فارغاً تذهب الطلبات مباشرة إلى المدير.",
+         "لرئيس القسم رؤية الفريق نفسها التي للمدير (حضور الفريق وطلبات الاعتماد)، ويمكن إيقافها لكل قسم من «رئيس القسم يرى الفريق»؛ وعندها تذهب الطلبات مباشرة إلى المدير.",
+         "لنقل موظف: غيّر «القسم» في ملفه. ولتعيين رئيس القسم: اختره في حقل «رئيس القسم» للقسم.",
+         "يظهر ذلك في قائمة الموظفين («يتبع»)، وفي ملف الموظف، والهيكل التنظيمي، وملف Excel، ويُسجَّل كل تغيير ويدخل في نسخ الموارد البشرية."
+        ],
+        "en": [
+         "With a Department head set, the head approves first, then the Manager. With no head, requests go straight to the Manager.",
+         "The head gets the same team view as the Manager (team attendance and requests to approve); it can be turned off per department with “Head sees team”, and requests then go straight to the Manager.",
+         "To move someone: change the department on their profile. To set a head: pick them in the department's Department head field.",
+         "It shows on the staff list (“Reports to”), the staff profile, the organization chart and the Excel export; every change is logged and included in the HR backup."
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "قسم «تقنية المعلومات» مُضاف ومديره حسن الريامي، ولم يُحدد له رئيس قسم بعد.",
+        "en": "The “Information Technology” department is added with Hassan Al Riyami as its Manager, and no Department head yet."
+       }
       }
      ]
     },

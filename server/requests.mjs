@@ -2,7 +2,7 @@
  * The approver is fixed when the request is submitted; Admin can always act. */
 import { nowIso, tx, getSetting } from "./db.mjs";
 import { send, sendRaw, readJson, HttpError } from "./http.mjs";
-import { can, canViewEmployee, approvedDepartments, TOP } from "./perm.mjs";
+import { can, canViewEmployee, approvedDepartments, TOP, deptHeadOf } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { TYPES, PERMISSION_TYPES, ATTENDANCE_TYPES, PERM_CLASSES, CORRECTION_CLASSES, clockMin, permissionSpan, requestMinutes, eligibleFrom, isIsoDate, fmtDays, DAY, checkLeaveRules, RuleError, sickPayBands, addMonths, daysBetweenInclusive, addDays, daysExcludingHolidays } from "./leave.mjs";
 import { approverFor } from "./routing.mjs";
@@ -86,7 +86,20 @@ function reverseRequest(db, emp, requestId, date, by, note) {
     postLedger(db, emp, { kind: "reversal", minutes: -l.n, date, yearStart: l.leave_year_start, requestId, note, by });
 }
 
-export function routeFor(db, emp, today) {
+/** Who decides a person's request first. With a department head (set, team view on, a login, not the person nor the one
+ * the request would go to anyway), the head decides first and then the usual approver (manager); skipHead = the head
+ * already approved. */
+export function routeFor(db, emp, today, { skipHead = false } = {}) {
+  const route = baseRouteFor(db, emp, today);
+  if (skipHead || !["dept", "direct", "cover"].includes(route.reason)) return route;
+  const head = deptHeadOf(db, emp);
+  const headUser = head && (db.prepare("SELECT u.id FROM users u JOIN employees e ON e.id=u.employee_id WHERE u.employee_id=? AND u.active=1 AND e.status IN ('active','on_leave')").get(head) || {}).id;
+  const own = (db.prepare("SELECT id FROM users WHERE employee_id=?").get(emp.id) || {}).id;
+  if (!headUser || headUser === route.userId || headUser === own) return route;
+  const deputy = today && deputyOf(db, headUser, today);
+  return deputy && deputy !== own ? { userId: headUser, reason: "head", deputyId: deputy } : { userId: headUser, reason: "head" };
+}
+function baseRouteFor(db, emp, today) {
   const user = db.prepare("SELECT id, role FROM users WHERE employee_id=?").get(emp.id) || {};
   const route = approverFor({ employee: emp, role: user.role || "staff" }, {
     departments: db.prepare("SELECT id, approver_employee_id FROM departments WHERE active=1").all(),
@@ -120,7 +133,7 @@ export function rerouteFor(ctx, empId) {
   if (!emp) return 0;
   let moved = 0;
   for (const r of db.prepare("SELECT * FROM leave_requests WHERE employee_id=? AND status='pending' AND coalesce(route_reason,'') NOT IN ('hr_final','ceo_final')").all(emp.id)) {
-    const route = routeFor(db, emp, ctx.today());
+    const route = routeFor(db, emp, ctx.today(), { skipHead: !!r.first_approved_by });
     if (!route.userId || route.userId === r.approver_user_id) continue;
     db.prepare("UPDATE leave_requests SET approver_user_id=?, alt_approver_user_id=?, route_reason=? WHERE id=?").run(route.userId, route.altUserId || null, route.reason, r.id);
     event(db, r.id, "rerouted", null, null);
@@ -139,7 +152,7 @@ export function rerouteFallbacks(ctx) {
   for (const r of db.prepare("SELECT * FROM leave_requests WHERE status='pending' AND route_reason='admin'").all()) {
     const emp = getEmployee(db, r.employee_id);
     if (!emp) continue;
-    const route = routeFor(db, emp, ctx.today());
+    const route = routeFor(db, emp, ctx.today(), { skipHead: !!r.first_approved_by });
     if (route.reason === "admin" || !route.userId || route.userId === r.approver_user_id) continue;
     db.prepare("UPDATE leave_requests SET approver_user_id=?, route_reason=? WHERE id=?").run(route.userId, route.reason, r.id);
     event(db, r.id, "rerouted", null, null);
@@ -438,6 +451,18 @@ export function registerRequests(api, ctx) {
             const available = balanceOf(db, emp.id) - pendingMinutes(db, emp.id, r.id);
             if (r.minutes > available) throw err(409, "insufficient_balance", `The balance is no longer enough (${fmtDays(available)} days available)`);
           }
+          // the department head approved first: now the department's manager (the usual approver) decides
+          if (r.route_reason === "head" && !final) {
+            const next = routeFor(db, emp, ctx.today(), { skipHead: true });
+            if (next.userId && next.userId !== sess.user.id && next.reason !== "head") {
+              db.prepare("UPDATE leave_requests SET approver_user_id=?, alt_approver_user_id=?, route_reason=?, first_approved_by=?, first_approved_at=?, decision_comment=coalesce(?,decision_comment) WHERE id=?")
+                .run(next.userId, next.altUserId || null, next.reason, sess.user.id, nowIso(), comment || null, r.id);
+              event(db, r.id, "approved_by_head", sess.user.id, comment);
+              const after = getReq(db, r.id);
+              audit(db, sess.user.id, "request.approve_head", "request", r.id, r, after);
+              return { r: after, emp, toManager: [next.userId, next.altUserId].filter(Boolean) };
+            }
+          }
           // leave: after the direct manager, HR approves (any HR account other than the person themselves). Skipped when the
           // one approving is already HR, or there is no other HR account.
           const owner = ownerUser(db, r.employee_id);
@@ -495,6 +520,11 @@ export function registerRequests(api, ctx) {
     });
     const { r, emp } = out;
     const d = describe(r, emp);
+    if (out.toManager) { // approved by the department head, now with the manager
+      notify(ctx, out.toManager, { title_ar: "طلب وافق عليه رئيس القسم — بانتظار موافقتك", title_en: "Approved by the department head — awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+      notify(ctx, [ownerUser(db, r.employee_id)].filter((id) => id && id !== sess.user.id), { title_ar: "وافق رئيس القسم على طلبك — بانتظار موافقة المدير", title_en: "Your department head approved — now with your manager", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+      return send(req, res, 200, { request: r });
+    }
     if (out.toHr) { // approved by the manager, now with HR
       notify(ctx, hrTeam(db, { except: [ownerUser(db, r.employee_id), sess.user.id] }), { title_ar: "طلب إجازة بانتظار موافقة الموارد البشرية", title_en: "A leave request awaiting HR approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
       notify(ctx, [ownerUser(db, r.employee_id)].filter((id) => id && id !== sess.user.id), { title_ar: "وافق مديرك على طلبك — بانتظار موافقة الموارد البشرية", title_en: "Your manager approved — now with HR", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });

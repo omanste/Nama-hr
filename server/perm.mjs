@@ -24,10 +24,18 @@ export function can(sess, action, target) {
   return roles.includes(role);
 }
 
-/** Department ids this employee approves. */
+/** Department ids whose team this employee sees and approves: as the department's manager, or as its head (unless HR
+ * turned the head's team view off for that department). */
 export function approvedDepartments(db, employeeId) {
   if (!employeeId) return [];
-  return db.prepare("SELECT id FROM departments WHERE approver_employee_id=? AND active=1").all(employeeId).map((r) => r.id);
+  return db.prepare("SELECT id FROM departments WHERE active=1 AND (approver_employee_id=? OR (head_employee_id=? AND head_team=1))").all(employeeId, employeeId).map((r) => r.id);
+}
+/** The head of a person's department who approves first (set, team view on, a login, not the person). Employee id or null. */
+export function deptHeadOf(db, emp) {
+  if (!emp || !emp.department_id) return null;
+  const d = db.prepare("SELECT head_employee_id h, head_team t, approver_employee_id m FROM departments WHERE id=? AND active=1").get(emp.department_id);
+  if (!d || !d.h || !d.t || d.h === emp.id) return null;
+  return d.h;
 }
 /** Active staff whose direct manager is this employee (HR assigns it on the profile). */
 export function directReports(db, employeeId) {

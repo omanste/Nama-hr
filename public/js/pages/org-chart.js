@@ -177,7 +177,7 @@ export async function render(el, _p, { me }) {
     else {
       if (b.active === false && a && a.active) out.push(t("oc_l_put_back"));
       pair(t("oc_name_ar"), b.ar, a.ar); pair(t("oc_name_en"), b.en, a.en);
-      if (c.type === "department") { pair(t("oc_parent"), L(b.parent), L(a.parent)); pair(t("oc_head_f"), L(b.head), L(a.head)); }
+      if (c.type === "department") { pair(t("oc_parent"), L(b.parent), L(a.parent)); pair(t("oc_head_f"), L(b.head), L(a.head)); pair(t("dept_manager"), L(b.manager), L(a.manager)); }
       else { pair(t("oc_title_ar"), b.title_ar, a.title_ar); pair(t("oc_title_en"), b.title_en, a.title_en); pair(t("oc_department"), L(b.department), L(a.department)); pair(t("oc_reports_to"), Ls(b.reports_to), Ls(a.reports_to)); }
     }
     if (!b && c.type === "department") { if (a.parent) out.push(`${t("oc_parent")}: ${L(a.parent)}`); if (a.head) out.push(`${t("oc_head_f")}: ${L(a.head)}`); }
@@ -459,12 +459,16 @@ export async function render(el, _p, { me }) {
     const ar = h("input", { name: "name_ar", value: d ? d.name_ar : "" }), en = h("input", { name: "name_en", dir: "ltr", value: d ? d.name_en : "" });
     const parent = select("parent_employee_id", peopleOpts(), d ? d.parent_employee_id ?? "" : "");
     const head = select("head_employee_id", peopleOpts(), d ? d.head_employee_id ?? "" : "");
-    const body = () => ({ name_ar: ar.value, name_en: en.value, parent_employee_id: parent.value ? Number(parent.value) : null, head_employee_id: head.value ? Number(head.value) : null });
+    const mgr = select("approver_employee_id", peopleOpts(), d ? d.approver_employee_id ?? "" : "");
+    const team = h("input", { type: "checkbox", name: "head_team", checked: !d || d.head_team !== 0, style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } });
+    const body = () => ({ name_ar: ar.value, name_en: en.value, parent_employee_id: parent.value ? Number(parent.value) : null, head_employee_id: head.value ? Number(head.value) : null,
+      approver_employee_id: mgr.value ? Number(mgr.value) : null, head_team: team.checked });
     const dlg = dialog(d ? deptName(d) : t("oc_add_dept"), h("form", { onsubmit: async (e) => {
       e.preventDefault();
       const done = d ? await push({ op: "dept_update", id: refOf("dept", d.id), body: body() }, deptName(d)) : await push({ op: "dept_create", tmp: newKey("dept"), body: body() }, body().name_en || body().name_ar);
       if (done) dlg.close();
-    } }, field(t("oc_name_ar"), ar), field(t("oc_name_en"), en), field(t("oc_parent"), parent), field(t("oc_head_f"), head),
+    } }, field(t("oc_name_ar"), ar), field(t("oc_name_en"), en), field(t("oc_parent"), parent), field(t("dept_manager"), mgr, { hint: t("dept_manager_hint") }), field(t("oc_head_f"), head),
+      h("label", { class: "row", style: { gap: "8px", alignItems: "center" } }, team, t("dept_head_team")),
       h("div", { class: "row end", style: { flexWrap: "wrap" } },
         d ? h("button", { class: "btn danger", type: "button", onclick: async () => {
           if (!(await confirm(t("oc_remove_dept_q", { name: deptName(d) }), { danger: true }))) return;

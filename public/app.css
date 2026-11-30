@@ -861,3 +861,5 @@ section.card.dirty{border-color:var(--gold)}
 .ai-prov-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .wa-pre{white-space:pre-wrap;unicode-bidi:plaintext;font-family:inherit;font-size:13px;line-height:1.55;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;overflow-wrap:anywhere}
 .wa-loglist{margin:6px 0;padding-inline-start:18px}.wa-loglist li{margin:4px 0;overflow-wrap:anywhere}.wa-tplinfo{margin-top:6px}
+.sl-rep{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.dept-table select{min-width:150px;max-width:200px}.dept-table input:not([type=checkbox]){min-width:110px;max-width:160px}.dept-table th,.dept-table td{padding-inline:8px}.dept-table td.c{text-align:center}

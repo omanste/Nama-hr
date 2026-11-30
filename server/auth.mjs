@@ -7,7 +7,7 @@ import { nowIso, tx, getSetting } from "./db.mjs";
 import { todayMuscat } from "./leave.mjs";
 import { send, fail, readJson, HttpError } from "./http.mjs";
 import { audit } from "./audit.mjs";
-import { isApprover } from "./perm.mjs";
+import { isApprover, approvedDepartments } from "./perm.mjs";
 import { orgAccess } from "./orgchart.mjs";
 
 const ITER = 150000;
@@ -195,7 +195,7 @@ export function registerAuth(api, ctx) {
           OR approver_user_id IN (SELECT approver_user_id FROM approver_cover WHERE deputy_user_id=? AND start_date<=? AND end_date>=?)
           ${s.user.role === "hr" ? "OR route_reason='hr_final'" : ""})`).get(own, s.user.id, s.user.id, s.user.id, today, today).n;
     // check-ins outside the work sites waiting for this person (their team; HR/Admin: everyone's), counted with approvals
-    const myDepts = s.employee ? db.prepare("SELECT id FROM departments WHERE approver_employee_id=? AND active=1").all(s.employee.id).map((d) => d.id) : [];
+    const myDepts = s.employee ? approvedDepartments(db, s.employee.id) : [];
     const pendingCheckins = db.prepare(`SELECT count(*) n FROM att_checkins c JOIN employees e ON e.id=c.employee_id WHERE (c.approval='pending' OR c.flag_status='open') AND c.employee_id<>?
       ${["hr", "admin"].includes(s.user.role) ? "" : `AND (e.manager_employee_id=? ${myDepts.length ? `OR e.department_id IN (${myDepts.join(",")})` : ""} ${["ceo", "chairman"].includes(s.user.role) ? `OR e.reports_to_top IN ('${s.user.role}','both')` : ""})`}`)
       .get(...(["hr", "admin"].includes(s.user.role) ? [own] : [own, own])).n;

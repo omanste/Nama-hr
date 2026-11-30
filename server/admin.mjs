@@ -6,7 +6,7 @@ import { audit } from "./audit.mjs";
 import { createUser, ROLES, getEmployee } from "./employees.mjs";
 import { tempPassword, setPassword } from "./auth.mjs";
 import { isIsoDate } from "./leave.mjs";
-import { rerouteFallbacks } from "./requests.mjs";
+import { rerouteFallbacks, rerouteFor } from "./requests.mjs";
 import { shiftTimes, LEGACY_SHIFTS, NEW_SHIFTS, shiftDefs } from "./shifts.mjs";
 import { overtimeRates } from "./overtime.mjs";
 import { faceidMode, FACEID_MODES } from "./webauthn.mjs";
@@ -106,23 +106,27 @@ export function registerAdmin(api, ctx) {
   const cleanDept = (b, cur) => {
     const out = {};
     for (const k of ["name_ar", "name_en"]) if (k in b) out[k] = String(b[k] ?? "").trim().slice(0, 100);
-    if ("approver_employee_id" in b) {
-      const v = b.approver_employee_id === null || b.approver_employee_id === "" ? null : Number(b.approver_employee_id);
-      if (v !== null) { const e = getEmployee(db, v); if (!e || e.status === "resigned" || e.status === "terminated") throw invalid("approver_employee_id", "unknown or inactive employee"); }
-      out.approver_employee_id = v;
+    // the Manager (approves the team's requests) and the Department head (sees the team and approves first) — either may be empty
+    for (const k of ["approver_employee_id", "head_employee_id"]) if (k in b) {
+      const v = b[k] === null || b[k] === "" ? null : Number(b[k]);
+      if (v !== null) { const e = getEmployee(db, v); if (!e || e.status === "resigned" || e.status === "terminated") throw invalid(k, "unknown or inactive employee"); }
+      out[k] = v;
     }
+    if ("head_team" in b) out.head_team = b.head_team ? 1 : 0;
     if ("active" in b) out.active = b.active ? 1 : 0;
     if (!({ ...(cur || {}), ...out }).name_ar) throw invalid("name_ar", "Arabic name is required");
     return out;
   };
   api.get("/api/departments", (req, res) => {
-    const items = db.prepare(`SELECT d.*, e.name_ar approver_name_ar, e.name_en approver_name_en,
+    const items = db.prepare(`SELECT d.*, e.name_ar approver_name_ar, e.name_en approver_name_en, h.name_ar head_name_ar, h.name_en head_name_en,
       (SELECT count(*) FROM employees x WHERE x.department_id=d.id AND x.status IN ('active','on_leave')) staff_count
-      FROM departments d LEFT JOIN employees e ON e.id=d.approver_employee_id ORDER BY d.name_ar`).all();
+      FROM departments d LEFT JOIN employees e ON e.id=d.approver_employee_id LEFT JOIN employees h ON h.id=d.head_employee_id ORDER BY d.name_ar`).all();
     send(req, res, 200, { items });
   });
+  // HR and Admin add, rename and edit departments (the Departments page; Admin also under Settings)
+  const needDepts = (sess) => { if (!["hr", "admin"].includes(sess.user.role)) throw new HttpError(403, "forbidden", "You do not have permission for this"); };
   api.post("/api/departments", async (req, res) => {
-    need(req.sess, "settings.edit");
+    needDepts(req.sess);
     const v = cleanDept(await readJson(req));
     const d = tx(db, () => {
       const cols = Object.keys(v);
@@ -134,7 +138,7 @@ export function registerAdmin(api, ctx) {
     send(req, res, 201, { department: d });
   });
   api.put("/api/departments/:id", async (req, res) => {
-    need(req.sess, "settings.edit");
+    needDepts(req.sess);
     const cur = db.prepare("SELECT * FROM departments WHERE id=?").get(Number(req.params.id));
     if (!cur) throw new HttpError(404, "not_found", "Department not found");
     const v = cleanDept(await readJson(req), cur);
@@ -146,6 +150,10 @@ export function registerAdmin(api, ctx) {
       return row;
     });
     rerouteFallbacks(ctx);
+    // a new Department head or team-view setting: the team's waiting requests go to whoever now decides them (a new
+    // Manager doesn't move them: they stay with the approver they were sent to, as before)
+    if (["head_employee_id", "head_team"].some((k) => k in v && v[k] !== cur[k]))
+      for (const m of db.prepare("SELECT id FROM employees WHERE department_id=? AND status IN ('active','on_leave')").all(cur.id)) rerouteFor(ctx, m.id);
     send(req, res, 200, { department: d });
   });
 

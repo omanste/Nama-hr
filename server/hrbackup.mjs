@@ -208,7 +208,7 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
     if (pick.has("settings")) {
       for (const d of S.settings.departments || []) {
         const ex = one("SELECT * FROM departments WHERE name_ar=? OR (name_ar='' AND name_en=?)", d.name_ar || "", d.name_en || "");
-        upsert("settings", "departments", ex, { name_ar: d.name_ar, name_en: d.name_en, active: d.active, chart_order: d.chart_order });
+        upsert("settings", "departments", ex, { name_ar: d.name_ar, name_en: d.name_en, active: d.active, chart_order: d.chart_order, head_team: d.head_team === 0 ? 0 : 1 });
       }
       for (const [k, v0] of Object.entries(S.settings.settings || {})) {
         if (SECRET_OR_STATE.test(k)) continue;

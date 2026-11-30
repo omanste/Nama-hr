@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.2",
- "updated": "2026-11-30",
- "hash": "dec3380cba9a40f1",
+ "version": "1.3",
+ "updated": "2026-12-01",
+ "hash": "f90331d643fb372c",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "طلب الإجازة: رئيس القسم أولاً ثم المدير",
+   "en": "Ask for leave: your department head first, then the manager"
+  },
   {
    "ar": "الإشعارات: إشعارات واتساب، وكيف توقفها لنفسك",
    "en": "Notifications: WhatsApp notifications, and how to turn them off for yourself"
@@ -31,10 +35,6 @@
   {
    "ar": "الهيكل التنظيمي (إن سمحت الشركة).",
    "en": "The organization chart (when allowed)."
-  },
-  {
-   "ar": "اللغات في ملفك تُختار من قائمة.",
-   "en": "Languages on your profile are chosen from a list."
   }
  ],
  "intro": [],
@@ -462,6 +462,14 @@
         "en": "Maternity and paternity leave: maternity and child-care leave show for women, paternity leave for men. If yours doesn't show, ask HR to record your gender in your profile."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "يُرفع طلبك إلى رئيس قسمك أولاً (إن وُجد) ثم إلى مدير القسم، ويظهر ذلك في صفحة الطلب.",
+        "en": "Your request goes to your department head first (if there is one), then to the department's manager — the request page shows who has it."
+       }
       }
      ]
     },

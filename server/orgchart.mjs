@@ -51,7 +51,7 @@ export function chartData(db, sess) {
     });
   const externals = db.prepare("SELECT id, name_ar, name_en, title_ar, title_en, department_id, chart_order FROM org_externals WHERE active=1 ORDER BY id").all()
     .map((x) => ({ ...x, reports_to: links["x:" + x.id] || [] }));
-  const departments = db.prepare("SELECT id, name_ar, name_en, parent_employee_id, head_employee_id, chart_order FROM departments WHERE active=1 ORDER BY coalesce(chart_order, 9999), name_en, name_ar").all();
+  const departments = db.prepare("SELECT id, name_ar, name_en, parent_employee_id, head_employee_id, approver_employee_id, head_team, chart_order FROM departments WHERE active=1 ORDER BY coalesce(chart_order, 9999), name_en, name_ar").all();
   const out = { people, externals, departments, canEdit: acc.edit, me: sess.employee ? sess.employee.id : null, generated_at: nowIso() };
   if (acc.edit) {
     out.hidden = db.prepare(`SELECT id, emp_no, name_ar, name_en FROM employees WHERE ${CURRENT} AND chart_hidden=1 ORDER BY emp_no`).all();
@@ -130,10 +130,12 @@ function cleanDept(db, b, cur = null) {
   if (!cur && !v.name_ar && !v.name_en) throw invalid("name_en", "A name is required");
   if (cur && "name_ar" in v && "name_en" in v && !v.name_ar && !v.name_en) throw invalid("name_en", "A name is required");
   if (!cur && !v.name_ar) v.name_ar = v.name_en; // the list needs an Arabic name; HR can write it later
-  for (const k of ["parent_employee_id", "head_employee_id"]) if (k in b) {
+  // parent: the box it sits under; head: the Department head; approver: the Manager (approves the team's requests)
+  for (const k of ["parent_employee_id", "head_employee_id", "approver_employee_id"]) if (k in b) {
     v[k] = b[k] === null || b[k] === "" ? null : Number(b[k]);
     if (v[k] !== null && !currentEmp(db, v[k])) throw invalid(k, "unknown person");
   }
+  if ("head_team" in b) v.head_team = b.head_team ? 1 : 0;
   if ("chart_order" in b) { if (b.chart_order !== null && !Number.isInteger(b.chart_order)) throw invalid("chart_order", "must be a whole number"); v.chart_order = b.chart_order; }
   if ("active" in b) { if (typeof b.active !== "boolean") throw invalid("active", "must be true or false"); v.active = b.active ? 1 : 0; }
   return v;
@@ -209,7 +211,7 @@ function names(db) {
   const emp = (id) => { const e = id && db.prepare("SELECT emp_no, name_ar, name_en FROM employees WHERE id=?").get(id); return e ? { no: e.emp_no, ar: e.name_ar, en: e.name_en } : null; };
   const dept = (id) => { const d = id && deptRow(db, id); return d ? { ar: d.name_ar, en: d.name_en } : null; };
   const place = (p) => p && { department: dept(p.department_id), manager: emp(p.manager_employee_id), also: (p.also || []).map(emp).filter(Boolean), hidden: !!p.chart_hidden, order: p.chart_order ?? null };
-  const deptView = (d) => d && { ar: d.name_ar, en: d.name_en, parent: emp(d.parent_employee_id), head: emp(d.head_employee_id), active: !!d.active };
+  const deptView = (d) => d && { ar: d.name_ar, en: d.name_en, parent: emp(d.parent_employee_id), head: emp(d.head_employee_id), manager: emp(d.approver_employee_id), active: !!d.active };
   const extView = (x) => x && { ar: x.name_ar, en: x.name_en, title_ar: x.title_ar, title_en: x.title_en, department: dept(x.department_id), reports_to: (x.reports_to || []).map(emp).filter(Boolean), active: !!x.active };
   return { emp, place, deptView, extView };
 }
@@ -237,7 +239,11 @@ export function applyOps(ctx, sess, ops) {
       note("d" + row.id, "department", null, N.deptView(row));
     } else if (o.op === "dept_update" || o.op === "dept_remove") {
       const id = ref(o.id), before = N.deptView(deptRow(db, id));
-      if (o.op === "dept_update") opDeptUpdate(db, actor, id, b); else opDeptRemove(db, actor, id);
+      if (o.op === "dept_update") {
+        const was = deptRow(db, id), row = opDeptUpdate(db, actor, id, b);
+        // a new Department head or team-view setting: the team's waiting requests go to whoever now decides them
+        if (was && ["head_employee_id", "head_team"].some((k) => was[k] !== row[k])) for (const m of membersOf(db, id)) reroute.add(m.id);
+      } else opDeptRemove(db, actor, id);
       note("d" + id, "department", before, N.deptView(deptRow(db, id)));
     } else if (o.op === "ext_create") {
       if ("department_id" in b) b.department_id = ref(b.department_id);
@@ -302,6 +308,36 @@ export function registerOrgChart(api, ctx) {
     try { const r = seedOrgChart(ctx); console.log(`org chart: starting layout set up — ${r.matched} placed, ${r.missing.length} names not found`); }
     catch (e) { console.error("org chart: starting layout failed", e.message); }
   }
+  // once (Task 28): the Information Technology department, managed by Hassan Al Riyami, no head yet, nobody moved into it
+  if (envName(ctx.appEnv) !== "test" && !getSetting(db, "it_dept_done", false)) {
+    try { const r = seedItDept(ctx); console.log(`departments: Information Technology — ${JSON.stringify(r)}`); }
+    catch (e) { console.error("departments: Information Technology set-up failed", e.message); }
+  }
+}
+
+/** The Information Technology department (once): created if missing, with Hassan Al Riyami as its Manager (when exactly one
+ * profile matches) and on the organization chart under him; no Department head; no one is moved into it. */
+export function seedItDept(ctx) {
+  const { db } = ctx;
+  const hassan = findPerson(db, "hassan");
+  let d = db.prepare("SELECT * FROM departments WHERE lower(name_en) IN ('information technology','it') OR name_ar='تقنية المعلومات'").get();
+  const report = { manager: hassan ? "Hassan Al Riyami" : "not found — set the Manager in Departments" };
+  tx(db, () => {
+    if (!d) {
+      const r = db.prepare("INSERT INTO departments(name_ar,name_en,approver_employee_id,parent_employee_id,head_employee_id,active) VALUES(?,?,?,?,NULL,1)")
+        .run("تقنية المعلومات", "Information Technology", hassan, hassan);
+      d = db.prepare("SELECT * FROM departments WHERE id=?").get(r.lastInsertRowid);
+      audit(db, null, "department.create", "department", d.id, null, d);
+      report.created = true;
+    } else if (hassan && !d.approver_employee_id) {
+      db.prepare("UPDATE departments SET approver_employee_id=?, parent_employee_id=coalesce(parent_employee_id,?), active=1 WHERE id=?").run(hassan, hassan, d.id);
+      audit(db, null, "department.update", "department", d.id, d, db.prepare("SELECT * FROM departments WHERE id=?").get(d.id));
+      report.updated = true;
+    }
+    setSetting(db, "it_dept_done", true);
+    setSetting(db, "it_dept_report", { ...report, department_id: d.id, at: nowIso() });
+  });
+  return report;
 }
 
 /* ---------------------------------------------------------------- the starting layout (dev) */

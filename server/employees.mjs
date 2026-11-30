@@ -200,7 +200,10 @@ export function profile(db, sess, emp, today) {
   // bank details only for the person, HR, Admin and Accounts; what they changed themselves and HR hasn't verified yet
   const bank = seesBank(sess, emp);
   if (!bank) { emp = { ...emp }; for (const k of BANK) delete emp[k]; }
-  const out = { employee: emp, department: dept, seesBank: bank,
+  // the department's Department head and Manager (who see the team and approve its requests: head first, then manager)
+  const pers = (id) => (id ? db.prepare("SELECT id,emp_no,name_ar,name_en FROM employees WHERE id=?").get(id) || null : null);
+  const deptHead = dept && dept.head_employee_id !== emp.id ? pers(dept.head_employee_id) : null, deptManager = dept && dept.approver_employee_id !== emp.id ? pers(dept.approver_employee_id) : null;
+  const out = { employee: emp, department: dept, deptHead, deptManager, seesBank: bank,
     pendingChanges: mine || ["hr", "admin"].includes(sess.user.role) ? pendingChangesOf(db, emp.id) : undefined, manager, files, requests, leave: leaveSummary(db, emp, today), permissions: permissionSummary(db, emp.id, today),
     shiftSelf: !!(sess.employee && sess.employee.id === emp.id) && maySelfShift(db, emp),
     // the shift today, and a change waiting for a coming day
@@ -272,9 +275,14 @@ export function registerEmployees(api, ctx) {
   api.get("/api/staff-list", (req, res) => {
     need(req.sess, "employee.edit");
     syncLeaveStatus(db, ctx.today());
+    // reports to: the direct manager HR set, else the Department head, else the department's Manager (never oneself)
     const items = db.prepare(`SELECT e.id,e.emp_no,e.name_ar,e.name_en,e.department_id,d.name_ar dept_ar,d.name_en dept_en,e.job_title,e.join_date,e.status,e.status_auto,
-        e.last_working_day,e.photo_file_id,e.gender,(SELECT coalesce(sum(minutes),0) FROM leave_ledger l WHERE l.employee_id=e.id) remaining
-      FROM employees e LEFT JOIN departments d ON d.id=e.department_id ORDER BY e.emp_no`).all();
+        e.last_working_day,e.photo_file_id,e.gender,(SELECT coalesce(sum(minutes),0) FROM leave_ledger l WHERE l.employee_id=e.id) remaining,
+        r.name_ar reports_ar, r.name_en reports_en, hd.name_ar head_ar, hd.name_en head_en, mg.name_ar mgr_ar, mg.name_en mgr_en
+      FROM employees e LEFT JOIN departments d ON d.id=e.department_id
+        LEFT JOIN employees hd ON hd.id=d.head_employee_id AND hd.id<>e.id LEFT JOIN employees mg ON mg.id=d.approver_employee_id AND mg.id<>e.id
+        LEFT JOIN employees r ON r.id=coalesce(e.manager_employee_id, CASE WHEN d.head_employee_id<>e.id THEN d.head_employee_id END, CASE WHEN d.approver_employee_id<>e.id THEN d.approver_employee_id END)
+      ORDER BY e.emp_no`).all();
     const current = items.filter((e) => e.status === "active" || e.status === "on_leave");
     // where each current person is right now (from today's attendance)
     const today = ctx.today(), nowMin = clockMin(ctx.clock());
@@ -474,6 +482,7 @@ export function registerEmployees(api, ctx) {
       }
       db.prepare("UPDATE employees SET manager_employee_id=NULL WHERE manager_employee_id=?").run(cur.id);
       db.prepare("UPDATE departments SET approver_employee_id=NULL WHERE approver_employee_id=?").run(cur.id);
+      db.prepare("UPDATE departments SET head_employee_id=NULL WHERE head_employee_id=?").run(cur.id);
       db.prepare("DELETE FROM leave_ledger WHERE employee_id=?").run(cur.id);
       db.prepare("DELETE FROM cap_reviews WHERE employee_id=?").run(cur.id);
       db.prepare("DELETE FROM files WHERE employee_id=?").run(cur.id);
