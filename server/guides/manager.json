@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.2",
+ "version": "1.3",
  "updated": "2026-12-01",
- "hash": "0f1ba56d07d79423",
+ "hash": "6b89cfe3a3c3a5bf",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "خطوة جديدة: إذا كنت رئيس القسم — طلبات فريقك أولاً ثم المدير",
+   "en": "New step: If you are a Department head — your team's requests first, then the manager"
+  },
   {
    "ar": "رئيس القسم: تصلك الطلبات أولاً ثم المدير",
    "en": "Department heads: requests come to you first, then the manager"
@@ -145,14 +149,6 @@
         "en": "You get the requests of the people HR made you direct manager of, otherwise your department's. A rejection needs a reason, which the person sees. Sick, bereavement, marriage, Hajj and Umrah leave need a document attached before approval."
        },
        "small": true
-      },
-      {
-       "type": "p",
-       "small": true,
-       "text": {
-        "ar": "🧭 إذا كنت «رئيس القسم»: تصلك طلبات فريقك أولاً، وبعد موافقتك تُحال إلى مدير القسم. وإن لم يكن للقسم رئيس تصل الطلبات إلى المدير مباشرة.",
-        "en": "🧭 If you are a Department head: your team's requests come to you first, and after you approve they go to the department's Manager. With no head, requests go straight to the Manager."
-       }
       }
      ]
     },
@@ -167,6 +163,66 @@
        "text": {
         "ar": "تنتقل الإجازة إلى الموارد البشرية للموافقة النهائية، ولا تُخصم الأيام من الرصيد إلا بعد اعتمادها. يرى الموظف في طلبه أنك وافقت وأنه بانتظار الموارد البشرية.",
         "en": "Leave then goes to HR for the final approval; days come off the balance only after HR approves. The person sees that you approved and that it waits for HR."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "إذا كنت رئيس القسم",
+      "en": "If you are a Department head"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "لكل قسم «المدير» و«رئيس القسم» (ويمكن أن يكون أحدهما فارغاً). إذا كنت رئيس القسم تصلك طلبات فريقك أولاً: الإجازات والاستئذانات وتصحيح البصمة والعمل بعد الدوام والمهام الخارجية.",
+        "en": "Each department has a Manager and a Department head (either can be empty). If you are the Department head, your team's requests come to you first: leave, permissions, fingerprint corrections, extra time after hours and external tasks."
+       }
+      },
+      {
+       "type": "chips",
+       "arrow": true,
+       "items": {
+        "ar": [
+         "طلب الموظف",
+         "رئيس القسم",
+         "المدير",
+         "الموارد البشرية (للإجازات)"
+        ],
+        "en": [
+         "Staff request",
+         "Department head",
+         "Manager",
+         "HR (for leave)"
+        ]
+       }
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "بعد موافقتك يُحال الطلب إلى مدير القسم ويصله إشعار «وافق عليه رئيس القسم — بانتظار موافقتك»، ويرى الموظف أن رئيس القسم وافق.",
+         "الرفض أو الإعادة للتعديل منك يُنهي الطلب أو يعيده للموظف كالمعتاد.",
+         "ترى فريقك كما يراه المدير: حضور الفريق، وسجل الحضور الإلكتروني، وطلبات الاعتماد، وتقرير الاستئذانات.",
+         "طلبك أنت يذهب إلى مدير القسم. وبما أنك تعتمد طلبات، اختر نائباً عند طلب إجازتك.",
+         "إن لم يكن للقسم رئيس، أو أوقفت الموارد البشرية «رئيس القسم يرى الفريق»، تذهب الطلبات إلى المدير مباشرة."
+        ],
+        "en": [
+         "Once you approve, the request goes to the department's Manager, who is told “Approved by the department head — awaiting your approval”; the person sees that the head approved.",
+         "If you reject it or return it for changes, it ends or goes back to the person as usual.",
+         "You see your team as the Manager does: team attendance, the online check-in log, requests to approve and the permissions report.",
+         "Your own requests go to the department's Manager. As you approve requests, name a deputy when you ask for leave.",
+         "With no head, or when HR turns off “Head sees team”, requests go straight to the Manager."
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "في صفحة الطلب يظهر «لدى: … · رئيس القسم (ثم المدير)». رئيس القسم ومدير القسم يظهران أيضاً في ملف كل موظف في بطاقة «الوظيفة».",
+        "en": "The request page shows “With: … · Department head (then the manager)”. The department head and manager also show on each person's profile, in the Job card."
        }
       }
      ]

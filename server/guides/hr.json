@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.4",
+ "version": "1.5",
  "updated": "2026-12-01",
- "hash": "fb4cb0900c84bc56",
+ "hash": "4a1c5606e36d00ad",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "قائمة الموظفين والملف: يتبع ورئيس القسم والمدير",
+   "en": "Staff list and profile: Reports to, Department head and Manager"
+  },
   {
    "ar": "خطوة جديدة: الأقسام — المدير ورئيس القسم، والاعتماد من رئيس القسم ثم المدير",
    "en": "New step: Departments — Manager and Department head, approvals head → manager"
@@ -31,10 +35,6 @@
   {
    "ar": "الأدلة الآن داخل البوابة في «دليل الاستخدام» حسب دور كل موظف، وتصلهم إشعارات عند تحديثها.",
    "en": "The guides are now inside the portal under “User guides”, by role, with a notification when they change."
-  },
-  {
-   "ar": "البانتري: عامل البانتري، قائمة الأصناف، أماكن التوصيل، الطلبات المباشرة والتقارير.",
-   "en": "Pantry: the office boy, the menu, delivery places, live orders and reports."
   }
  ],
  "intro": [
@@ -266,6 +266,14 @@
         "en": "“Export Excel” and “Export PDF” follow the filters and the language. “On leave” is set by itself during approved leave. Resigned and Terminated need the last working day and can no longer sign in. The “Missing details” box counts who has no department, job title, join date, or a name in either language."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "تحت اسم القسم سطر «↳ يتبع»: المدير المباشر إن حُدد، وإلا رئيس القسم، وإلا مدير القسم. وملف Excel يضيف «يتبع» و«رئيس القسم» و«المدير». ولنقل موظف إلى قسم آخر غيّر «القسم» في ملفه.",
+        "en": "Under the department name, a “↳ Reports to” line: the direct manager if set, else the department head, else the department's manager. The Excel export adds Reports to, Department head and Manager. To move someone to another department, change the department on their profile."
+       }
       }
      ]
     },
@@ -562,6 +570,14 @@
         "en": "Phone numbers are saved in full with the country code. The emergency contact's relationship comes from the family list (the system admin edits it in “Settings” › “Holidays & lists”), and the phone and relationship conversion report on “Staff” lists what needs a look."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "بطاقة «الوظيفة» تعرض أيضاً «رئيس القسم» و«المدير» للقسم؛ ويُعيَّنان من «الأقسام».",
+        "en": "The Job card also shows the department's Department head and Manager; they are set under “Departments”."
+       }
       }
      ]
     },
