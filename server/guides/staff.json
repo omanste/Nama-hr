@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.3",
+ "version": "1.4",
  "updated": "2026-12-01",
- "hash": "f90331d643fb372c",
+ "hash": "cd666a87b127ff24",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "ورديتك: دوام 10–5 و10–6 ينتهي بعد 7 / 8 ساعات من حضورك",
+   "en": "Your shift: 10–5 and 10–6 end 7 / 8 hours after your arrival"
+  },
   {
    "ar": "طلب الإجازة: رئيس القسم أولاً ثم المدير",
    "en": "Ask for leave: your department head first, then the manager"
@@ -31,10 +35,6 @@
   {
    "ar": "الطلب من البانتري واختيار مكان التوصيل من القائمة.",
    "en": "Ordering from the pantry, choosing the delivery place from the list."
-  },
-  {
-   "ar": "الهيكل التنظيمي (إن سمحت الشركة).",
-   "en": "The organization chart (when allowed)."
   }
  ],
  "intro": [],
@@ -297,13 +297,23 @@
        "type": "chips",
        "items": {
         "ar": [
-         "المرن · حضور 08:30–09:15، الانصراف بعد 9 ساعات",
-         "10–5 · 10–6"
+         "المرن · حضور 08:30–09:15، الانصراف بعد 9 ساعات (8 عمل + ساعة استراحة)",
+         "10–5 · من 10:00، الانصراف بعد 7 ساعات",
+         "10–6 · من 10:00، الانصراف بعد 8 ساعات"
         ],
         "en": [
-         "Flexible · in 08:30–09:15, out 9 hours later",
-         "10–5 · 10–6"
+         "Flexible · in 08:30–09:15, out 9 hours later (8 work + 1 hour break)",
+         "10–5 · from 10:00, out 7 hours later",
+         "10–6 · from 10:00, out 8 hours later"
         ]
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "في دوام 10–5 و10–6 الحضور قبل 10:00 يُحتسب 10:00، والحضور بعدها يُسجَّل تأخيراً لكن الانصراف يتأخر معه لتكمل ساعاتك (حضور 10:20 ← انصراف 17:20 في 10–5). ولا استراحة محتسبة فيهما.",
+        "en": "On 10–5 and 10–6 an arrival before 10:00 counts as 10:00; arriving later is recorded as late, but your check-out moves with it so you still work your hours (in 10:20 → out 17:20 on 10–5). They have no break."
        }
       }
      ]

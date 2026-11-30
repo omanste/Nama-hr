@@ -67,6 +67,8 @@ export function canCheckIn(db, emp) {
   return { ok: true };
 }
 
+/** The day's check-out time is known: a shift that ends from the arrival (Flexible, 10–5, 10–6) once the person arrived. */
+const arrivedOrFixed = (sh) => { const sl = sh.flex || sh.slide; return !sl || sl.effIn !== null; };
 /** Who approves a person's check-in outside the work sites: their direct manager, else their department's approver. */
 export function approversOf(db, emp) {
   // someone who reports straight to top management: the CEO, the Chairman, or both (either one decides)
@@ -231,7 +233,7 @@ export function registerCheckin(api, ctx) {
       next, sites: sites.length, shift_end: pad2(shift.end),
       // flexible hours: the on-time window, and once arrived, today's own check-out time (the home badge counts down to it)
       flex: shift.flex ? { from: pad2(shift.flex.from), to: pad2(shift.flex.to), hours: shift.flex.hours } : null,
-      expected_out: (!shift.flex || shift.flex.effIn !== null) && next === "out" && workingDay(db, emp, day) ? pad2(shift.end) : null, now: pad2(now),
+      expected_out: arrivedOrFixed(shift) && next === "out" && workingDay(db, emp, day) ? pad2(shift.end) : null, now: pad2(now),
       // 30 minutes after the shift and still checked in: "check out now" or "I'm still working" (with a reason)
       after_hours: next === "out" && workingDay(db, emp, day) && now > shift.end + AFTER_HOURS_MIN, staying: open ? { reason: open.reason } : null,
       missed: missedCheckout(db, emp, day) });
@@ -402,7 +404,7 @@ export function registerCheckin(api, ctx) {
     send(req, res, 200, { inside: !!where.inside, site: where.inside === true ? null : where.inside, nearest: where.nearest, distance: where.distance,
       after_hours: after && !(open && open.reason), shift_end: pad2(shift.end),
       // flexible hours: checking out before one's own check-out time counts as leaving early (the page asks first)
-      early: kind === "out" && (!shift.flex || shift.flex.effIn !== null) && workingDay(db, emp, today) && now < shift.end ? shift.end - now : 0 });
+      early: kind === "out" && arrivedOrFixed(shift) && workingDay(db, emp, today) && now < shift.end ? shift.end - now : 0 });
   });
 
   // "I'm still working" (asked 30 minutes after the shift): a reason; the extra time goes to the manager once they check out

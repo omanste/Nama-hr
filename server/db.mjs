@@ -305,6 +305,15 @@ const MIGRATIONS = [
   // 51: the department head (head_employee_id, already on the organization chart) also gets the team view and approves first,
   // before the department's manager — unless HR turns that off for the department (head_team = 0)
   (db) => db.exec("ALTER TABLE departments ADD COLUMN head_team INTEGER NOT NULL DEFAULT 1;"),
+  // 52: Shift 10–5 is 7 hours and Shift 10–6 is 8 hours, no break, ending the required hours after the arrival (from 10:00):
+  // the saved fixed end and the old hours / break are replaced; who is on which shift (and its history) is not touched
+  (db) => {
+    const row = db.prepare("SELECT value FROM settings WHERE key='shifts'").get();
+    if (!row) return;
+    let s; try { s = JSON.parse(row.value) || {}; } catch { return; }
+    for (const [n, hours] of [[6, 7], [7, 8]]) s[n] = { start: (s[n] && s[n].start) || "10:00", work_hours: hours, break_min: 0 };
+    db.prepare("UPDATE settings SET value=? WHERE key='shifts'").run(JSON.stringify(s));
+  },
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

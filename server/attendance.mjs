@@ -163,7 +163,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     const awayMin = gaps.reduce((a, [x, y]) => a + uncovered(x, y, covers), 0);
     const excusedAt = (sh) => approved.filter((r) => PERMISSION_TYPES.includes(r.type)).map((r) => permissionSpan(r.type, { time: r.early_time, endTime: r.end_time, dayStart: sh.start, dayEnd: sh.end }));
     const day = computeDay({
-      shift, shiftAt: shift.flex ? (inn) => shiftFor(db, emp, date, inn) : null, excusedAt, covered, grace, rest: isRestDay(date), holiday: holidays.has(date), leave: leaveReq ? leaveReq.type : null,
+      shift, shiftAt: shift.flex || shift.slide ? (inn) => shiftFor(db, emp, date, inn) : null, excusedAt, covered, grace, rest: isRestDay(date), holiday: holidays.has(date), leave: leaveReq ? leaveReq.type : null,
       pending: on.some((r) => r.status === "pending" && r.type !== "comp_day") || waiting.has(date),
       waitingCheckin: waiting.has(date), rejected: rejected.get(date) || [], awayMin,
       now: date === today ? nowMin : null, // today's time: the day isn't judged before its shift ends
@@ -177,7 +177,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     if (awayMin) day.away = awayMin; // ⚠️ time away without an approved permission or break
     const brk = approved.find((r) => r.type === "break" && r.start_date === date);
     if (brk) { const dt = (() => { try { return JSON.parse(brk.details || "{}"); } catch { return {}; } })(); if (dt.actual_minutes !== undefined) day.breakTaken = { from: dt.actual_start, to: dt.actual_end, minutes: dt.actual_minutes }; }
-    day.shift = { no: shift.no, start: shift.start, end: day.expectedOut ?? shift.end, brk: shift.brk || 0, ramadan: shift.ramadan, ...(shift.flex ? { flex: true, from: shift.flex.from, to: shift.flex.to, hours: shift.flex.hours } : {}) };
+    day.shift = { no: shift.no, start: shift.start, end: day.expectedOut ?? shift.end, brk: shift.brk || 0, ramadan: shift.ramadan, ...(shift.flex ? { flex: true, from: shift.flex.from, to: shift.flex.to, hours: shift.flex.hours } : {}), ...(shift.slide ? { slide: true, from: shift.slide.from, hours: shift.slide.hours } : {}) };
     day.info = !start || date < start; // before the policy applies: for information only (§17)
     if (holidays.has(date)) day.holiday = holidays.get(date);
     if (useOnline && byDay.has(date)) day.checkins = byDay.get(date);

@@ -168,7 +168,7 @@ function shiftsCard(settings, save) {
     if (n === 5) { r.flex_from = tm("s5_from", d.flex_from); r.flex_to = tm("s5_to", d.flex_to); }
     return h("div", { class: "shift-def card" }, h("h3", null, t(`shift_${n}`)), h("p", { class: "sub" }, t(`shift_${n}_hint`)),
       h("div", { class: "fields" },
-        n === 5 ? [field(t("flex_start"), r.flex_from), field(t("flex_end"), r.flex_to)] : [field(t("shift_start"), r.start), field(t("shift_end"), r.end)],
+        n === 5 ? [field(t("flex_start"), r.flex_from), field(t("flex_end"), r.flex_to)] : [field(t("shift_late_from"), r.start)],
         field(t("flex_hours"), r.work_hours), field(t("shift_break"), r.break_min)));
   });
   const rem = h("input", { type: "number", name: "remind_before_out_min", min: 1, max: 120, step: 1, value: settings.remind_before_out_min ?? 10, style: { maxWidth: "120px" } });
@@ -176,7 +176,7 @@ function shiftsCard(settings, save) {
     const r = rows[n], d = S[n] || {};
     const out = { work_hours: Number(r.work_hours.value), break_min: Number(r.break_min.value) };
     if (n === 5) { out.flex_from = r.flex_from.value; out.flex_to = r.flex_to.value; out.start = r.flex_from.value; out.end = d.end || "17:30"; }
-    else { out.start = r.start.value; out.end = r.end.value; }
+    else { out.start = r.start.value; } // 10–5 / 10–6: the day ends the work hours after the arrival
     return [n, out];
   }));
   return h("section", { class: "card", id: "shifts" }, h("h2", null, t("shifts_title")), h("p", { class: "sub" }, t("shifts_hint")),

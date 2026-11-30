@@ -4,7 +4,9 @@ import { getSetting } from "./db.mjs";
 /* Shifts (Admin › Settings › Shifts) — exactly three are offered:
  *   5 Flexible (the default): arrive 08:30–09:15 (on time), the day ends work hours + break after the arrival
  *     (in 08:45 → out 17:45); an arrival before 08:30 counts from 08:30; late counts from 09:15.
- *   6 Shift 10–5 and 7 Shift 10–6: fixed times; late after the start, early before the end.
+ *   6 Shift 10–5 (7 hours) and 7 Shift 10–6 (8 hours), no break: the day ends the required hours after the arrival
+ *     (in 10:20 → out 17:20 / 18:20); an arrival before 10:00 counts from 10:00; late counts from 10:00 — so a late
+ *     arrival still works the full hours.
  * Each stores its start, end, flexible window, work hours and break (Admin edits them). The older shifts 1–4 stay readable
  * so past attendance keeps the shift it was recorded under; who was on which shift from which day is in shift_history
  * (a change by HR / Admin applies from the next day). The one-hour break is included automatically. */
@@ -16,8 +18,8 @@ export const SELF_SHIFTS = []; // staff don't choose their shift: HR / Admin ass
 export const SHIFT_DEFAULTS = { 1: ["08:30", "17:30"], 2: ["09:00", "18:00"], 3: ["10:00", "17:00"], 4: ["10:00", "18:00"] };
 export const SHIFT_DEFS = {
   5: { kind: "flex", start: "08:30", end: "17:30", flex_from: "08:30", flex_to: "09:15", work_hours: 8, break_min: 60 },
-  6: { kind: "fixed", start: "10:00", end: "17:00", flex_from: null, flex_to: null, work_hours: 6, break_min: 60 },
-  7: { kind: "fixed", start: "10:00", end: "18:00", flex_from: null, flex_to: null, work_hours: 7, break_min: 60 },
+  6: { kind: "late_start", start: "10:00", flex_from: null, flex_to: null, work_hours: 7, break_min: 0 },
+  7: { kind: "late_start", start: "10:00", flex_from: null, flex_to: null, work_hours: 8, break_min: 0 },
 };
 export const REST_DAYS = [5, 6]; // Friday, Saturday
 const hm = (s) => { const [h, m] = String(s).split(":").map(Number); return h * 60 + m; };
@@ -71,10 +73,12 @@ export function shiftFor(db, emp, date, inMin = null, { latest = false } = {}) {
       const effIn = known ? Math.max(inMin, from) : latest ? to : from;
       return { no, start: to, end: effIn + need + brk, expected: need, brk, grace: 0, ramadan, flex: { from, to, hours: need / 60, effIn: known ? effIn : null } };
     }
-    const start = hm(d.start);
-    if (ramadan) return { no, start, end: start + rHours * 60, expected: rHours * 60, brk: 0, grace: 0, ramadan: true };
-    const end = hm(d.end);
-    return { no, start, end, expected: Math.max(0, end - start - brk), brk, grace: 0, ramadan: false };
+    // 10–5 / 10–6: late after the start; the day ends the required hours (+ break, if Admin set one) after the arrival,
+    // an arrival before the start counting from the start
+    const start = hm(d.start || "10:00"), need = (ramadan ? rHours : Number(d.work_hours) || 8) * 60;
+    const known = inMin !== null && inMin !== undefined;
+    const effIn = known ? Math.max(inMin, start) : start;
+    return { no, start, end: effIn + need + brk, expected: need, brk, grace: 0, ramadan, slide: { from: start, hours: need / 60, effIn: known ? effIn : null } };
   }
   // an older shift (past attendance)
   const s = shiftTimes(db)[no] || shiftTimes(db)[2];

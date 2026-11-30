@@ -254,17 +254,18 @@ export function registerAdmin(api, ctx) {
         const n = Number(k);
         if (!NEW_SHIFTS.includes(n) || !v || typeof v !== "object") throw invalid("shifts", `unknown shift ${k}`);
         const d = { ...cur[n], ...v, kind: cur[n].kind };
-        for (const f of ["start", "end"]) if (!T.test(String(d[f]))) throw invalid(`shifts.${n}.${f}`, "time must be HH:MM");
-        if (d.end <= d.start) throw invalid(`shifts.${n}.end`, "the shift must end after it starts");
+        // the day ends from the arrival (the hours after it), so only the start is needed; an old saved end is kept as is
+        if (!T.test(String(d.start))) throw invalid(`shifts.${n}.start`, "time must be HH:MM");
+        if (d.end != null && d.end !== "" && !T.test(String(d.end))) throw invalid(`shifts.${n}.end`, "time must be HH:MM");
         if (d.kind === "flex") {
           for (const f of ["flex_from", "flex_to"]) if (!T.test(String(d[f]))) throw invalid(`shifts.${n}.${f}`, "time must be HH:MM");
           if (d.flex_to < d.flex_from) throw invalid(`shifts.${n}.flex_to`, "the latest on-time arrival can't be before the earliest");
         } else { d.flex_from = null; d.flex_to = null; }
         if (!(typeof d.work_hours === "number" && d.work_hours >= 1 && d.work_hours <= 12 && (d.work_hours * 4) % 1 === 0)) throw invalid(`shifts.${n}.work_hours`, "work hours must be 1–12 (in quarter hours)");
         if (!(Number.isInteger(d.break_min) && d.break_min >= 0 && d.break_min <= 180)) throw invalid(`shifts.${n}.break_min`, "break must be 0–180 minutes");
-        out[n] = { start: d.start, end: d.end, flex_from: d.flex_from, flex_to: d.flex_to, work_hours: d.work_hours, break_min: d.break_min };
+        out[n] = { start: d.start, end: d.end ?? null, flex_from: d.flex_from, flex_to: d.flex_to, work_hours: d.work_hours, break_min: d.break_min };
       }
-      b.shifts = { ...Object.fromEntries(NEW_SHIFTS.map((n) => [n, { start: cur[n].start, end: cur[n].end, flex_from: cur[n].flex_from, flex_to: cur[n].flex_to, work_hours: cur[n].work_hours, break_min: cur[n].break_min }])), ...out };
+      b.shifts = { ...Object.fromEntries(NEW_SHIFTS.map((n) => [n, { start: cur[n].start, end: cur[n].end ?? null, flex_from: cur[n].flex_from, flex_to: cur[n].flex_to, work_hours: cur[n].work_hours, break_min: cur[n].break_min }])), ...out };
     }
     for (const k of ["remind_checkin_min", "remind_checkout_min", "remind_before_out_min"]) if (k in b && !(Number.isInteger(b[k]) && b[k] >= 1 && b[k] <= 120)) throw invalid(k, "Enter 1–120 minutes");
     if ("att_sites" in b) {

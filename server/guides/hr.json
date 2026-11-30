@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.5",
+ "version": "1.6",
  "updated": "2026-12-01",
- "hash": "4a1c5606e36d00ad",
+ "hash": "4fab29b950530533",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الورديات: 10–5 (7 ساعات) و10–6 (8 ساعات) تنتهي من وقت الحضور، والتأخير من 10:00",
+   "en": "Shifts: 10–5 (7 h) and 10–6 (8 h) end from the arrival, late from 10:00"
+  },
   {
    "ar": "قائمة الموظفين والملف: يتبع ورئيس القسم والمدير",
    "en": "Staff list and profile: Reports to, Department head and Manager"
@@ -31,10 +35,6 @@
   {
    "ar": "خطوة جديدة: دليل الاستخدام — من يرى أي دليل، والبحث، وPDF، وإشعارات التحديث؛ وتبويبان في تحديثات نظام الموارد البشرية",
    "en": "New step: User guides — who sees which guide, search, PDF and update notifications; HR system updates has two tabs"
-  },
-  {
-   "ar": "الأدلة الآن داخل البوابة في «دليل الاستخدام» حسب دور كل موظف، وتصلهم إشعارات عند تحديثها.",
-   "en": "The guides are now inside the portal under “User guides”, by role, with a notification when they change."
   }
  ],
  "intro": [
@@ -559,8 +559,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "افتح الملف لتعديل أي قسم أو ضبط الرصيد («تعيين الرصيد إلى» عدد أيام). في بطاقة «الوظيفة» اختر المدير المباشر والوردية: المرن (حضور 08:30–09:15، الانصراف بعد 9 ساعات)، أو 10–5، أو 10–6. يسري تغيير الوردية من اليوم التالي. سجّل الجنس لكل موظف (يحدد ظهور إجازة الأمومة أو الأبوة). الرقم الوظيفي بصيغة NAMA-007.",
-        "en": "Open a profile to edit any section or set the balance (“Set balance to” N days). On the “Job” card choose the direct manager and the shift: Flexible (in 08:30–09:15, out 9 hours later), 10–5 or 10–6. A shift change applies from the next day. Record everyone's gender (it decides whether maternity or paternity leave shows). Staff IDs are written NAMA-007."
+        "ar": "افتح الملف لتعديل أي قسم أو ضبط الرصيد («تعيين الرصيد إلى» عدد أيام). في بطاقة «الوظيفة» اختر المدير المباشر والوردية: المرن (حضور 08:30–09:15، الانصراف بعد 9 ساعات)، أو 10–5 (من 10:00، الانصراف بعد 7 ساعات)، أو 10–6 (من 10:00، الانصراف بعد 8 ساعات)؛ في هذين الحضور قبل 10:00 يُحتسب 10:00، والتأخير يُحسب من 10:00 والانصراف يتأخر معه، ولا استراحة. يسري تغيير الوردية من اليوم التالي. سجّل الجنس لكل موظف (يحدد ظهور إجازة الأمومة أو الأبوة). الرقم الوظيفي بصيغة NAMA-007.",
+        "en": "Open a profile to edit any section or set the balance (“Set balance to” N days). On the “Job” card choose the direct manager and the shift: Flexible (in 08:30–09:15, out 9 hours later), 10–5 (from 10:00, out 7 hours later) or 10–6 (from 10:00, out 8 hours later); on these two an arrival before 10:00 counts as 10:00, late counts from 10:00 and the check-out moves with it, and there is no break. A shift change applies from the next day. Record everyone's gender (it decides whether maternity or paternity leave shows). Staff IDs are written NAMA-007."
        }
       },
       {
