@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.5",
+ "version": "1.6",
  "updated": "2026-12-01",
- "hash": "2b21d7438b67ef5e",
+ "hash": "e4d5794c3069187b",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الهيكل التنظيمي: الأقسام مع مديريها، والخط المتصل مديرك المباشر",
+   "en": "Organization chart: departments with their manager; solid line = your manager"
+  },
   {
    "ar": "قرار مديرك نهائي؛ والإجازة المرضية تحتاج الشهادة؛ والمغادرة المبكرة من انصرافك الفعلي",
    "en": "Your manager's decision is final; sick leave needs the certificate; early leave from your actual check-out"
@@ -31,10 +35,6 @@
   {
    "ar": "خطوة جديدة: دليل الاستخدام — مكان أدلتك، والبحث فيها، واختيار اللغة، وتنزيلها PDF",
    "en": "New step: User guides — find your guides, search them, choose the language and download a PDF"
-  },
-  {
-   "ar": "دليل الموظف الآن داخل البوابة في «دليل الاستخدام»، مع البحث وتنزيل PDF للهاتف أو الكمبيوتر.",
-   "en": "The staff guide is now inside the portal under “User guides”, with search and PDF for phone or computer."
   }
  ],
  "intro": [],
@@ -759,8 +759,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "عندما تفعّله الشركة يظهر تبويب «الهيكل التنظيمي» ويعرض من هو من في نماء: رئيس مجلس الإدارة والرئيس التنفيذي في الأعلى، ثم المدراء وكل قسم مع موظفيه. ويظهر صندوقك بإطار ذهبي.",
-        "en": "When the company turns it on, an “Organization chart” tab shows who is who at Nama: the Chairman and the CEO at the top, then the managers and each department with its people. Your own box is highlighted in gold."
+        "ar": "عندما تفعّله الشركة يظهر تبويب «الهيكل التنظيمي» ويعرض من هو من في نماء: رئيس مجلس الإدارة في الأعلى، والرئيس التنفيذي تحته، ثم كل قسم مع مديره وموظفيه. الخط المتصل مديرك المباشر (الذي يعتمد طلباتك)، والخط المنقط ارتباط إضافي للهيكل فقط. ويظهر صندوقك بإطار ذهبي.",
+        "en": "When the company turns it on, an “Organization chart” tab shows who is who at Nama: the Chairman at the top, the CEO under him, then each department with its manager and staff. A solid line is your direct manager (who approves your requests); a dotted line is an extra link, on the chart only. Your own box is highlighted in gold."
        }
       },
       {

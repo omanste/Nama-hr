@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.4",
+ "version": "1.5",
  "updated": "2026-12-01",
- "hash": "e4c89094651a1023",
+ "hash": "bfe4840f43b6a6b0",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "الهيكل التنظيمي: الرئيس ثم الرئيس التنفيذي ثم الأقسام، وخطوط متصلة ومنقطة، وPDF لقسم واحد",
+   "en": "Organization chart: Chairman, CEO, then departments; solid and dotted lines; PDF of one department"
+  },
   {
    "ar": "قرارك نهائي (والإجازة المرضية تُحال للموارد البشرية)؛ والمغادرة المبكرة تُحتسب من الانصراف الفعلي",
    "en": "Your decision is final (sick leave goes on to HR); early leave counted from the actual check-out"
@@ -31,10 +35,6 @@
   {
    "ar": "دليل المدير المباشر الآن داخل البوابة في «دليل الاستخدام»، مع البحث وتنزيل PDF للهاتف أو الكمبيوتر.",
    "en": "The manager guide is now inside the portal under “User guides”, with search and PDF for phone or computer."
-  },
-  {
-   "ar": "الهيكل التنظيمي: عرض الشركة، البحث، وتصدير PDF.",
-   "en": "Organization chart: view the company, search, export PDF."
   }
  ],
  "intro": [
@@ -528,8 +528,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تبويب «الهيكل التنظيمي» يعرض الشركة من ملفات الموظفين: رئيس مجلس الإدارة والرئيس التنفيذي في الأعلى، وبينهما المرتبطون بالاثنين (إطار ذهبي متقطع)، ثم المدراء والأقسام وعدد أفراد كل قسم. ابحث بالاسم ليُبرز الصندوق، واضغط أي صندوق لترى القسم ومن يتبعه والرقم الوظيفي.",
-        "en": "The “Organization chart” tab shows the company from the staff profiles: the Chairman and the CEO at the top, the people linked to both between them (gold dashed box), then the managers and the departments with how many people each has. Search a name to highlight their box; tap any box for the department, who they report to and the employee no."
+        "ar": "تبويب «الهيكل التنظيمي» يعرض الشركة من ملفات الموظفين: رئيس مجلس الإدارة في الأعلى، والرئيس التنفيذي تحته، ثم الأقسام — كل قسم صندوق، تحته مديره (ورئيسه إن وُجد) ثم موظفوه. الخط المتصل هو المدير المباشر الذي تتبعه الموافقات، والخط المنقط «يتبع أيضاً» للهيكل فقط. ابحث بالاسم ليُبرز الصندوق، واضغط أي صندوق لترى القسم ومن يتبعه.",
+        "en": "The “Organization chart” tab shows the company from the staff profiles: the Chairman at the top, the CEO under him, then the departments — each department a box, its manager (and head, if set) under it, then its staff. A solid line is the main manager, whom approvals follow; a dotted line is “Also reports to”, on the chart only. Search a name to highlight their box; tap any box for the department and who they report to."
        }
       },
       {
@@ -551,8 +551,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "للعرض فقط للمدراء. «تصدير PDF» بحجم A3 أفقي مع الشعار والتاريخ. الهيكل بالعربية من اليمين إلى اليسار، وعلى الهاتف اسحبه يميناً ويساراً.",
-        "en": "View-only for managers. “Export PDF” is A3 landscape with the logo and the date. In Arabic the chart runs right to left; on a phone, scroll it sideways."
+        "ar": "للعرض فقط للمدراء. «تصدير PDF» بحجم A3 أفقي مع الشعار والتاريخ ودليل الخطوط: الشركة كاملة أو قسم واحد. الهيكل بالعربية من اليمين إلى اليسار، وعلى الهاتف اسحبه أو كبّره بإصبعين.",
+        "en": "View-only for managers. “Export PDF” is A3 landscape with the logo, the date and the legend: the whole company or one department. In Arabic the chart runs right to left; on a phone, drag it or pinch to zoom."
        },
        "small": true
       }

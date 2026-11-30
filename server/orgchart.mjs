@@ -70,7 +70,7 @@ function reorder(db, deptId, empId, beforeId) {
   ids.forEach((id, i) => db.prepare("UPDATE employees SET chart_order=? WHERE id=?").run(i + 1, id));
 }
 const placeOf = (db, id) => {
-  const e = db.prepare("SELECT department_id, manager_employee_id, chart_order, chart_hidden FROM employees WHERE id=?").get(id);
+  const e = db.prepare("SELECT name_ar, name_en, job_title, department_id, manager_employee_id, chart_order, chart_hidden FROM employees WHERE id=?").get(id);
   return e && { ...e, also: linksOf(db, "e:" + id) };
 };
 function setLinks(db, node, ids, main = null) {
@@ -93,6 +93,12 @@ function opPerson(ctx, sess, empId, body, action = "org.person") {
   const before = placeOf(db, cur.id);
   const prof = {};
   for (const k of ["department_id", "manager_employee_id"]) if (k in body) prof[k] = body[k] === "" ? null : body[k];
+  // the name and job title, edited on the chart as on the profile
+  for (const k of ["name_ar", "name_en", "job_title"]) if (k in body) {
+    prof[k] = String(body[k] ?? "").trim();
+    if (prof[k].length > 120) throw invalid(k, "too long");
+  }
+  if (("name_ar" in prof || "name_en" in prof) && !(prof.name_ar ?? cur.name_ar) && !(prof.name_en ?? cur.name_en)) throw invalid("name_en", "A name is required");
   const values = Object.keys(prof).length ? cleanEmployee(db, prof, cur, { today: ctx.today() }) : {};
   const also = "also" in body ? checkPeople(db, body.also || [], "also").filter((m) => m !== cur.id) : null;
   if ("chart_hidden" in body && typeof body.chart_hidden !== "boolean") throw invalid("chart_hidden", "must be true or false");
@@ -210,7 +216,7 @@ function opExtRemove(db, actor, id) {
 function names(db) {
   const emp = (id) => { const e = id && db.prepare("SELECT emp_no, name_ar, name_en FROM employees WHERE id=?").get(id); return e ? { no: e.emp_no, ar: e.name_ar, en: e.name_en } : null; };
   const dept = (id) => { const d = id && deptRow(db, id); return d ? { ar: d.name_ar, en: d.name_en } : null; };
-  const place = (p) => p && { department: dept(p.department_id), manager: emp(p.manager_employee_id), also: (p.also || []).map(emp).filter(Boolean), hidden: !!p.chart_hidden, order: p.chart_order ?? null };
+  const place = (p) => p && { name: { ar: p.name_ar, en: p.name_en }, title: p.job_title || "", department: dept(p.department_id), manager: emp(p.manager_employee_id), also: (p.also || []).map(emp).filter(Boolean), hidden: !!p.chart_hidden, order: p.chart_order ?? null };
   const deptView = (d) => d && { ar: d.name_ar, en: d.name_en, parent: emp(d.parent_employee_id), head: emp(d.head_employee_id), manager: emp(d.approver_employee_id), active: !!d.active };
   const extView = (x) => x && { ar: x.name_ar, en: x.name_en, title_ar: x.title_ar, title_en: x.title_en, department: dept(x.department_id), reports_to: (x.reports_to || []).map(emp).filter(Boolean), active: !!x.active };
   return { emp, place, deptView, extView };
@@ -286,7 +292,7 @@ export function registerOrgChart(api, ctx) {
       return a;
     });
     for (const id of r.reroute) rerouteFor(ctx, id); // the new direct managers get their waiting requests
-    send(req, res, 200, { ...chartData(db, req.sess), saved: r.changes.length });
+    send(req, res, 200, { ...chartData(db, req.sess), saved: r.changes.length, tmp: r.tmp });
   });
   // the change log (Admin): every save — who, when, and each change old → new
   api.get("/api/org-chart/log", (req, res) => {
@@ -308,11 +314,38 @@ export function registerOrgChart(api, ctx) {
     try { const r = seedOrgChart(ctx); console.log(`org chart: starting layout set up — ${r.matched} placed, ${r.missing.length} names not found`); }
     catch (e) { console.error("org chart: starting layout failed", e.message); }
   }
+  // once: Ishaq Al-Shiryani (Strategic Consultant) is an advisor box under the Chairman and the CEO only — no department
+  if (envName(ctx.appEnv) !== "test" && !getSetting(db, "ishaq_fix_done", false)) {
+    try { const r = fixAdvisor(ctx); console.log(`org chart: Ishaq Al-Shiryani — ${JSON.stringify(r)}`); }
+    catch (e) { console.error("org chart: advisor fix failed", e.message); }
+  }
   // once (Task 28): the Information Technology department, managed by Hassan Al Riyami, no head yet, nobody moved into it
   if (envName(ctx.appEnv) !== "test" && !getSetting(db, "it_dept_done", false)) {
     try { const r = seedItDept(ctx); console.log(`departments: Information Technology — ${JSON.stringify(r)}`); }
     catch (e) { console.error("departments: Information Technology set-up failed", e.message); }
   }
+}
+
+/** Ishaq Al-Shiryani (once): his External / advisor box reports to the Chairman (solid line) and the CEO (dotted) only, with
+ * no department — so he is no longer drawn inside HR or linked to the HR Manager. A staff profile of the same name is
+ * left alone. */
+export function fixAdvisor(ctx) {
+  const { db } = ctx;
+  const xs = db.prepare("SELECT * FROM org_externals WHERE active=1 AND (lower(name_en) LIKE '%shiryani%' OR lower(name_en) LIKE '%shiriyani%' OR name_ar LIKE '%الشرياني%' OR name_ar LIKE '%الشريانى%')").all();
+  const chair = Number(getSetting(db, "chairman_employee_id", null)) || db.prepare("SELECT employee_id id FROM users WHERE role='chairman' AND active=1 AND employee_id IS NOT NULL").get()?.id || null;
+  const ceo = Number(getSetting(db, "managers_approver_employee_id", null)) || db.prepare("SELECT employee_id id FROM users WHERE role='ceo' AND active=1 AND employee_id IS NOT NULL").get()?.id || null;
+  const to = [chair, ceo].filter((x) => x && currentEmp(db, x));
+  const report = { found: xs.length, reports_to: to.length };
+  tx(db, () => {
+    for (const x of xs) {
+      const before = extRow(db, x.id);
+      db.prepare("UPDATE org_externals SET department_id=NULL WHERE id=?").run(x.id);
+      if (to.length) setLinks(db, "x:" + x.id, [...new Set(to)]);
+      audit(db, null, "org.external.update", "org_external", x.id, before, extRow(db, x.id));
+    }
+    setSetting(db, "ishaq_fix_done", true);
+  });
+  return report;
 }
 
 /** The Information Technology department (once): created if missing, with Hassan Al Riyami as its Manager (when exactly one

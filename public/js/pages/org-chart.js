@@ -1,9 +1,11 @@
-// The organization chart — drawn from the staff profiles (department, direct manager), nothing typed twice.
-// Top: the Chairman and the CEO side by side, the people linked to both between them (gold dashed). Under each person:
-// the departments they lead (light gold, with a people count; the head first, then their people as white boxes), then
-// the people who report to them directly. Admin and HR drag a person onto a department (moves them: department and
-// manager on their profile) or onto a person (reorders); tap a box for the details, Edit, Move to, Remove from chart.
-// Management sees it; staff only when Admin's switch is on (view-only, their own box highlighted). Export PDF: A3.
+// The organization chart — drawn from the staff profiles (department, main manager), nothing typed twice.
+// The Chairman at the top, the CEO under him, then the departments: each department a box, its manager (and head) under
+// it, then its staff. The main manager is the solid line (approvals follow it); a second manager is a dotted line
+// (chart only); a legend says which is which. Admin and HR drag any box — a person, a manager, the CEO, an advisor, a
+// department — onto a person (goes under them) or a department (joins it); everyone under it moves too, loops are
+// refused, each move is confirmed, saved at once and can be undone. Click a department to rename it, a box to edit the
+// person. Management sees it; staff only when Admin's switch is on (view-only). Export PDF: A3, whole company or one
+// department. The colours follow the app's theme, in full screen too.
 import { api } from "../api.js";
 import { t, nm, tx, getLang } from "../i18n.js";
 import { h, toast, errText, confirm, select, field, avatar, pageHead, num } from "../ui.js";
@@ -11,71 +13,75 @@ import { pdfPreview } from "../pdf-preview.js";
 import { makePdf, letterPage, logoData } from "../att-pdf.js";
 
 const GREEN = "#154540", GOLD = "#DCB96B";
+// the chart's colours follow the app's theme (light / dark, also in full screen); the PDF is always light
+const LIGHT = "--oc-paper:#fbfaf6;--oc-frame:#e4e0d2;--oc-card:#fff;--oc-card-line:#cfd9d6;--oc-text:#1b2a28;--oc-sub:#5b6b68;--oc-link:#9fb3ad;--oc-also:#B08A3E;--oc-dept:#f7ecd2;--oc-dept-text:#154540;--oc-dept-sub:#7a5d1d;--oc-rail:#e6d6ab;--oc-ext:#fffaf0;--oc-tag:#f5edd9;--oc-tag-text:#7a5d1d;--oc-mgr:#154540;--oc-mgr-sub:#d9e7e3;--oc-hit:#2C5C8A;--oc-full:#f2f5f3;--oc-bar:#fff7e6;--oc-bar-text:#5a4510";
+const DARK = "--oc-paper:#0f1c19;--oc-frame:#284039;--oc-card:#12211E;--oc-card-line:#2f4a43;--oc-text:#E4EEEB;--oc-sub:#98ABA6;--oc-link:#4d6a62;--oc-also:#DCB96B;--oc-dept:#2b2516;--oc-dept-text:#E8CF94;--oc-dept-sub:#c9ad74;--oc-rail:#4a3e22;--oc-ext:#221d10;--oc-tag:#352C1A;--oc-tag-text:#E8CF94;--oc-mgr:#1d5a50;--oc-mgr-sub:#cfe3dd;--oc-hit:#7FB0E0;--oc-full:#0B1614;--oc-bar:#2b2414;--oc-bar-text:#f1dfb2";
 // one set of rules for the screen and the PDF (the PDF page can't read app.css)
 const CSS = `
-.oc-wrap{background:#fbfaf6;border:1px solid #e4e0d2;border-radius:14px;overflow:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:18px 12px 24px}
-.oc{display:flex;flex-direction:column;align-items:center;width:max-content;min-width:100%;color:#1b2a28}
-.oc-brand{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.oc-brand img{height:38px}.oc-brand b{font-size:17px;color:${GREEN}}
-.oc-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;column-gap:28px;width:100%}
-.oc-side{display:flex;align-items:flex-start;justify-content:flex-end;gap:28px}
-.oc-main{align-self:stretch}
-.oc-main::after{content:"";flex:1;min-height:0;border-left:2px solid #9fb3ad}
-.oc-under>ul{padding-top:0}
-.oc-under>ul::before{display:none}
-.oc-under{position:relative}
-.oc-under::before{content:"";display:block;width:0;height:18px;border-left:2px solid #9fb3ad}
-.oc-col{display:flex;flex-direction:column;align-items:center}
-.oc-shared{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:4px}
-.oc-shared::before{content:"";position:absolute;top:36px;left:-30px;right:-30px;border-top:2px dashed ${GOLD};z-index:0}
-.oc-shared>.oc-col{position:relative;z-index:1}
+:root{${LIGHT}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){${DARK}}}
+:root[data-theme="dark"]{${DARK}}
+.oc-wrap{background:var(--oc-paper);border:1px solid var(--oc-frame);border-radius:14px;overflow:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:18px 12px 24px}
+.oc{position:relative;display:flex;flex-direction:column;align-items:center;width:max-content;min-width:100%;color:var(--oc-text)}
+.oc-brand{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.oc-brand img{height:38px}.oc-brand b{font-size:17px;color:var(--oc-dept-text)}
+.oc-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-size:11.5px;color:var(--oc-sub);margin:0 0 10px;padding:5px 12px;border:1px solid var(--oc-card-line);border-radius:99px;background:var(--oc-card)}
+.oc-legend span{display:inline-flex;align-items:center;gap:6px}
+.oc-legend i{display:inline-block;width:26px;height:0;border-top:2px solid var(--oc-link)}
+.oc-legend i.also{border-top:2px dashed var(--oc-also)}
+.oc-legend i.ext{width:16px;height:11px;border:2px dashed ${GOLD};border-radius:3px;background:var(--oc-ext)}
+.oc-links{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:0}
+.oc-links path{fill:none;stroke:var(--oc-also);stroke-width:2;stroke-dasharray:5 4}
+.oc-node{display:flex;flex-direction:column;align-items:center}
 .oc ul{display:flex;justify-content:center;margin:0;padding:18px 0 0;position:relative}
+.oc ul.oc-root{padding-top:0}
 .oc li{list-style:none;position:relative;padding:18px 5px 0;display:flex;flex-direction:column;align-items:center}
-.oc li::before,.oc li::after{content:"";position:absolute;top:0;width:50%;height:18px;border-top:2px solid #9fb3ad}
+.oc li::before,.oc li::after{content:"";position:absolute;top:0;width:50%;height:18px;border-top:2px solid var(--oc-link)}
 .oc li::before{inset-inline-start:0}
-.oc li::after{inset-inline-start:50%;border-inline-start:2px solid #9fb3ad}
+.oc li::after{inset-inline-start:50%;border-inline-start:2px solid var(--oc-link)}
 .oc li:only-child::before,.oc li:only-child::after{display:none}
 .oc li:only-child{padding-top:0}
 .oc li:first-child::before,.oc li:last-child::after{border:0 none}
-.oc li:last-child::before{border-inline-end:2px solid #9fb3ad;border-start-end-radius:6px}
+.oc li:last-child::before{border-inline-end:2px solid var(--oc-link);border-start-end-radius:6px}
 .oc li:first-child::after{border-start-start-radius:6px}
-.oc ul ul::before,.oc .oc-col>ul::before{content:"";position:absolute;top:0;left:50%;border-left:2px solid #9fb3ad;width:0;height:18px}
-.oc li:only-child>ul::before{height:18px}
-.oc-box{position:relative;z-index:1;width:168px;min-height:54px;border-radius:10px;padding:7px 9px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:2px;cursor:pointer;background:#fff;border:1px solid #cfd9d6;box-shadow:0 1px 2px rgba(0,0,0,.05);user-select:none;-webkit-user-select:none}
+.oc ul ul::before{content:"";position:absolute;top:0;left:50%;border-left:2px solid var(--oc-link);width:0;height:18px}
+.oc-box{position:relative;z-index:1;width:168px;min-height:54px;border-radius:10px;padding:7px 9px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:2px;cursor:pointer;background:var(--oc-card);border:1px solid var(--oc-card-line);color:var(--oc-text);box-shadow:0 1px 2px rgba(0,0,0,.05);user-select:none;-webkit-user-select:none}
 .oc-box b{font-size:12.5px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-.oc-box span{font-size:11px;line-height:1.25;color:#5b6b68;overflow-wrap:anywhere}
+.oc-box span{font-size:11px;line-height:1.25;color:var(--oc-sub);overflow-wrap:anywhere}
 .oc-box.k-top{background:${GREEN};border:2.5px solid ${GOLD};color:#fff;width:190px;min-height:66px}
 .oc-box.k-top b{font-size:14px}.oc-box.k-top span{color:#f1e3bd}
-.oc-box.k-mgr{background:${GREEN};border-color:${GREEN};color:#fff}
-.oc-box.k-mgr span{color:#d9e7e3}
-.oc-box.k-ext,.oc-box.k-shared{border:2px dashed ${GOLD};background:#fffaf0}
-.oc-box.k-shared.k-mgr{background:${GREEN};color:#fff}
-.oc-tag{display:inline-block;align-self:center;font-size:11px;padding:0 6px;border-radius:99px;background:#f5edd9;color:#7a5d1d;margin-top:2px}
+.oc-box.k-mgr{background:var(--oc-mgr);border-color:var(--oc-mgr);color:#fff}
+.oc-box.k-mgr span{color:var(--oc-mgr-sub)}
+.oc-box.k-ext{border:2px dashed ${GOLD};background:var(--oc-ext);color:var(--oc-text)}
+.oc-box.k-ext span{color:var(--oc-sub)}
+.oc-tag{display:inline-block;align-self:center;font-size:11px;padding:0 6px;border-radius:99px;background:var(--oc-tag);color:var(--oc-tag-text) !important;margin-top:2px}
 .oc-dept{display:flex;flex-direction:column;align-items:stretch;gap:5px;width:178px}
-.oc-dbox{position:relative;z-index:1;border-radius:10px;padding:7px 9px;text-align:center;background:#f7ecd2;border:1px solid ${GOLD};cursor:pointer}
-.oc-dbox b{display:block;font-size:12.5px;color:${GREEN};font-weight:600}
-.oc-dbox span{font-size:11px;color:#7a5d1d}
-.oc-members{display:flex;flex-direction:column;gap:5px;padding-inline-start:10px;border-inline-start:2px solid #e6d6ab;margin-inline-start:8px}
+.oc-dbox{position:relative;z-index:1;width:178px;box-sizing:border-box;border-radius:10px;padding:7px 9px;text-align:center;background:var(--oc-dept);border:1px solid ${GOLD};cursor:pointer;user-select:none;-webkit-user-select:none}
+.oc-dbox b{display:block;font-size:12.5px;color:var(--oc-dept-text);font-weight:600}
+.oc-dbox span{display:block;font-size:11px;color:var(--oc-dept-sub)}
+.oc-members{display:flex;flex-direction:column;gap:5px;padding-inline-start:10px;border-inline-start:2px solid var(--oc-rail);margin-inline-start:8px}
 .oc-members .oc-box{width:auto;min-height:44px;padding:5px 8px}
+.oc-li-mem>.oc-members{width:168px;margin:0;padding-inline-start:8px}
 .oc-box.me{outline:3px solid ${GOLD};outline-offset:2px;box-shadow:0 0 0 6px rgba(220,185,107,.25)}
-.oc-box.hit{outline:3px solid #2C5C8A;outline-offset:2px;animation:ocpulse 1.2s ease 2}
+.oc-box.hit,.oc-dbox.hit{outline:3px solid var(--oc-hit);outline-offset:2px;animation:ocpulse 1.2s ease 2}
 @keyframes ocpulse{50%{outline-color:${GOLD}}}
-.oc-box.drop,.oc-dbox.drop{box-shadow:0 0 0 3px #2C5C8A}
-.oc-box.dragging{opacity:.45}
-.oc-full{position:fixed;inset:0;z-index:2000;background:#f2f5f3;display:flex;flex-direction:column;padding:10px 12px calc(10px + env(safe-area-inset-bottom));padding-top:calc(10px + env(safe-area-inset-top))}
+.oc-box.drop,.oc-dbox.drop{box-shadow:0 0 0 3px var(--oc-hit)}
+.oc-box.dragging,.oc-dbox.dragging{opacity:.45}
+.oc-full{position:fixed;inset:0;z-index:2000;background:var(--oc-full);color:var(--fg,var(--oc-text));display:flex;flex-direction:column;padding:10px 12px calc(10px + env(safe-area-inset-bottom));padding-top:calc(10px + env(safe-area-inset-top))}
 .oc-full .oc-wrap{flex:1;min-height:0}
 .oc-fsbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
-.oc-fsbar b{flex:1 1 auto;color:${GREEN};font-size:16px;min-width:0}
+.oc-fsbar b{flex:1 1 auto;color:var(--oc-dept-text);font-size:16px;min-width:0}
 .oc-fsbar input{max-width:220px;flex:1 1 140px;min-width:0}
-.oc-fsbar .oc-z{min-width:3.2em;text-align:center;font-size:13px;color:#5b6b68}
-.oc-draft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:#fff7e6;border:1px solid ${GOLD};border-inline-start:4px solid ${GOLD};color:#5a4510;margin-bottom:10px;padding:10px 14px}
+.oc-z{min-width:3.2em;text-align:center;font-size:13px;color:var(--oc-sub)}
+.oc-done{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:var(--oc-bar);border:1px solid ${GOLD};border-inline-start:4px solid ${GOLD};color:var(--oc-bar-text);margin-bottom:10px;padding:8px 14px}
 .oc-log{display:grid;gap:8px;max-height:65vh;overflow:auto}
-.oc-log-item{border:1px solid #dfe5e3;border-radius:10px;padding:8px 12px}
+.oc-log-item{border:1px solid var(--line,#dfe5e3);border-radius:10px;padding:8px 12px}
 .oc-log-item summary{cursor:pointer}
 .oc-log-item ul{margin:8px 0 2px;padding-inline-start:18px;display:grid;gap:6px}
-.oc-loose{margin-top:22px;border-top:1px dashed #cfd9d6;padding-top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:1100px}
-.oc-loose>p{flex-basis:100%;text-align:center;margin:0 0 4px;color:#a86500;font-size:12px}
+.oc-loose{margin-top:22px;border-top:1px dashed var(--oc-card-line);padding-top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:1100px}
+.oc-loose>p{flex-basis:100%;text-align:center;margin:0 0 4px;color:var(--warn,#a86500);font-size:12px}
 .oc-loose .oc-box{width:150px}
+.oc-ptitle{font-size:16px;font-weight:600;color:var(--oc-dept-text);margin:0 0 8px}
 `;
 let cssDone = false;
 const addCss = () => { if (!cssDone) { document.head.append(h("style", null, CSS)); cssDone = true; } };
@@ -89,20 +95,15 @@ export async function render(el, _p, { me }) {
   if (!me.orgChart || !me.orgChart.view) throw { status: 403 };
   let D = await api.get("/api/org-chart");
   const edit = D.canEdit;
-  // the draft: every change waits here (and in this browser tab) until "Save changes"; the chart shows it as it would
-  // be (worked out by the server, then rolled back) — nothing changes for anyone until it is saved
-  const KEY = `oc-draft-${me.user.id}`;
-  let ops = [], tmp = {}, kinds = {}, seq = 0;
-  const keep = () => { try { if (ops.length) sessionStorage.setItem(KEY, JSON.stringify({ ops, kinds, seq })); else sessionStorage.removeItem(KEY); } catch { /* private mode */ } };
-  const warn = (e) => { if (ops.length) { e.preventDefault(); e.returnValue = ""; } };
-  window.addEventListener("beforeunload", warn);
-  window.addEventListener("hashchange", () => window.removeEventListener("beforeunload", warn), { once: true });
+  try { sessionStorage.removeItem(`oc-draft-${me.user.id}`); } catch { /* the old unsaved-draft store, no longer used */ }
+  // every change is confirmed (for a move), saved at once, and can be undone: the opposite change, also saved and logged
+  const undos = [];
   const findBox = h("input", { type: "search", placeholder: t("oc_find"), "aria-label": t("oc_find"), style: { maxWidth: "240px", flex: "1 1 180px" } });
-  const undoBtn = h("button", { class: "btn", type: "button", disabled: true, onclick: () => doUndo() }, "↶ ", t("oc_undo"));
+  const undoBtn = h("button", { class: "btn", type: "button", disabled: true, "data-undo": "1", onclick: () => doUndo() }, "↶ ", t("oc_undo"));
   const logBtn = me.user.role === "admin" ? h("button", { class: "btn", type: "button", onclick: () => showLog() }, "🕘 ", t("oc_log")) : null;
-  const draftBar = h("div");
-  const addSel = h("select", { "aria-label": t("oc_add"), style: { width: "auto", minWidth: "0" }, onchange: () => { const v = addSel.value; addSel.value = ""; if (v === "dept") deptForm(); if (v === "ext") extForm(); } },
-    h("option", { value: "" }, "＋ ", t("oc_add")), h("option", { value: "dept" }, t("oc_add_dept")), h("option", { value: "ext" }, t("oc_add_ext")));
+  const doneBar = h("div");
+  const addDept = h("button", { class: "btn", type: "button", onclick: () => deptForm() }, t("oc_add_dept_btn"));
+  const addExt = h("button", { class: "btn", type: "button", onclick: () => extForm() }, t("oc_add_ext_btn"));
   const pdfBtn = h("button", { class: "btn", type: "button", onclick: () => exportPdf() }, "📄 ", t("oc_export"));
   const box = h("div");
   // full screen: the chart over the whole window (the browser's own full screen where it has one), with zoom and fit
@@ -115,52 +116,45 @@ export async function render(el, _p, { me }) {
   // management (view-only) may export it too; staff who see it through Admin's switch only look
   const mgmt = ["ceo", "chairman", "manager"].includes(me.user.role) || !!me.isApprover || !!me.hasTeam;
   el.append(pageHead(t("nav_org")),
-    h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }, findBox, fsBtn, ...(edit ? [addSel, undoBtn, pdfBtn, logBtn] : mgmt ? [pdfBtn] : [])),
-    edit ? h("p", { class: "sub" }, t("oc_drag_hint")) : h("p", { class: "sub" }, t("oc_view_only")), draftBar, box);
+    h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }, findBox, fsBtn, ...(edit ? [addDept, addExt, undoBtn, pdfBtn, logBtn] : mgmt ? [pdfBtn] : [])),
+    edit ? h("p", { class: "sub" }, t("oc_drag_hint")) : h("p", { class: "sub" }, t("oc_view_only")), doneBar, box);
   findBox.addEventListener("input", () => find(findBox.value));
   findBox.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(findBox.value, true); } });
+  let resizeT = null;
+  const onResize = () => { clearTimeout(resizeT); resizeT = setTimeout(() => { const oc = box.querySelector(".oc"); if (oc) drawLinks(oc); }, 150); };
+  window.addEventListener("resize", onResize);
+  window.addEventListener("hashchange", () => window.removeEventListener("resize", onResize), { once: true });
 
-  async function reload() { D = ops.length ? await preview() : await api.get("/api/org-chart"); draw(); }
-  const preview = async () => { const r = await api.post("/api/org-chart/preview", { ops }); tmp = r.tmp || {}; return r; };
-  /** Draft references: an item added in this draft is named by its key ("n1"), never by the preview's id. */
-  const refOf = (kind, id) => { if (id === null || id === undefined || id === "") return id ?? null; const k = Object.keys(tmp).find((x) => tmp[x] === Number(id) && kinds[x] === kind); return k || Number(id); };
-  const newKey = (kind) => { const k = `n${++seq}`; kinds[k] = kind; return k; };
-  /** Add one change to the draft: the chart shows it at once; a change that can't be made is refused and left out. */
-  async function push(op, msg) {
-    ops.push(op);
-    try { D = await preview(); keep(); draw(); if (msg) toast(`${msg} · ${t("oc_not_saved")}`); return true; }
-    catch (e) { ops.pop(); toast(errText(e), "bad"); return false; }
-  }
-  function refreshDraft() {
-    const n = ops.length;
-    undoBtn.disabled = !n;
-    box.querySelectorAll("[data-undo]").forEach((b) => { b.disabled = !n; });
-    box.querySelectorAll("[data-save]").forEach((b) => { b.hidden = !n; b.textContent = `💾 ${t("oc_save")} (${num(n)})`; });
-    draftBar.replaceChildren(...(n ? [h("div", { class: "card oc-draft", role: "status" },
-      h("span", null, "✎ ", n === 1 ? t("oc_draft_1") : t("oc_draft_n", { n: num(n) })),
-      h("div", { class: "row", style: { gap: "8px", flexWrap: "wrap" } },
-        h("button", { class: "btn", type: "button", onclick: () => discard() }, t("oc_discard")),
-        h("button", { class: "btn primary", type: "button", onclick: () => saveDraft() }, "💾 ", t("oc_save"))))] : []));
-  }
-  async function doUndo() {
-    if (!ops.length) return;
-    ops.pop(); keep();
-    try { await reload(); toast(t("oc_undone")); } catch (e) { toast(errText(e), "bad"); }
-  }
-  async function saveDraft() {
-    if (!ops.length) return;
+  async function reload() { D = await api.get("/api/org-chart"); draw(); }
+  /** Save one change now (all or nothing, in the change log); `back` is the opposite change (or a function of the reply,
+   * for a new item's id) that Undo saves. */
+  async function commit(ops, back, msg) {
     try {
       const r = await api.post("/api/org-chart/save", { ops });
-      ops = []; tmp = {}; kinds = {}; keep();
-      D = r; draw(); toast(t("oc_saved_n", { n: num(r.saved) }));
-    } catch (e) { toast(errText(e), "bad"); }
+      D = r;
+      const inv = typeof back === "function" ? back(r) : back;
+      if (inv && inv.length) undos.push({ ops: inv, msg });
+      draw(); done(msg);
+      return true;
+    } catch (e) { toast(errText(e), "bad"); return false; }
   }
-  async function discard() {
-    if (!(await confirm(t("oc_discard_q"), { danger: true, okText: t("oc_discard") }))) return;
-    ops = []; tmp = {}; kinds = {}; keep(); await reload();
+  function done(msg) {
+    toast(t("oc_saved_msg", { msg }));
+    doneBar.replaceChildren(...(msg && undos.length ? [h("div", { class: "card oc-done", role: "status" }, h("span", null, "✓ ", t("oc_saved_msg", { msg })),
+      h("button", { class: "btn small", type: "button", "data-undo": "1", onclick: () => doUndo() }, "↶ ", t("oc_undo")))] : []));
+    refreshUndo();
   }
-  /** A person's change: department and "reports to" (as on the profile), extra "reports to", order, hidden. */
-  const personOp = (p, body, msg) => push({ op: "person", id: p.id, body: "department_id" in body ? { ...body, department_id: refOf("dept", body.department_id) } : body }, msg);
+  function refreshUndo() {
+    undoBtn.disabled = !undos.length;
+    el.querySelectorAll("[data-undo]").forEach((b) => { b.disabled = !undos.length; });
+    if (!undos.length) doneBar.replaceChildren();
+  }
+  async function doUndo() {
+    const u = undos.pop(); if (!u) return;
+    try { D = await api.post("/api/org-chart/save", { ops: u.ops }); draw(); doneBar.replaceChildren(); toast(t("oc_undone")); }
+    catch (e) { undos.push(u); toast(errText(e), "bad"); }
+    refreshUndo();
+  }
 
   // the change log (Admin): each save — who, when, and every change, old → new
   const L = (o) => (o ? (getLang() === "ar" ? o.ar || o.en : o.en || o.ar) || "" : "—");
@@ -168,6 +162,7 @@ export async function render(el, _p, { me }) {
   function changeLines(c) {
     const out = [], b = c.before, a = c.after, pair = (label, x, y) => { if (x !== y) out.push(`${label}: ${x || "—"} ← ${y || "—"}`.replace("←", getLang() === "ar" ? "←" : "→")); };
     if (c.type === "person") {
+      if (b && a && b.name && a.name) { pair(t("oc_l_name"), L(b.name), L(a.name)); pair(t("oc_job"), b.title, a.title); }
       pair(t("oc_department"), L(b && b.department), L(a && a.department));
       pair(t("oc_reports_to"), L(b && b.manager), L(a && a.manager));
       pair(t("oc_also"), Ls(b && b.also), Ls(a && a.also));
@@ -212,100 +207,157 @@ export async function render(el, _p, { me }) {
   }
 
   // ---------------------------------------------------------------- the model
+  // One tree by the main manager (the profile's "reports to", which approvals use): the Chairman at the top, the CEO
+  // under him (unless set otherwise), and anyone may report to either. A department is a box under the person it sits
+  // under; when its own manager is in it, the box takes that manager's place: the department, its manager under it, then
+  // the staff. A second manager ("also reports to") is a dotted line, on the chart only.
   function model() {
     const people = D.people.map((p) => ({ ...p, key: "e" + p.id }));
     const ext = D.externals.map((x) => ({ ...x, ext: true, key: "x" + x.id, manager_employee_id: x.reports_to[0] ?? null, also: x.reports_to.slice(1) }));
     const all = [...people, ...ext];
     const byId = new Map(people.map((p) => [p.id, p]));
-    const tops = people.filter((p) => p.top).sort((a, b) => (a.role === "chairman" ? -1 : b.role === "chairman" ? 1 : 0));
-    const topSet = new Set(tops.map((p) => p.id));
-    const managersOf = (p) => [p.manager_employee_id, ...(p.also || [])].filter((m) => m && byId.has(m));
-    const shared = all.filter((p) => !p.top && managersOf(p).filter((m) => topSet.has(m)).length >= 2);
+    const byKey = new Map(all.map((p) => [p.key, p]));
+    const chair = people.find((p) => p.top && p.role === "chairman") || null;
     const depts = D.departments.filter((d) => d.parent_employee_id && byId.has(d.parent_employee_id));
     const deptOf = new Map(depts.map((d) => [d.id, d]));
+    const ledBy = new Map(), leaderOf = new Map();
+    for (const d of depts) { const p = byId.get(d.parent_employee_id); if (p && !p.top && p.department_id === d.id && !ledBy.has(p.id)) { ledBy.set(p.id, d); leaderOf.set(d.id, p); } }
+    const up = (p) => (p.ext ? byId.get(p.manager_employee_id) : byId.get(p.manager_employee_id)) || null;
+    const chainHas = (a, p) => { const seen = new Set(); for (let x = a; x && !seen.has(x.id); x = up(x)) { if (x === p) return true; seen.add(x.id); } return false; };
+    // the main manager: the profile's; a top person with none sits under the Chairman
+    const mgrOf = (p) => up(p) || (!p.ext && p.top && chair && p !== chair && !chainHas(chair, p) ? chair : null);
     const headOf = new Set(D.departments.map((d) => d.head_employee_id).filter(Boolean));
     const leads = new Set(depts.map((d) => d.parent_employee_id));
-    const hasReports = new Set(all.map((p) => p.manager_employee_id).filter(Boolean));
-    // drawn as their own box in the tree (not inside a department list)
+    const hasReports = new Set(all.map((p) => mgrOf(p)).filter(Boolean).map((m) => m.id));
     const branch = (p) => !p.ext && (p.top || leads.has(p.id) || (hasReports.has(p.id) && !headOf.has(p.id)));
-    const sharedSet = new Set(shared.map((p) => p.key));
-    const inDept = (p) => !p.top && !sharedSet.has(p.key) && !branch(p) && p.department_id && deptOf.has(p.department_id);
-    const order = (a, b) => (a.chart_order ?? 9999) - (b.chart_order ?? 9999) || nm(a).localeCompare(nm(b));
-    const members = (d) => all.filter((p) => p.department_id === d.id && inDept(p))
-      .sort((a, b) => (a.id === d.head_employee_id && !a.ext ? -1 : b.id === d.head_employee_id && !b.ext ? 1 : order(a, b)));
-    const placed = new Set();
-    const children = (p) => {
-      const ds = depts.filter((d) => d.parent_employee_id === p.id).sort((a, b) => (a.chart_order ?? 9999) - (b.chart_order ?? 9999) || deptName(a).localeCompare(deptName(b)));
-      const direct = all.filter((c) => !c.top && !sharedSet.has(c.key) && !inDept(c) && c.manager_employee_id === p.id && c.key !== p.key).sort(order);
-      return { ds, direct };
+    const bosses = (d) => new Set([d.parent_employee_id, d.head_employee_id, d.approver_employee_id].filter(Boolean));
+    // in a department's list: not a manager drawn on their own, and reporting to the department's own people
+    const inDept = (p) => {
+      if (p.top || branch(p) || !deptOf.has(p.department_id)) return false;
+      const m = mgrOf(p);
+      return !m || !branch(m) || bosses(deptOf.get(p.department_id)).has(m.id);
     };
-    return { all, byId, tops, shared, members, children, placed, order, inDept, branch };
+    const order = (a, b) => (b.top ? 1 : 0) - (a.top ? 1 : 0) || (a.chart_order ?? 9999) - (b.chart_order ?? 9999) || nm(a).localeCompare(nm(b));
+    const members = (d) => all.filter((p) => p.department_id === d.id && inDept(p) && leaderOf.get(d.id) !== p)
+      .sort((a, b) => { const r = (p) => (!p.ext && p.id === d.approver_employee_id ? 0 : !p.ext && p.id === d.head_employee_id ? 1 : 2); return r(a) - r(b) || order(a, b); });
+    const deptsUnder = (p) => depts.filter((d) => d.parent_employee_id === p.id && leaderOf.get(d.id) !== p)
+      .sort((a, b) => (a.chart_order ?? 9999) - (b.chart_order ?? 9999) || deptName(a).localeCompare(deptName(b)));
+    const direct = (p) => all.filter((c) => c !== p && mgrOf(c) === p && !inDept(c)).sort(order);
+    const roots = all.filter((p) => !mgrOf(p) && !inDept(p) && (p.top || branch(p))).sort((a, b) => (a === chair ? -1 : b === chair ? 1 : order(a, b)));
+    return { all, byId, byKey, depts, deptOf, ledBy, leaderOf, mgrOf, branch, inDept, members, deptsUnder, direct, roots, placed: new Set(), parent: new Map() };
+  }
+  /** Everyone and every department drawn under `key` (for the loop check and "N people under"). */
+  function under(key) {
+    const kids = new Map();
+    for (const [k, p] of M.parent) { if (!kids.has(p)) kids.set(p, []); kids.get(p).push(k); }
+    const out = new Set(), todo = [key];
+    while (todo.length) for (const k of kids.get(todo.pop()) || []) if (!out.has(k)) { out.add(k); todo.push(k); }
+    return out;
   }
 
   // ---------------------------------------------------------------- drawing
   let M = null;
-  function personBox(p, kind) {
+  const keyName = (k) => (k[0] === "d" ? deptName(D.departments.find((d) => d.id === Number(k.slice(1)))) : nm(M.byKey.get(k) || {}));
+  function personBox(p, kind, parentKey) {
+    M.placed.add(p.key); M.parent.set(p.key, parentKey);
     const k = p.top ? "k-top" : kind;
-    const b = h("div", { class: `oc-box ${k}${p.ext ? " k-ext" : ""}${!p.ext && p.id === D.me ? " me" : ""}`, tabindex: "0", role: "button", "data-key": p.key, "data-name": norm(`${p.name_ar} ${p.name_en}`) },
+    const also = (p.also || []).filter((id) => M.byId.has(id)).map((id) => "e" + id);
+    const b = h("div", { class: `oc-box ${k}${p.ext ? " k-ext" : ""}${!p.ext && p.id === D.me ? " me" : ""}`, tabindex: "0", role: "button", "data-key": p.key,
+      "data-also": also.length ? also.join(",") : null, "data-name": norm(`${p.name_ar} ${p.name_en}`) },
       h("b", null, nm(p) || "—"), titleOf(p) ? h("span", null, titleOf(p)) : null,
       p.ext ? h("span", { class: "oc-tag" }, t("oc_external")) : null, p.head ? h("span", { class: "oc-tag" }, t("oc_head")) : null);
     b.addEventListener("click", () => panel(p));
     b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); panel(p); } });
-    M.placed.add(p.key);
-    if (edit && !p.top && !p.ext) {
-      b.draggable = true;
-      b.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", String(p.id)); e.dataTransfer.effectAllowed = "move"; b.classList.add("dragging"); });
-      b.addEventListener("dragend", () => b.classList.remove("dragging"));
-    }
-    if (edit && !p.ext && !p.top) dropOn(b, (id) => onPerson(id, p));
-    if (edit && !p.ext && p.top) dropOn(b, (id) => onManager(id, p));
+    if (edit) { dragFrom(b, p.key); if (!p.ext) dropOn(b, p.key); }
     return b;
   }
-  function dropOn(target, handle) {
+  /** Admin and HR drag any box: a person (staff, manager, the CEO, the Chairman), an external entry, a department. */
+  function dragFrom(b, key) {
+    b.draggable = true;
+    b.addEventListener("dragstart", (e) => { e.stopPropagation(); e.dataTransfer.setData("text/plain", key); e.dataTransfer.effectAllowed = "move"; b.classList.add("dragging"); });
+    b.addEventListener("dragend", () => b.classList.remove("dragging"));
+  }
+  function dropOn(target, key) {
     target.addEventListener("dragover", (e) => { e.preventDefault(); target.classList.add("drop"); });
     target.addEventListener("dragleave", () => target.classList.remove("drop"));
-    target.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); target.classList.remove("drop"); const id = Number(e.dataTransfer.getData("text/plain")); if (id) handle(id); });
+    target.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); target.classList.remove("drop"); const k = e.dataTransfer.getData("text/plain"); if (/^[exd]\d+$/.test(k)) onDrop(k, key); });
   }
-  function deptBlock(d) {
-    const mem = M.members(d).map((p) => ({ ...p, head: !p.ext && p.id === d.head_employee_id }));
-    const db = h("div", { class: "oc-dbox", tabindex: "0", role: "button", "data-dept": d.id }, h("b", null, deptName(d)), h("span", null, mem.length === 1 ? t("oc_people_1") : t("oc_people_n", { n: num(mem.length) })));
-    db.addEventListener("click", () => deptPanel(d));
-    if (edit) dropOn(db, (id) => onDept(id, d));
-    return h("div", { class: "oc-dept" }, db, mem.length ? h("div", { class: "oc-members" }, mem.map((p) => personBox(p, "k-staff"))) : null);
+  function deptBox(d, parentKey) {
+    M.placed.add("d" + d.id); M.parent.set("d" + d.id, parentKey);
+    const leader = M.leaderOf.get(d.id), mem = M.members(d), n = mem.length + (leader ? 1 : 0);
+    const mgr = d.approver_employee_id && M.byId.get(d.approver_employee_id);
+    const shown = mgr && (leader === mgr || mem.includes(mgr));
+    const db = h("div", { class: "oc-dbox", tabindex: "0", role: "button", "data-dept": d.id, "data-key": "d" + d.id, "data-name": norm(`${d.name_ar} ${d.name_en}`) },
+      h("b", null, deptName(d)), mgr && !shown ? h("span", null, t("oc_dept_mgr", { name: nm(mgr) })) : null,
+      h("span", null, n === 1 ? t("oc_people_1") : t("oc_people_n", { n: num(n) })));
+    db.addEventListener("click", () => { if (edit) deptForm(d); });
+    db.addEventListener("keydown", (e) => { if (edit && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); deptForm(d); } });
+    if (edit) { dragFrom(db, "d" + d.id); dropOn(db, "d" + d.id); }
+    return db;
   }
-  function subtree(p) {
-    const { ds, direct } = M.children(p);
+  const memberList = (d, mem, parentKey = "d" + d.id) => h("div", { class: "oc-members" }, mem.map((p) => personBox({ ...p, head: !p.ext && p.id === d.head_employee_id }, "k-staff", parentKey)));
+  /** A department sitting under a person: its box, then its people. */
+  function deptBlock(d, parentKey) {
+    const db = deptBox(d, parentKey), mem = M.members(d);
+    return h("div", { class: "oc-dept", "data-block": "d" + d.id }, db, mem.length ? memberList(d, mem) : null);
+  }
+  /** One person in the tree; a manager whose department sits in their place comes as that department's box first. */
+  function item(p, parentKey, green = false) {
+    if (M.placed.has(p.key)) return null;
+    const d = !p.top && M.ledBy.get(p.id);
+    if (d && !M.placed.has("d" + d.id)) {
+      const db = deptBox(d, parentKey);
+      return h("div", { class: "oc-node", "data-block": "d" + d.id }, db, h("ul", null, h("li", null, personNode(p, "d" + d.id, true, d))));
+    }
+    return personNode(p, parentKey, green);
+  }
+  function personNode(p, parentKey, green, led = null) {
+    const b = personBox(p, green || M.branch(p) ? "k-mgr" : "k-staff", parentKey);
+    const items = [];
+    if (led) { const mem = M.members(led); if (mem.length) items.push(h("li", { class: "oc-li-mem" }, memberList(led, mem, p.key))); }
+    for (const d of M.deptsUnder(p)) if (!M.placed.has("d" + d.id)) items.push(h("li", null, deptBlock(d, p.key)));
     // the people right under the Chairman / CEO are managers (green), even before anyone reports to them
-    const items = [...ds.map((d) => h("li", null, deptBlock(d))), ...direct.filter((c) => !M.placed.has(c.key)).map((c) => h("li", null, node(c, p.top)))];
-    return items.length ? h("ul", null, items) : null;
+    for (const c of M.direct(p)) { const x = item(c, p.key, p.top); if (x) items.push(h("li", null, x)); }
+    return h("div", { class: "oc-node", "data-block": p.key }, b, items.length ? h("ul", null, items) : null);
   }
-  function node(p, mgr = false) {
-    const kind = mgr || M.branch(p) || M.children(p).ds.length ? "k-mgr" : "k-staff";
-    const b = personBox(p, kind);
-    return [b, subtree(p)];
-  }
+  const legend = () => h("div", { class: "oc-legend" }, h("span", null, h("i"), t("oc_leg_main")), h("span", null, h("i", { class: "also" }), t("oc_leg_also")),
+    h("span", null, h("i", { class: "ext" }), t("oc_external")));
   function chart() {
     M = model();
-    // the main top person (most people under them, normally the CEO) in the middle; the other top people (the Chairman)
-    // beside them, and the people linked to both in between (gold dashed)
-    const size = (p) => { const { ds, direct } = M.children(p); return ds.length + direct.length; };
-    const tops = [...M.tops].sort((a, b) => size(b) - size(a));
-    const main = tops[0] || null, others = tops.slice(1);
-    const sharedCol = M.shared.length ? h("div", { class: "oc-shared" }, M.shared.map((p) => h("div", { class: "oc-col" }, personBox(p, `k-shared ${M.branch(p) ? "k-mgr" : ""}`), subtree(p)))) : null;
-    let body;
-    if (main) {
-      const side = h("div", { class: "oc-side" }, others.map((p) => h("div", { class: "oc-col" }, node(p))), sharedCol);
-      const mainBox = personBox(main, "k-top");
-      const under = subtree(main);
-      body = [h("div", { class: "oc-top" }, side, h("div", { class: `oc-col${under ? " oc-main" : ""}` }, mainBox), h("div")), under ? h("div", { class: "oc-col oc-under" }, under) : null];
-    } else {
-      body = [h("div", { class: "oc-side", style: { justifyContent: "center" } }, M.all.filter((p) => !p.manager_employee_id && M.branch(p)).map((p) => h("div", { class: "oc-col" }, node(p))))];
-    }
+    const roots = M.roots.map((p) => item(p, null)).filter(Boolean);
     const loose = M.all.filter((p) => !M.placed.has(p.key));
+    const looseDepts = D.departments.filter((d) => !M.placed.has("d" + d.id));
     return h("div", { class: "oc" },
       h("div", { class: "oc-brand" }, h("img", { src: "/logo-wordmark.png", alt: "Nama", style: { background: GREEN, padding: "6px 10px", borderRadius: "8px" } }), h("b", null, t("nav_org"))),
-      ...body,
-      edit && loose.length ? h("div", { class: "oc-loose" }, h("p", null, t("oc_unplaced")), loose.map((p) => personBox(p, "k-staff"))) : null);
+      legend(),
+      roots.length ? h("ul", { class: "oc-root" }, roots.map((r) => h("li", null, r))) : null,
+      edit && (loose.length || looseDepts.length) ? h("div", { class: "oc-loose" }, h("p", null, t("oc_unplaced")),
+        looseDepts.map((d) => deptBox(d, null)), loose.map((p) => personBox(p, "k-staff", null))) : null);
+  }
+  /** The dotted lines: from a box to each person it also reports to (drawn over the chart, in its own coordinates). */
+  function drawLinks(oc) {
+    oc.querySelectorAll(":scope > svg.oc-links").forEach((x) => x.remove());
+    const cards = [...oc.querySelectorAll(".oc-box[data-also]")]; if (!cards.length) return;
+    const was = oc.style.zoom; oc.style.zoom = "";
+    const pos = (n0) => { let x = 0, y = 0, n = n0; while (n && n !== oc) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return n === oc ? { x, y, w: n0.offsetWidth, h: n0.offsetHeight } : null; };
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "oc-links"); svg.setAttribute("width", oc.scrollWidth); svg.setAttribute("height", oc.scrollHeight);
+    for (const c of cards) for (const k of c.dataset.also.split(",")) {
+      const m = oc.querySelector(`.oc-box[data-key="${k}"]`), a = pos(c), b = m && pos(m); if (!a || !b) continue;
+      let d;
+      if (Math.abs(a.y - b.y) < a.h) { // side by side: from the nearer sides
+        const ax = a.x < b.x ? a.x + a.w : a.x, bx = a.x < b.x ? b.x : b.x + b.w, ay = a.y + a.h / 2, by = b.y + b.h / 2, mx = (ax + bx) / 2;
+        d = `M${ax},${ay} C${mx},${ay} ${mx},${by} ${bx},${by}`;
+      } else {
+        const below = a.y > b.y, ax = a.x + a.w / 2, ay = below ? a.y : a.y + a.h, bx = b.x + b.w / 2, by = below ? b.y + b.h : b.y, my = (ay + by) / 2;
+        d = `M${ax},${ay} C${ax},${my} ${bx},${my} ${bx},${by}`;
+      }
+      const path = document.createElementNS(NS, "path"); path.setAttribute("d", d);
+      svg.append(path);
+    }
+    oc.prepend(svg);
+    oc.style.zoom = was;
   }
   function draw() {
     const wrap = h("div", { class: "oc-wrap" }, chart());
@@ -316,16 +368,17 @@ export async function render(el, _p, { me }) {
       h("div", { class: "row end" }, h("button", { class: "btn small", type: "button", onclick: async () => { await api.del("/api/org-chart/seed-report"); await reload(); } }, t("oc_dismiss")))));
     if (edit && D.hidden && D.hidden.length) extras.push(h("section", { class: "card" }, h("h2", null, t("oc_hidden")),
       h("div", { class: "row", style: { flexWrap: "wrap", gap: "6px" } }, D.hidden.map((x) => h("span", { class: "chip" }, nm(x), " ",
-        h("button", { class: "btn small", type: "button", onclick: async () => {
-          await personOp(x, { chart_hidden: false }, t("oc_l_put_back"));
-        } }, t("oc_put_back")))))));
+        h("button", { class: "btn small", type: "button", onclick: () => commit([{ op: "person", id: x.id, body: { chart_hidden: false } }], [{ op: "person", id: x.id, body: { chart_hidden: true } }], `${nm(x)} · ${t("oc_l_put_back")}`) }, t("oc_put_back")))))));
     box.className = full ? "oc-full" : "";
-    queueMicrotask(refreshDraft);
     // the zoom controls sit in the chart's corner (in full screen they are on the top bar)
     const stage = h("div", { class: "oc-stage" }, wrap, full ? null : h("div", { class: "oc-corner" }, zoomCtl()));
     box.replaceChildren(...(full ? [fsBar()] : extras), stage);
     applyZoom();
     navigate(wrap);
+    const oc = wrap.querySelector(".oc");
+    const links = (n = 0) => { if (oc.isConnected && oc.offsetWidth) drawLinks(oc); else if (n < 40) requestAnimationFrame(() => links(n + 1)); };
+    links();
+    refreshUndo();
     if (full) return;
     // a kept view: the same zoom and place as before
     const v = viewKept && readView();
@@ -421,8 +474,7 @@ export async function render(el, _p, { me }) {
     q.addEventListener("input", () => { findBox.value = q.value; find(q.value); });
     q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(q.value, true); } });
     return h("div", { class: "oc-fsbar" }, h("b", null, t("nav_org")), q, zoomCtl(),
-      edit ? h("button", { class: "btn small", type: "button", "data-undo": "1", disabled: !ops.length, onclick: () => doUndo() }, "↶ ", t("oc_undo")) : null,
-      edit ? h("button", { class: "btn small primary", type: "button", "data-save": "1", hidden: !ops.length, onclick: () => saveDraft() }, "💾 ", t("oc_save")) : null,
+      edit ? h("button", { class: "btn small", type: "button", "data-undo": "1", disabled: !undos.length, onclick: () => doUndo() }, "↶ ", t("oc_undo")) : null,
       h("button", { class: "btn small primary", type: "button", onclick: () => setFull(false) }, "✕ ", t("oc_exit_full")));
   }
   const onKey = (e) => { if (e.key === "Escape" && full && !document.querySelector("dialog[open]")) setFull(false); };
@@ -449,41 +501,87 @@ export async function render(el, _p, { me }) {
     }
   }
   function find(q, jump = false) {
-    box.querySelectorAll(".oc-box.hit").forEach((b) => b.classList.remove("hit"));
+    box.querySelectorAll(".hit").forEach((b) => b.classList.remove("hit"));
     const n = norm(q).trim(); if (!n) return;
-    const hit = [...box.querySelectorAll(".oc-box[data-name]")].find((b) => b.dataset.name.includes(n));
+    const hit = [...box.querySelectorAll(".oc-box[data-name], .oc-dbox[data-name]")].find((b) => b.dataset.name.includes(n));
     if (!hit) { if (jump) toast(t("oc_none_found"), "bad"); return; }
     hit.classList.add("hit"); hit.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
   }
 
-  // ---------------------------------------------------------------- dropping
-  const who = (id) => D.people.find((p) => p.id === id);
-  async function onDept(id, d) {
-    const p = who(id); if (!p) return;
-    await push({ op: "move", employee_id: id, department_id: refOf("dept", d.id) }, t("oc_moved", { name: nm(p), to: deptName(d) }));
-  }
-  async function onPerson(id, target) {
-    const p = who(id); if (!p || id === target.id) return;
-    if (target.department_id) {
-      const d = D.departments.find((x) => x.id === target.department_id);
-      return push({ op: "move", employee_id: id, department_id: refOf("dept", target.department_id), before_id: target.id }, t("oc_moved", { name: nm(p), to: deptName(d) || nm(target) }));
+  // ---------------------------------------------------------------- moving (drag and drop)
+  const person = (id) => D.people.find((p) => p.id === id);
+  const raw = (k) => (k[0] === "e" ? person(Number(k.slice(1))) : k[0] === "x" ? D.externals.find((x) => x.id === Number(k.slice(1))) : D.departments.find((d) => d.id === Number(k.slice(1))));
+  /** The person a drop on a department puts things under: the department's own manager (or where it sits). */
+  const bossOf = (d) => (M.leaderOf.get(d.id) || {}).id || d.approver_employee_id || d.parent_employee_id || d.head_employee_id || null;
+  /** A person's place as it is now — what Undo puts back. */
+  const placeNow = (p) => ({ department_id: p.department_id ?? null, manager_employee_id: p.manager_employee_id ?? null, also: [...(p.also || [])] });
+  /** Work out the change for dropping `src` on `dst` (keys: e12 a person, x3 an external entry, d5 a department). */
+  function plan(src, dst) {
+    if (src === dst) return null;
+    const S = raw(src), T = raw(dst); if (!S || !T) return null;
+    const toDept = dst[0] === "d";
+    const target = toDept ? null : T;
+    const tid = toDept ? bossOf(T) : T.id;
+    if (src[0] === "e" || (src[0] === "d" && M.leaderOf.get(S.id))) {
+      // a person — or a department drawn in its manager's place, which moves with that manager
+      const p = src[0] === "e" ? S : person(M.leaderOf.get(S.id).id);
+      if (!p) return null;
+      const keepDept = src[0] === "d" || M.branch(M.byKey.get("e" + p.id) || p);
+      let op;
+      if (toDept && !keepDept) op = { op: "move", employee_id: p.id, department_id: T.id };
+      else {
+        if (!tid || tid === p.id) return null;
+        const body = { manager_employee_id: tid };
+        const q = target || person(tid);
+        if (toDept && keepDept) { /* a manager keeps their department; they go under the department's manager */ }
+        else if (!keepDept && q && !q.top && q.department_id && q.department_id !== p.department_id) body.department_id = q.department_id;
+        if ((p.also || []).includes(tid)) body.also = p.also.filter((m) => m !== tid);
+        op = { op: "person", id: p.id, body };
+      }
+      return { ops: [op], back: [{ op: "person", id: p.id, body: placeNow(p) }] };
     }
-    return onManager(id, target);
+    if (src[0] === "x") {
+      const x = S;
+      const body = toDept ? { department_id: T.id } : { department_id: null };
+      const main = toDept ? (bossOf(T) || x.reports_to[0]) : T.id;
+      if (main) body.reports_to = [main, ...x.reports_to.slice(1).filter((m) => m !== main)];
+      return { ops: [{ op: "ext_update", id: x.id, body }], back: [{ op: "ext_update", id: x.id, body: { department_id: x.department_id ?? null, reports_to: [...x.reports_to] } }] };
+    }
+    // a department box: it goes under the person (or the department's manager), and its people who reported to the
+    // person it sat under now report to the new one — they move with it, and their approvals follow
+    if (!tid || tid === S.parent_employee_id) return null;
+    const ops = [{ op: "dept_update", id: S.id, body: { parent_employee_id: tid } }], back = [{ op: "dept_update", id: S.id, body: { parent_employee_id: S.parent_employee_id ?? null } }];
+    const old = S.parent_employee_id;
+    if (old) {
+      for (const m of D.people) if (m.department_id === S.id && m.manager_employee_id === old && m.id !== tid) {
+        ops.push({ op: "person", id: m.id, body: { manager_employee_id: tid } }); back.push({ op: "person", id: m.id, body: placeNow(m) });
+      }
+      for (const x of D.externals) if (x.department_id === S.id && x.reports_to[0] === old) {
+        ops.push({ op: "ext_update", id: x.id, body: { reports_to: [tid, ...x.reports_to.slice(1).filter((m) => m !== tid)] } }); back.push({ op: "ext_update", id: x.id, body: { reports_to: [...x.reports_to] } });
+      }
+    }
+    return { ops, back };
   }
-  async function onManager(id, m) {
-    const p = who(id); if (!p || id === m.id) return;
-    await personOp(p, { manager_employee_id: m.id }, t("oc_moved", { name: nm(p), to: nm(m) }));
+  async function onDrop(src, dst) {
+    if (src === dst) return;
+    const name = keyName(src), to = keyName(dst);
+    // no loops: nothing goes under someone who is under it
+    const below = under(src);
+    const srcLeader = src[0] === "d" && M.leaderOf.get(Number(src.slice(1)));
+    if (below.has(dst) || (srcLeader && (dst === "e" + srcLeader.id))) { toast(t("oc_loop", { name, to }), "bad"); return; }
+    const pl = plan(src, dst); if (!pl) return;
+    const n = [...below].filter((k) => k[0] !== "d").length;
+    const q = n ? t("oc_move_qn", { name, to, n: num(n) }) : t("oc_move_q0", { name, to });
+    if (!(await confirm(q, { okText: t("oc_move_ok") }))) return;
+    await commit(pl.ops, pl.back, t("oc_moved", { name, to }));
   }
+  /** "Move to" a department from the details panel (phones). */
+  const moveTo = (p, d) => onDrop(p.key || "e" + p.id, "d" + d.id);
 
   // ---------------------------------------------------------------- panels
   const peopleOpts = (except) => [["", "—"], ...D.people.filter((x) => x.id !== except).sort((a, b) => nm(a).localeCompare(nm(b))).map((x) => [x.id, nm(x)])];
   const deptOpts = () => [["", t("oc_no_dept")], ...D.departments.map((d) => [d.id, deptName(d)])];
-  const multi = (name, chosen, except) => {
-    const s = h("select", { name, multiple: true, size: 5 });
-    for (const [v, l] of peopleOpts(except).slice(1)) s.append(h("option", { value: v, selected: chosen.includes(Number(v)) }, l));
-    return s;
-  };
-  const picked = (s) => [...s.selectedOptions].map((o) => Number(o.value));
+  const val = (s) => (s.value ? Number(s.value) : null);
   function dialog(title, ...body) {
     const dlg = h("dialog", { class: "dialog" }, h("div", { class: "viewer-head" }, h("b", { style: { flex: "1" } }, title), h("button", { class: "btn small", type: "button", "aria-label": t("close"), onclick: () => dlg.close() }, "✕")), ...body);
     dlg.addEventListener("close", () => dlg.remove());
@@ -493,114 +591,141 @@ export async function render(el, _p, { me }) {
   function panel(p) {
     if (p.ext) return extPanel(p);
     const d = D.departments.find((x) => x.id === p.department_id);
-    const mgrs = [p.manager_employee_id, ...(p.also || [])].map((id) => who(id)).filter(Boolean).map((x) => nm(x)).join(" · ");
+    const nameOf = (id) => { const x = person(id); return x ? nm(x) : ""; };
     const line = (k, v) => (v ? h("div", { class: "row", style: { gap: "8px", justifyContent: "space-between" } }, h("span", { class: "muted" }, t(k)), h("b", null, v)) : null);
     const moveSel = select("move", [["", "—"], ...D.departments.map((x) => [x.id, deptName(x)])], "");
     const dlg = dialog(nm(p),
       h("div", { class: "row", style: { gap: "12px", alignItems: "center", margin: "8px 0" } }, avatar(p, 64), h("div", null, h("b", null, nm(p)), h("div", { class: "muted" }, titleOf(p)))),
-      h("div", { style: { display: "grid", gap: "6px" } }, line("oc_department", deptName(d)), line("oc_reports_to", mgrs), line("oc_empno", p.emp_no)),
+      h("div", { style: { display: "grid", gap: "6px" } }, line("oc_department", deptName(d)), line("oc_main_mgr", nameOf(p.manager_employee_id)),
+        line("oc_also", (p.also || []).map(nameOf).filter(Boolean).join(" · ")), line("oc_empno", p.emp_no)),
       h("div", { class: "row end", style: { marginTop: "12px", flexWrap: "wrap", gap: "8px" } },
         p.open ? h("a", { class: "btn", href: `#/staff/${p.id}`, onclick: () => dlg.close() }, t("oc_open_profile")) : null,
         edit && !p.top ? h("button", { class: "btn danger", type: "button", onclick: async () => {
           if (!(await confirm(t("oc_remove_q", { name: nm(p) }), { danger: true, okText: t("oc_remove") }))) return;
-          dlg.close(); personOp(p, { chart_hidden: true }, t("oc_l_removed_chart"));
+          dlg.close(); commit([{ op: "person", id: p.id, body: { chart_hidden: true } }], [{ op: "person", id: p.id, body: { chart_hidden: false } }], `${nm(p)} · ${t("oc_l_removed_chart")}`);
         } }, t("oc_remove")) : null,
         edit ? h("button", { class: "btn primary", type: "button", onclick: () => { dlg.close(); personForm(p); } }, t("edit")) : null),
       edit && !p.top ? h("div", { class: "row", style: { marginTop: "10px", gap: "8px" } }, h("span", null, t("oc_move_to")), moveSel,
-        h("button", { class: "btn small primary", type: "button", onclick: () => { const dd = D.departments.find((x) => x.id === Number(moveSel.value)); if (!dd) return; dlg.close(); onDept(p.id, dd); } }, "✓")) : null);
+        h("button", { class: "btn small primary", type: "button", onclick: () => { const dd = D.departments.find((x) => x.id === Number(moveSel.value)); if (!dd) return; dlg.close(); moveTo(p, dd); } }, "✓")) : null);
   }
+  /** Edit a person on the chart: name, job title, department, main manager (approvals) and second manager (dotted line). */
   function personForm(p) {
+    const ins = { name_ar: h("input", { name: "name_ar", value: p.name_ar || "" }), name_en: h("input", { name: "name_en", dir: "ltr", value: p.name_en || "" }),
+      job_title: h("input", { name: "job_title", value: p.job_title || "" }) };
     const dept = select("department_id", deptOpts(), p.department_id ?? "");
     const mgr = select("manager_employee_id", peopleOpts(p.id), p.manager_employee_id ?? "");
-    const also = multi("also", p.also || [], p.id);
-    const dlg = dialog(nm(p), h("form", { onsubmit: (e) => {
-      e.preventDefault(); dlg.close();
-      personOp(p, { department_id: dept.value ? Number(dept.value) : null, manager_employee_id: mgr.value ? Number(mgr.value) : null, also: picked(also) }, nm(p));
-    } }, field(t("oc_department"), dept), field(t("oc_reports_to"), mgr), field(t("oc_also"), also),
+    const also = select("also", peopleOpts(p.id), (p.also || [])[0] ?? "");
+    const dlg = dialog(nm(p), h("form", { onsubmit: async (e) => {
+      e.preventDefault();
+      const main = val(mgr), second = val(also);
+      const body = { name_ar: ins.name_ar.value, name_en: ins.name_en.value, job_title: ins.job_title.value, department_id: val(dept), manager_employee_id: main,
+        also: [second, ...(p.also || []).slice(1)].filter((x) => x && x !== main) };
+      const back = { name_ar: p.name_ar || "", name_en: p.name_en || "", job_title: p.job_title || "", ...placeNow(p) };
+      if (await commit([{ op: "person", id: p.id, body }], [{ op: "person", id: p.id, body: back }], t("oc_edited", { name: nm(p) }))) dlg.close();
+    } }, field(t("oc_name_ar"), ins.name_ar), field(t("oc_name_en"), ins.name_en), field(t("oc_job"), ins.job_title), field(t("oc_department"), dept),
+      field(t("oc_main_mgr"), mgr), field(t("oc_also"), also),
       h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary" }, t("save")))));
   }
-  function deptPanel(d) {
-    if (!edit) return;
-    deptForm(d);
-  }
   function deptForm(d = null) {
+    const ceo = D.people.find((p) => p.top && p.role !== "chairman") || D.people.find((p) => p.top);
     const ar = h("input", { name: "name_ar", value: d ? d.name_ar : "" }), en = h("input", { name: "name_en", dir: "ltr", value: d ? d.name_en : "" });
-    const parent = select("parent_employee_id", peopleOpts(), d ? d.parent_employee_id ?? "" : "");
+    const parent = select("parent_employee_id", peopleOpts(), d ? d.parent_employee_id ?? "" : ceo ? ceo.id : "");
     const head = select("head_employee_id", peopleOpts(), d ? d.head_employee_id ?? "" : "");
     const mgr = select("approver_employee_id", peopleOpts(), d ? d.approver_employee_id ?? "" : "");
     const team = h("input", { type: "checkbox", name: "head_team", checked: !d || d.head_team !== 0, style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } });
-    const body = () => ({ name_ar: ar.value, name_en: en.value, parent_employee_id: parent.value ? Number(parent.value) : null, head_employee_id: head.value ? Number(head.value) : null,
-      approver_employee_id: mgr.value ? Number(mgr.value) : null, head_team: team.checked });
+    const body = () => ({ name_ar: ar.value, name_en: en.value, parent_employee_id: val(parent), head_employee_id: val(head), approver_employee_id: val(mgr), head_team: team.checked });
     const dlg = dialog(d ? deptName(d) : t("oc_add_dept"), h("form", { onsubmit: async (e) => {
       e.preventDefault();
-      const done = d ? await push({ op: "dept_update", id: refOf("dept", d.id), body: body() }, deptName(d)) : await push({ op: "dept_create", tmp: newKey("dept"), body: body() }, body().name_en || body().name_ar);
-      if (done) dlg.close();
+      const b = body();
+      const ok = d
+        ? await commit([{ op: "dept_update", id: d.id, body: b }], [{ op: "dept_update", id: d.id, body: Object.fromEntries(Object.keys(b).map((k) => [k, k === "head_team" ? d.head_team !== 0 : d[k] ?? (k.startsWith("name") ? "" : null)])) }], t("oc_edited", { name: b.name_en && getLang() !== "ar" ? b.name_en : b.name_ar || b.name_en }))
+        : await commit([{ op: "dept_create", tmp: "n1", body: b }], (r) => (r.tmp && r.tmp.n1 ? [{ op: "dept_remove", id: r.tmp.n1 }] : []), t("oc_added", { name: b.name_en && getLang() !== "ar" ? b.name_en : b.name_ar || b.name_en }));
+      if (ok) dlg.close();
     } }, field(t("oc_name_ar"), ar), field(t("oc_name_en"), en), field(t("oc_parent"), parent), field(t("dept_manager"), mgr, { hint: t("dept_manager_hint") }), field(t("oc_head_f"), head),
       h("label", { class: "row", style: { gap: "8px", alignItems: "center" } }, team, t("dept_head_team")),
       h("div", { class: "row end", style: { flexWrap: "wrap" } },
         d ? h("button", { class: "btn danger", type: "button", onclick: async () => {
           if (!(await confirm(t("oc_remove_dept_q", { name: deptName(d) }), { danger: true }))) return;
-          if (await push({ op: "dept_remove", id: refOf("dept", d.id) }, deptName(d))) dlg.close();
+          if (await commit([{ op: "dept_remove", id: d.id }], [{ op: "dept_update", id: d.id, body: { active: true } }], `${deptName(d)} · ${t("oc_l_removed")}`)) dlg.close();
         } }, t("oc_remove")) : null,
         h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary" }, t("save")))));
+    setTimeout(() => (d ? (getLang() === "ar" ? ar : en) : ar).focus(), 30);
   }
   function extPanel(x) {
     const line = (k, v) => (v ? h("div", { class: "row", style: { gap: "8px", justifyContent: "space-between" } }, h("span", { class: "muted" }, t(k)), h("b", null, v)) : null);
+    const nameOf = (id) => { const p = person(id); return p ? nm(p) : ""; };
     const dlg = dialog(nm(x), h("p", null, h("span", { class: "oc-tag" }, t("oc_external"))), line("oc_job", titleOf(x)),
-      line("oc_reports_to", (x.reports_to || []).map((id) => who(id)).filter(Boolean).map((x) => nm(x)).join(" · ")),
-      edit ? h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => { dlg.close(); extForm(x); } }, t("edit"))) : null);
+      line("oc_main_mgr", nameOf(x.reports_to[0])), line("oc_also", x.reports_to.slice(1).map(nameOf).filter(Boolean).join(" · ")),
+      edit ? h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => { dlg.close(); extForm(D.externals.find((e) => e.id === x.id) || x); } }, t("edit"))) : null);
   }
   function extForm(x = null) {
     const ins = Object.fromEntries(["name_ar", "name_en", "title_ar", "title_en"].map((k) => [k, h("input", { name: k, dir: k.endsWith("_en") ? "ltr" : null, value: x ? x[k] : "" })]));
     const dept = select("department_id", deptOpts(), x ? x.department_id ?? "" : "");
-    const to = multi("reports_to", x ? x.reports_to : [], null);
-    const body = () => ({ ...Object.fromEntries(Object.entries(ins).map(([k, i]) => [k, i.value])), department_id: dept.value ? Number(dept.value) : null, reports_to: picked(to) });
+    const to = x ? x.reports_to : [];
+    const mgr = select("reports_to", peopleOpts(), to[0] ?? ""), also = select("also", peopleOpts(), to[1] ?? "");
+    const body = () => ({ ...Object.fromEntries(Object.entries(ins).map(([k, i]) => [k, i.value])), department_id: val(dept),
+      reports_to: [...new Set([val(mgr), val(also), ...to.slice(2)].filter(Boolean))] });
     const dlg = dialog(x ? nm(x) : t("oc_add_ext"), h("form", { onsubmit: async (e) => {
       e.preventDefault();
-      const b = { ...body(), department_id: refOf("dept", body().department_id) };
-      const done = x ? await push({ op: "ext_update", id: refOf("ext", x.id), body: b }, nm(x)) : await push({ op: "ext_create", tmp: newKey("ext"), body: b }, b.name_en || b.name_ar);
-      if (done) dlg.close();
+      const b = body(), label = b.name_en && getLang() !== "ar" ? b.name_en : b.name_ar || b.name_en;
+      const ok = x
+        ? await commit([{ op: "ext_update", id: x.id, body: b }], [{ op: "ext_update", id: x.id, body: { name_ar: x.name_ar, name_en: x.name_en, title_ar: x.title_ar, title_en: x.title_en, department_id: x.department_id ?? null, reports_to: [...x.reports_to] } }], t("oc_edited", { name: label }))
+        : await commit([{ op: "ext_create", tmp: "n1", body: b }], (r) => (r.tmp && r.tmp.n1 ? [{ op: "ext_remove", id: r.tmp.n1 }] : []), t("oc_added", { name: label }));
+      if (ok) dlg.close();
     } }, field(t("oc_name_ar"), ins.name_ar), field(t("oc_name_en"), ins.name_en), field(t("oc_title_ar"), ins.title_ar), field(t("oc_title_en"), ins.title_en),
-      field(t("oc_department"), dept), field(t("oc_reports_to"), to),
+      field(t("oc_department"), dept), field(t("oc_main_mgr"), mgr), field(t("oc_also"), also),
       h("div", { class: "row end", style: { flexWrap: "wrap" } },
         x ? h("button", { class: "btn danger", type: "button", onclick: async () => {
           if (!(await confirm(t("oc_remove_q", { name: nm(x) }), { danger: true, okText: t("oc_remove") }))) return;
-          if (await push({ op: "ext_remove", id: refOf("ext", x.id) }, nm(x))) dlg.close();
+          if (await commit([{ op: "ext_remove", id: x.id }], [{ op: "ext_update", id: x.id, body: { active: true } }], `${nm(x)} · ${t("oc_l_removed")}`)) dlg.close();
         } }, t("oc_remove")) : null,
         h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary" }, t("save")))));
   }
 
-  // ---------------------------------------------------------------- PDF (A3 landscape)
-  async function exportPdf() {
+  // ---------------------------------------------------------------- PDF (A3 landscape): always the whole chart (or one
+  // department's part), never just what is on the screen, with the legend and the dotted lines; always light
+  function exportPdf() {
+    const shown = D.departments.filter((d) => box.querySelector(`[data-block="d${d.id}"]`));
+    const scope = select("scope", [["", t("oc_pdf_all")], ...shown.map((d) => [d.id, deptName(d)])], "");
+    const dlg = dialog(t("oc_export"), field(t("oc_pdf_scope"), scope),
+      h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")),
+        h("button", { class: "btn primary", type: "button", onclick: () => { const id = val(scope); dlg.close(); pdfFor(id); } }, "📄 ", t("oc_export"))));
+  }
+  function pdfFor(deptId) {
     const PW = 1587, PH = 1123;
+    const d = deptId && D.departments.find((x) => x.id === deptId);
     const make = async (onStep) => {
       const logo = await logoData();
       const src = box.querySelector(".oc");
-      const was = src.style.zoom; src.style.zoom = "";
-      const w = src.scrollWidth, ht = src.scrollHeight;
-      const clone = src.cloneNode(true);
-      src.style.zoom = was;
-      clone.querySelector(".oc-brand")?.remove(); // the letterhead carries the logo and the title
-      clone.querySelectorAll(".oc-loose").forEach((n) => n.remove());
-      clone.querySelectorAll(".hit,.me,.dragging,.drop").forEach((n) => n.classList.remove("hit", "me", "dragging", "drop"));
+      let oc;
+      if (d) {
+        const part = src.querySelector(`[data-block="d${d.id}"]`).cloneNode(true);
+        oc = h("div", { class: "oc" }, h("div", { class: "oc-ptitle" }, deptName(d)), legend(), h("ul", { class: "oc-root" }, h("li", null, part)));
+      } else {
+        oc = src.cloneNode(true);
+        oc.querySelector(".oc-brand")?.remove(); // the letterhead carries the logo and the title
+        oc.querySelectorAll(".oc-loose").forEach((n) => n.remove());
+      }
+      oc.style.zoom = ""; oc.style.minWidth = "0"; // its own width, the same off screen and on the page
+      oc.querySelectorAll(".hit,.me,.dragging,.drop").forEach((n) => n.classList.remove("hit", "me", "dragging", "drop"));
+      // laid out off screen to measure it and draw its dotted lines
+      const stage = h("div", { style: { position: "absolute", left: "-100000px", top: "0" } }, oc);
+      document.body.append(stage);
+      drawLinks(oc);
+      const w = oc.scrollWidth, ht = oc.scrollHeight;
+      stage.remove();
       const availW = PW - 60, availH = PH - 70 - 3 - 40 - 50;
       const s = Math.min(1.25, availW / w, availH / ht);
-      clone.setAttribute("style", `position:absolute;top:0;left:50%;width:${w}px;transform:translateX(-50%) scale(${s});transform-origin:top center`);
-      const area = h("div", { style: `position:relative;height:${availH}px;margin-top:22px` }, clone);
+      oc.setAttribute("style", `position:absolute;top:0;left:50%;width:${w}px;min-width:0;transform:translateX(-50%) scale(${s});transform-origin:top center`);
+      const area = h("div", { style: `position:relative;height:${availH}px;margin-top:22px` }, oc);
       const when = new Intl.DateTimeFormat(getLang() === "ar" ? "ar-OM-u-nu-latn" : "en-GB", { dateStyle: "long", timeZone: "Asia/Muscat" }).format(new Date());
-      const page = letterPage({ title: t("nav_org"), period: t("oc_pdf_date", { d: when }), range: "", generated: D.generated_at || new Date().toISOString(), note: t("company") }, logo, area);
-      return makePdf([page], `nama-organization-chart-${new Date().toISOString().slice(0, 10)}.pdf`, onStep, { w: PW, h: PH, css: CSS.replace(/\.oc-wrap\{[^}]*\}/, "") + ".oc-box,.oc-dbox{box-shadow:none}" });
+      const page = letterPage({ title: d ? `${t("nav_org")} · ${deptName(d)}` : t("nav_org"), period: t("oc_pdf_date", { d: when }), range: "", generated: D.generated_at || new Date().toISOString(), note: t("company") }, logo, area);
+      const slug = d ? `-${(d.name_en || String(d.id)).toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : "";
+      return makePdf([page], `nama-organization-chart${slug}-${new Date().toISOString().slice(0, 10)}.pdf`, onStep,
+        { w: PW, h: PH, css: CSS.replace(/\.oc-wrap\{[^}]*\}/, "") + `.oc{${LIGHT}}.oc-box,.oc-dbox{box-shadow:none}` });
     };
     pdfPreview({ title: t("nav_org"), make });
   }
 
-  // a draft left in this tab (another page opened in between): shown again, still unsaved
-  try {
-    const kept = JSON.parse(sessionStorage.getItem(KEY) || "null");
-    if (edit && kept && Array.isArray(kept.ops) && kept.ops.length) {
-      ({ ops, kinds, seq } = kept);
-      try { D = await preview(); } catch { ops = []; kinds = {}; keep(); toast(t("oc_draft_lost"), "bad"); }
-    }
-  } catch { /* nothing kept */ }
   draw();
 }
