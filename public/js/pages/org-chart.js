@@ -81,6 +81,28 @@ const CSS = `
 .oc-z{min-width:3.2em;text-align:center;font-size:13px;color:var(--oc-sub)}
 .oc-done{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:var(--oc-bar);border:1px solid ${GOLD};border-inline-start:4px solid ${GOLD};color:var(--oc-bar-text);margin-bottom:10px;padding:8px 14px}
 .oc-draft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:repeating-linear-gradient(135deg,var(--oc-bar),var(--oc-bar) 14px,transparent 14px,transparent 28px),var(--oc-bar);border:2px dashed ${GOLD};color:var(--oc-bar-text);margin-bottom:10px;padding:10px 14px}
+.oc-sec{display:contents}
+.oc-morebtn{display:none}
+.oc-hint{margin:2px 0 8px;color:var(--muted,#5A6B67);font-size:13.5px;line-height:1.6}
+.oc-hint>summary{cursor:pointer;color:var(--muted,#5A6B67);list-style:none;font-size:13px}
+.oc-hint>summary::-webkit-details-marker{display:none}
+.oc-hint[open]>summary{display:none}
+.oc-badge{display:inline-block;padding:3px 10px;border-radius:99px;border:1.5px dashed ${GOLD};background:var(--oc-bar);color:var(--oc-bar-text);font-size:12.5px;white-space:nowrap}
+@media (max-width:640px){
+  .oc-sec{display:none}
+  .oc-tools.open .oc-sec{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}
+  .oc-morebtn{display:inline-flex}
+  .oc-tools>input[type=search]{flex:1 1 70px !important;max-width:none !important;min-width:0}
+  .oc-tools{gap:6px !important}
+  .oc-hint{margin:0 0 4px}
+  .oc-tools .oc-lbl,.oc-mode .oc-lbl{display:none}
+  .oc-tools>.btn{min-width:44px;padding-inline:12px}
+  .oc-mode select{flex:1 1 140px}
+  .oc-hint[open]>summary{display:block}
+  .oc-draft{padding:8px 10px;gap:6px}
+  .oc-draft .btn{padding-inline:10px}
+  .oc-fsbar b{display:none}
+}
 .oc-problem{color:var(--bad,#B42318);font-size:13px;margin-top:4px}
 .oc-effect{font-size:12.5px;color:var(--info,#2C5C8A);margin-top:3px}
 .oc-rev.bad{border-color:var(--bad,#B42318);opacity:.85}
@@ -113,7 +135,7 @@ export async function render(el, _p, { me }) {
   // every change is confirmed (for a move), saved at once, and can be undone: the opposite change, also saved and logged
   const undos = [];
   const findBox = h("input", { type: "search", placeholder: t("oc_find"), "aria-label": t("oc_find"), style: { maxWidth: "240px", flex: "1 1 180px" } });
-  const undoBtn = h("button", { class: "btn", type: "button", disabled: true, "data-undo": "1", onclick: () => doUndo() }, "↶ ", t("oc_undo"));
+  const undoBtn = h("button", { class: "btn", type: "button", disabled: true, "data-undo": "1", title: t("oc_undo"), "aria-label": t("oc_undo"), onclick: () => doUndo() }, "↶", h("span", { class: "oc-lbl" }, " ", t("oc_undo")));
   const logBtn = me.user.role === "admin" ? h("button", { class: "btn", type: "button", onclick: () => showLog() }, "🕘 ", t("oc_log")) : null;
   const doneBar = h("div");
   const addDept = h("button", { class: "btn", type: "button", onclick: () => deptForm() }, t("oc_add_dept_btn"));
@@ -131,22 +153,27 @@ export async function render(el, _p, { me }) {
   const readView = () => { try { const v = JSON.parse(sessionStorage.getItem(VIEW_KEY) || "null"); return v && Number.isFinite(v.z) ? v : null; } catch { return null; } };
   const saved = readView();
   let full = false, zoom = saved ? saved.z : 1, normalZoom = 1, viewKept = !!saved;
-  const fsBtn = h("button", { class: "btn", type: "button", onclick: () => setFull(true) }, "⛶ ", t("oc_full"));
+  const fsBtn = h("button", { class: "btn", type: "button", title: t("oc_full"), "aria-label": t("oc_full"), onclick: () => setFull(true) }, "⛶", h("span", { class: "oc-lbl" }, " ", t("oc_full")));
   // management (view-only) may export it too; staff who see it through Admin's switch only look
   const mgmt = ["ceo", "chairman", "manager"].includes(me.user.role) || !!me.isApprover || !!me.hasTeam;
-  const modeRow = h("div"), toolRow = h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }), hint = h("p", { class: "sub" }), draftBar = h("div");
+  const modeRow = h("div"), toolRow = h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }), draftBar = h("div");
+  // the how-to: open on a computer, one tap away on a phone (it would push the chart off the screen)
+  const hintText = h("span"), hint = h("details", { class: "oc-hint", open: !window.matchMedia || matchMedia("(min-width: 641px)").matches }, h("summary", null, "ℹ️ ", t("oc_how")), hintText);
+  // on a phone the less used buttons sit behind "More"
+  const moreBtn = h("button", { class: "btn oc-morebtn", type: "button", "aria-expanded": "false", onclick: () => { const o = toolRow.classList.toggle("open"); moreBtn.setAttribute("aria-expanded", String(o)); } }, "⋯", h("span", { class: "oc-lbl" }, " ", t("oc_more")));
   function tools() {
     edit = mode === "draft" ? !!cur : D.canEdit;
     const seg = (m, label) => h("button", { class: `btn small${mode === m ? " primary" : ""}`, type: "button", "aria-pressed": String(mode === m), onclick: () => setMode(m) }, label);
     modeRow.replaceChildren(...(canDraft ? [h("div", { class: "row oc-mode", style: { gap: "6px", flexWrap: "wrap", alignItems: "center", marginBottom: "8px" } },
       h("div", { class: "row", role: "group", style: { gap: "0" } }, seg("live", t("oc_live")), seg("draft", t("oc_draft"))),
       mode === "draft" ? draftPicker() : null)] : []));
-    toolRow.replaceChildren(findBox, fsBtn, ...(edit ? [addDept, addExt, undoBtn, resetBtn, pdfBtn, mode === "live" ? logBtn : null].filter(Boolean) : mgmt || canDraft ? [pdfBtn] : []));
-    hint.textContent = mode === "draft" ? (cur ? t("oc_draft_hint") : t("oc_draft_pick")) : edit ? t("oc_drag_hint") : t("oc_view_only");
+    const sec = edit ? [addExt, resetBtn, pdfBtn, mode === "live" ? logBtn : null].filter(Boolean) : mgmt || canDraft ? [pdfBtn] : [];
+    toolRow.replaceChildren(findBox, fsBtn, ...(edit ? [undoBtn, addDept] : []), sec.length ? moreBtn : null, sec.length ? h("span", { class: "oc-sec" }, ...sec) : null);
+    hintText.textContent = mode === "draft" ? (cur ? t("oc_draft_hint") : t("oc_draft_pick")) : edit ? t("oc_drag_hint") : t("oc_view_only");
     draftBanner();
     refreshUndo();
   }
-  el.append(pageHead(t("nav_org")), modeRow, toolRow, hint, draftBar, doneBar, box);
+  el.append(pageHead(t("nav_org")), modeRow, draftBar, toolRow, hint, doneBar, box);
   findBox.addEventListener("input", () => find(findBox.value));
   findBox.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(findBox.value, true); } });
   let resizeT = null;
@@ -262,10 +289,10 @@ export async function render(el, _p, { me }) {
       ...drafts.map((d) => h("option", { value: d.id, selected: cur && cur.id === d.id }, `${d.name} (${num(d.count)})`)),
       h("option", { value: "new" }, "＋ ", t("oc_draft_new")));
     if (cur) sel.firstChild.remove();
-    const rename = cur ? h("button", { class: "btn small", type: "button", onclick: async () => {
+    const rename = cur ? h("button", { class: "btn small", type: "button", title: t("oc_draft_rename"), "aria-label": t("oc_draft_rename"), onclick: async () => {
       const name = await confirm(t("oc_draft_name_q"), { input: cur.name, required: true, okText: t("save") });
       if (name && name !== cur.name && await saveDraftOps(cur.ops, { name })) await loadDrafts().then(tools);
-    } }, "✎ ", t("oc_draft_rename")) : null;
+    } }, "✎", h("span", { class: "oc-lbl" }, " ", t("oc_draft_rename"))) : null;
     return h("div", { class: "row", style: { gap: "6px", alignItems: "center" } }, sel, rename);
   }
   function draftBanner() {
@@ -729,8 +756,12 @@ export async function render(el, _p, { me }) {
     const q = h("input", { type: "search", placeholder: t("oc_find"), "aria-label": t("oc_find"), value: findBox.value });
     q.addEventListener("input", () => { findBox.value = q.value; find(q.value); });
     q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(q.value, true); } });
-    return h("div", { class: "oc-fsbar" }, h("b", null, t("nav_org")), q, zoomCtl(),
-      edit ? h("button", { class: "btn small", type: "button", "data-undo": "1", disabled: !undos.length, onclick: () => doUndo() }, "↶ ", t("oc_undo")) : null,
+    const inDraft = mode === "draft" && cur, n = inDraft ? cur.ops.length : 0;
+    return h("div", { class: "oc-fsbar" }, h("b", null, t("nav_org")),
+      inDraft ? h("span", { class: "oc-badge" }, "✎ ", cur.name, " · ", n === 1 ? t("oc_draft_count_1") : t("oc_draft_count_n", { n: num(n) })) : null,
+      q, zoomCtl(),
+      edit ? h("button", { class: "btn small", type: "button", "data-undo": "1", disabled: inDraft ? !draftSteps.length : !undos.length, onclick: () => doUndo() }, "↶ ", t("oc_undo")) : null,
+      inDraft && n ? h("button", { class: "btn small", type: "button", onclick: () => { setFull(false); review(); } }, "🔍 ", t("oc_review")) : null,
       h("button", { class: "btn small primary", type: "button", onclick: () => setFull(false) }, "✕ ", t("oc_exit_full")));
   }
   const onKey = (e) => { if (e.key === "Escape" && full && !document.querySelector("dialog[open]")) setFull(false); };

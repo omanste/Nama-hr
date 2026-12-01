@@ -923,6 +923,7 @@ const D = {
   oc_none_found: ["لم يُعثر على أحد", "No one found"], oc_view_only: ["للعرض فقط", "View only"],
   oc_switch: ["السماح للموظفين بعرض الهيكل التنظيمي", "Staff can view the organization chart"],
   oc_switch_hint: ["عند التفعيل يرى كل موظف الهيكل للعرض فقط (دون سحب أو تعديل أو إضافة أو تصدير)، مع إبراز صندوقه. الإدارة والموارد البشرية تراه دائماً.", "When on, every staff member sees the chart, view-only (no drag, edit, add or PDF), with their own box highlighted. Management and HR always see it."],
+  oc_how: ["كيف يعمل؟", "How it works"], oc_more: ["المزيد", "More"],
   oc_live: ["مباشر", "Live"], oc_draft: ["مسودة", "Draft"],
   oc_draft_hint: ["وضع المسودة: حرّك وغيّر بحرية — لا يتغير شيء في الملفات أو الأقسام أو المدراء أو الموافقات حتى تضغط «تطبيق». تُحفظ المسودة تلقائياً.", "Draft mode: move and change freely — nothing changes in profiles, departments, managers or approvals until you press “Apply”. The draft saves itself."],
   oc_draft_pick: ["اختر مسودة أو أنشئ مسودة جديدة لتبدأ.", "Choose a draft or create a new one to start."],
