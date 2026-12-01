@@ -1,5 +1,5 @@
 // A guide's content changed: give it a new version, today's date (Muscat), a line at the top of "What's new" (the last
-// six are kept) and the hash of its content. The portal shows the new version and rings the bell for its readers.
+// six are kept) and the hash of its content. The portal shows the new version (no notification is sent).
 //   npm run guide:bump <staff|manager|hr|pantry> "What changed, in English | ما الذي تغيّر، بالعربية"
 //   npm run guide:bump all            (only refresh the hashes, e.g. after a wording fix that needs no new version)
 import fs from "node:fs";

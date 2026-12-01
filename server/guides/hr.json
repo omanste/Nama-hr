@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.13",
+ "version": "1.14",
  "updated": "2026-12-01",
- "hash": "a3277dc4410e2146",
+ "hash": "2e1c2b55d7e8f069",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "البانتري أصبح الضيافة",
+   "en": "Pantry is now Hospitality · الضيافة"
+  },
   {
    "ar": "تبويب الهيكل التنظيمي في ملف الموظف",
    "en": "Organization chart tab on the staff profile"
@@ -31,10 +35,6 @@
   {
    "ar": "الهيكل التنظيمي: وضع أي صندوق في أي مكان، وإعادة الترتيب التلقائي",
    "en": "Organization chart: place any box anywhere; Reset positions"
-  },
-  {
-   "ar": "الهيكل التنظيمي: نقل أي صندوق مع التأكيد والتراجع، وخط منقط للمدير الثاني، وتعديل الأسماء من الهيكل",
-   "en": "Organization chart: move any box, confirm, undo; dotted second manager; edit names on the chart"
   }
  ],
  "intro": [
@@ -478,15 +478,15 @@
     },
     {
      "title": {
-      "ar": "عامل البانتري",
-      "en": "The office boy"
+      "ar": "موظف الضيافة",
+      "en": "The hospitality staff"
      },
      "blocks": [
       {
        "type": "p",
        "text": {
-        "ar": "من «المستخدمون» ← «إضافة مستخدم» اختر الدور «عامل البانتري» واربطه بملفه. له كل ما للموظفين: الرئيسية بزر تسجيل الحضور والانصراف، وملفه ومستنداته، وحضوري، والإجازات والاستئذان والاستراحة الشخصية، ويظهر في كل تقارير الحضور؛ ويضاف له تبويب «طلبات البانتري» وهو شاشة عمله. يضغط «🔔 تفعيل الصوت» عند فتح الشاشة (الهاتف لا يُصدر صوتاً قبل لمسة)، ويُفضّل تفعيل الإشعارات.",
-        "en": "In “Users” → “Add user” choose the role “Office boy” and link it to his profile. He has everything every staff member has: Home with the check-in / check-out button, his profile and documents, My attendance, leave, permissions and personal breaks, and he is in every attendance report; on top he has the “Pantry orders” tab, his work screen. He taps “🔔 Turn on sound” when he opens the screen (a phone plays no sound before a tap); notifications should be allowed too."
+        "ar": "من «المستخدمون» ← «إضافة مستخدم» اختر الدور «موظف الضيافة» واربطه بملفه. له كل ما للموظفين: الرئيسية بزر تسجيل الحضور والانصراف، وملفه ومستنداته، وحضوري، والإجازات والاستئذان والاستراحة الشخصية، ويظهر في كل تقارير الحضور؛ ويضاف له تبويب «طلبات الضيافة» وهو شاشة عمله. يضغط «🔔 تفعيل الصوت» عند فتح الشاشة (الهاتف لا يُصدر صوتاً قبل لمسة)، ويُفضّل تفعيل الإشعارات.",
+        "en": "In “Users” → “Add user” choose the role “Hospitality staff” and link it to his profile. He has everything every staff member has: Home with the check-in / check-out button, his profile and documents, My attendance, leave, permissions and personal breaks, and he is in every attendance report; on top he has the “Hospitality orders” tab, his work screen. He taps “🔔 Turn on sound” when he opens the screen (a phone plays no sound before a tap); notifications should be allowed too."
        }
       },
       {
@@ -508,8 +508,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "الطلب الجديد يصل كل عمال البانتري؛ أول من يضغط «استلمت» يأخذه ويرى الباقون «استلمه …». الطلبات الأقدم أولاً، ومدة الانتظار تصبح حمراء بعد 10 دقائق. «غير متوفر» يحتاج سبباً ويصل للموظف. وفي ملفه بطاقة «عمل البانتري هذا الشهر»: الطلبات ومتوسط دقائق الاستلام والتوصيل والتقييم. وللموارد البشرية والمسؤول تبويب «طلبات البانتري» يعرض مباشرة الطلبات المفتوحة ومن استلم كل طلب، وعمال البانتري (معه طلب أو متاح، وكم وصّل اليوم)، وما أُنجز اليوم، وأي ملاحظة إعداد مثل عامل بلا حساب — للعرض فقط. عمال البانتري في قسم «البانتري» تحت مدير الموارد البشرية، وهو مديرهم المباشر.",
-        "en": "A new order reaches every office boy; the first to tap “Accept” takes it and the others see “Taken by …”. Oldest orders come first, and the waiting time turns red after 10 minutes. “Not available” needs a reason, which is sent to the person. His profile has a “Pantry work this month” card: orders, average minutes to accept and to deliver, and his rating. HR and Admin have a “Pantry orders” tab showing, live, the open orders and who took each, the office boys (holding an order or free, and how many delivered today), what was done today, and any set-up note such as an office boy with no account — view only. The office boys are in the “Pantry” department under the HR Manager, who is their direct manager."
+        "ar": "الطلب الجديد يصل كل موظفو الضيافة؛ أول من يضغط «استلمت» يأخذه ويرى الباقون «استلمه …». الطلبات الأقدم أولاً، ومدة الانتظار تصبح حمراء بعد 10 دقائق. «غير متوفر» يحتاج سبباً ويصل للموظف. وفي ملفه بطاقة «عمل الضيافة هذا الشهر»: الطلبات ومتوسط دقائق الاستلام والتوصيل والتقييم. وللموارد البشرية والمسؤول تبويب «طلبات الضيافة» يعرض مباشرة الطلبات المفتوحة ومن استلم كل طلب، وموظفو الضيافة (معه طلب أو متاح، وكم وصّل اليوم)، وما أُنجز اليوم، وأي ملاحظة إعداد مثل عامل بلا حساب — للعرض فقط. موظفو الضيافة في قسم «الضيافة» تحت مدير الموارد البشرية، وهو مديرهم المباشر.",
+        "en": "A new order reaches every hospitality staff; the first to tap “Accept” takes it and the others see “Taken by …”. Oldest orders come first, and the waiting time turns red after 10 minutes. “Not available” needs a reason, which is sent to the person. His profile has a “Hospitality work this month” card: orders, average minutes to accept and to deliver, and his rating. HR and Admin have a “Hospitality orders” tab showing, live, the open orders and who took each, the hospitality staff (holding an order or free, and how many delivered today), what was done today, and any set-up note such as a hospitality staff member with no account — view only. The hospitality staff are in the “Hospitality” department under the HR Manager, who is their direct manager."
        },
        "small": true
       }
@@ -517,15 +517,15 @@
     },
     {
      "title": {
-      "ar": "قائمة البانتري",
-      "en": "Pantry menu"
+      "ar": "قائمة الضيافة",
+      "en": "Hospitality menu"
      },
      "blocks": [
       {
        "type": "p",
        "text": {
-        "ar": "للموارد البشرية والمسؤول: من «تقارير البانتري» ← «🍵 قائمة البانتري». لكل صنف الاسم بالعربية والإنجليزية، و«صورة» أو أيقونة، والنوع (مشروب، أكل، مهمة)، والترتيب، والأنواع سطراً لكل نوع بالصيغة «English | عربي» (مثل Turkish coffee | قهوة تركية)، وهل يُسأل عن السكر والحليب.",
-        "en": "For HR and Admin: “Pantry reports” → “🍵 Pantry menu”. Each item has its Arabic and English name, a “Picture” or an icon, the kind (Drink, Food, Task), its order, the types one per line as “English | عربي” (e.g. Turkish coffee | قهوة تركية), and whether sugar and milk are asked."
+        "ar": "للموارد البشرية والمسؤول: من «تقارير الضيافة» ← «🍵 قائمة الضيافة». لكل صنف الاسم بالعربية والإنجليزية، و«صورة» أو أيقونة، والنوع (مشروب، أكل، مهمة)، والترتيب، والأنواع سطراً لكل نوع بالصيغة «English | عربي» (مثل Turkish coffee | قهوة تركية)، وهل يُسأل عن السكر والحليب.",
+        "en": "For HR and Admin: “Hospitality reports” → “🍵 Hospitality menu”. Each item has its Arabic and English name, a “Picture” or an icon, the kind (Drink, Food, Task), its order, the types one per line as “English | عربي” (e.g. Turkish coffee | قهوة تركية), and whether sugar and milk are asked."
        }
       },
       {
@@ -555,15 +555,15 @@
     },
     {
      "title": {
-      "ar": "تقارير البانتري",
-      "en": "Pantry reports"
+      "ar": "تقارير الضيافة",
+      "en": "Hospitality reports"
      },
      "blocks": [
       {
        "type": "p",
        "text": {
-        "ar": "تبويب «تقارير البانتري» للموارد البشرية والمسؤول والرئيس التنفيذي ورئيس مجلس الإدارة. اختر الفترة، وترى المجاميع، وحسب القسم، وأكثر الموظفين طلباً، وحسب الصنف، وحسب عامل البانتري (الطلبات ومتوسط الاستلام والتوصيل بالدقائق والتقييم)، وأكثر الساعات والأيام.",
-        "en": "The “Pantry reports” tab for HR, Admin, the CEO and the Chairman. Pick the period to see the totals, by department, who orders most, by item, by office boy (orders handled, average minutes to accept and to deliver, rating), and the busiest hours and days."
+        "ar": "تبويب «تقارير الضيافة» للموارد البشرية والمسؤول والرئيس التنفيذي ورئيس مجلس الإدارة. اختر الفترة، وترى المجاميع، وحسب القسم، وأكثر الموظفين طلباً، وحسب الصنف، وحسب موظف الضيافة (الطلبات ومتوسط الاستلام والتوصيل بالدقائق والتقييم)، وأكثر الساعات والأيام.",
+        "en": "The “Hospitality reports” tab for HR, Admin, the CEO and the Chairman. Pick the period to see the totals, by department, who orders most, by item, by hospitality staff (orders handled, average minutes to accept and to deliver, rating), and the busiest hours and days."
        }
       },
       {
@@ -590,8 +590,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "اضغط أي مربع أو سطر لترى قائمة طلباته. ومن «الإعدادات» ← «البانتري» يفعّل المسؤول «ملخص البانتري اليومي بالبريد» فيصل للموارد البشرية والمسؤول كل مساء الساعة 18:00 إذا كانت هناك طلبات.",
-        "en": "Tap any box or row to see its list of orders. In “Settings” › “Pantry” Admin can turn on the “Daily pantry summary e-mail to HR and Admin”, sent each evening at 18:00 when there were orders."
+        "ar": "اضغط أي مربع أو سطر لترى قائمة طلباته. ومن «الإعدادات» ← «الضيافة» يفعّل المسؤول «ملخص الضيافة اليومي بالبريد» فيصل للموارد البشرية والمسؤول كل مساء الساعة 18:00 إذا كانت هناك طلبات.",
+        "en": "Tap any box or row to see its list of orders. In “Settings” › “Hospitality” Admin can turn on the “Daily hospitality summary e-mail to HR and Admin”, sent each evening at 18:00 when there were orders."
        },
        "small": true
       }
@@ -861,8 +861,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "في «تحديثات نظام الموارد البشرية» ← «دليل الاستخدام». يرى كل موظف أدلة دوره تلقائياً: دليل الموظف للجميع، ودليل المدير المباشر لمن يدير فريقاً أو يعتمد طلبات قسم، ودليل البانتري لعامل البانتري. وترى الموارد البشرية والرئيس التنفيذي ورئيس مجلس الإدارة ومدير النظام الأدلة الأربعة.",
-        "en": "In “HR system updates” → “User guides”. Each person sees their role's guides automatically: the staff guide for everyone, the manager guide for anyone who manages a team or approves a department's requests, and the pantry guide for the office boy. HR, the CEO, the Chairman and Admin see all four."
+        "ar": "في «تحديثات نظام الموارد البشرية» ← «دليل الاستخدام». يرى كل موظف أدلة دوره تلقائياً: دليل الموظف للجميع، ودليل المدير المباشر لمن يدير فريقاً أو يعتمد طلبات قسم، ودليل الضيافة لموظف الضيافة. وترى الموارد البشرية والرئيس التنفيذي ورئيس مجلس الإدارة ومدير النظام الأدلة الأربعة.",
+        "en": "In “HR system updates” → “User guides”. Each person sees their role's guides automatically: the staff guide for everyone, the manager guide for anyone who manages a team or approves a department's requests, and hospitality guide for the hospitality staff. HR, the CEO, the Chairman and Admin see all four."
        }
       },
       {
@@ -872,13 +872,13 @@
          "دليل الموظف",
          "دليل المدير المباشر",
          "دليل الموارد البشرية",
-         "دليل البانتري"
+         "دليل الضيافة"
         ],
         "en": [
          "Staff guide",
          "Manager guide",
          "HR guide",
-         "Pantry guide"
+         "Hospitality guide"
         ]
        }
       },
@@ -936,7 +936,7 @@
          "🏢 المؤسسة",
          "🕘 الحضور والدوام",
          "📅 العطل والقوائم",
-         "☕ البانتري",
+         "☕ الضيافة",
          "🤖 الذكاء الاصطناعي وقارئ الهوية",
          "💬 واتساب",
          "💾 النسخ الاحتياطي"
@@ -945,7 +945,7 @@
          "🏢 Organization",
          "🕘 Attendance",
          "📅 Holidays & lists",
-         "☕ Pantry",
+         "☕ Hospitality",
          "🤖 AI & ID reader",
          "💬 WhatsApp",
          "💾 Backup"
@@ -1102,8 +1102,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "نسخة كاملة لبيانات الموارد البشرية (ومعها الهيكل التنظيمي والبانتري) أو الإعدادات فقط. وعند الاستعادة تُعرض المعاينة قسماً قسماً قبل التنفيذ، ولا يتكرر شيء موجود.",
-        "en": "A full backup of the HR data (the organization chart and the pantry included), or the settings only. Restoring shows a preview section by section first, and nothing already there is duplicated."
+        "ar": "نسخة كاملة لبيانات الموارد البشرية (ومعها الهيكل التنظيمي والضيافة) أو الإعدادات فقط. وعند الاستعادة تُعرض المعاينة قسماً قسماً قبل التنفيذ، ولا يتكرر شيء موجود.",
+        "en": "A full backup of the HR data (the organization chart and hospitality included), or the settings only. Restoring shows a preview section by section first, and nothing already there is duplicated."
        }
       },
       {

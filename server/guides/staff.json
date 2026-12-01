@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.7",
+ "version": "1.8",
  "updated": "2026-12-01",
- "hash": "05523934b8884d90",
+ "hash": "477b23c75176e1bc",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "البانتري أصبح الضيافة",
+   "en": "Pantry is now Hospitality · الضيافة"
+  },
   {
    "ar": "الفاتح / الداكن في ملفي، وزر اللغة في الشريط العلوي",
    "en": "Light / dark in My profile; the language button in the top bar"
@@ -31,10 +35,6 @@
   {
    "ar": "طلب الإجازة: رئيس القسم أولاً ثم المدير",
    "en": "Ask for leave: your department head first, then the manager"
-  },
-  {
-   "ar": "الإشعارات: إشعارات واتساب، وكيف توقفها لنفسك",
-   "en": "Notifications: WhatsApp notifications, and how to turn them off for yourself"
   }
  ],
  "intro": [],
@@ -803,8 +803,8 @@
     },
     {
      "title": {
-      "ar": "الطلب من البانتري",
-      "en": "Order from the pantry"
+      "ar": "الطلب من الضيافة",
+      "en": "Order hospitality"
      },
      "pill": {
       "ar": "☕ شاي، قهوة وغيرها",
@@ -814,22 +814,22 @@
       {
        "type": "p",
        "text": {
-        "ar": "اضغط «☕ اطلب من البانتري» أعلى أي صفحة (على الهاتف يظهر ☕ فقط). اختر من القائمة بالصور، ثم النوع والكمية والسكر (بدون، قليل، عادي، زيادة) والحليب، واكتب ملاحظة إن أردت، واضغط «إضافة». يمكنك إضافة أكثر من صنف في الطلب نفسه.",
-        "en": "Tap “☕ Order from pantry” at the top of any page (on a phone it shows just ☕). Choose from the menu with pictures, then the type, quantity, sugar (None, Little, Normal, Extra) and milk, add a note if you like, and tap “Add”. You can add more than one item to the same order."
+        "ar": "اضغط «☕ اطلب ضيافة» أعلى أي صفحة (على الهاتف يظهر ☕ فقط). اختر من القائمة بالصور، ثم النوع والكمية والسكر (بدون، قليل، عادي، زيادة) والحليب، واكتب ملاحظة إن أردت، واضغط «إضافة». يمكنك إضافة أكثر من صنف في الطلب نفسه.",
+        "en": "Tap “☕ Order hospitality” at the top of any page (on a phone it shows just ☕). Choose from the menu with pictures, then the type, quantity, sugar (None, Little, Normal, Extra) and milk, add a note if you like, and tap “Add”. You can add more than one item to the same order."
        }
       },
       {
        "type": "chips",
        "items": {
         "ar": [
-         "☕ اطلب من البانتري",
+         "☕ اطلب ضيافة",
          "اختر الصنف",
          "إضافة",
          "مكان التوصيل",
          "إرسال الطلب"
         ],
         "en": [
-         "☕ Order from pantry",
+         "☕ Order hospitality",
          "Choose the item",
          "Add",
          "Deliver to",
@@ -841,8 +841,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "اختر «مكان التوصيل» من القائمة: الأقسام وقاعات الاجتماعات والاستقبال، بلغتك. يبدأ بمكان آخر طلب لك، وإلا بقسمك. وإذا لم يكن المكان في القائمة اختر «مكان آخر…» واكتبه. القائمة تضبطها الموارد البشرية. لاجتماع أو ضيوف اختر «لاجتماع / ضيوف» واكتب عدد الأشخاص. ثم تابع طلبك مباشرة في «طلباتي من البانتري»:",
-        "en": "Choose “Deliver to” from the list — the departments, meeting rooms and reception, in your language. It starts at your last order's place, else your department. If the place isn't listed, choose “Other place…” and write it. HR keeps the list. For a meeting or guests tick “For a meeting / guests” and enter the number of people. Then follow your order live in “My pantry orders”:"
+        "ar": "اختر «مكان التوصيل» من القائمة: الأقسام وقاعات الاجتماعات والاستقبال، بلغتك. يبدأ بمكان آخر طلب لك، وإلا بقسمك. وإذا لم يكن المكان في القائمة اختر «مكان آخر…» واكتبه. القائمة تضبطها الموارد البشرية. لاجتماع أو ضيوف اختر «لاجتماع / ضيوف» واكتب عدد الأشخاص. ثم تابع طلبك مباشرة في «طلباتي من الضيافة»:",
+        "en": "Choose “Deliver to” from the list — the departments, meeting rooms and reception, in your language. It starts at your last order's place, else your department. If the place isn't listed, choose “Other place…” and write it. HR keeps the list. For a meeting or guests tick “For a meeting / guests” and enter the number of people. Then follow your order live in “My hospitality orders”:"
        }
       },
       {
@@ -882,8 +882,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "افتح «دليل الاستخدام» من القائمة (على الهاتف من «المزيد»). ترى الأدلة الخاصة بدورك في البوابة: دليل الموظف للجميع، ومعه دليل المدير لمن يدير فريقاً، ودليل البانتري لعامل البانتري.",
-        "en": "Open “User guides” from the menu (on a phone, under “More”). You see the guides for your role in the portal: the staff guide for everyone, plus the manager guide if you manage a team, and the pantry guide for the office boy."
+        "ar": "افتح «دليل الاستخدام» من القائمة (على الهاتف من «المزيد»). ترى الأدلة الخاصة بدورك في البوابة: دليل الموظف للجميع، ومعه دليل المدير لمن يدير فريقاً، ودليل الضيافة لموظف الضيافة.",
+        "en": "Open “User guides” from the menu (on a phone, under “More”). You see the guides for your role in the portal: the staff guide for everyone, plus the manager guide if you manage a team, and hospitality guide for the hospitality staff."
        }
       },
       {
@@ -930,8 +930,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "أعلى كل دليل إصداره و«آخر تحديث» وقائمة «الجديد». يتحدّث الدليل تلقائياً مع كل تغيير في البوابة، ويصلك إشعار «تم تحديث دليلك».",
-        "en": "At the top of each guide: its version, “Last updated” and a “What's new” list. The guide updates by itself with every change to the portal, and you get a notification “Your guide was updated”."
+        "ar": "أعلى كل دليل إصداره و«آخر تحديث» وقائمة «الجديد». يتحدّث الدليل تلقائياً مع كل تغيير في البوابة.",
+        "en": "At the top of each guide: its version, “Last updated” and a “What's new” list. The guide updates by itself with every change to the portal."
        }
       }
      ]

@@ -126,14 +126,14 @@ test("the office boy's menu: pantry, his profile and his attendance — not the 
   assert.ok(j.pantry.orders.some((o) => o.employee === "NAMA-503" && o.items.some((i) => i.variant === "Turkish coffee")));
 });
 
-test("once: NAMA-027 and NAMA-028 go to a Pantry department under the HR Manager; a staff account becomes Office boy, none is created", async () => {
+test("once: NAMA-027 and NAMA-028 go to the Hospitality department under the HR Manager; a staff account becomes Hospitality staff, none is created", async () => {
   const nib = await makePerson(t.base, admin, { emp_no: "NAMA-520", name_ar: "نبراس خالد", name_en: "Nibras Khalid", join_date: "2019-01-01" }, "hr");
   const a = await makePerson(t.base, admin, { emp_no: "NAMA-027", name_ar: "عامل الشاي", name_en: "Tea Boy", join_date: "2023-01-01", department_id: dept.id }, "staff");
   const b = await makePerson(t.base, admin, { emp_no: "NAMA-028", name_ar: "عامل القهوة", name_en: "Coffee Boy", join_date: "2023-01-01" });
   const users = t.db.prepare("SELECT count(*) n FROM users").get().n;
   const r = seedPantryStaff(t.app.ctx);
   assert.deepEqual(r.notes.map((n) => [n.code, n.emp_no]), [["switched", "NAMA-027"], ["no_account", "NAMA-028"]]);
-  const d = t.db.prepare("SELECT * FROM departments WHERE name_en='Pantry'").get();
+  const d = t.db.prepare("SELECT * FROM departments WHERE name_en='Hospitality'").get();
   assert.equal(d.parent_employee_id, nib.emp.id, "the Pantry department sits under the HR Manager");
   for (const e of [a.emp, b.emp]) {
     const row = t.db.prepare("SELECT department_id, manager_employee_id FROM employees WHERE id=?").get(e.id);
@@ -192,4 +192,16 @@ test("delivery places: HR and Admin keep the list; staff choose one (or write an
   assert.deepEqual([w.place_id, w.place_en, w.place_ar], [null, "Roof terrace", "Roof terrace"]);
   assert.equal((await s1.c.get("/api/pantry/menu")).data.place_id, null);
   for (const x of [o, w]) await s1.c.post(`/api/pantry/orders/${x.id}/cancel`, {});
+});
+
+test("the rename: Pantry is Hospitality · الضيافة in both languages (labels only — the role and the data stay)", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../public/js/i18n.js", import.meta.url), "utf8");
+  const pair = (k) => { const m = new RegExp(`\\b${k}: \\[("[^"]*"), ("[^"]*")\\]`).exec(src); return m && [JSON.parse(m[1]), JSON.parse(m[2])]; };
+  assert.deepEqual(pair("pt_order"), ["اطلب ضيافة", "Order hospitality"]);
+  assert.deepEqual(pair("pt_nav"), ["الضيافة", "Hospitality"]);
+  assert.deepEqual(pair("pt_reports"), ["تقارير الضيافة", "Hospitality reports"]);
+  assert.deepEqual(pair("role_pantry"), ["موظف الضيافة", "Hospitality staff"]);
+  assert.ok(!/بانتري|[Oo]ffice boy/.test(src.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n")), "no old label left");
+  // an existing department still called Pantry is renamed by the migration; the role "pantry" is unchanged
+  assert.ok(t.db.prepare("SELECT 1 FROM users WHERE role='pantry'").get(), "the role and its accounts stay");
 });

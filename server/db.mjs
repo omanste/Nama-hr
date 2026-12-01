@@ -322,6 +322,8 @@ const MIGRATIONS = [
      applied_by INTEGER, applied_at TEXT, applied_count INTEGER);`,
   // 54: user-guide update notices are no longer sent; the ones already in everyone's notifications are removed
   "DELETE FROM notifications WHERE link LIKE '#/hr-updates/guides%';",
+  // 55: Pantry is now called Hospitality · الضيافة: the department the pantry set-up made is renamed (only if still so named)
+  "UPDATE departments SET name_en='Hospitality' WHERE name_en='Pantry'; UPDATE departments SET name_ar='الضيافة' WHERE name_ar='البانتري';",
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

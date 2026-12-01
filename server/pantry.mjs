@@ -1,4 +1,4 @@
-/* The pantry: staff order drinks (or ask for a task) from the office boy.
+/* Hospitality · الضيافة (called "pantry" in the code and data): staff order drinks (or ask for a task) from the hospitality staff.
  *  - Menu: items with a picture (or an icon), types (e.g. Arabic / Turkish coffee), sugar and milk options — Admin and HR edit it.
  *  - Orders: items with quantity, type, sugar (none / little / normal / extra), milk and a note; the place (from the person's
  *    last order, else their department); "for a meeting / guests" with the number of people. Status New → Accepted → On the
@@ -181,7 +181,7 @@ export function registerPantry(api, ctx) {
   api.post("/api/pantry/orders/:id/cancel", (req, res) => {
     const o = mine(req);
     const r = db.prepare("UPDATE pantry_orders SET status='cancelled', cancelled_at=? WHERE id=? AND status='new'").run(nowIso(), o.id);
-    if (!r.changes) throw new HttpError(409, "taken", "The office boy has already taken it — it can no longer be cancelled");
+    if (!r.changes) throw new HttpError(409, "taken", "The hospitality staff have already taken it — it can no longer be cancelled");
     audit(db, req.sess.user.id, "pantry.cancel", "pantry_order", o.id, { status: o.status }, { status: "cancelled" });
     send(req, res, 200, { order: orderView(db, o.id) });
   });
@@ -343,9 +343,9 @@ function dailySummary(ctx, day) {
   const boys = R.boys.filter((b) => b.handled).map((b) => [b.name_ar || b.username, b.name_en || b.username, b.handled, b.avgDeliver]);
   const depts = R.departments.slice(0, 5).map((d) => [d.name_ar || d.name_en || "—", d.name_en || d.name_ar || "—", d.orders]);
   notify(ctx, ids, {
-    title_ar: `ملخص البانتري ليوم ${day}`, title_en: `Pantry summary for ${day}`,
-    body_ar: `${R.total.orders} طلب، ${R.total.items} صنف، تم توصيل ${R.total.delivered}، اجتماعات ${R.total.meeting}. الأقسام: ${depts.map((d) => `${d[0]} ${d[2]}`).join("، ")}. عمال البانتري: ${boys.map((b) => `${b[0]} ${b[2]}${b[3] !== null ? ` (${b[3]} د)` : ""}`).join("، ")}.${busy ? ` أكثر ساعة: ${busy.hour}:00.` : ""}`,
-    body_en: `${R.total.orders} orders, ${R.total.items} items, ${R.total.delivered} delivered, ${R.total.meeting} for meetings. Departments: ${depts.map((d) => `${d[1]} ${d[2]}`).join(", ")}. Office boys: ${boys.map((b) => `${b[1]} ${b[2]}${b[3] !== null ? ` (${b[3]} min)` : ""}`).join(", ")}.${busy ? ` Busiest hour: ${busy.hour}:00.` : ""}`,
+    title_ar: `ملخص الضيافة ليوم ${day}`, title_en: `Hospitality summary for ${day}`,
+    body_ar: `${R.total.orders} طلب، ${R.total.items} صنف، تم توصيل ${R.total.delivered}، اجتماعات ${R.total.meeting}. الأقسام: ${depts.map((d) => `${d[0]} ${d[2]}`).join("، ")}. موظفو الضيافة: ${boys.map((b) => `${b[0]} ${b[2]}${b[3] !== null ? ` (${b[3]} د)` : ""}`).join("، ")}.${busy ? ` أكثر ساعة: ${busy.hour}:00.` : ""}`,
+    body_en: `${R.total.orders} orders, ${R.total.items} items, ${R.total.delivered} delivered, ${R.total.meeting} for meetings. Departments: ${depts.map((d) => `${d[1]} ${d[2]}`).join(", ")}. Hospitality staff: ${boys.map((b) => `${b[1]} ${b[2]}${b[3] !== null ? ` (${b[3]} min)` : ""}`).join(", ")}.${busy ? ` Busiest hour: ${busy.hour}:00.` : ""}`,
     link: "#/pantry/reports",
   });
 }
@@ -358,11 +358,11 @@ export function seedPantryStaff(ctx, empNos = ["NAMA-027", "NAMA-028"]) {
   const hrm = findPerson(db, "nibras");
   if (!hrm) notes.push({ code: "no_hr_manager" });
   tx(db, () => {
-    let d = db.prepare("SELECT * FROM departments WHERE lower(coalesce(name_en,''))='pantry' OR name_ar='البانتري' ORDER BY active DESC, id LIMIT 1").get();
+    let d = db.prepare("SELECT * FROM departments WHERE lower(coalesce(name_en,'')) IN ('pantry','hospitality') OR name_ar IN ('البانتري','الضيافة') ORDER BY active DESC, id LIMIT 1").get();
     if (!d) {
-      const r = db.prepare("INSERT INTO departments(name_ar,name_en,active) VALUES('البانتري','Pantry',1)").run();
+      const r = db.prepare("INSERT INTO departments(name_ar,name_en,active) VALUES('الضيافة','Hospitality',1)").run();
       d = db.prepare("SELECT * FROM departments WHERE id=?").get(r.lastInsertRowid);
-      audit(db, null, "department.create", "department", d.id, null, { name_en: "Pantry", name_ar: "البانتري" });
+      audit(db, null, "department.create", "department", d.id, null, { name_en: "Hospitality", name_ar: "الضيافة" });
     }
     if (hrm && d.parent_employee_id !== hrm) {
       db.prepare("UPDATE departments SET parent_employee_id=?, active=1 WHERE id=?").run(hrm, d.id);

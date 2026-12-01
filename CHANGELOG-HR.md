@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-01
+- [General · Improvement] Pantry is now called Hospitality · الضيافة | البانتري أصبح اسمه «الضيافة»
+  Everywhere in the HR portal, in the reader's language: the top-bar button "☕ Order hospitality", the menu and page titles "Hospitality", "Hospitality reports", the role "Hospitality staff", the notifications and the daily summary, the PDF and Excel titles and file names, and the user guides (the Hospitality guide). The department named Pantry is renamed Hospitality. Existing orders, the menu, accounts and permissions are unchanged. | في كل بوابة الموارد البشرية، بلغة المستخدم: زر الشريط العلوي «☕ اطلب ضيافة»، وعناوين القائمة والصفحات «الضيافة» و«تقارير الضيافة»، والدور «موظف الضيافة»، والإشعارات والملخص اليومي، وعناوين PDF وExcel وأسماء ملفاتها، وأدلة الاستخدام (دليل الضيافة). وأصبح اسم قسم البانتري «الضيافة». وتبقى الطلبات السابقة والقائمة والحسابات والصلاحيات كما هي.
+  key: pantry-to-hospitality
 - [General · Improvement] Language button in the top bar, light / dark in My profile, top bar clear of the iPhone camera | زر اللغة في الشريط العلوي، والفاتح / الداكن في ملفي، والشريط بعيد عن كاميرا الآيفون
   The top bar has a language button on every screen («EN» / «ع» on a phone). Light or dark is chosen in "My profile" › "Appearance": Automatic (as the device), Light or Dark, kept on that device. On an iPhone the bar's green now reaches above the icons, so they sit clear of the status bar and the camera. | أصبح في الشريط العلوي زر للغة على كل الشاشات («EN» / «ع» على الهاتف). ويُختار الفاتح أو الداكن من «ملفي» › «المظهر»: تلقائي (حسب الجهاز) أو فاتح أو داكن، ويُحفظ على الجهاز. وعلى الآيفون يمتد اللون الأخضر فوق الأيقونات، فتبتعد عن شريط الحالة والكاميرا.
   key: lang-btn-appearance

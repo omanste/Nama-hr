@@ -1,17 +1,21 @@
 {
  "id": "pantry",
- "version": "1.1",
- "updated": "2026-11-30",
- "hash": "7aeb6ae4e532fc64",
+ "version": "1.2",
+ "updated": "2026-12-01",
+ "hash": "42631c62cb6110b3",
  "title": {
-  "ar": "دليل البانتري",
-  "en": "Pantry guide"
+  "ar": "دليل الضيافة",
+  "en": "Hospitality guide"
  },
  "sub": {
-  "ar": "كيف تطلب الشاي والقهوة وغيرها إلى مكتبك أو اجتماعك، وتتابع طلبك حتى يصل — وكيف يستلم عامل البانتري الطلبات.",
-  "en": "How to order tea, coffee and more to your desk or meeting and follow it until it arrives — and how the office boy takes the orders."
+  "ar": "كيف تطلب الشاي والقهوة وغيرها إلى مكتبك أو اجتماعك، وتتابع طلبك حتى يصل — وكيف يستلم موظف الضيافة الطلبات.",
+  "en": "How to order tea, coffee and more to your desk or meeting and follow it until it arrives — and how the hospitality staff takes the orders."
  },
  "whatsNew": [
+  {
+   "ar": "البانتري أصبح الضيافة",
+   "en": "Pantry is now Hospitality · الضيافة"
+  },
   {
    "ar": "خطوة جديدة: دليل الاستخدام — دليلاك، والبحث، واللغة، وتنزيلهما PDF",
    "en": "New step: User guides — your two guides, search, language and PDF"
@@ -60,8 +64,8 @@
     {
      "type": "p",
      "text": {
-      "ar": "يصل طلبك فوراً إلى كل عمال البانتري، وأول من يضغط «استلمت» يأخذه. ترى كل خطوة مباشرة في «طلباتي من البانتري» ويصلك إشعار.",
-      "en": "Your order reaches every office boy at once, and the first to tap “Accept” takes it. You see each step live in “My pantry orders” and get a notification."
+      "ar": "يصل طلبك فوراً إلى كل موظفو الضيافة، وأول من يضغط «استلمت» يأخذه. ترى كل خطوة مباشرة في «طلباتي من الضيافة» ويصلك إشعار.",
+      "en": "Your order reaches every hospitality staff at once, and the first to tap “Accept” takes it. You see each step live in “My hospitality orders” and get a notification."
      }
     }
    ]
@@ -78,12 +82,12 @@
      "items": {
       "ar": [
        "أنت: كل خطوة في طلبك (تم الاستلام، في الطريق، تم التوصيل)، و«غير متوفر» مع السبب.",
-       "كل عمال البانتري: كل طلب جديد، مع رنين على شاشة «طلبات البانتري» بعد «تفعيل الصوت».",
+       "كل موظفو الضيافة: كل طلب جديد، مع رنين على شاشة «طلبات الضيافة» بعد «تفعيل الصوت».",
        "الموارد البشرية ومدير النظام: ملخص يومي الساعة 18:00 إذا فعّله مدير النظام."
       ],
       "en": [
        "You: each step of your order (Accepted, On the way, Delivered), and “Not available” with the reason.",
-       "Every office boy: each new order, with a ring on the “Pantry orders” screen once “Turn on sound” is tapped.",
+       "Every hospitality staff: each new order, with a ring on the “Hospitality orders” screen once “Turn on sound” is tapped.",
        "HR and the system admin: a daily summary at 18:00 if the system admin turned it on."
       ]
      }
@@ -115,22 +119,22 @@
       {
        "type": "p",
        "text": {
-        "ar": "اضغط «☕ اطلب من البانتري» أعلى أي صفحة (على الهاتف يظهر ☕ فقط). تظهر القائمة بالصور: شاي، قهوة، ماء، عصير، مشروبات أخرى، مهمة أخرى.",
-        "en": "Tap “☕ Order from pantry” at the top of any page (on a phone it shows just ☕). The menu shows with pictures: Tea, Coffee, Water, Juice, Other drinks, Other task."
+        "ar": "اضغط «☕ اطلب ضيافة» أعلى أي صفحة (على الهاتف يظهر ☕ فقط). تظهر القائمة بالصور: شاي، قهوة، ماء، عصير، مشروبات أخرى، مهمة أخرى.",
+        "en": "Tap “☕ Order hospitality” at the top of any page (on a phone it shows just ☕). The menu shows with pictures: Tea, Coffee, Water, Juice, Other drinks, Other task."
        }
       },
       {
        "type": "chips",
        "items": {
         "ar": [
-         "☕ اطلب من البانتري",
+         "☕ اطلب ضيافة",
          "القائمة",
-         "طلباتي من البانتري"
+         "طلباتي من الضيافة"
         ],
         "en": [
-         "☕ Order from pantry",
+         "☕ Order hospitality",
          "Menu",
-         "My pantry orders"
+         "My hospitality orders"
         ]
        }
       },
@@ -233,8 +237,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "ضع علامة على «لاجتماع / ضيوف» واكتب «عدد الأشخاص»، ليعرف عامل البانتري كم يُحضر.",
-        "en": "Tick “For a meeting / guests” and enter the “Number of people”, so the office boy knows how many to bring."
+        "ar": "ضع علامة على «لاجتماع / ضيوف» واكتب «عدد الأشخاص»، ليعرف موظف الضيافة كم يُحضر.",
+        "en": "Tick “For a meeting / guests” and enter the “Number of people”, so the hospitality staff knows how many to bring."
        }
       }
      ]
@@ -248,8 +252,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "اضغط «إرسال الطلب». يفتح «طلباتي من البانتري» ويتحدّث وحده:",
-        "en": "Tap “Send the order”. “My pantry orders” opens and updates by itself:"
+        "ar": "اضغط «إرسال الطلب». يفتح «طلباتي من الضيافة» ويتحدّث وحده:",
+        "en": "Tap “Send the order”. “My hospitality orders” opens and updates by itself:"
        }
       },
       {
@@ -289,8 +293,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تستطيع «إلغاء الطلب» ما دام «جديداً» فقط. بعد أن يستلمه عامل البانتري لا يمكن إلغاؤه.",
-        "en": "You can “Cancel order” only while it is still “New”. Once the office boy has accepted it, it can't be cancelled."
+        "ar": "تستطيع «إلغاء الطلب» ما دام «جديداً» فقط. بعد أن يستلمه موظف الضيافة لا يمكن إلغاؤه.",
+        "en": "You can “Cancel order” only while it is still “New”. Once the hospitality staff has accepted it, it can't be cancelled."
        }
       }
      ]
@@ -326,8 +330,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "التقييم يظهر للموارد البشرية في تقارير البانتري.",
-        "en": "Ratings show to HR in the pantry reports."
+        "ar": "التقييم يظهر للموارد البشرية في تقارير الضيافة.",
+        "en": "Ratings show to HR in hospitality reports."
        },
        "small": true
       }
@@ -342,8 +346,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "لغير المشروبات (مثل إحضار ورق للطابعة) اختر «مهمة أخرى» واكتب ما المطلوب. وإذا لم يتوفر صنف يضع عامل البانتري «غير متوفر» مع السبب، ويصلك إشعار.",
-        "en": "For anything that isn't a drink (e.g. bring printer paper) choose “Other task” and write what you need. If an item isn't available, the office boy marks it “Not available” with the reason and you get a notification."
+        "ar": "لغير المشروبات (مثل إحضار ورق للطابعة) اختر «مهمة أخرى» واكتب ما المطلوب. وإذا لم يتوفر صنف يضع موظف الضيافة «غير متوفر» مع السبب، ويصلك إشعار.",
+        "en": "For anything that isn't a drink (e.g. bring printer paper) choose “Other task” and write what you need. If an item isn't available, the hospitality staff marks it “Not available” with the reason and you get a notification."
        }
       }
      ]
@@ -352,8 +356,8 @@
   },
   {
    "title": {
-    "ar": "لعامل البانتري",
-    "en": "For the office boy"
+    "ar": "لموظف الضيافة",
+    "en": "For the hospitality staff"
    },
    "steps": [
     {
@@ -390,15 +394,15 @@
     },
     {
      "title": {
-      "ar": "افتح طلبات البانتري",
-      "en": "Open Pantry orders"
+      "ar": "افتح طلبات الضيافة",
+      "en": "Open Hospitality orders"
      },
      "blocks": [
       {
        "type": "p",
        "text": {
-        "ar": "من القائمة أو بطاقة «طلبات البانتري» في الرئيسية (تعرض الجديد وما معك). اضغط «🔔 تفعيل الصوت» كل مرة تفتح الشاشة، ليرنّ ويهتز كل طلب جديد.",
-        "en": "From the menu, or the “Pantry orders” card on Home (it shows what is new and what is with you). Tap “🔔 Turn on sound” each time you open the screen, so every new order rings and vibrates."
+        "ar": "من القائمة أو بطاقة «طلبات الضيافة» في الرئيسية (تعرض الجديد وما معك). اضغط «🔔 تفعيل الصوت» كل مرة تفتح الشاشة، ليرنّ ويهتز كل طلب جديد.",
+        "en": "From the menu, or the “Hospitality orders” card on Home (it shows what is new and what is with you). Tap “🔔 Turn on sound” each time you open the screen, so every new order rings and vibrates."
        }
       },
       {
@@ -504,8 +508,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تحت «أُنجزت اليوم» ما أنجزته اليوم. وفي «ملفي» بطاقة «عمل البانتري هذا الشهر»: الطلبات ومتوسط دقائق الاستلام والتوصيل والتقييم.",
-        "en": "“Done today” lists what you handled today. “My profile” has a “Pantry work this month” card: orders, average minutes to accept and to deliver, and your rating."
+        "ar": "تحت «أُنجزت اليوم» ما أنجزته اليوم. وفي «ملفي» بطاقة «عمل الضيافة هذا الشهر»: الطلبات ومتوسط دقائق الاستلام والتوصيل والتقييم.",
+        "en": "“Done today” lists what you handled today. “My profile” has a “Hospitality work this month” card: orders, average minutes to accept and to deliver, and your rating."
        }
       }
      ]
@@ -519,8 +523,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "افتح «دليل الاستخدام» من القائمة (على الهاتف من «المزيد»). تجد دليلين: دليل الموظف (الحضور والإجازات وملفك) ودليل البانتري (عملك في «طلبات البانتري»).",
-        "en": "Open “User guides” from the menu (on a phone, under “More”). You find two guides: the staff guide (attendance, leave and your profile) and the pantry guide (your work in “Pantry orders”)."
+        "ar": "افتح «دليل الاستخدام» من القائمة (على الهاتف من «المزيد»). تجد دليلين: دليل الموظف (الحضور والإجازات وملفك) ودليل الضيافة (عملك في «طلبات الضيافة»).",
+        "en": "Open “User guides” from the menu (on a phone, under “More”). You find two guides: the staff guide (attendance, leave and your profile) and hospitality guide (your work in “Hospitality orders”)."
        }
       },
       {
@@ -530,12 +534,12 @@
         "ar": [
          "المزيد",
          "دليل الاستخدام",
-         "دليل البانتري"
+         "دليل الضيافة"
         ],
         "en": [
          "More",
          "User guides",
-         "Pantry guide"
+         "Hospitality guide"
         ]
        }
       },
@@ -567,8 +571,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "يتحدّث الدليل مع كل تغيير في البوابة، ويصلك إشعار «تم تحديث دليلك».",
-        "en": "The guide updates with every change to the portal, and you get a “Your guide was updated” notification."
+        "ar": "يتحدّث الدليل مع كل تغيير في البوابة.",
+        "en": "The guide updates with every change to the portal."
        }
       }
      ]

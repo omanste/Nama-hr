@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.7",
+ "version": "1.8",
  "updated": "2026-12-01",
- "hash": "3c838a3ec559d42d",
+ "hash": "23f2790e39af2377",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "البانتري أصبح الضيافة",
+   "en": "Pantry is now Hospitality · الضيافة"
+  },
   {
    "ar": "تبويب الهيكل التنظيمي في ملف الموظف",
    "en": "Organization chart tab on the staff profile"
@@ -31,10 +35,6 @@
   {
    "ar": "خطوة جديدة: إذا كنت رئيس القسم — طلبات فريقك أولاً ثم المدير",
    "en": "New step: If you are a Department head — your team's requests first, then the manager"
-  },
-  {
-   "ar": "رئيس القسم: تصلك الطلبات أولاً ثم المدير",
-   "en": "Department heads: requests come to you first, then the manager"
   }
  ],
  "intro": [
@@ -576,15 +576,15 @@
     },
     {
      "title": {
-      "ar": "الطلب من البانتري",
-      "en": "Order from the pantry"
+      "ar": "الطلب من الضيافة",
+      "en": "Order hospitality"
      },
      "blocks": [
       {
        "type": "p",
        "text": {
-        "ar": "زر «☕ اطلب من البانتري» أعلى كل صفحة يفتح القائمة بالصور: اختر الصنف ونوعه والكمية والسكر (بدون، قليل، عادي، زيادة) والحليب وملاحظة، ثم «إرسال الطلب». اختر «مكان التوصيل» من القائمة بلغتك (الأقسام وقاعات الاجتماعات والاستقبال)؛ يبدأ بآخر مكان طلبت إليه وإلا بقسمك، و«مكان آخر…» لأي مكان غير موجود. ولاجتماع اختر «لاجتماع / ضيوف» واكتب عدد الأشخاص.",
-        "en": "The “☕ Order from pantry” button at the top of every page opens the menu with pictures: choose the item, its type, the quantity, sugar (None, Little, Normal, Extra), milk and a note, then “Send the order”. Choose “Deliver to” from the list, in your language (the departments, meeting rooms and reception); it starts at your last place, else your department, and “Other place…” is for anywhere not listed. For a meeting tick “For a meeting / guests” and enter the number of people."
+        "ar": "زر «☕ اطلب ضيافة» أعلى كل صفحة يفتح القائمة بالصور: اختر الصنف ونوعه والكمية والسكر (بدون، قليل، عادي، زيادة) والحليب وملاحظة، ثم «إرسال الطلب». اختر «مكان التوصيل» من القائمة بلغتك (الأقسام وقاعات الاجتماعات والاستقبال)؛ يبدأ بآخر مكان طلبت إليه وإلا بقسمك، و«مكان آخر…» لأي مكان غير موجود. ولاجتماع اختر «لاجتماع / ضيوف» واكتب عدد الأشخاص.",
+        "en": "The “☕ Order hospitality” button at the top of every page opens the menu with pictures: choose the item, its type, the quantity, sugar (None, Little, Normal, Extra), milk and a note, then “Send the order”. Choose “Deliver to” from the list, in your language (the departments, meeting rooms and reception); it starts at your last place, else your department, and “Other place…” is for anywhere not listed. For a meeting tick “For a meeting / guests” and enter the number of people."
        }
       },
       {
@@ -608,8 +608,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تتابع الطلب مباشرة في «طلباتي من البانتري». «إلغاء الطلب» ما دام جديداً فقط، وبعد التوصيل «قيّم الخدمة» من 1 إلى 5 نجوم. إذا لم يتوفر الصنف يصلك إشعار مع السبب. و«مهمة أخرى» لطلب غير المشروبات (مثل إحضار ورق للطابعة).",
-        "en": "Follow it live in “My pantry orders”. “Cancel order” works only while it is still New; after delivery, “Rate the service” with 1–5 stars. If the item isn't available you get a notification with the reason. “Other task” is for anything that isn't a drink (e.g. bring printer paper)."
+        "ar": "تتابع الطلب مباشرة في «طلباتي من الضيافة». «إلغاء الطلب» ما دام جديداً فقط، وبعد التوصيل «قيّم الخدمة» من 1 إلى 5 نجوم. إذا لم يتوفر الصنف يصلك إشعار مع السبب. و«مهمة أخرى» لطلب غير المشروبات (مثل إحضار ورق للطابعة).",
+        "en": "Follow it live in “My hospitality orders”. “Cancel order” works only while it is still New; after delivery, “Rate the service” with 1–5 stars. If the item isn't available you get a notification with the reason. “Other task” is for anything that isn't a drink (e.g. bring printer paper)."
        },
        "small": true
       }
@@ -672,8 +672,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "يتحدّث الدليل مع كل تغيير في البوابة، ويصلك إشعار «تم تحديث دليلك». وجّه فريقك إلى «دليل الاستخدام» ليجد كل منهم دليله.",
-        "en": "The guide updates with every change to the portal, and you get a “Your guide was updated” notification. Point your team to “User guides” — each finds their own guide there."
+        "ar": "يتحدّث الدليل مع كل تغيير في البوابة. وجّه فريقك إلى «دليل الاستخدام» ليجد كل منهم دليله.",
+        "en": "The guide updates with every change to the portal. Point your team to “User guides” — each finds their own guide there."
        }
       }
      ]

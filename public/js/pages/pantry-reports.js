@@ -83,7 +83,7 @@ export async function render(el, _p, { me }) {
     [t("pt_by_hour"), [[t("pt_when"), t("pt_k_orders")], ...R.hours.map((x) => [`${String(x.hour).padStart(2, "0")}:00`, x.orders])]],
     [t("pt_by_day"), [[t("date"), t("pt_k_orders")], ...R.weekdays.map((x) => [WD(x.weekday), x.orders])]],
   ];
-  const fname = (ext) => `nama-pantry-${R.from}_${R.to}.${ext}`;
+  const fname = (ext) => `nama-hospitality-${R.from}_${R.to}.${ext}`;
   async function xlsx() { if (!R) return; try { await saveXlsx(sheets().map(([name, rows]) => ({ name: name.slice(0, 30), rows })), fname("xlsx")); } catch (e) { toast(errText(e), "bad"); } }
   function pdf() {
     if (!R) return;
