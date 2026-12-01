@@ -31,7 +31,7 @@ h1{font-size:21px} h2{font-size:16px} h3{font-size:14px}
 .num,.tab-num{font-variant-numeric:tabular-nums}
 
 /* header */
-header.top{position:sticky;top:0;z-index:30;background:var(--head);color:#fff;padding-top:env(safe-area-inset-top,0)}
+header.top{position:sticky;top:0;z-index:30;background:var(--head);color:#fff}
 .topbar{display:flex;align-items:center;gap:10px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));min-height:56px}
 .mark{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;min-width:0}
 .mark img{height:34px;width:auto;display:block}
@@ -59,7 +59,17 @@ header.top{position:sticky;top:0;z-index:30;background:var(--head);color:#fff;pa
   .topbar>.out-chip{font-size:13px;background:rgba(220,185,107,.32)}
   .bell .count{top:-3px;inset-inline-end:-3px}
 }
-@media (display-mode: standalone){header.top{padding-top:calc(env(safe-area-inset-top,0px) + 6px)}}
+/* an iPhone fades the area under its status bar: the bar's icons start below that fade, on solid green */
+header.top{padding-top:calc(env(safe-area-inset-top,0px) * 1.4)}
+.lang-btn .lang-short{display:none;font-weight:700;letter-spacing:.02em}
+@media (max-width:480px){.lang-btn .lang-short{display:inline}.lang-btn .lang-long{display:none}}
+@media (max-width:360px){
+  .topbar{gap:4px;padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right))}
+  .dev{padding:2px 5px}
+  .mark img{height:24px}
+  .topbar>.hbtn{min-width:36px;min-height:38px;padding:5px 7px}
+  .topbar>.out-chip{padding:5px 7px;font-size:12px}
+}
 
 /* shell */
 .shell{display:block}

@@ -923,6 +923,8 @@ const D = {
   oc_none_found: ["لم يُعثر على أحد", "No one found"], oc_view_only: ["للعرض فقط", "View only"],
   oc_switch: ["السماح للموظفين بعرض الهيكل التنظيمي", "Staff can view the organization chart"],
   oc_switch_hint: ["عند التفعيل يرى كل موظف الهيكل للعرض فقط (دون سحب أو تعديل أو إضافة أو تصدير)، مع إبراز صندوقه. الإدارة والموارد البشرية تراه دائماً.", "When on, every staff member sees the chart, view-only (no drag, edit, add or PDF), with their own box highlighted. Management and HR always see it."],
+  ap_title: ["المظهر", "Appearance"], ap_auto: ["تلقائي (حسب الجهاز)", "Automatic (as the device)"], ap_light: ["فاتح", "Light"], ap_dark: ["داكن", "Dark"],
+  ap_hint: ["اختر مظهر البوابة على هذا الجهاز.", "Choose how the portal looks on this device."],
   pt_org: ["الهيكل التنظيمي", "Organization chart"], op_open: ["فتح في الهيكل التنظيمي", "Open in the organization chart"],
   op_not_on_chart: ["هذا الموظف ليس في الهيكل التنظيمي (أُزيل منه، أو لا يتبع أحداً ولا قسماً).", "This person is not on the organization chart (removed from it, or with no manager or department)."],
   op_reports: ["يتبعونه مباشرة ({n})", "Report directly ({n})"], op_no_reports: ["لا أحد يتبعه مباشرة", "No direct reports"],

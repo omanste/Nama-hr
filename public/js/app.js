@@ -160,7 +160,9 @@ function header() {
       h("a", { class: "hbtn bell", href: "#/notifications", "aria-label": t("nav_notifications") }, icon("bell"), h("span", { class: "count", hidden: !unread }, unread)),
       // on a phone the theme and the language move to «More» (the top bar has no room for them)
       themeButton("hbtn hide-narrow"),
-      h("button", { class: "hbtn hide-narrow", type: "button", onclick: toggleLang, lang: getLang() === "ar" ? "en" : "ar" }, t("lang_toggle")),
+      // the language: «EN» / «ع» on a phone, the full name on a wider screen
+      h("button", { class: "hbtn lang-btn", type: "button", onclick: toggleLang, lang: getLang() === "ar" ? "en" : "ar", title: t("lang_toggle"), "aria-label": t("lang_toggle") },
+        h("span", { class: "lang-short" }, getLang() === "ar" ? "EN" : "ع"), h("span", { class: "lang-long" }, t("lang_toggle"))),
       h("div", { class: "who" },
         h("span", { class: "who-name" }, nm(me.employee) || me.user.username, h("span", { class: "role" }, t("role_" + me.user.role))),
         h("a", { class: "hbtn hide-phone", href: "#/password", title: t("change_password"), "aria-label": t("change_password") }, "🔑"),

@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-01
+- [General · Improvement] Language button in the top bar, light / dark in My profile, top bar clear of the iPhone camera | زر اللغة في الشريط العلوي، والفاتح / الداكن في ملفي، والشريط بعيد عن كاميرا الآيفون
+  The top bar has a language button on every screen («EN» / «ع» on a phone). Light or dark is chosen in "My profile" › "Appearance": Automatic (as the device), Light or Dark, kept on that device. On an iPhone the bar's green now reaches above the icons, so they sit clear of the status bar and the camera. | أصبح في الشريط العلوي زر للغة على كل الشاشات («EN» / «ع» على الهاتف). ويُختار الفاتح أو الداكن من «ملفي» › «المظهر»: تلقائي (حسب الجهاز) أو فاتح أو داكن، ويُحفظ على الجهاز. وعلى الآيفون يمتد اللون الأخضر فوق الأيقونات، فتبتعد عن شريط الحالة والكاميرا.
+  key: lang-btn-appearance
 - [General · Fix] A clear top bar on phones | شريط علوي واضح على الهاتف
   On a phone the top bar no longer squeezes: the Nama logo and the bell always show in full, each button is a clear tap target, and the bar sits clear of the iPhone's status bar. The dark / light mode and English / العربية buttons are now at the top of «More» on phones (tablets and computers keep them in the top bar). | لم يعد الشريط العلوي على الهاتف مضغوطاً: يظهر شعار نماء والجرس كاملين دائماً، وكل زر واضح وسهل اللمس، ويبتعد الشريط عن شريط حالة الآيفون. وانتقل زرا الوضع الداكن / الفاتح وEnglish / العربية إلى أعلى «المزيد» على الهاتف (ويبقيان في الشريط العلوي على الآيباد والكمبيوتر).
   key: phone-top-bar

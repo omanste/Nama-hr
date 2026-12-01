@@ -263,6 +263,7 @@ export async function render(el, params, { me, can, opts, query }) {
       h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("f_courses")), h("dd", null, parseList(e.courses).length || !e.certifications ? coursesView(e.courses) : h("span", { dir: "auto" }, tx(e.certifications)))),
       ["skills", "main_tasks"].map((k) => h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("f_" + k), oneLangTag(e[k])), h("dd", { dir: "auto", style: { whiteSpace: "pre-line" } }, tx(e[k]) || "—"))))),
     documents(p, e, can, mayUpload, setPhoto),
+    own ? appearanceCard() : null,
     own || can.edit() ? devicesCard(e, own, can) : null,
     can.edit() && !own ? signIns(e) : null,
     // the office boy's work counts in his file: the pantry orders he handled this month
@@ -320,6 +321,18 @@ function oneLangTag(v) {
 
 /** Phones registered for the face / fingerprint check at check-in: the person adds this phone or removes a lost one; HR and
  * Admin see anyone's, remove one, and can exempt the person (e.g. an old phone without it). */
+/** My own profile: light or dark (or as the phone / computer is set), kept on this device. */
+function appearanceCard() {
+  const T = window.hrTheme;
+  const row = h("div", { class: "seg ap-seg", role: "radiogroup", "aria-label": t("ap_title") });
+  const draw = () => row.replaceChildren(...[["auto", "ap_auto", "🌓"], ["light", "ap_light", "☀️"], ["dark", "ap_dark", "🌙"]].map(([m, k, ic]) => {
+    const on = (T ? T.mode() : "auto") === m;
+    return h("button", { type: "button", role: "radio", "aria-checked": String(on), class: `btn small${on ? " on primary" : ""}`, onclick: () => { if (T) T.set(m); draw(); } }, ic, " ", t(k));
+  }));
+  draw();
+  return h("section", { class: "card", id: "appearance" }, h("h2", null, t("ap_title")), h("p", { class: "sub" }, t("ap_hint")), row);
+}
+
 function devicesCard(e, own, can) {
   const list = h("div", { class: "list" });
   const box = h("section", { class: "card devices-card" });

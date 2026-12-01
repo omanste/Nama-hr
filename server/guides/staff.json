@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.6",
+ "version": "1.7",
  "updated": "2026-12-01",
- "hash": "e4d5794c3069187b",
+ "hash": "05523934b8884d90",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الفاتح / الداكن في ملفي، وزر اللغة في الشريط العلوي",
+   "en": "Light / dark in My profile; the language button in the top bar"
+  },
   {
    "ar": "الهيكل التنظيمي: الأقسام مع مديريها، والخط المتصل مديرك المباشر",
    "en": "Organization chart: departments with their manager; solid line = your manager"
@@ -31,10 +35,6 @@
   {
    "ar": "الإشعارات: إشعارات واتساب، وكيف توقفها لنفسك",
    "en": "Notifications: WhatsApp notifications, and how to turn them off for yourself"
-  },
-  {
-   "ar": "خطوة جديدة: دليل الاستخدام — مكان أدلتك، والبحث فيها، واختيار اللغة، وتنزيلها PDF",
-   "en": "New step: User guides — find your guides, search them, choose the language and download a PDF"
   }
  ],
  "intro": [],
@@ -94,6 +94,14 @@
         ]
        },
        "arrow": true
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "en": "Light or dark: in “My profile”, the “Appearance” card — Automatic (as your phone or computer), Light or Dark; it is kept on that device. The language: the «EN» / «ع» button in the top bar.",
+        "ar": "فاتح أو داكن: في «ملفي» بطاقة «المظهر» — تلقائي (حسب الهاتف أو الكمبيوتر) أو فاتح أو داكن، ويُحفظ اختيارك على الجهاز. واللغة: زر «EN» / «ع» في الشريط العلوي."
+       }
       }
      ]
     },

@@ -11,6 +11,12 @@
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", current() === "dark" ? "#0B1614" : "#154540");
   }
+  /** "auto" (follow the phone or computer), "light" or "dark" */
+  const mode = () => saved() || "auto";
+  function set(m) {
+    try { if (m === "light" || m === "dark") localStorage.setItem(KEY, m); else localStorage.removeItem(KEY); } catch {}
+    apply();
+  }
   function toggle() {
     const next = current() === "dark" ? "light" : "dark";
     try { localStorage.setItem(KEY, next); } catch {}
@@ -18,6 +24,6 @@
     return next;
   }
   if (media && media.addEventListener) media.addEventListener("change", apply);
-  window.hrTheme = { current, toggle, apply };
+  window.hrTheme = { current, toggle, apply, mode, set };
   apply();
 })();
