@@ -267,24 +267,30 @@ export async function render(el, params, { me, can, opts, query }) {
     can.edit() && !own ? signIns(e) : null,
     // the office boy's work counts in his file: the pantry orders he handled this month
     (p.login && p.login.role === "pantry") || (own && me.user.role === "pantry") ? pantryWork(e) : h("section", { class: "card kpi-placeholder" }, h("h2", null, t("sec_kpi")), h("p", null, t("kpi_later"))));
-  requestTabs(el, e, query && query.get("tab"));
+  requestTabs(el, e, query && query.get("tab"), me);
 }
 
 /** Two tabs under the name: the file itself, and "Requests" — every request the person made, newest first, with who
  * approved / rejected / returned it and when, and the comments (opened from the requests log's "By employee"). */
-function requestTabs(el, e, start) {
+function requestTabs(el, e, start, me) {
   const head = el.querySelector(".profile-head"); if (!head) return;
   const after = [...el.children].slice([...el.children].indexOf(head) + 1);
-  const filePanel = h("div", { class: "pt-panel" }, ...after), reqPanel = h("div", { class: "pt-panel", hidden: true });
-  let loaded = false;
+  const filePanel = h("div", { class: "pt-panel" }, ...after), reqPanel = h("div", { class: "pt-panel", hidden: true }), orgPanel = h("div", { class: "pt-panel", hidden: true });
+  let loaded = false, orgLoaded = false;
+  // the Organization chart tab: for those who see the chart as HR, Admin or management (not staff through Admin's switch)
+  const orgTab = !!(me && me.orgChart && me.orgChart.view && (["hr", "admin", "ceo", "chairman", "manager"].includes(me.user.role) || me.isApprover || me.hasTeam));
   const tabs = h("div", { class: "seg pt-tabs", role: "tablist" });
   const show = (k) => {
-    filePanel.hidden = k !== "profile"; reqPanel.hidden = k !== "requests";
+    filePanel.hidden = k !== "profile"; reqPanel.hidden = k !== "requests"; orgPanel.hidden = k !== "org";
     tabs.querySelectorAll("button").forEach((b) => { const on = b.dataset.k === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
     if (k === "requests" && !loaded) { loaded = true; loadHistory(); }
+    if (k === "org" && !orgLoaded) {
+      orgLoaded = true; orgPanel.append(h("div", { class: "loading" }, t("loading")));
+      import("../org-place.js").then((m) => m.orgPlace(e.id)).then((x) => orgPanel.replaceChildren(x)).catch((er) => { orgLoaded = false; orgPanel.replaceChildren(empty(errText(er))); });
+    }
   };
-  tabs.append(...["profile", "requests"].map((k) => h("button", { type: "button", role: "tab", class: "btn small", "data-k": k, onclick: () => show(k) }, t("pt_" + k))));
-  head.after(tabs, filePanel, reqPanel);
+  tabs.append(...["profile", "requests", ...(orgTab ? ["org"] : [])].map((k) => h("button", { type: "button", role: "tab", class: "btn small", "data-k": k, onclick: () => show(k) }, t("pt_" + k))));
+  head.after(tabs, filePanel, reqPanel, orgPanel);
   async function loadHistory() {
     reqPanel.append(h("div", { class: "loading" }, t("loading")));
     try {
@@ -302,7 +308,7 @@ function requestTabs(el, e, start) {
           h("li", null, h("b", null, by(x)), " · ", t("ev_" + x.action), " · ", h("span", { class: "muted" }, dateTime(x.at)), h("div", null, x.comment)))) : null))) : empty(t("rl_no_requests")));
     } catch (er) { reqPanel.replaceChildren(empty(errText(er))); }
   }
-  show(start === "requests" ? "requests" : "profile");
+  show(start === "requests" ? "requests" : start === "org" && orgTab ? "org" : "profile");
 }
 
 /** A small tag when a bilingual field was written in the other language only (so the English page shows Arabic, or the reverse). */

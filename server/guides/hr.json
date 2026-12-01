@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.12",
+ "version": "1.13",
  "updated": "2026-12-01",
- "hash": "5927621b14ccc751",
+ "hash": "a3277dc4410e2146",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "تبويب الهيكل التنظيمي في ملف الموظف",
+   "en": "Organization chart tab on the staff profile"
+  },
   {
    "ar": "تحديث الأدلة لم يعد يرسل إشعارات",
    "en": "Guide updates no longer send notifications"
@@ -31,10 +35,6 @@
   {
    "ar": "الهيكل التنظيمي: نقل أي صندوق مع التأكيد والتراجع، وخط منقط للمدير الثاني، وتعديل الأسماء من الهيكل",
    "en": "Organization chart: move any box, confirm, undo; dotted second manager; edit names on the chart"
-  },
-  {
-   "ar": "الموافقات: قرار المدير نهائي؛ والإجازة المرضية للموارد البشرية للتحقق؛ وتحريك الهيكل وتكبيره",
-   "en": "Approvals: the manager's decision is final; sick leave comes to HR to verify; the chart pans and zooms"
   }
  ],
  "intro": [
@@ -407,6 +407,14 @@
         "en": "To move around: drag on empty space to move the chart (hand cursor), and use the mouse wheel to zoom around the pointer, or the − / + / 1:1 / Fit to screen buttons in the chart's corner. On a phone: one finger to move, two to zoom. The view stays as you left it until you press “Fit to screen”, and the PDF export prints the whole chart. “Export PDF” always prints the full chart with the legend — the whole company or one department. The colours follow light / dark mode, in full screen too."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "en": "From a person's file: open their profile and choose the “Organization chart” tab (next to “Profile” and “Requests”) to see their place — their managers up to the top, their department, anyone they also report to, and who reports to them. “Open in the organization chart” shows their box on the full chart.",
+        "ar": "من ملف الموظف: افتح ملفه واختر تبويب «الهيكل التنظيمي» (بجانب «الملف» و«الطلبات») لترى مكانه — مدراءه حتى أعلى الهيكل، وقسمه، ومن يتبعه أيضاً، ومن يتبعونه. و«فتح في الهيكل التنظيمي» يُظهر صندوقه في الهيكل الكامل."
+       }
       }
      ]
     },

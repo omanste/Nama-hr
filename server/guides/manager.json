@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.6",
+ "version": "1.7",
  "updated": "2026-12-01",
- "hash": "bf0b4d832a568412",
+ "hash": "3c838a3ec559d42d",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "تبويب الهيكل التنظيمي في ملف الموظف",
+   "en": "Organization chart tab on the staff profile"
+  },
   {
    "ar": "مسودات الهيكل التنظيمي للرئيس التنفيذي ورئيس المجلس",
    "en": "Organization chart drafts for the CEO and the Chairman"
@@ -31,10 +35,6 @@
   {
    "ar": "رئيس القسم: تصلك الطلبات أولاً ثم المدير",
    "en": "Department heads: requests come to you first, then the manager"
-  },
-  {
-   "ar": "خطوة جديدة: دليل الاستخدام — أدلتك، والبحث، واللغة، وتنزيلها PDF",
-   "en": "New step: User guides — your guides, search, language and PDF"
   }
  ],
  "intro": [
@@ -562,6 +562,14 @@
        "text": {
         "en": "CEO and Chairman: switch to “Draft” to plan changes without touching the system — move people and departments freely, review every change and its effect on approvals, then “Apply” the ticked ones (with Undo) or “Discard”. Drafts are kept and can be printed as PDF.",
         "ar": "للرئيس التنفيذي ورئيس المجلس: بدّل إلى «مسودة» لتخطيط التغييرات دون المساس بالنظام — حرّك الموظفين والأقسام بحرية، وراجع كل تغيير وأثره على الموافقات، ثم «تطبيق» المحدد منها (مع التراجع) أو «تجاهل». وتُحفظ المسودات ويمكن طباعتها PDF."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "en": "From a person's file: open their profile and choose the “Organization chart” tab (next to “Profile” and “Requests”) to see their place — their managers up to the top, their department, anyone they also report to, and who reports to them. “Open in the organization chart” shows their box on the full chart.",
+        "ar": "من ملف الموظف: افتح ملفه واختر تبويب «الهيكل التنظيمي» (بجانب «الملف» و«الطلبات») لترى مكانه — مدراءه حتى أعلى الهيكل، وقسمه، ومن يتبعه أيضاً، ومن يتبعونه. و«فتح في الهيكل التنظيمي» يُظهر صندوقه في الهيكل الكامل."
        }
       }
      ]

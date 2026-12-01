@@ -87,6 +87,16 @@ const CSS = `
 .oc-hint>summary{cursor:pointer;color:var(--muted,#5A6B67);list-style:none;font-size:13px}
 .oc-hint>summary::-webkit-details-marker{display:none}
 .oc-hint[open]>summary{display:none}
+.op{background:var(--oc-paper);border:1px solid var(--oc-frame);border-radius:14px;padding:16px 10px;color:var(--oc-text)}
+.op-col{display:flex;flex-direction:column;align-items:center}
+.op-line{width:0;height:16px;border-left:2px solid var(--oc-link)}
+.op-line.also{border-left:2px dashed var(--oc-also)}
+.op a.oc-box{color:inherit;text-decoration:none}
+.op .oc-box.k-top,.op .oc-box.k-mgr{color:#fff}
+.op-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
+.op-row .oc-box{width:150px}
+.op-label{font-size:12px;color:var(--oc-sub);margin:12px 0 2px;text-align:center}
+.op .oc-box.op-also{border:2px dashed var(--oc-also);background:var(--oc-card)}
 .oc-badge{display:inline-block;padding:3px 10px;border-radius:99px;border:1.5px dashed ${GOLD};background:var(--oc-bar);color:var(--oc-bar-text);font-size:12.5px;white-space:nowrap}
 @media (max-width:640px){
   .oc-sec{display:none}
@@ -117,13 +127,13 @@ const CSS = `
 .oc-ptitle{font-size:16px;font-weight:600;color:var(--oc-dept-text);margin:0 0 8px}
 `;
 let cssDone = false;
-const addCss = () => { if (!cssDone) { document.head.append(h("style", null, CSS)); cssDone = true; } };
+export const addCss = () => { if (!cssDone) { document.head.append(h("style", null, CSS)); cssDone = true; } };
 
 const norm = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ًͯ-ٟـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
 const titleOf = (p) => (p.ext ? nm(p, "title") : tx(p.job_title || ""));
 const deptName = (d) => (d ? nm(d) : "");
 
-export async function render(el, _p, { me }) {
+export async function render(el, _p, { me, query }) {
   addCss();
   if (!me.orgChart || !me.orgChart.view) throw { status: 403 };
   let D = await api.get("/api/org-chart");
@@ -1022,4 +1032,10 @@ export async function render(el, _p, { me }) {
   let kept = null; try { kept = JSON.parse(sessionStorage.getItem(MODE_KEY) || "null"); } catch {}
   if (canDraft && kept && kept.mode === "draft") { mode = "draft"; await loadDrafts(); if (kept.id && drafts.some((d) => d.id === kept.id)) await openDraft(kept.id); else { tools(); draw(); } }
   else { tools(); draw(); }
+  // opened from a profile ("Open in the organization chart"): that person's box highlighted and in view
+  const findId = Number(query && query.get("find"));
+  if (findId) setTimeout(() => {
+    const b = box.querySelector(`.oc-box[data-key="e${findId}"]`); if (!b) return;
+    b.classList.add("hit"); b.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+  }, 350);
 }

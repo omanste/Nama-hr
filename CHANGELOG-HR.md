@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-01
+- [Profiles · New feature] "Organization chart" tab on the staff profile | تبويب «الهيكل التنظيمي» في ملف الموظف
+  HR, Admin and management now see a third tab on every staff profile, next to "Profile" and "Requests": the person's place on the organization chart — their managers up to the Chairman, their department, anyone they also report to (dotted), and who reports to them — with "Open in the organization chart" to see their box on the full chart. Staff who only view the chart through Admin's switch don't get the tab. | أصبح للموارد البشرية والمسؤول والإدارة تبويب ثالث في كل ملف موظف بجانب «الملف» و«الطلبات»: مكان الموظف في الهيكل التنظيمي — مدراؤه حتى رئيس مجلس الإدارة، وقسمه، ومن يتبعه أيضاً (خط منقط)، ومن يتبعونه — مع «فتح في الهيكل التنظيمي» لرؤية صندوقه في الهيكل الكامل. ولا يظهر التبويب للموظفين الذين يرون الهيكل عبر مفتاح المسؤول فقط.
+  key: profile-org-tab
 - [General · Improvement] No more notifications about user guide updates | لا إشعارات بعد الآن عن تحديث أدلة الاستخدام
   When a user guide is updated, nobody is notified any more — no pop-up and nothing in the Notifications list — and the guide-update notices already there have been removed. Each guide still shows its version, last update and "What's new". | عند تحديث دليل الاستخدام لا يصل أي إشعار بعد الآن — لا تنبيه على الشاشة ولا شيء في قائمة الإشعارات — وحُذفت إشعارات تحديث الأدلة السابقة. ويبقى في كل دليل إصداره وآخر تحديث و«الجديد».
   key: no-guide-notices
