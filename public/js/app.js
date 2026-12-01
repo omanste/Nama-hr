@@ -136,13 +136,16 @@ let unread = 0;
 async function pollNotifications() {
   if (!state.me || state.me.user.mustChange) return;
   try {
-    const n = await api.get("/api/notifications");
+    const n = await api.get("/api/notifications?limit=1");
+    if (n.unread !== unread) window.dispatchEvent(new CustomEvent("hr:notifications", { detail: n.unread }));
     unread = n.unread;
     const b = document.querySelector(".bell .count");
     if (b) { b.textContent = unread > 9 ? "9+" : unread; b.hidden = !unread; }
   } catch {}
 }
 setInterval(pollNotifications, 60000);
+// back on the screen (the phone unlocked, the tab chosen again): the bell catches up at once
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pollNotifications(); });
 
 function header() {
   const me = state.me;

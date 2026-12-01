@@ -142,7 +142,7 @@ export function rerouteFor(ctx, empId) {
     db.prepare("UPDATE leave_requests SET approver_user_id=?, alt_approver_user_id=?, route_reason=? WHERE id=?").run(route.userId, route.altUserId || null, route.reason, r.id);
     event(db, r.id, "rerouted", null, null);
     const d = describe(r, emp);
-    notify(ctx, [route.userId, route.altUserId].filter(Boolean), { title_ar: "طلب بانتظار موافقتك", title_en: "A request is waiting for your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+    notify(ctx, [route.userId, route.altUserId].filter(Boolean), { action: true, title_ar: "طلب بانتظار موافقتك", title_en: "A request is waiting for your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
     moved++;
   }
   return moved;
@@ -161,7 +161,7 @@ export function rerouteFallbacks(ctx) {
     db.prepare("UPDATE leave_requests SET approver_user_id=?, route_reason=? WHERE id=?").run(route.userId, route.reason, r.id);
     event(db, r.id, "rerouted", null, null);
     const d = describe(r, emp);
-    notify(ctx, [route.userId], { title_ar: "طلب بانتظار موافقتك", title_en: "A request is waiting for your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+    notify(ctx, [route.userId], { action: true, title_ar: "طلب بانتظار موافقتك", title_en: "A request is waiting for your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
     moved++;
   }
   return moved;
@@ -303,7 +303,7 @@ export function fileForPerson(ctx, emp, byUserId, v) {
   const r = getReq(db, id);
   audit(db, byUserId, "request.submit", "request", id, null, r);
   const d = describe(r, emp);
-  notify(ctx, [r.approver_user_id, r.alt_approver_user_id], { title_ar: `${TYPE_NAMES[v.type][0]} بانتظار موافقتك`, title_en: `${TYPE_NAMES[v.type][1]} awaiting your approval`, body_ar: d.ar, body_en: d.en, link: `#/leave/${id}` });
+  notify(ctx, [r.approver_user_id, r.alt_approver_user_id], { action: true, title_ar: `${TYPE_NAMES[v.type][0]} بانتظار موافقتك`, title_en: `${TYPE_NAMES[v.type][1]} awaiting your approval`, body_ar: d.ar, body_en: d.en, link: `#/leave/${id}` });
   return r;
 }
 
@@ -358,7 +358,7 @@ export function registerRequests(api, ctx) {
     const d = describe(r, emp);
     const dep = deputyOf(db, r.approver_user_id, ctx.today());
     // sick leave: the approver is told once the medical certificate is attached (the form sends it right after)
-    if (r.type !== "sick") notify(ctx, [r.approver_user_id, r.alt_approver_user_id, dep && dep !== sess.user.id ? dep : null], { title_ar: "طلب إجازة بانتظار موافقتك", title_en: "Leave request awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+    if (r.type !== "sick") notify(ctx, [r.approver_user_id, r.alt_approver_user_id, dep && dep !== sess.user.id ? dep : null], { action: true, title_ar: "طلب إجازة بانتظار موافقتك", title_en: "Leave request awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
     notify(ctx, [sess.user.id], { title_ar: "تم إرسال طلبك", title_en: "Your request was submitted", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}`, inAppOnly: true });
     send(req, res, 201, { request: r });
   });
@@ -532,17 +532,17 @@ export function registerRequests(api, ctx) {
     const { r, emp } = out;
     const d = describe(r, emp);
     if (out.toManager) { // approved by the department head, now with the manager
-      notify(ctx, out.toManager, { title_ar: "طلب وافق عليه رئيس القسم — بانتظار موافقتك", title_en: "Approved by the department head — awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+      notify(ctx, out.toManager, { action: true, title_ar: "طلب وافق عليه رئيس القسم — بانتظار موافقتك", title_en: "Approved by the department head — awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
       notify(ctx, [ownerUser(db, r.employee_id)].filter((id) => id && id !== sess.user.id), { title_ar: "وافق رئيس القسم على طلبك — بانتظار موافقة المدير", title_en: "Your department head approved — now with your manager", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
       return send(req, res, 200, { request: r });
     }
     if (out.toHr) { // approved by the manager, now with HR
-      notify(ctx, hrTeam(db, { except: [ownerUser(db, r.employee_id), sess.user.id] }), { title_ar: "إجازة مرضية بانتظار التحقق من الشهادة الطبية", title_en: "Sick leave waiting for verification", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+      notify(ctx, hrTeam(db, { except: [ownerUser(db, r.employee_id), sess.user.id] }), { action: true, title_ar: "إجازة مرضية بانتظار التحقق من الشهادة الطبية", title_en: "Sick leave waiting for verification", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
       notify(ctx, [ownerUser(db, r.employee_id)].filter((id) => id && id !== sess.user.id), { title_ar: "وافق مديرك على إجازتك المرضية — بانتظار تحقق الموارد البشرية", title_en: "Your manager approved — HR now checks the certificate", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
       return send(req, res, 200, { request: r });
     }
     if (out.escalated) { // approved by the manager, now with the CEO
-      notify(ctx, [out.escalated], { title_ar: "طلب بانتظار موافقتك النهائية", title_en: "A request awaiting your final approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+      notify(ctx, [out.escalated], { action: true, title_ar: "طلب بانتظار موافقتك النهائية", title_en: "A request awaiting your final approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
       notify(ctx, [ownerUser(db, r.employee_id)].filter((id) => id && id !== sess.user.id), { title_ar: "وافق المدير على طلبك — بانتظار موافقة الرئيس التنفيذي", title_en: "Your manager approved — now with the CEO", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
       return send(req, res, 200, { request: r });
     }
@@ -712,7 +712,7 @@ export function registerRequests(api, ctx) {
       return after;
     });
     const d = describe(r, emp);
-    notify(ctx, [r.approver_user_id, r.alt_approver_user_id], { title_ar: "طلب أُعيد إرساله بعد التعديل", title_en: "A request sent again after changes", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+    notify(ctx, [r.approver_user_id, r.alt_approver_user_id], { action: true, title_ar: "طلب أُعيد إرساله بعد التعديل", title_en: "A request sent again after changes", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
     send(req, res, 200, { request: r });
   });
 
@@ -812,7 +812,7 @@ export function registerRequests(api, ctx) {
     // a sick leave's certificate: now it goes to the manager (or, at HR's step, HR sees it on the request)
     if (first && r.type === "sick" && r.status === "pending" && r.route_reason !== "hr_final") {
       const d = describe(r, getEmployee(db, r.employee_id)), dep = deputyOf(db, r.approver_user_id, ctx.today());
-      notify(ctx, [r.approver_user_id, r.alt_approver_user_id, dep].filter(Boolean), { title_ar: "إجازة مرضية بانتظار موافقتك", title_en: "Sick leave awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+      notify(ctx, [r.approver_user_id, r.alt_approver_user_id, dep].filter(Boolean), { action: true, title_ar: "إجازة مرضية بانتظار موافقتك", title_en: "Sick leave awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
     }
     send(req, res, 201, { file });
   });

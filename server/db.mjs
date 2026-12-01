@@ -324,6 +324,11 @@ const MIGRATIONS = [
   "DELETE FROM notifications WHERE link LIKE '#/hr-updates/guides%';",
   // 55: Pantry is now called Hospitality · الضيافة: the department the pantry set-up made is renamed (only if still so named)
   "UPDATE departments SET name_en='Hospitality' WHERE name_en='Pantry'; UPDATE departments SET name_ar='الضيافة' WHERE name_ar='البانتري';",
+  // 56: notifications that ask for an action (a request to decide, an order to take) and what they are about, so they close
+  // by themselves once handled (done_at); paging by id
+  `ALTER TABLE notifications ADD COLUMN action INTEGER NOT NULL DEFAULT 0; ALTER TABLE notifications ADD COLUMN ref TEXT;
+   ALTER TABLE notifications ADD COLUMN done_at TEXT; CREATE INDEX nt_user_id ON notifications(user_id, id);
+   UPDATE notifications SET action=1, ref='req:' || substr(link, 9) WHERE link LIKE '#/leave/%' AND (title_en LIKE '%waiting%' OR title_en LIKE '%awaiting%' OR title_en LIKE '%sent again%');`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

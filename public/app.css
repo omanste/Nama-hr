@@ -896,3 +896,27 @@ section.card.dirty{border-color:var(--gold)}
 .oc-corner{position:absolute;top:8px;inset-inline-end:10px;z-index:3;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 6px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .oc-full .oc-stage{flex:1;min-height:0;display:flex;flex-direction:column}
 .oc-full .oc-stage>.oc-wrap{height:auto;flex:1;min-height:0}
+
+/* notifications page */
+.nt-chips{margin:4px 0 12px;gap:6px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px;scrollbar-width:none}
+.nt-chips button{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:none}
+.nt-count{background:var(--gold);color:#fff;border-radius:999px;font-size:11px;font-weight:700;min-width:18px;height:18px;display:inline-grid;place-items:center;padding:0 5px}
+.nt-list{display:flex;flex-direction:column;gap:6px}
+.nt-group{font-size:12.5px;font-weight:600;color:var(--muted);margin:10px 4px 2px}
+.nt-row{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);text-decoration:none}
+.nt-row.unread{border-inline-start:4px solid var(--gold);background:color-mix(in srgb,var(--gold-soft) 45%,var(--surface))}
+.nt-row.done{opacity:.72}
+.nt-ic{font-size:20px;line-height:1.2;flex:none;width:26px;text-align:center}
+.nt-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nt-title{font-weight:600;font-size:14px;line-height:1.35}
+.nt-row:not(.unread) .nt-title{font-weight:500}
+.nt-body{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical}
+.nt-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.nt-time{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.nt-dot{width:9px;height:9px;border-radius:50%;background:var(--gold)}
+.nt-done{font-size:11px;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.nt-act{font-size:11px;color:var(--warn);background:var(--warn-soft);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.nt-life{margin-top:14px}
+.nt-settings{margin-top:12px}
+.nt-settings>summary{cursor:pointer;font-weight:600}
+.nt-settings[open]>summary{margin-bottom:10px}

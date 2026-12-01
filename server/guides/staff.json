@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.8",
- "updated": "2026-12-01",
- "hash": "477b23c75176e1bc",
+ "version": "1.9",
+ "updated": "2026-12-02",
+ "hash": "02d3336efcf9acef",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "صفحة الإشعارات: مجمّعة ومصفّاة وتُغلق ما عولج",
+   "en": "The Notifications page: grouped, filtered, closes handled requests"
+  },
   {
    "ar": "البانتري أصبح الضيافة",
    "en": "Pantry is now Hospitality · الضيافة"
@@ -31,10 +35,6 @@
   {
    "ar": "ورديتك: دوام 10–5 و10–6 ينتهي بعد 7 / 8 ساعات من حضورك",
    "en": "Your shift: 10–5 and 10–6 end 7 / 8 hours after your arrival"
-  },
-  {
-   "ar": "طلب الإجازة: رئيس القسم أولاً ثم المدير",
-   "en": "Ask for leave: your department head first, then the manager"
   }
  ],
  "intro": [],
@@ -712,6 +712,14 @@
        "text": {
         "ar": "💬 إذا فعّلت الإدارة إشعارات واتساب، تصلك الإشعارات المهمة أيضاً بالواتساب على رقم جوالك في ملفك. ويمكنك إيقافها لنفسك من «الإشعارات» ← «إشعارات واتساب» ← «إيقاف لي».",
         "en": "💬 If management turned on WhatsApp notifications, important notifications also reach you by WhatsApp on the mobile number in your profile. You can turn them off for yourself under “Notifications” › “WhatsApp notifications” › “Turn off for me”."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "en": "The bell 🔔 opens “Notifications”: only your own, grouped by day (Today, Yesterday, This week, Earlier), 20 at a time with “Show more”, and chips to filter — All, Unread, Needs your action, Requests, Attendance, Profile, Other. Tap one: it is marked read and its page opens. A request or order that someone handled closes by itself (“Done”). Read notifications are removed after 30 days, unread after 90. The pop-up and WhatsApp settings are folded at the bottom.",
+        "ar": "الجرس 🔔 يفتح «الإشعارات»: إشعاراتك وحدك، مجمّعة حسب اليوم (اليوم، أمس، هذا الأسبوع، أقدم)، 20 في كل مرة مع «عرض المزيد»، وأزرار للتصفية — الكل، غير مقروء، بانتظار إجراء منك، الطلبات، الحضور، ملفي، أخرى. اضغط الإشعار ليصبح مقروءاً وتُفتح صفحته. والطلب أو الطلبية التي عولجت تُغلق تلقائياً («تم»). تُحذف المقروءة بعد 30 يوماً وغير المقروءة بعد 90 يوماً. وإعدادات التنبيهات وواتساب مطوية في الأسفل."
        }
       }
      ]

@@ -165,7 +165,7 @@ export function registerPantry(api, ctx) {
       return o;
     });
     const o = orderView(db, id), w = who(o);
-    notify(ctx, pantryUsers(db), { title_ar: `☕ طلب جديد من ${w.ar}`, title_en: `☕ New order from ${w.en}`, body_ar: `${summaryOf(o, "ar")} — ${o.place_ar}`, body_en: `${summaryOf(o, "en")} — ${o.place_en}`, link: "#/pantry", inAppOnly: true });
+    notify(ctx, pantryUsers(db), { action: true, ref: `pantry:${o.id}`, title_ar: `☕ طلب جديد من ${w.ar}`, title_en: `☕ New order from ${w.en}`, body_ar: `${summaryOf(o, "ar")} — ${o.place_ar}`, body_en: `${summaryOf(o, "en")} — ${o.place_en}`, link: "#/pantry", inAppOnly: true });
     send(req, res, 201, { order: o });
   });
   // my orders (newest first), for the live status

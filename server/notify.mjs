@@ -33,8 +33,10 @@ export function hrTeam(db, { except = [] } = {}) {
 export function notify(ctx, userIds, msg) {
   const { db } = ctx;
   const ids = [...new Set(userIds.filter(Boolean))];
-  const ins = db.prepare("INSERT INTO notifications(user_id,title_ar,title_en,body_ar,body_en,link,created_at) VALUES(?,?,?,?,?,?,?)");
-  for (const id of ids) ins.run(id, msg.title_ar, msg.title_en, msg.body_ar || "", msg.body_en || "", msg.link || null, nowIso());
+  // an action notice (decide a request, take an order) carries what it is about, so it closes by itself once handled
+  const ref = msg.ref || (msg.action && /^#\/leave\/(\d+)/.test(msg.link || "") ? `req:${/^#\/leave\/(\d+)/.exec(msg.link)[1]}` : null);
+  const ins = db.prepare("INSERT INTO notifications(user_id,title_ar,title_en,body_ar,body_en,link,created_at,action,ref) VALUES(?,?,?,?,?,?,?,?,?)");
+  for (const id of ids) ins.run(id, msg.title_ar, msg.title_en, msg.body_ar || "", msg.body_en || "", msg.link || null, nowIso(), msg.action ? 1 : 0, ref);
   if (ctx.push && ids.length) ctx.push(ids, msg); // a pop-up on the devices they turned notifications on for
   if (msg.inAppOnly) return;
   // WhatsApp too, when Admin set it up (Settings › WhatsApp: Meta or iOmniHub); never blocks the action
@@ -57,20 +59,64 @@ export function notify(ctx, userIds, msg) {
   }
 }
 
+// what a notification is about, from its link: the filter chips on the Notifications page
+const CAT = `CASE WHEN link LIKE '#/leave%' OR link LIKE '#/approvals%' OR link LIKE '#/requests%' OR link LIKE '#/team%' OR link LIKE '#/cap-reviews%' OR link LIKE '#/reports%' THEN 'requests'
+  WHEN link LIKE '#/attendance%' THEN 'attendance' WHEN link LIKE '#/me%' OR link LIKE '#/staff%' OR link LIKE '#/profile-changes%' THEN 'profile' ELSE 'other' END`;
+const FILTERS = { all: "1", unread: "read_at IS NULL", action: "action=1 AND done_at IS NULL", requests: `${CAT}='requests'`, attendance: `${CAT}='attendance'`, profile: `${CAT}='profile'`, other: `${CAT}='other'` };
+
+/** Close this person's action notices that are no longer theirs to act on: a request decided, cancelled or moved to
+ * someone else; an order already taken (or cancelled). They are marked read and "Done". */
+export function closeHandled(db, userId) {
+  const open = db.prepare("SELECT id, ref FROM notifications WHERE user_id=? AND action=1 AND done_at IS NULL AND ref IS NOT NULL").all(userId);
+  if (!open.length) return 0;
+  const now = nowIso(), done = db.prepare("UPDATE notifications SET done_at=?, read_at=coalesce(read_at, ?) WHERE id=?");
+  let n = 0;
+  for (const x of open) {
+    const [kind, id] = x.ref.split(":");
+    let handled = false;
+    if (kind === "req") {
+      const r = db.prepare("SELECT status, approver_user_id a, alt_approver_user_id b FROM leave_requests WHERE id=?").get(Number(id));
+      handled = !r || r.status !== "pending" || (r.a !== userId && r.b !== userId);
+    } else if (kind === "pantry") {
+      const o = db.prepare("SELECT status FROM pantry_orders WHERE id=?").get(Number(id));
+      handled = !o || o.status !== "new";
+    }
+    if (handled) { done.run(now, now, x.id); n++; }
+  }
+  return n;
+}
+
+/** Daily: read (and done) notifications go after 30 days, unread ones after 90. */
+export function cleanNotifications(db, now = new Date()) {
+  const ago = (d) => new Date(now.getTime() - d * 864e5).toISOString();
+  return db.prepare("DELETE FROM notifications WHERE (read_at IS NOT NULL AND read_at < ?) OR created_at < ?").run(ago(30), ago(90)).changes;
+}
+
 export function registerNotifications(api, ctx) {
   const { db } = ctx;
   configureMail(ctx.env);
+  // only the signed-in person's own notifications; 20 at a time (?before=<id>), by filter, with a count per filter
   api.get("/api/notifications", (req, res) => {
     const uid = req.sess.user.id;
-    const items = db.prepare("SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 100").all(uid);
+    closeHandled(db, uid);
+    const filter = FILTERS[req.query.get("filter")] ? req.query.get("filter") : "all";
+    const before = Number(req.query.get("before")) || null;
+    const limit = Math.min(100, Math.max(1, Number(req.query.get("limit")) || 20));
+    const rows = db.prepare(`SELECT *, ${CAT} category FROM notifications WHERE user_id=? AND ${FILTERS[filter]} ${before ? "AND id<?" : ""} ORDER BY id DESC LIMIT ?`)
+      .all(...[uid, ...(before ? [before] : []), limit + 1]);
     const unread = db.prepare("SELECT count(*) n FROM notifications WHERE user_id=? AND read_at IS NULL").get(uid).n;
-    send(req, res, 200, { items, unread });
+    const c = db.prepare(`SELECT count(*) total, sum(read_at IS NULL) unread, sum(action=1 AND done_at IS NULL) action,
+      sum(read_at IS NULL AND ${CAT}='requests') requests, sum(read_at IS NULL AND ${CAT}='attendance') attendance,
+      sum(read_at IS NULL AND ${CAT}='profile') profile, sum(read_at IS NULL AND ${CAT}='other') other FROM notifications WHERE user_id=?`).get(uid);
+    const counts = Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v || 0]));
+    send(req, res, 200, { items: rows.slice(0, limit), more: rows.length > limit, unread, counts, filter });
   });
   api.post("/api/notifications/read", async (req, res) => {
     const { ids, all } = await readJson(req);
     const uid = req.sess.user.id, now = nowIso();
     if (all) db.prepare("UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL").run(now, uid);
     else if (Array.isArray(ids)) { const u = db.prepare("UPDATE notifications SET read_at=? WHERE id=? AND user_id=?"); for (const id of ids) u.run(now, Number(id), uid); }
-    send(req, res, 200, { ok: true });
+    const unread = db.prepare("SELECT count(*) n FROM notifications WHERE user_id=? AND read_at IS NULL").get(uid).n;
+    send(req, res, 200, { ok: true, unread });
   });
 }
