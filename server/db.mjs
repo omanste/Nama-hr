@@ -320,6 +320,8 @@ const MIGRATIONS = [
      status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','applied','discarded')), version INTEGER NOT NULL DEFAULT 1,
      created_by INTEGER, created_at TEXT NOT NULL, updated_by INTEGER, updated_at TEXT NOT NULL,
      applied_by INTEGER, applied_at TEXT, applied_count INTEGER);`,
+  // 54: user-guide update notices are no longer sent; the ones already in everyone's notifications are removed
+  "DELETE FROM notifications WHERE link LIKE '#/hr-updates/guides%';",
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

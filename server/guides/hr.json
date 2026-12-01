@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.11",
+ "version": "1.12",
  "updated": "2026-12-01",
- "hash": "5f35e07492dc8ae1",
+ "hash": "5927621b14ccc751",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "تحديث الأدلة لم يعد يرسل إشعارات",
+   "en": "Guide updates no longer send notifications"
+  },
   {
    "ar": "الهيكل التنظيمي: وضع المسودة — خطّط وراجع وطبّق أو تجاهل",
    "en": "Organization chart: Draft mode — plan, review, apply or discard"
@@ -31,10 +35,6 @@
   {
    "ar": "الموافقات: قرار المدير نهائي؛ والإجازة المرضية للموارد البشرية للتحقق؛ وتحريك الهيكل وتكبيره",
    "en": "Approvals: the manager's decision is final; sick leave comes to HR to verify; the chart pans and zooms"
-  },
-  {
-   "ar": "الورديات: 10–5 (7 ساعات) و10–6 (8 ساعات) تنتهي من وقت الحضور، والتأخير من 10:00",
-   "en": "Shifts: 10–5 (7 h) and 10–6 (8 h) end from the arrival, late from 10:00"
   }
  ],
  "intro": [
@@ -902,8 +902,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "الأدلة تتحدّث مع كل تغيير في البوابة: أعلى كل دليل إصداره و«آخر تحديث» وقائمة «الجديد»، ويصل لقرّائه وحدهم إشعار «تم تحديث دليلك». لا حاجة لإرسال الأدلة للموظفين؛ وجّههم إلى «دليل الاستخدام».",
-        "en": "The guides update with every change to the portal: each shows its version, “Last updated” and a “What's new” list, and only its readers get a “Your guide was updated” notification. No need to send guides to staff — point them to “User guides”."
+        "ar": "الأدلة تتحدّث مع كل تغيير في البوابة: أعلى كل دليل إصداره و«آخر تحديث» وقائمة «الجديد»، دون أي إشعار. لا حاجة لإرسال الأدلة للموظفين؛ وجّههم إلى «دليل الاستخدام».",
+        "en": "The guides update with every change to the portal: each shows its version, “Last updated” and a “What's new” list, with no notification. No need to send guides to staff — point them to “User guides”."
        }
       }
      ]

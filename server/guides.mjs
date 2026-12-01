@@ -5,15 +5,14 @@
  *    Chairman and Admin see every guide. Someone who fits more than one rule gets each of those guides.
  *  - Each guide carries its version, the date it was last updated and a short "What's new". A change to its content
  *    must come with `npm run guide:bump <id> "English | عربي"` (tests/guides.test.mjs checks the content hash).
- *  - At start-up a guide whose version moved rings the bell for the people who see it (the very first time: one
- *    notification each that the guides are in the portal). The versions seen are kept in the setting "guide_versions". */
+ *  - A new guide version sends no notification (the owner's choice: nothing in the bell or on the screen); the guide
+ *    itself shows its version, date and "What's new". The versions seen are kept in the setting "guide_versions". */
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { getSetting, setSetting } from "./db.mjs";
+import { setSetting } from "./db.mjs";
 import { send, HttpError } from "./http.mjs";
-import { notify } from "./notify.mjs";
 import { isApprover } from "./perm.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -41,30 +40,10 @@ const summary = (g) => ({ id: g.id, version: g.version, updated: g.updated, titl
   steps: g.parts.reduce((n, p) => n + p.steps.length, 0) });
 
 /** Ring the bell for the people whose guide moved to a new version (the first time: once each, "your guides are here"). */
+/** Records the guide versions now in the portal. Guide updates are not announced: no bell, no pop-up, no WhatsApp. */
 export function announceGuides(ctx, guides = loadGuides()) {
-  const { db } = ctx;
-  const seen = getSetting(db, "guide_versions", null);
-  const now = Object.fromEntries(guides.map((g) => [g.id, g.version]));
-  const users = db.prepare("SELECT id, role, employee_id FROM users WHERE active=1").all();
-  const sent = [];
-  if (!seen) {
-    const ids = users.map((u) => u.id);
-    notify(ctx, ids, { title_ar: "📘 دليل الاستخدام في البوابة", title_en: "📘 Your user guides are in the portal",
-      body_ar: "اقرأ دليلك في «دليل الاستخدام»، وابحث فيه، ونزّله PDF للهاتف أو الكمبيوتر.", body_en: "Read your guide under “User guides”, search it, and download it as a PDF for phone or computer.",
-      link: "#/hr-updates/guides", inAppOnly: true });
-    sent.push(...ids.map((u) => ({ user: u, guide: "*" })));
-  } else {
-    for (const g of guides) {
-      if (seen[g.id] === g.version) continue;
-      const who = users.filter((u) => guideIdsFor(db, { role: u.role, employeeId: u.employee_id }).includes(g.id)).map((u) => u.id);
-      const first = (g.whatsNew && g.whatsNew[0]) || { ar: "", en: "" };
-      notify(ctx, who, { title_ar: `📘 تم تحديث دليلك: ${g.title.ar} (الإصدار ${g.version})`, title_en: `📘 Your guide was updated: ${g.title.en} (v${g.version})`,
-        body_ar: first.ar, body_en: first.en, link: `#/hr-updates/guides/${g.id}`, inAppOnly: true });
-      sent.push(...who.map((u) => ({ user: u, guide: g.id })));
-    }
-  }
-  setSetting(db, "guide_versions", now);
-  return sent;
+  setSetting(ctx.db, "guide_versions", Object.fromEntries(guides.map((g) => [g.id, g.version])));
+  return [];
 }
 
 export function registerGuides(api, ctx) {

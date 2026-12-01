@@ -64,22 +64,15 @@ test("every guide is complete in both languages, and its hash matches (else: npm
   }
 });
 
-test("the bell: once each on the first launch; then only the readers of a guide whose version moved; nothing when nothing moved", () => {
+test("guide updates send no notification — not on the first launch, not when a version moves", () => {
   const ctx = t.app.ctx, db = t.db;
-  const count = (p) => db.prepare("SELECT count(*) n FROM notifications WHERE user_id=? AND link LIKE '#/hr-updates/guides%'").get(p.user.id).n;
+  const count = () => db.prepare("SELECT count(*) n FROM notifications WHERE link LIKE '#/hr-updates/guides%'").get().n;
   db.prepare("DELETE FROM settings WHERE key='guide_versions'").run();
-  db.prepare("DELETE FROM notifications WHERE link LIKE '#/hr-updates/guides%'").run();
   const guides = loadGuides();
-  announceGuides(ctx, guides);
-  for (const p of Object.values(P)) assert.equal(count(p), 1, "one each: the guides are here");
-  assert.equal(announceGuides(ctx, guides).length, 0, "a restart with no change: nothing");
-  const next = (v) => { const [a, b] = v.split(".").map(Number); return `${a}.${b + 1}`; }; // one past the current version, whatever it is
-  const pv = next(guides.find((g) => g.id === "pantry").version);
-  const bumped = guides.map((g) => (g.id === "pantry" ? { ...g, version: pv, whatsNew: [{ ar: "جديد", en: "New" }] } : g));
-  const sent = announceGuides(ctx, bumped);
-  const got = new Set(sent.map((x) => x.user));
-  for (const p of [P.boy, P.hr, P.ceo, P.chair]) assert.ok(got.has(p.user.id), "pantry readers are told");
-  for (const p of [P.staff, P.mgr, P.lead, P.acc]) assert.ok(!got.has(p.user.id), "the others aren't");
-  const n = db.prepare("SELECT title_en, link FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 1").get(P.boy.user.id);
-  assert.equal(n.title_en, `📘 Your guide was updated: Pantry guide (v${pv})`); assert.equal(n.link, "#/hr-updates/guides/pantry");
+  assert.equal(announceGuides(ctx, guides).length, 0);
+  const next = (v) => { const [a, b] = v.split(".").map(Number); return `${a}.${b + 1}`; };
+  const bumped = guides.map((g) => (g.id === "pantry" ? { ...g, version: next(g.version), whatsNew: [{ ar: "جديد", en: "New" }] } : g));
+  assert.equal(announceGuides(ctx, bumped).length, 0);
+  assert.equal(count(), 0, "nothing in anyone's notifications");
+  assert.equal(JSON.parse(db.prepare("SELECT value FROM settings WHERE key='guide_versions'").get().value).pantry, bumped.find((g) => g.id === "pantry").version, "the versions are still recorded");
 });
