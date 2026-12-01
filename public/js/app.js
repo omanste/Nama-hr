@@ -158,8 +158,9 @@ function header() {
       me.employee && me.user.role !== "pantry" ? h("button", { class: "hbtn pantry-btn", type: "button", title: t("pt_order"), "aria-label": t("pt_order"), onclick: () => import("./pantry.js").then((m) => m.openOrder()) },
         "☕", h("span", { class: "hide-phone" }, " ", t("pt_order"))) : null,
       h("a", { class: "hbtn bell", href: "#/notifications", "aria-label": t("nav_notifications") }, icon("bell"), h("span", { class: "count", hidden: !unread }, unread)),
-      themeButton("hbtn"),
-      h("button", { class: "hbtn", type: "button", onclick: toggleLang, lang: getLang() === "ar" ? "en" : "ar" }, t("lang_toggle")),
+      // on a phone the theme and the language move to «More» (the top bar has no room for them)
+      themeButton("hbtn hide-narrow"),
+      h("button", { class: "hbtn hide-narrow", type: "button", onclick: toggleLang, lang: getLang() === "ar" ? "en" : "ar" }, t("lang_toggle")),
       h("div", { class: "who" },
         h("span", { class: "who-name" }, nm(me.employee) || me.user.username, h("span", { class: "role" }, t("role_" + me.user.role))),
         h("a", { class: "hbtn hide-phone", href: "#/password", title: t("change_password"), "aria-label": t("change_password") }, "🔑"),
@@ -196,7 +197,7 @@ export function themeButton(cls) {
   return b;
 }
 
-async function toggleLang() {
+export async function toggleLang() {
   const next = getLang() === "ar" ? "en" : "ar";
   setLang(next);
   if (state.me) { state.me.user.lang = next; api.put("/api/me/lang", { lang: next }).catch(() => {}); }

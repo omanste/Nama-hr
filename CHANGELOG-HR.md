@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-01
+- [General · Fix] A clear top bar on phones | شريط علوي واضح على الهاتف
+  On a phone the top bar no longer squeezes: the Nama logo and the bell always show in full, each button is a clear tap target, and the bar sits clear of the iPhone's status bar. The dark / light mode and English / العربية buttons are now at the top of «More» on phones (tablets and computers keep them in the top bar). | لم يعد الشريط العلوي على الهاتف مضغوطاً: يظهر شعار نماء والجرس كاملين دائماً، وكل زر واضح وسهل اللمس، ويبتعد الشريط عن شريط حالة الآيفون. وانتقل زرا الوضع الداكن / الفاتح وEnglish / العربية إلى أعلى «المزيد» على الهاتف (ويبقيان في الشريط العلوي على الآيباد والكمبيوتر).
+  key: phone-top-bar
 - [Profiles · New feature] "Organization chart" tab on the staff profile | تبويب «الهيكل التنظيمي» في ملف الموظف
   HR, Admin and management now see a third tab on every staff profile, next to "Profile" and "Requests": the person's place on the organization chart — their managers up to the Chairman, their department, anyone they also report to (dotted), and who reports to them — with "Open in the organization chart" to see their box on the full chart. Staff who only view the chart through Admin's switch don't get the tab. | أصبح للموارد البشرية والمسؤول والإدارة تبويب ثالث في كل ملف موظف بجانب «الملف» و«الطلبات»: مكان الموظف في الهيكل التنظيمي — مدراؤه حتى رئيس مجلس الإدارة، وقسمه، ومن يتبعه أيضاً (خط منقط)، ومن يتبعونه — مع «فتح في الهيكل التنظيمي» لرؤية صندوقه في الهيكل الكامل. ولا يظهر التبويب للموظفين الذين يرون الهيكل عبر مفتاح المسؤول فقط.
   key: profile-org-tab

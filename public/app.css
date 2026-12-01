@@ -46,6 +46,20 @@ header.top{position:sticky;top:0;z-index:30;background:var(--head);color:#fff;pa
 .who-name{font-size:13px;line-height:1.2;text-align:end}
 .who .role{display:block;color:var(--head-gold);font-size:11px}
 @media (max-width:899px){.who,.mark .app{display:none}}
+/* the top bar on a phone: nothing squeezed or cut off, clear buttons, clear of the iPhone's status bar */
+.mark,.topbar>.hbtn,.topbar>.dev,.topbar>.out-chip{flex-shrink:0}
+.menu-prefs{margin-bottom:12px}
+@media (min-width:481px){.menu-prefs{display:none}}
+@media (max-width:480px){
+  .hide-narrow{display:none!important}
+  .topbar{gap:8px;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+  .mark img{height:28px}
+  .dev{font-size:10px;padding:2px 7px}
+  .topbar>.hbtn{min-width:40px;min-height:40px;justify-content:center;padding:6px 9px;background:rgba(255,255,255,.16);font-size:15px}
+  .topbar>.out-chip{font-size:13px;background:rgba(220,185,107,.32)}
+  .bell .count{top:-3px;inset-inline-end:-3px}
+}
+@media (display-mode: standalone){header.top{padding-top:calc(env(safe-area-inset-top,0px) + 6px)}}
 
 /* shell */
 .shell{display:block}

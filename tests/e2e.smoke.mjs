@@ -49,7 +49,9 @@ try {
   // manager, English
   const m = await open("en");
   await signIn(m, tawfiq.user.username, "Passw0rd!" + tawfiq.emp.id);
-  await m.click("header button:has-text('English')"); // saved per user from now on
+  // saved per user from now on; on a phone the language button is in «More», on a wider screen in the top bar
+  if (await m.isVisible("header button:has-text('English')")) await m.click("header button:has-text('English')");
+  else { await m.goto(`${t.base}/#/menu`); await m.click(".menu-prefs button:has-text('English')"); }
   await m.waitForFunction(() => document.documentElement.dir === "ltr");
   await m.goto(`${t.base}/#/approvals`);
   await m.waitForSelector("article.card button.ok");
