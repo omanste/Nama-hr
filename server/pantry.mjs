@@ -15,7 +15,7 @@ import { storeUpload } from "./files.mjs";
 import { envName } from "./updates.mjs";
 import { findPerson } from "./orgchart.mjs";
 import { rerouteFor } from "./requests.mjs";
-import { registerPantrySpeed } from "./pantry-speed.mjs";
+import { registerPantrySpeed, speedTargets } from "./pantry-speed.mjs";
 
 const forbidden = () => new HttpError(403, "forbidden", "You do not have permission for this");
 const bad = (m, field) => Object.assign(new HttpError(400, "invalid", m), field ? { field } : {});
@@ -49,7 +49,7 @@ export function orderView(db, id) {
     LEFT JOIN users au ON au.id=o.accepted_by LEFT JOIN employees ae ON ae.id=au.employee_id WHERE o.id=?`).get(id);
   if (!o) return null;
   const pl = placeById(db, o.place_id); // a place from the list: its name in both languages, as it is called now
-  return { ...o, place_ar: pl ? pl.ar || pl.en : o.place, place_en: pl ? pl.en || pl.ar : o.place, items: db.prepare("SELECT * FROM pantry_order_items WHERE order_id=? ORDER BY id").all(id) };
+  return { ...o, place_ar: pl ? pl.ar || pl.en : o.place, place_en: pl ? pl.en || pl.ar : o.place, items: db.prepare("SELECT i.*, m.icon FROM pantry_order_items i LEFT JOIN pantry_items m ON m.id=i.item_id WHERE i.order_id=? ORDER BY i.id").all(id) };
 }
 const listOrders = (db, where, args, order = "o.created_at DESC", limit = 500) => db.prepare(`SELECT o.id FROM pantry_orders o JOIN employees e ON e.id=o.employee_id
   WHERE ${where.join(" AND ") || "1=1"} ORDER BY ${order} LIMIT ${limit}`).all(...args).map((r) => orderView(db, r.id));
@@ -269,7 +269,7 @@ export function registerPantry(api, ctx) {
     if (q.get("weekday")) { where.push("CAST(strftime('%w', o.created_at, '+4 hours') AS INTEGER)=?"); args.push(Number(q.get("weekday"))); }
     if (q.get("meeting") === "1") where.push("o.for_meeting=1");
     if (q.get("status")) { where.push("o.status=?"); args.push(q.get("status")); }
-    send(req, res, 200, { items: listOrders(db, where, args, "o.created_at DESC", 2000) });
+    send(req, res, 200, { items: listOrders(db, where, args, "o.created_at DESC", 2000), targets: speedTargets(db), now: nowIso() });
   });
   // the office boy's work, for his HR file (and him)
   api.get("/api/pantry/work/:employeeId", (req, res) => {

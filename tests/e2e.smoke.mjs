@@ -72,6 +72,17 @@ try {
   await signIn(a, "admin", "NewAdmin#2026");
   await a.goto(`${t.base}/#/pantry`);
   await a.waitForSelector(".pt-qcard", { timeout: 3000 });
+
+  // Hospitality reports › the order list: one line per order, a day header (count · average), details with each step
+  await a.goto(`${t.base}/#/pantry/reports`);
+  await a.click(".pt-tile-k >> nth=0");
+  await a.waitForSelector(".pl-row");
+  assert.match(await a.textContent(".pl-day th"), /1 (order|طلب)/);
+  const chipsH = await a.$eval(".pl-chips", (c) => c.getBoundingClientRect().height); // (a phone: a compact card per order)
+  assert.ok(chipsH < 34, `the items stay on one line (${chipsH}px)`);
+  assert.match(await a.textContent(".pl-row .pl-dur"), /(min|د)$/);
+  await a.click(".pl-row");
+  await a.waitForSelector(".pl-detail .pl-steps li");
   assert.deepEqual(pageErrors, []);
   console.log("e2e smoke: ok");
 } finally {

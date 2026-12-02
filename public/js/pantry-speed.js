@@ -98,20 +98,21 @@ export function speedView(R, { me, reload }) {
 /** Targets: Admin and HR; the "not accepted in time" alert switch: Admin. */
 function targetsDialog(R, me, reload) {
   const inp = (k) => h("input", { type: "number", min: "1", max: "240", step: "0.5", value: R.targets[k], inputmode: "decimal" });
-  const resp = inp("response"), deliv = inp("delivery"), alert = inp("alert");
+  const resp = inp("response"), deliv = inp("delivery"), late = inp("late"), alert = inp("alert");
   const sw = h("input", { type: "checkbox", checked: R.alertOn, disabled: me.user.role !== "admin", style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
   const f = (label, el, hint) => h("label", { class: "field" }, h("span", null, label), el, hint ? h("small", { class: "muted" }, hint) : null);
   const dlg = h("dialog", { class: "dialog" },
     h("form", { method: "dialog", class: "form", onsubmit: async (e) => {
       e.preventDefault();
       try {
-        await api.put("/api/pantry/speed-targets", { response: Number(resp.value), delivery: Number(deliv.value), alert: Number(alert.value), ...(me.user.role === "admin" ? { alert_on: sw.checked } : {}) });
+        await api.put("/api/pantry/speed-targets", { response: Number(resp.value), delivery: Number(deliv.value), late: Number(late.value), alert: Number(alert.value), ...(me.user.role === "admin" ? { alert_on: sw.checked } : {}) });
         dlg.close(); toast(t("saved") || "✓"); reload();
       } catch (er) { toast(errText(er), "bad"); }
     } },
       h("h2", null, "🎯 ", W("أهداف السرعة", "Speed targets")),
       f(W("الاستلام خلال (دقيقة)", "Accept within (minutes)"), resp),
       f(W("التوصيل خلال (دقيقة)", "Deliver within (minutes)"), deliv),
+      f(W("متأخر جدًا بعد (دقيقة)", "Very late after (minutes)"), late, W("في قائمة الطلبات: أخضر حتى هدف التوصيل، برتقالي حتى هذا الرقم، أحمر بعده.", "In the order list: green up to the delivery target, orange up to this, red after it.")),
       f(W("التنبيه إذا لم يُستلم خلال (دقيقة)", "Alert if not accepted within (minutes)"), alert),
       h("label", { class: "row", style: { gap: "10px", alignItems: "center", marginTop: "8px" } }, sw, h("b", null, W("تنبيه موظفي الضيافة والموارد البشرية", "Alert the hospitality staff and HR"))),
       h("p", { class: "sub" }, me.user.role === "admin" ? W("يصلهم إشعار مرة واحدة لكل طلب لم يُستلم في الوقت.", "They are told once for each order not accepted in time.") : W("التشغيل والإيقاف لمسؤول النظام.", "Only the system admin turns this on or off.")),

@@ -944,3 +944,33 @@ tr.att-rep-miss>td{background:color-mix(in srgb,var(--bad-soft) 55%,transparent)
 .sp .tile .sp-sub{font-size:11px;margin-top:4px;line-height:1.4}.sp .tile.sp-low .n{color:var(--bad)}
 .sp-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin:0 0 6px}.sp-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:6px;vertical-align:middle}
 .sp-chart svg{display:block;max-width:100%;height:auto}.sp-hours{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+/* Hospitality › Reports: the order list — one line per order, grouped by day; phones: a compact card per order */
+dialog.dialog.xwide{max-width:min(1180px,calc(100vw - 24px));width:min(1180px,calc(100vw - 24px))}
+.pl-dialog .viewer-head{gap:8px;flex-wrap:wrap}
+.pl-wrap{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);overflow:hidden}
+.pl-table{table-layout:fixed;width:100%;font-size:13.5px}
+.pl-table col.pl-c-t{width:86px}.pl-table col.pl-c-d{width:98px}.pl-table col.pl-c-who{width:15%}.pl-table col.pl-c-place{width:14%}.pl-table col.pl-c-by{width:11%}.pl-table col.pl-c-st{width:118px}
+.pl-table th,.pl-table td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;padding:8px 10px}
+.pl-table thead th{background:var(--surface-2);color:var(--muted);font-size:12.5px;font-weight:600;white-space:normal;line-height:1.3}
+.pl-table .pl-day th{background:var(--gold-soft);color:var(--fg);font-weight:600;font-size:13px;padding:7px 12px}
+.pl-row{cursor:pointer}.pl-row:hover td,.pl-row:focus-visible td{background:var(--surface-2)}.pl-row:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.pl-t1,.pl-t2{font-variant-numeric:tabular-nums}.pl-who,.pl-place,.pl-by{unicode-bidi:plaintext}html[dir=ltr] :is(.pl-who,.pl-place,.pl-by){text-align:left}html[dir=rtl] :is(.pl-who,.pl-place,.pl-by){text-align:right}.pl-t2{color:var(--muted)}
+.pl-chips{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;min-width:0}
+.pl-chip{flex:none;display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:1px 8px;font-size:12.5px;white-space:nowrap}
+.pl-qty{margin-inline-start:3px;font-weight:600}.pl-more{background:var(--surface);color:var(--muted);font-weight:600}
+.pl-dur{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--surface-2);color:var(--muted)}
+.pl-dur.ok{background:var(--ok-soft);color:var(--ok)}.pl-dur.warn{background:var(--warn-soft);color:var(--warn)}.pl-dur.bad{background:var(--bad-soft);color:var(--bad)}
+.pl-dur.live::before{content:"⏱ "}
+.pl-detail{max-width:min(520px,calc(100vw - 24px))}.pl-detail-body{display:grid;gap:6px}.pl-detail h3{margin:8px 0 0;font-size:14px}
+.pl-steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.pl-steps li{display:grid;grid-template-columns:minmax(110px,auto) 1fr auto;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.pl-steps li.delivered{border-color:var(--ok)}.pl-steps li.cancelled,.pl-steps li.unavailable{border-color:var(--bad)}
+@media (max-width:899px){
+  .pl-table,.pl-table tbody{display:block}.pl-table thead,.pl-table colgroup{display:none}
+  .pl-table .pl-day{display:block}.pl-table .pl-day th{display:block}
+  .pl-row{display:grid;grid-template-columns:auto auto 1fr auto;grid-template-areas:"t1 t2 d st" "who who who who" "items items items items" "place place by by";gap:2px 8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .pl-row td{display:block;padding:0;border:0;min-width:0;background:none!important}.pl-row:hover,.pl-row:focus-visible{background:var(--surface-2)}
+  .pl-t1{grid-area:t1;font-weight:600}.pl-t2{grid-area:t2}.pl-t2::before{content:"→ ";color:var(--muted)}html[dir=rtl] .pl-t2::before{content:"← "}
+  .pl-d{grid-area:d}.pl-st{grid-area:st}.pl-who{grid-area:who;font-weight:600}.pl-items{grid-area:items}
+  .pl-place{grid-area:place;color:var(--muted);font-size:12.5px}.pl-place::before{content:"📍 "}.pl-by{grid-area:by;color:var(--muted);font-size:12.5px;text-align:end}
+}

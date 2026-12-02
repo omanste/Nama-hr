@@ -9,8 +9,8 @@ import { h, toast, errText, num, pageHead, empty, dmy, todayIso } from "../ui.js
 import { saveXlsx } from "../xlsx-out.js";
 import { pdfPreview } from "../pdf-preview.js";
 import { letterPage, logoData, makePdf } from "../att-pdf.js";
-import { lineText, statusBadge, timeOf, placeText } from "../pantry.js";
 import { speedView, speedSheets, speedPdf, loadSpeed } from "../pantry-speed.js";
+import { openOrderList } from "../pantry-list.js";
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const WD = (d) => new Intl.DateTimeFormat(getLang() === "ar" ? "ar-OM" : "en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 10, 1 + d))); // 1 Nov 2026 is a Sunday
@@ -39,20 +39,8 @@ export async function render(el, _p, { me, query }) {
       h("button", { class: "btn", type: "button", onclick: () => pdf() }, "📄 ", t("ol_export_pdf"))),
     tabs, seg, out);
 
-  // a box's list of orders
-  async function openList(title, filter) {
-    const [f, tt] = range();
-    const dlg = h("dialog", { class: "dialog wide" }, h("div", { class: "viewer-head" }, h("b", { style: { flex: 1 } }, title), h("button", { class: "btn small", type: "button", "aria-label": t("close"), onclick: () => dlg.close() }, "✕")), h("div", { class: "loading" }, t("loading")));
-    dlg.addEventListener("close", () => dlg.remove()); document.body.append(dlg); dlg.showModal();
-    try {
-      const { items } = await api.get(`/api/pantry/orders?${new URLSearchParams({ from: f, to: tt, ...filter })}`);
-      dlg.lastChild.replaceWith(items.length ? h("div", { class: "table-wrap" }, h("table", { class: "rl-table" },
-        h("thead", null, h("tr", null, [t("pt_when"), t("pt_who"), t("pt_items"), t("pt_place"), t("pt_by"), t("pt_status")].map((x) => h("th", null, x)))),
-        h("tbody", null, items.map((o) => h("tr", null, h("td", { "data-label": t("pt_when") }, `${dmy(o.created_at)} ${timeOf(o.created_at)}`), h("td", { "data-label": t("pt_who") }, nm(o)),
-          h("td", { "data-label": t("pt_items") }, o.items.map(lineText).join("، ")), h("td", { "data-label": t("pt_place") }, placeText(o)),
-          h("td", { "data-label": t("pt_by") }, nm({ name_ar: o.taker_ar, name_en: o.taker_en }) || o.taker_username || "—"), h("td", { "data-label": t("pt_status") }, statusBadge(o.status))))))) : empty());
-    } catch (e) { dlg.lastChild.replaceWith(empty(errText(e))); }
-  }
+  // a box's list of orders: one line per order, grouped by day, with the duration (../pantry-list.js)
+  const openList = (title, filter) => { const [f, tt] = range(); return openOrderList(title, f, tt, filter, me); };
   const tile = (label, value, filter, title = label) => h("button", { type: "button", class: "card tile pt-tile-k", onclick: () => openList(title, filter) }, h("div", { class: "n" }, value), h("div", { class: "l" }, label));
   const table = (title, head, rows) => h("section", { class: "card" }, h("h2", null, title), rows.length ? h("div", { class: "table-wrap" }, h("table", { class: "rl-table rl-click" },
     h("thead", null, h("tr", null, head.map((x, i) => h("th", { class: i ? "num" : null }, x)))), h("tbody", null, rows))) : empty());

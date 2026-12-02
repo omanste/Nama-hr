@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.17",
+ "version": "1.18",
  "updated": "2026-12-03",
- "hash": "0df6eb772d84077f",
+ "hash": "1bbc8d4b7bfeff68",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "قائمة طلبات الضيافة: سطر لكل طلب مع الأوقات والمدة",
+   "en": "Hospitality order list: one line per order with times and duration"
+  },
   {
    "ar": "المستخدمون: مطابقة الحسابات مع «الموظفون»",
    "en": "Users: check accounts against HR › Employees"
@@ -31,10 +35,6 @@
   {
    "ar": "تبويب الهيكل التنظيمي في ملف الموظف",
    "en": "Organization chart tab on the staff profile"
-  },
-  {
-   "ar": "تحديث الأدلة لم يعد يرسل إشعارات",
-   "en": "Guide updates no longer send notifications"
   }
  ],
  "intro": [
@@ -590,6 +590,13 @@
       {
        "type": "p",
        "text": {
+        "ar": "قائمة الطلبات سطر واحد لكل طلب، مجمّعة حسب اليوم مع عدد الطلبات ومتوسط المدة: وقت الطلب، وقت التوصيل، المدة بالدقائق (أخضر حتى 10 دقائق، برتقالي حتى 15، أحمر بعدها؛ والطلب الذي لم يُوصَّل يعدّ مباشرة)، الموظف (الاسم الأول والعائلة، والاسم الكامل عند الوقوف عليه)، الأصناف بأيقوناتها (و«+N» إن لم تتسع)، مكان التوصيل، من وصّله، والحالة. اضغط الطلب لترى تفاصيله: السكر والحليب والملاحظات، ووقت كل مرحلة والدقائق بينها. وفي القائمة «⬇ إكسل» و«📄 PDF» بالأعمدة نفسها؛ وعلى الهاتف يظهر كل طلب بطاقة صغيرة.",
+        "en": "The order list has one line per order, grouped by day with the number of orders and the average time: ordered at, delivered at, the duration in minutes (green up to 10, orange up to 15, red above; an order not yet delivered counts up live), the employee (first and family name; the full name on hover), the items with their icons (“+N” when they don't fit), the delivery place, who delivered it, and the status. Tap an order for its details: sugar, milk and notes, and each step's time with the minutes between. The list has “⬇ Excel” and “📄 PDF” with the same columns; on a phone each order is a small card."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
         "ar": "اضغط أي مربع أو سطر لترى قائمة طلباته. ومن «الإعدادات» ← «الضيافة» يفعّل المسؤول «ملخص الضيافة اليومي بالبريد» فيصل للموارد البشرية والمسؤول كل مساء الساعة 18:00 إذا كانت هناك طلبات.",
         "en": "Tap any box or row to see its list of orders. In “Settings” › “Hospitality” Admin can turn on the “Daily hospitality summary e-mail to HR and Admin”, sent each evening at 18:00 when there were orders."
        },
@@ -627,8 +634,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "الطلب الذي لم يُستلم خلال 5 دقائق يُميَّز، ويُبلَّغ موظفو الضيافة والموارد البشرية مرة واحدة (يشغّله ويوقفه مسؤول النظام). غيّر الأهداف من زر «الأهداف».",
-        "en": "An order not accepted within 5 minutes is flagged, and the hospitality staff and HR are told once (the system admin turns this on or off). Change the targets with the “Targets” button."
+        "ar": "الطلب الذي لم يُستلم خلال 5 دقائق يُميَّز، ويُبلَّغ موظفو الضيافة والموارد البشرية مرة واحدة (يشغّله ويوقفه مسؤول النظام). غيّر الأهداف من زر «الأهداف»، ومنها «متأخر جدًا بعد» (15 دقيقة) الذي يحدد ألوان قائمة الطلبات.",
+        "en": "An order not accepted within 5 minutes is flagged, and the hospitality staff and HR are told once (the system admin turns this on or off). Change the targets with the “Targets” button, including “Very late after” (15 minutes), which sets the colours in the order list."
        },
        "small": true
       }

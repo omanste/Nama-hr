@@ -37,7 +37,7 @@ test("the report: boxes, each hospitality staff member fastest first, by day and
   await made("2026-11-23T06:00:00.000Z", boy2, 7, 20); // a late response (over 5) and a late delivery
   await made("2026-11-24T06:10:00.000Z", boy2, 3, 12);
   const r = (await hr.c.get("/api/pantry/speed?from=2026-11-23&to=2026-11-24")).data;
-  assert.deepEqual(r.targets, { response: 2, delivery: 10, alert: 5 });
+  assert.deepEqual(r.targets, { response: 2, delivery: 10, alert: 5, late: 15 });
   assert.equal(r.boxes.orders, 4); assert.equal(r.boxes.avgResponse, 3.3); assert.equal(r.boxes.avgDelivery, 11.8);
   assert.equal(r.boxes.respondedOnTime, 50, "2 of 4 within 2 minutes"); assert.equal(r.boxes.deliveredOnTime, 50, "2 of 4 within 10 minutes");
   assert.equal(r.boxes.slowestResponse.minutes, 7); assert.equal(r.boxes.slowestDelivery.minutes, 20); assert.equal(r.boxes.slowestDelivery.taker_en, "Slow One");
@@ -71,9 +71,15 @@ test("an order not accepted within 5 minutes: flagged once, the hospitality staf
 
 test("targets: Admin and HR change them (logged); others can't; who may see the report", async () => {
   const r = await hr.c.put("/api/pantry/speed-targets", { response: 3, delivery: 12, alert: 6 });
-  assert.equal(r.status, 200); assert.deepEqual(r.data.targets, { response: 3, delivery: 12, alert: 6 });
+  assert.equal(r.status, 200); assert.deepEqual(r.data.targets, { response: 3, delivery: 12, alert: 6, late: 15 });
+  assert.equal((await hr.c.put("/api/pantry/speed-targets", { late: 11 })).status, 400, "very late is not below the delivery target");
+  assert.equal((await hr.c.put("/api/pantry/speed-targets", { late: 18 })).data.targets.late, 18);
+  assert.equal(JSON.parse(t.db.prepare("SELECT after FROM audit_log WHERE action='pantry.speed_targets' ORDER BY id DESC").get().after).late, 18);
+  const L = (await hr.c.get("/api/pantry/orders?from=2026-11-01&to=2026-11-30")).data;
+  assert.equal(L.targets.late, 18, "the order list carries the targets (its colours)");
+  assert.ok(L.items.length && L.items[0].items[0].icon, "each item has its menu icon");
   assert.equal((await hr.c.put("/api/pantry/speed-targets", { response: 0 })).status, 400);
-  const a = t.db.prepare("SELECT before, after FROM audit_log WHERE action='pantry.speed_targets' ORDER BY id DESC").get();
+  const a = t.db.prepare("SELECT before, after FROM audit_log WHERE action='pantry.speed_targets' AND json_extract(after,'$.late')=15 ORDER BY id DESC").get();
   assert.equal(JSON.parse(a.before).response, 2); assert.equal(JSON.parse(a.after).response, 3);
   assert.equal((await ceo.c.put("/api/pantry/speed-targets", { response: 1 })).status, 403);
   assert.equal((await boy1.c.put("/api/pantry/speed-targets", { response: 1 })).status, 403);

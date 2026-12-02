@@ -1,6 +1,7 @@
 /* Hospitality · Response & speed (الضيافة · سرعة الاستجابة والتوصيل), in Hospitality › Reports.
  *  - Response time = from the order to "Accepted"; delivery time = from the order to "Delivered" (minutes).
- *  - Targets (setting "pantry_speed"): respond within 2 minutes, deliver within 10, alert after 5 — Admin and HR change them.
+ *  - Targets (setting "pantry_speed"): respond within 2 minutes, deliver within 10, alert after 5, very late after 15 (the
+ *    order list colours a delivery green / orange / red by these) — Admin and HR change them.
  *  - An order still not accepted after the alert time is flagged once: the hospitality staff and HR are told (Admin's switch,
  *    setting "pantry_slow_alert", on by default). Late responses are flagged in the report as well.
  *  - The report for a period: the boxes, each hospitality staff member (fastest first), the trend by day and by hour, and
@@ -10,7 +11,7 @@ import { send, readJson, HttpError } from "./http.mjs";
 import { audit } from "./audit.mjs";
 import { notify } from "./notify.mjs";
 
-export const SPEED_DEFAULTS = { response: 2, delivery: 10, alert: 5 };
+export const SPEED_DEFAULTS = { response: 2, delivery: 10, alert: 5, late: 15 }; // late: the order list shows a delivery red above it (orange between delivery and late)
 export const speedTargets = (db) => {
   const v = getSetting(db, "pantry_speed", null) || {};
   const out = {};
@@ -115,6 +116,7 @@ export function registerPantrySpeed(api, ctx, mayReport) {
       if (!Number.isFinite(v) || v < 1 || v > 240) throw bad("1–240 minutes", k);
       next[k] = Math.round(v * 10) / 10;
     }
+    if (next.late < next.delivery) throw bad("Very late must not be below the delivery target", "late");
     if ("alert_on" in b && b.alert_on !== before.alert_on) {
       if (role !== "admin") throw forbidden();
       if (typeof b.alert_on !== "boolean") throw bad("must be true or false", "alert_on");
