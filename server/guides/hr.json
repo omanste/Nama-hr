@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.15",
+ "version": "1.16",
  "updated": "2026-12-03",
- "hash": "bbc4e14ce18324df",
+ "hash": "07860cf3f0c5b647",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "تقارير الضيافة ← سرعة الاستجابة والتوصيل",
+   "en": "Hospitality reports › Response & speed"
+  },
   {
    "ar": "تصحيح الحضور مباشرة؛ إعدادات التذكير؛ سجل التغييرات لمسؤول النظام فقط",
    "en": "Correct attendance directly; reminder settings; the audit log is admin-only"
@@ -31,10 +35,6 @@
   {
    "ar": "الهيكل التنظيمي: وضع المسودة — خطّط وراجع وطبّق أو تجاهل",
    "en": "Organization chart: Draft mode — plan, review, apply or discard"
-  },
-  {
-   "ar": "الهيكل التنظيمي: السحب بالإصبع على الهاتف والآيباد",
-   "en": "Organization chart: drag with a finger on a phone or iPad"
   }
  ],
  "intro": [
@@ -592,6 +592,43 @@
        "text": {
         "ar": "اضغط أي مربع أو سطر لترى قائمة طلباته. ومن «الإعدادات» ← «الضيافة» يفعّل المسؤول «ملخص الضيافة اليومي بالبريد» فيصل للموارد البشرية والمسؤول كل مساء الساعة 18:00 إذا كانت هناك طلبات.",
         "en": "Tap any box or row to see its list of orders. In “Settings” › “Hospitality” Admin can turn on the “Daily hospitality summary e-mail to HR and Admin”, sent each evening at 18:00 when there were orders."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "سرعة الاستجابة والتوصيل",
+      "en": "Response & speed"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "تقارير الضيافة",
+         "سرعة الاستجابة والتوصيل"
+        ],
+        "en": [
+         "Hospitality reports",
+         "Response & speed"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الاستجابة: من الطلب حتى «تم الاستلام»، والتوصيل: من الطلب حتى «تم التوصيل». للفترة: متوسط الاستجابة والتوصيل، ونسبة ما استُلم خلال دقيقتين وما وُصّل خلال 10 دقائق، وأبطأ استجابة وأبطأ توصيل؛ ثم كل موظف ضيافة (الأسرع أولاً) مع نسبة الالتزام والتقييم؛ ورسم حسب اليوم وحسب ساعة اليوم لمعرفة أوقات الضغط. تصدير PDF وExcel.",
+        "en": "Response: from the order to “Accepted”; delivery: from the order to “Delivered”. For the period: average response and delivery, % accepted within 2 minutes and delivered within 10, the slowest response and delivery; then each hospitality staff member (fastest first) with % on time and rating; and charts by day and by hour of the day to show busy times. Export to PDF and Excel."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الطلب الذي لم يُستلم خلال 5 دقائق يُميَّز، ويُبلَّغ موظفو الضيافة والموارد البشرية مرة واحدة (يشغّله ويوقفه مسؤول النظام). غيّر الأهداف من زر «الأهداف».",
+        "en": "An order not accepted within 5 minutes is flagged, and the hospitality staff and HR are told once (the system admin turns this on or off). Change the targets with the “Targets” button."
        },
        "small": true
       }

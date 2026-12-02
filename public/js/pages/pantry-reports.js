@@ -1,6 +1,7 @@
 // Pantry › Reports (Admin, HR, the CEO, the Chairman): a period (Today, This week, This month, Custom); the totals; by
 // department; who orders most; by item; by office boy (orders handled, minutes to accept and to deliver, rating); the busiest
 // hours and days; meetings and guests. Every box opens its list of orders. Export to Excel and PDF (with the preview).
+// A second tab, "Response & speed" (?tab=speed): how fast orders are accepted and delivered (see ../pantry-speed.js).
 import { keepQuery, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm, getLang } from "../i18n.js";
@@ -9,6 +10,7 @@ import { saveXlsx } from "../xlsx-out.js";
 import { pdfPreview } from "../pdf-preview.js";
 import { letterPage, logoData, makePdf } from "../att-pdf.js";
 import { lineText, statusBadge, timeOf, placeText } from "../pantry.js";
+import { speedView, speedSheets, speedPdf, loadSpeed } from "../pantry-speed.js";
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const WD = (d) => new Intl.DateTimeFormat(getLang() === "ar" ? "ar-OM" : "en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 10, 1 + d))); // 1 Nov 2026 is a Sunday
@@ -28,12 +30,14 @@ export async function render(el, _p, { me, query }) {
     onclick: () => { period = k; keepQuery({ period: k === "today" ? null : k, from: k === "custom" ? from.value : null, to: k === "custom" ? to.value : null }); seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.k === k)); from.hidden = to.hidden = k !== "custom"; load(); } }, t("pt_" + k))), from, to);
   for (const i of [from, to]) i.addEventListener("change", () => { keepQuery({ from: from.value, to: to.value }); load(); });
   const out = h("div");
-  let R = null;
+  let R = null, SP = null, tab = query.get("tab") === "speed" ? "speed" : "overview";
+  const tabs = h("div", { class: "tabs pt-tabs", role: "tablist" }, [["overview", t("pt_tab_overview")], ["speed", t("pt_tab_speed")]].map(([k, label]) => h("button", { type: "button", role: "tab", class: `tab${k === tab ? " on" : ""}`, "aria-selected": String(k === tab), "data-k": k,
+    onclick: () => { tab = k; keepQuery({ tab: k === "speed" ? "speed" : null }); tabs.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.k === k); b.setAttribute("aria-selected", String(b.dataset.k === k)); }); load(); } }, label)));
   el.append(pageHead(t("pt_reports"),
       ["hr", "admin"].includes(me.user.role) ? h("a", { class: "btn", href: "#/pantry/menu" }, "🍵 ", t("pt_menu_edit")) : null,
       h("button", { class: "btn", type: "button", onclick: () => xlsx() }, "⬇ ", t("ol_export_xlsx")),
       h("button", { class: "btn", type: "button", onclick: () => pdf() }, "📄 ", t("ol_export_pdf"))),
-    seg, out);
+    tabs, seg, out);
 
   // a box's list of orders
   async function openList(title, filter) {
@@ -57,6 +61,11 @@ export async function render(el, _p, { me, query }) {
 
   async function load() {
     const [f, tt] = range(); if (!f || !tt) return;
+    if (tab === "speed") {
+      try { SP = await loadSpeed(f, tt); } catch (e) { out.replaceChildren(empty(errText(e))); return; }
+      out.replaceChildren(speedView(SP, { me, reload: load }));
+      return;
+    }
     try { R = await api.get(`/api/pantry/report?from=${f}&to=${tt}`); } catch (e) { out.replaceChildren(empty(errText(e))); return; }
     const T = R.total, maxH = Math.max(0, ...R.hours.map((x) => x.orders)), maxD = Math.max(0, ...R.weekdays.map((x) => x.orders));
     out.replaceChildren(
@@ -84,9 +93,19 @@ export async function render(el, _p, { me, query }) {
     [t("pt_by_hour"), [[t("pt_when"), t("pt_k_orders")], ...R.hours.map((x) => [`${String(x.hour).padStart(2, "0")}:00`, x.orders])]],
     [t("pt_by_day"), [[t("date"), t("pt_k_orders")], ...R.weekdays.map((x) => [WD(x.weekday), x.orders])]],
   ];
-  const fname = (ext) => `nama-hospitality-${R.from}_${R.to}.${ext}`;
-  async function xlsx() { if (!R) return; try { await saveXlsx(sheets().map(([name, rows]) => ({ name: name.slice(0, 30), rows })), fname("xlsx")); } catch (e) { toast(errText(e), "bad"); } }
+  const fname = (ext) => (tab === "speed" ? `nama-hospitality-speed-${SP.from}_${SP.to}.${ext}` : `nama-hospitality-${R.from}_${R.to}.${ext}`);
+  async function xlsx() {
+    if (tab === "speed" ? !SP : !R) return;
+    try { await saveXlsx((tab === "speed" ? speedSheets(SP) : sheets()).map(([name, rows]) => ({ name: name.slice(0, 30), rows })), fname("xlsx")); } catch (e) { toast(errText(e), "bad"); }
+  }
   function pdf() {
+    if (tab === "speed") {
+      if (!SP) return;
+      return pdfPreview({ title: t("pt_tab_speed"), make: async (onStep) => {
+        const logo = await logoData(), head = { title: `${t("pt_reports")} · ${t("pt_tab_speed")}`, period: SP.from === SP.to ? dmy(SP.from) : `${dmy(SP.from)} – ${dmy(SP.to)}`, range: "", generated: new Date().toISOString(), by: nm(me.employee) || me.user.username, note: t("pdf_confidential") };
+        return makePdf(speedPdf(SP).map((content) => letterPage(head, logo, content)), fname("pdf"), onStep);
+      } });
+    }
     if (!R) return;
     pdfPreview({ title: t("pt_reports"), make: async (onStep) => {
       const logo = await logoData(), head = { title: t("pt_reports"), period: R.from === R.to ? dmy(R.from) : `${dmy(R.from)} – ${dmy(R.to)}`, range: "", generated: new Date().toISOString(), by: nm(me.employee) || me.user.username, note: t("pdf_confidential") };

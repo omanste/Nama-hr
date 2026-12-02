@@ -1,8 +1,8 @@
 {
  "id": "pantry",
- "version": "1.2",
- "updated": "2026-12-01",
- "hash": "42631c62cb6110b3",
+ "version": "1.3",
+ "updated": "2026-12-03",
+ "hash": "c978acb3ac3dfa54",
  "title": {
   "ar": "دليل الضيافة",
   "en": "Hospitality guide"
@@ -12,6 +12,10 @@
   "en": "How to order tea, coffee and more to your desk or meeting and follow it until it arrives — and how the hospitality staff takes the orders."
  },
  "whatsNew": [
+  {
+   "ar": "الاستلام خلال دقيقتين والتوصيل خلال 10؛ تنبيه الخمس دقائق",
+   "en": "Accept within 2 minutes, deliver within 10; the 5-minute alert"
+  },
   {
    "ar": "البانتري أصبح الضيافة",
    "en": "Pantry is now Hospitality · الضيافة"
@@ -479,6 +483,14 @@
        "text": {
         "ar": "أول من يضغط «استلمت» يأخذ الطلب، ويرى الباقون «استلمه …».",
         "en": "The first to tap “Accept” takes the order; the others see “Taken by …”."
+       },
+       "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "استلم الطلب خلال دقيقتين ووصّله خلال 10 دقائق. إن لم يُستلم طلب خلال 5 دقائق يصلك أنت والموارد البشرية تنبيه.",
+        "en": "Accept an order within 2 minutes and deliver it within 10. If an order isn’t accepted within 5 minutes, you and HR get an alert."
        },
        "small": true
       }

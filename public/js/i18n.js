@@ -853,7 +853,7 @@ const D = {
   pt_unavail_q: ["لماذا غير متوفر؟", "Why is it not available?"], pt_queue_empty: ["لا توجد طلبات مفتوحة", "No open orders"], pt_open: ["الطلبات المفتوحة", "Open orders"], pt_done_today: ["أُنجزت اليوم", "Done today"],
   pt_waiting: ["ينتظر {n} د", "Waiting {n} min"], pt_mine_badge: ["طلبك", "Yours"], pt_sound_on: ["🔔 تفعيل الصوت", "🔔 Turn on sound"], pt_sound_ok: ["الصوت مفعّل", "Sound is on"],
   pt_guests: ["{n} أشخاص", "{n} people"], pt_new_alert: ["☕ طلب جديد", "☕ New order"],
-  pt_reports: ["تقارير الضيافة", "Hospitality reports"], pt_menu_edit: ["قائمة الضيافة", "Hospitality menu"], pt_today: ["اليوم", "Today"], pt_week: ["هذا الأسبوع", "This week"], pt_month: ["هذا الشهر", "This month"], pt_custom: ["فترة محددة", "Custom"],
+  pt_reports: ["تقارير الضيافة", "Hospitality reports"], pt_tab_overview: ["نظرة عامة", "Overview"], pt_tab_speed: ["سرعة الاستجابة والتوصيل", "Response & speed"], pt_menu_edit: ["قائمة الضيافة", "Hospitality menu"], pt_today: ["اليوم", "Today"], pt_week: ["هذا الأسبوع", "This week"], pt_month: ["هذا الشهر", "This month"], pt_custom: ["فترة محددة", "Custom"],
   pt_k_orders: ["الطلبات", "Orders"], pt_k_items: ["الأصناف", "Items"], pt_k_delivered: ["تم توصيلها", "Delivered"], pt_k_meeting: ["لاجتماعات / ضيوف", "Meetings / guests"], pt_k_cancel: ["ملغاة", "Cancelled"],
   pt_k_unavail: ["غير متوفرة", "Not available"], pt_k_rating: ["متوسط التقييم", "Average rating"], pt_by_dept: ["حسب القسم", "By department"], pt_top_staff: ["أكثر الموظفين طلباً", "Who orders most"],
   pt_by_item: ["حسب الصنف", "By item"], pt_by_boy: ["حسب موظف الضيافة", "By hospitality staff"], pt_by_hour: ["أكثر الساعات", "Busiest hours"], pt_by_day: ["أكثر الأيام", "Busiest days"],

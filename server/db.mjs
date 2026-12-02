@@ -329,6 +329,8 @@ const MIGRATIONS = [
   `ALTER TABLE notifications ADD COLUMN action INTEGER NOT NULL DEFAULT 0; ALTER TABLE notifications ADD COLUMN ref TEXT;
    ALTER TABLE notifications ADD COLUMN done_at TEXT; CREATE INDEX nt_user_id ON notifications(user_id, id);
    UPDATE notifications SET action=1, ref='req:' || substr(link, 9) WHERE link LIKE '#/leave/%' AND (title_en LIKE '%waiting%' OR title_en LIKE '%awaiting%' OR title_en LIKE '%sent again%');`,
+  // 57: hospitality response speed: when an order still not accepted was flagged (the hospitality staff and HR were told)
+  "ALTER TABLE pantry_orders ADD COLUMN slow_alert_at TEXT;",
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

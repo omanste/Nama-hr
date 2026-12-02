@@ -15,6 +15,7 @@ import { storeUpload } from "./files.mjs";
 import { envName } from "./updates.mjs";
 import { findPerson } from "./orgchart.mjs";
 import { rerouteFor } from "./requests.mjs";
+import { registerPantrySpeed } from "./pantry-speed.mjs";
 
 const forbidden = () => new HttpError(403, "forbidden", "You do not have permission for this");
 const bad = (m, field) => Object.assign(new HttpError(400, "invalid", m), field ? { field } : {});
@@ -281,6 +282,9 @@ export function registerPantry(api, ctx) {
     const m = month || db.prepare("SELECT strftime('%Y-%m','now','+4 hours') m").get().m;
     send(req, res, 200, { pantry: true, month: m, ...boyStats(db, u.id, `${m}-01`, `${m}-31`) });
   });
+
+  // Reports › Response & speed: the report, the targets and the "not accepted in time" alert
+  registerPantrySpeed(api, ctx, mayReport);
 
   // dev only, once: the office boys NAMA-027 and NAMA-028, in a Pantry department under the HR Manager
   if (envName(ctx.appEnv) === "dev" && !getSetting(db, "pantry_staff_done", false)) {
