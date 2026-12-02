@@ -47,7 +47,7 @@ async function liveBoard(el) {
     notesBox, h("h2", null, t("pt_boys")), boysBox, h("h2", { style: { marginTop: "20px" } }, t("pt_open")), openBox, h("h2", { style: { marginTop: "20px" } }, t("pt_done_today")), doneBox);
   let timer = null;
   async function load() {
-    if (!el.isConnected) { clearInterval(timer); return; }
+    if (timer && !el.isConnected) { clearInterval(timer); return; } // left the page (the first load runs before the page is on screen)
     try {
       const L = await api.get("/api/pantry/live"), now = Date.parse(L.now);
       notesBox.replaceChildren(...(L.report && L.report.length ? [h("div", { class: "card pt-notes" }, h("b", null, "⚠️ ", t("pt_notes")), h("ul", null, L.report.map((n) => h("li", null, t("pt_note_" + n.code, { emp: n.emp_no || "", role: n.role ? t("role_" + n.role) : "" })))))] : []));
@@ -78,7 +78,7 @@ export async function render(el, _p, { me }) {
     load();
   };
   async function load() {
-    if (!el.isConnected) { clearInterval(timer); return; }
+    if (timer && !el.isConnected) { clearInterval(timer); return; } // left the page (the first load runs before the page is on screen)
     try {
       const Q = await api.get("/api/pantry/queue"), now = Date.parse(Q.now);
       const newIds = Q.open.filter((o) => o.status === "new").map((o) => o.id);

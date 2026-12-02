@@ -64,6 +64,14 @@ try {
   await s.goto(`${t.base}/#/`);
   await s.waitForSelector(".hero .big");
   assert.match(await s.textContent(".hero .big"), /^7/);
+
+  // Hospitality orders: the open orders show as soon as the page opens, not at the first refresh (8 s)
+  const menu = (await tawfiq.c.get("/api/pantry/menu")).data.items;
+  assert.equal((await tawfiq.c.post("/api/pantry/orders", { items: [{ item_id: menu.find((x) => x.name_en === "Water").id }], place: "Room 1" })).status, 201);
+  const a = await open("en");
+  await signIn(a, "admin", "NewAdmin#2026");
+  await a.goto(`${t.base}/#/pantry`);
+  await a.waitForSelector(".pt-qcard", { timeout: 3000 });
   assert.deepEqual(pageErrors, []);
   console.log("e2e smoke: ok");
 } finally {
