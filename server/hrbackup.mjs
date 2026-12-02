@@ -422,19 +422,30 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
 /* ------------------------------------------------------------------ API ------------------------------------------------------------------ */
 
 const KEEP = 30; // backup files kept on the server for the history list
+/** Record a backup (or restore) in the history list; the server keeps the latest KEEP files. */
+function recordBackup(ctx, kind, type, sections, counts, file, by) {
+  const { db } = ctx, dir = path.join(ctx.dataDir, "hr-backups");
+  const r = db.prepare("INSERT INTO hr_backups(kind,type,sections,counts,env,file,by_user_id,at) VALUES(?,?,?,?,?,?,?,?)")
+    .run(kind, type, JSON.stringify(sections), JSON.stringify(counts), ctx.appEnv, file, by, nowIso());
+  // keep the latest files only (the list itself stays)
+  const old = db.prepare("SELECT id, file FROM hr_backups WHERE file IS NOT NULL ORDER BY id DESC LIMIT -1 OFFSET ?").all(KEEP);
+  for (const o of old) { fs.rmSync(path.join(dir, o.file), { force: true }); db.prepare("UPDATE hr_backups SET file=NULL WHERE id=?").run(o.id); }
+  return Number(r.lastInsertRowid);
+}
+function saveBackupFile(ctx, f) { const dir = path.join(ctx.dataDir, "hr-backups"); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, f.name), f.body); return f.name; }
+/** A full HR backup kept on the server (in the backup history) before a bulk change; returns the file name. */
+export function backupBeforeChange(ctx, userId, why) {
+  const f = backupFile(ctx, { type: "full", photos: false, by: why });
+  recordBackup(ctx, "backup", "full", SECTIONS, f.header.counts, saveBackupFile(ctx, f), userId);
+  return f.name;
+}
+
 export function registerHrBackup(api, ctx) {
   const { db } = ctx;
   const dir = path.join(ctx.dataDir, "hr-backups");
   const admin = (sess) => { if (sess.user.role !== "admin") throw new HttpError(403, "forbidden", "Admin only"); };
-  const record = (kind, type, sections, counts, file, by) => {
-    const r = db.prepare("INSERT INTO hr_backups(kind,type,sections,counts,env,file,by_user_id,at) VALUES(?,?,?,?,?,?,?,?)")
-      .run(kind, type, JSON.stringify(sections), JSON.stringify(counts), ctx.appEnv, file, by, nowIso());
-    // keep the latest files only (the list itself stays)
-    const old = db.prepare("SELECT id, file FROM hr_backups WHERE file IS NOT NULL ORDER BY id DESC LIMIT -1 OFFSET ?").all(KEEP);
-    for (const o of old) { fs.rmSync(path.join(dir, o.file), { force: true }); db.prepare("UPDATE hr_backups SET file=NULL WHERE id=?").run(o.id); }
-    return Number(r.lastInsertRowid);
-  };
-  const save = (f) => { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, f.name), f.body); return f.name; };
+  const record = (...a) => recordBackup(ctx, ...a);
+  const save = (f) => saveBackupFile(ctx, f);
 
   // the two buttons: the full HR backup (zip) or the settings (json); the check-in photos only when asked
   api.get("/api/admin/hr-backup", (req, res) => {

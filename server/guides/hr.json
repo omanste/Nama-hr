@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.16",
+ "version": "1.17",
  "updated": "2026-12-03",
- "hash": "07860cf3f0c5b647",
+ "hash": "0df6eb772d84077f",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "المستخدمون: مطابقة الحسابات مع «الموظفون»",
+   "en": "Users: check accounts against HR › Employees"
+  },
   {
    "ar": "تقارير الضيافة ← سرعة الاستجابة والتوصيل",
    "en": "Hospitality reports › Response & speed"
@@ -31,10 +35,6 @@
   {
    "ar": "تحديث الأدلة لم يعد يرسل إشعارات",
    "en": "Guide updates no longer send notifications"
-  },
-  {
-   "ar": "الهيكل التنظيمي: وضع المسودة — خطّط وراجع وطبّق أو تجاهل",
-   "en": "Organization chart: Draft mode — plan, review, apply or discard"
   }
  ],
  "intro": [
@@ -1164,6 +1164,35 @@
        "text": {
         "ar": "الخطوات المفصّلة ونص القالب في الصفحة نفسها. «من يستلم»: كل الموظفين، أو الموارد البشرية والمدراء والإدارة فقط. ويمكن لكل موظف إيقافها لنفسه من «الإشعارات». الرموز والمفاتيح تُحفظ مشفّرة ولا تظهر مرة أخرى، وتعذّر الإرسال لا يوقف أي إجراء ويظهر في «آخر الرسائل».",
         "en": "The detailed steps and the template text are on the page itself. “Who receives them”: all staff, or only HR, managers and management. Each person can turn it off for themselves under “Notifications”. Tokens and keys are stored encrypted and never shown again; a message that can't be sent never stops anything and shows under “Latest messages”."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "مطابقة الحسابات مع «الموظفون» (مسؤول النظام)",
+      "en": "Accounts checked against HR › Employees (system admin)"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "المستخدمون والصلاحيات",
+         "مطابقة مع الموظفين"
+        ],
+        "en": [
+         "Users and roles",
+         "Check against HR"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "يعرض كل حساب اسم ورقم ملف الموظف المرتبط به. تعرض المطابقة الحسابات المرتبطة بملف غادر أو بسجل ثانٍ للشخص نفسه، والحسابات بلا ملف أو بلا تطابق واضح، والحسابات التي يختلف اسم دخولها عن الرقم الوظيفي. «تطبيق» يأخذ نسخة احتياطية ثم يربط الحسابات الأولى بملفاتها الحالية فقط، ويُسجَّل كل تغيير.",
+        "en": "Each account shows the name and number of the profile it is linked to. The check lists accounts on a profile that has left or on a second record of the same person, accounts with no profile or no clear match, and logins that differ from the staff number. “Apply” takes a backup, then only links the first group to their current profiles; every change is logged."
        }
       }
      ]

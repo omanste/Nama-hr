@@ -15,6 +15,7 @@ import { registerCalendar } from "./calendar.mjs";
 import { registerAttendance } from "./attendance.mjs";
 import { registerBackup } from "./backup.mjs";
 import { registerHrBackup } from "./hrbackup.mjs";
+import { registerUsersHrCheck } from "./users-hr-check.mjs";
 import { registerProfileChanges } from "./profile-changes.mjs";
 
 import { registerCheckin } from "./checkin.mjs";
@@ -53,5 +54,6 @@ export async function registerModules(api, ctx) {
   registerWebauthn(api, ctx);
   registerBackup(api, ctx);
   registerHrBackup(api, ctx);
+  registerUsersHrCheck(api, ctx);
   registerProfileChanges(api, ctx);
 }
