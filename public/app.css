@@ -666,7 +666,7 @@ dialog.pdfv::backdrop{background:rgba(10,20,18,.6)}
 .dd .c{text-align:center;font-variant-numeric:tabular-nums}
 .dd td.tmc{overflow:visible}
 .dd .tm{font-variant-numeric:tabular-nums}
-.dd td.nt{overflow:hidden}.dd td.nt .chip{font-size:11px;padding:1px 6px;margin:0 2px}
+.dd td.nt{overflow:hidden;white-space:normal;height:auto;line-height:1.9}.dd td.nt .chip{font-size:11px;padding:1px 6px;margin:0 2px;white-space:normal;display:inline-block;max-width:100%}
 .dd tr.q td{color:var(--muted)}
 .dd td .badge{font-size:11.5px;padding:2px 8px}
 .ico{display:inline-block;border:0;background:none;padding:0 1px;margin:0;font-size:13px;line-height:1;cursor:pointer;position:relative;vertical-align:middle;min-height:0;min-width:0}
@@ -924,3 +924,15 @@ section.card.dirty{border-color:var(--gold)}
 /* Back: the row that was opened, briefly */
 .back-hit{outline:3px solid var(--gold) !important;outline-offset:2px;border-radius:10px;animation:backhit 2.2s ease}
 @keyframes backhit{0%,60%{background-color:color-mix(in srgb,var(--gold-soft) 70%,transparent)}100%{background-color:transparent}}
+
+/* attendance: 3 or more missing punches in the period */
+tr.att-rep-miss>td{background:color-mix(in srgb,var(--bad-soft) 55%,transparent)}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+
+/* audit log */
+.au-filters{flex-wrap:wrap;gap:8px}
+.au-filters input[type=search]{flex:1 1 180px}
+.au-det div{font-size:13px;line-height:1.5}
+.au-tech{margin-top:4px}.au-tech summary{font-size:11.5px;color:var(--muted);cursor:pointer}.au-tech pre{font-size:11px;white-space:pre-wrap;max-height:240px;overflow:auto;background:var(--surface-2);padding:6px;border-radius:8px}
+.au-cards{display:none;flex-direction:column;gap:8px}.au-card .au-line{font-size:13px}
+@media (max-width:760px){.au-table{display:none}.au-cards{display:flex}}

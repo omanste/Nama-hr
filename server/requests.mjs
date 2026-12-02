@@ -20,7 +20,7 @@ export const TYPE_NAMES = {
   overtime: ["عمل بعد الدوام", "Extra time after hours"], marriage: ["إجازة زواج", "Marriage leave"], paternity: ["إجازة أبوة", "Paternity leave"], maternity: ["إجازة أمومة", "Maternity leave"],
   hajj: ["إجازة الحج", "Hajj leave"], umrah: ["إجازة لأداء العمرة", "Umrah leave"], exam: ["إجازة امتحانات", "Exam leave"], patient_care: ["إجازة مرافقة مريض", "Accompanying a patient"],
   childcare: ["إجازة رعاية طفل (بدون أجر)", "Child-care leave (unpaid)"], unpaid: ["إجازة خاصة بدون أجر", "Special unpaid leave"],
-  correction: ["تصحيح بصمة", "Fingerprint correction"], mission: ["مهمة عمل خارجية", "External work task"],
+  correction: ["تصحيح حضور", "Attendance correction"], mission: ["مهمة عمل خارجية", "External work task"],
 };
 export const CLASS_NAMES = { statutory: ["حق نظامي مدفوع", "Statutory paid"], special: ["إذن خاص مدفوع", "Special paid permission"],
   unpaid: ["بدون أجر", "Unpaid"], leave: ["من الإجازة السنوية", "From annual leave"], confirmed: ["معتمد", "Confirmed"], refused: ["غير معتمد", "Not confirmed"] };
@@ -244,8 +244,11 @@ export function validateRequest(db, emp, body, today) {
 /** A fingerprint correction (§5): one date. An external task (§10): one day or several (a distant site), the same hours
  * each day; outside Muscat and overnight stays decide its allowance (Settings). Times of any minute. */
 export const MISSION_MAX_DAYS = 14;
+export const CORRECTION_DAYS = 7;
 function validateAttendance(db, emp, type, date, body, today, endDate = date) {
   if (date > today && type === "correction") throw err(400, "invalid", "You can't correct a day that hasn't happened yet", "date");
+  // staff correct up to 7 days back; older days only HR / Admin (their direct correction)
+  if (type === "correction" && date < addDays(today, -CORRECTION_DAYS)) throw err(400, "too_old", `A correction can go back ${CORRECTION_DAYS} days — ask HR to correct an older day`, "date");
   if (!String(body.reason || "").trim()) throw err(400, "invalid", type === "mission" ? "Describe the purpose of the task" : "Please give a reason", "reason");
   const time = body.time || null, endTime = body.end_time || null;
   if (time !== null && clockMin(time) === null) throw err(400, "invalid", "Enter a valid time (HH:MM)", "time");
@@ -659,6 +662,38 @@ export function registerRequests(api, ctx) {
   api.post("/api/requests/:id/return", (req, res) => decide(req, res, "return"));
   // Admin corrects a decision already made (approved ↔ rejected), with a reason: the balance follows, it's logged, the
   // person is told. Nobody else can change a manager's final decision.
+  // HR / Admin correct a person's attendance directly (any day, also older than 7 days): applied at once as an approved
+  // correction, logged with the reason and the old → new times; the person is told
+  api.post("/api/attendance/employee/:id/correct", async (req, res) => {
+    const sess = req.sess;
+    if (!["hr", "admin"].includes(sess.user.role)) throw forbidden();
+    const emp = getEmployee(db, Number(req.params.id));
+    if (!emp) throw err(404, "not_found", "No such person");
+    if (sess.employee && sess.employee.id === emp.id && sess.user.role !== "admin") throw err(403, "forbidden", "You can't correct your own attendance");
+    const b = await readJson(req), date = String(b.date || ""), reason = String(b.reason || "").trim().slice(0, 1000);
+    if (!isIsoDate(date)) throw err(400, "invalid", "Choose the day", "date");
+    if (date > ctx.today()) throw err(400, "invalid", "You can't correct a day that hasn't happened yet", "date");
+    if (!reason) throw err(400, "invalid", "Please give a reason", "reason");
+    const time = b.time || null, endTime = b.end_time || null;
+    if (!time && !endTime) throw err(400, "invalid", "Enter the arrival time, the leaving time, or both", "time");
+    for (const [k, v] of [["time", time], ["end_time", endTime]]) if (v !== null && clockMin(v) === null) throw err(400, "invalid", "Enter a valid time (HH:MM)", k);
+    if (time && endTime && clockMin(endTime) <= clockMin(time)) throw err(400, "invalid", "Leaving must be after arriving", "end_time");
+    const r = tx(db, () => {
+      // one correction per day: an open or approved one is replaced by HR's
+      const old = db.prepare("SELECT * FROM leave_requests WHERE employee_id=? AND type='correction' AND start_date=? AND status IN ('pending','approved') ORDER BY id DESC LIMIT 1").get(emp.id, date);
+      if (old) { db.prepare("UPDATE leave_requests SET status='cancelled', decided_by=?, decided_at=?, decision_comment=? WHERE id=?").run(sess.user.id, nowIso(), "Replaced by HR's correction", old.id); event(db, old.id, "cancelled", sess.user.id, "Replaced by HR's correction"); }
+      const now = nowIso();
+      const id = Number(db.prepare(`INSERT INTO leave_requests(employee_id,type,start_date,end_date,early_time,end_time,minutes,reason,status,approver_user_id,route_reason,created_by,created_at,decided_by,decided_at,decision_comment)
+        VALUES(?,?,?,?,?,?,0,?,'approved',?,'hr_direct',?,?,?,?,?)`).run(emp.id, "correction", date, date, time, endTime, reason, sess.user.id, sess.user.id, now, sess.user.id, now, reason).lastInsertRowid);
+      event(db, id, "submitted", sess.user.id, reason); event(db, id, "approved", sess.user.id, reason);
+      const row = getReq(db, id);
+      audit(db, sess.user.id, "attendance.correct", "employee", emp.id, old ? { date, in: old.early_time, out: old.end_time } : { date, in: null, out: null }, { date, in: time, out: endTime, reason, request_id: id });
+      return row;
+    });
+    const owner = ownerUser(db, emp.id);
+    if (owner && owner !== sess.user.id) notify(ctx, [owner], { title_ar: "صحّحت الموارد البشرية حضورك", title_en: "HR corrected your attendance", body_ar: `${date}${time ? ` · حضور ${time}` : ""}${endTime ? ` · انصراف ${endTime}` : ""} — ${reason}`, body_en: `${date}${time ? ` · in ${time}` : ""}${endTime ? ` · out ${endTime}` : ""} — ${reason}`, link: `#/attendance?m=${date.slice(0, 7)}`, inAppOnly: true });
+    send(req, res, 201, { request: r });
+  });
   api.post("/api/requests/:id/correct", async (req, res) => {
     const sess = req.sess;
     if (sess.user.role !== "admin") throw forbidden();

@@ -29,7 +29,7 @@ export async function checkinCard() {
   const card = h("section", { class: `card checkin-card ${next === "out" ? "is-in" : ""}` },
     h("div", { class: "card-head" }, h("h2", null, t("ci_title")), last ? h("span", { class: `badge ${last.kind === "in" ? "b-approved" : ""}` }, t(last.kind === "in" ? "ci_state_in" : "ci_state_out")) : null),
     // yesterday (or the last working day) without a check-out: no hours count until a correction is approved
-    st.missed ? h("div", { class: "note warn ci-missed" }, t("ci_missed", { d: dmyShort(st.missed.date) }), " ",
+    st.missed ? h("div", { class: "note warn ci-missed" }, t(st.missed.kind === "in" ? "ci_missed_in" : "ci_missed", { d: dmyShort(st.missed.date) }), " ",
       h("a", { class: "btn small", href: `#/attendance/correction?date=${st.missed.date}` }, t("att_ask_correction"))) : null,
     st.items.length ? h("div", { class: "ci-lines" }, st.items.map(line)) : h("p", { class: "sub" }, t("ci_none_today")),
     // flexible hours: before arriving, the on-time window; once arrived, today's own check-out time with a live countdown
@@ -43,10 +43,31 @@ export async function checkinCard() {
   const want = new URLSearchParams(location.hash.split("?")[1] || "").get("ci");
   if (want && (want === "out" ? next === "out" : stayBtn)) {
     // used once: take it out of the address so a re-render doesn't open another window
-    try { history.replaceState(null, "", location.href.replace(/([?&])ci=[^&]*&?/, "$1").replace(/[?&]$/, "")); } catch { /* old browser */ }
+    try { history.replaceState(history.state, "", location.href.replace(/([?&])ci=[^&]*&?/, "$1").replace(/[?&]$/, "")); } catch { /* old browser */ }
     setTimeout(() => (want === "out" ? start("out", st, mainBtn) : stay()), 300);
   }
+  watchSite(st);
   return card;
+}
+/* Leaving the work site while checked in (Settings › Attendance, with the location check on): while the portal is open,
+ * the phone's location is watched; outside every site (with room for the reading's accuracy) the server is told, which
+ * sends "You left the site — check out now?" once a day. A phone does not share its location with a closed web page. */
+let siteWatchId = null;
+function watchSite(st) {
+  if (siteWatchId !== null) { try { navigator.geolocation.clearWatch(siteWatchId); } catch {} siteWatchId = null; }
+  if (!st.site_watch || !st.site_watch.length || !navigator.geolocation) return;
+  let told = false;
+  const dist = (a, b) => { const R = 6371000, r = (x) => (x * Math.PI) / 180, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+    const q = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(q)); };
+  try {
+    siteWatchId = navigator.geolocation.watchPosition((p) => {
+      if (told) return;
+      const here = { lat: p.coords.latitude, lng: p.coords.longitude }, acc = Math.min(p.coords.accuracy || 0, 100);
+      if (st.site_watch.some((x) => dist(here, x) <= x.r + acc)) return;
+      told = true;
+      api.post("/api/attendance/checkin/left-site", { ...here, acc }).then((r) => { if (r.outside) toast(t("ci_left_site"), "warn"); }).catch(() => { told = false; });
+    }, () => {}, { enableHighAccuracy: false, maximumAge: 60000, timeout: 30000 });
+  } catch { siteWatchId = null; }
 }
 /** Personal break (approved by the manager first): ask for one; once approved start it; "Back to work" records how long. */
 function breakBox(st, next) {

@@ -95,8 +95,8 @@ test("permission matrix follows the spec", () => {
   assert.ok(!can(s("staff"), "employee.viewAll")); assert.ok(!can(s("staff", { isApprover: true }), "employee.viewAll"));
   assert.ok(can(s("hr"), "ledger.adjust")); assert.ok(can(s("hr"), "import.run")); assert.ok(!can(s("accounts"), "import.run"));
   assert.ok(!can(s("hr"), "settings.edit")); assert.ok(can(s("admin"), "settings.edit")); assert.ok(can(s("admin"), "users.manage"));
-  for (const r of ["hr", "accounts", "ceo", "admin"]) assert.ok(can(s(r), "audit.view"), r);
-  assert.ok(!can(s("staff"), "audit.view"));
+  assert.ok(can(s("admin"), "audit.view")); // the system audit log: Admin only
+  for (const r of ["hr", "accounts", "ceo", "chairman", "manager", "staff"]) assert.ok(!can(s(r), "audit.view"), r);
   const req = { approver_user_id: 7 };
   assert.ok(!can(s("hr"), "request.decide", req));
   assert.ok(can(s("staff", { user: { id: 7, role: "staff" } }), "request.decide", req));

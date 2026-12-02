@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.14",
- "updated": "2026-12-01",
- "hash": "2e1c2b55d7e8f069",
+ "version": "1.15",
+ "updated": "2026-12-03",
+ "hash": "bbc4e14ce18324df",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "تصحيح الحضور مباشرة؛ إعدادات التذكير؛ سجل التغييرات لمسؤول النظام فقط",
+   "en": "Correct attendance directly; reminder settings; the audit log is admin-only"
+  },
   {
    "ar": "البانتري أصبح الضيافة",
    "en": "Pantry is now Hospitality · الضيافة"
@@ -31,10 +35,6 @@
   {
    "ar": "الهيكل التنظيمي: السحب بالإصبع على الهاتف والآيباد",
    "en": "Organization chart: drag with a finger on a phone or iPad"
-  },
-  {
-   "ar": "الهيكل التنظيمي: وضع أي صندوق في أي مكان، وإعادة الترتيب التلقائي",
-   "en": "Organization chart: place any box anywhere; Reset positions"
   }
  ],
  "intro": [
@@ -644,8 +644,31 @@
       {
        "type": "p",
        "text": {
-        "ar": "تسجيلات قديمة لم يُعرف مصدرها تظهر في قائمة أعلى «تقارير الحضور» ولا تُحتسب حتى تُراجع. مواعيد التنبيه يغيّرها مسؤول النظام من «الإعدادات» ← «الحضور والدوام» ← «مواقع العمل».",
-        "en": "Older check-ins whose source couldn't be told are listed at the top of “Attendance reports” and count nowhere until checked. The reminder times are changed by the system admin in “Settings” › “Attendance” › “Work sites”."
+        "ar": "تسجيلات قديمة لم يُعرف مصدرها تظهر في قائمة أعلى «تقارير الحضور» ولا تُحتسب حتى تُراجع. تذكيرات نسيان الحضور والانصراف ومغادرة الموقع (تشغيل/إيقاف، كل كم دقيقة، أقصى عدد) يضبطها مسؤول النظام من «الإعدادات» ← «الحضور والدوام»، ويُسجَّل كل تغيير.",
+        "en": "Older check-ins whose source couldn't be told are listed at the top of “Attendance reports” and count nowhere until checked. The forgotten check-in / check-out and leaving-site reminders (on/off, every how many minutes, most reminders) are set by the system admin in “Settings” › “Attendance”; every change is logged."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "تصحيح الحضور مباشرة",
+      "en": "Correct attendance directly"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في كشف حضور الموظف اضغط «✎ تصحيح» بجانب اليوم، وأدخل الوقت الصحيح والسبب. يُطبَّق فوراً (لأي يوم، حتى الأقدم من 7 أيام)، ويُسجَّل الوقت القديم ← الجديد مع السبب، ويُبلَّغ الموظف.",
+        "en": "In a person’s attendance press “✎ Correct” next to the day and enter the right time and the reason. It is applied at once (any day, older than 7 days too), the old → new time is logged with the reason, and the person is told."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «تقارير الحضور» والملف الشهري: البصمات الناقصة لكل موظف (⚠️ عند 3 أو أكثر) والتصحيحات المعتمدة والمرفوضة والمنتظرة. واليوم الذي أُغلق في 23:59 يظهر «انصراف غير مسجّل» ولا تُحتسب ساعاته حتى يُصحَّح.",
+        "en": "In “Attendance reports” and the monthly file: each person’s missing punches (⚠️ at 3 or more) and the approved, rejected and waiting corrections. A day closed at 23:59 shows “Missing check-out” and its hours don’t count until corrected."
        },
        "small": true
       }
@@ -758,6 +781,21 @@
         "en": "One file (.zip) with the reports, what the reader read and the related documents, to send for fixing the reading. It holds personal data: delete it once it's sent."
        },
        "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "سجل التغييرات (مسؤول النظام فقط)",
+      "en": "Audit log (system admin only)"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "سجل التغييرات يراه مسؤول النظام فقط؛ لا يظهر للموارد البشرية ولا للمديرين ولا للموظفين، لكن كل ما يقومون به يُسجَّل. كل سطر: التاريخ والوقت، من قام به، الإجراء، القسم، السجل، والتفاصيل (الحقل: القديم ← الجديد، والسبب). تصفية بالفترة ومن قام به والإجراء والقسم والموظف والبحث، وتصدير Excel أو PDF.",
+        "en": "The audit log is for the system admin only; HR, managers and staff don’t see it, but everything they do is logged. Each line: date & time, done by, action, section, record and details (field: old → new, plus the reason). Filter by period, done by, action, section, staff member and search; export to Excel or PDF."
+       }
       }
      ]
     },

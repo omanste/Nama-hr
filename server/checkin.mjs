@@ -51,9 +51,12 @@ export function missedCheckout(db, emp, today) {
   for (let k = 1, d = addDays(today, -1); k <= 7; k++, d = addDays(d, -1)) {
     if (!workingDay(db, emp, d)) continue;
     const last = db.prepare("SELECT kind FROM att_checkins WHERE employee_id=? AND substr(at,1,10)=? AND coalesce(approval,'approved')<>'rejected' ORDER BY at DESC, id DESC LIMIT 1").get(emp.id, d);
-    if (!last || last.kind !== "in") return null; // that working day is fine (or had no online check-in): look no further
-    if (db.prepare("SELECT 1 FROM leave_requests WHERE employee_id=? AND type='correction' AND start_date=? AND status IN ('pending','approved')").get(emp.id, d)) return null;
-    return { date: d };
+    const corrected = () => db.prepare("SELECT 1 FROM leave_requests WHERE employee_id=? AND type='correction' AND start_date=? AND status IN ('pending','approved')").get(emp.id, d);
+    // no check-in at all, after the check-in reminders went out: a forgotten check-in
+    if (!last) return db.prepare("SELECT 1 FROM att_reminders WHERE employee_id=? AND date=? AND kind LIKE 'in%'").get(emp.id, d) && !corrected() ? { date: d, kind: "in" } : null;
+    if (last.kind !== "in") return null; // that working day is fine: look no further
+    if (corrected()) return null;
+    return { date: d, kind: "out" };
   }
   return null;
 }
@@ -117,6 +120,26 @@ export function mayDecideCheckin(db, sess, c) {
  *   end + N min still checked in → "check out now, or tell us you're still working" (buttons on the pop-up; 10 by default);
  *   23:00, said "still working" and still checked in → one last reminder;
  *   from 09:00, each manager gets one list of their people with no check-out (or no check-in) on the last working day. */
+/** The forgotten check-in / check-out reminders (Settings › Attendance): on or off, every how many minutes, how many. */
+export const REMINDER_DEFAULTS = { in: { on: true, every: 30, max: 4 }, out: { on: true, every: 30, max: 2 }, site: { on: true } };
+export function attReminders(db) {
+  const v = getSetting(db, "att_reminders", null) || {};
+  const part = (k) => ({ ...REMINDER_DEFAULTS[k], ...(v[k] || {}) });
+  return { in: part("in"), out: part("out"), site: part("site") };
+}
+export function cleanReminders(b) {
+  const bad = (f, m) => Object.assign(new HttpError(400, "invalid", m), { field: `att_reminders.${f}` });
+  const out = {};
+  for (const k of ["in", "out"]) {
+    const x = (b && b[k]) || {};
+    const every = Number(x.every ?? REMINDER_DEFAULTS[k].every), max = Number(x.max ?? REMINDER_DEFAULTS[k].max);
+    if (!Number.isInteger(every) || every < 5 || every > 240) throw bad(`${k}.every`, "Every 5–240 minutes");
+    if (!Number.isInteger(max) || max < 1 || max > 10) throw bad(`${k}.max`, "1–10 reminders");
+    out[k] = { on: x.on !== false, every, max };
+  }
+  out.site = { on: !(b && b.site && b.site.on === false) };
+  return out;
+}
 const once = (db, empId, date, kind) => db.prepare("INSERT OR IGNORE INTO att_reminders(employee_id,date,kind,sent_at) VALUES(?,?,?,?)").run(empId, date, kind, nowIso()).changes > 0;
 export function runReminders(ctx, today, now) {
   const { db } = ctx;
@@ -125,18 +148,31 @@ export function runReminders(ctx, today, now) {
     WHERE e.status='active' AND coalesce(e.att_mode,'both')<>'machine'`).all()
     .filter((e) => !exempt.has(e.id) && (e.att_mode === "online" || db.prepare("SELECT 1 FROM att_checkins WHERE employee_id=? AND at>=?").get(e.id, since)));
   let sent = 0;
-  const afterStart = Number(getSetting(db, "remind_checkin_min", 10)) || 10, afterEnd = Number(getSetting(db, "remind_checkout_min", 10)) || 10,
+  const RM = attReminders(db);
+  const afterEnd = Number(getSetting(db, "remind_checkout_min", 10)) || 10,
     beforeEnd = Number(getSetting(db, "remind_before_out_min", 10)) || 10;
   const lastOf = (id, d) => db.prepare("SELECT kind FROM att_checkins WHERE employee_id=? AND substr(at,1,10)=? AND coalesce(approval,'approved')<>'rejected' ORDER BY at DESC, id DESC LIMIT 1").get(id, d);
   const missedBy = new Map(); // manager user → names
   for (const e of people) {
     const shift = dayShift(db, e, today), last = lastOf(e.id, today);
     if (workingDay(db, e, today)) {
-      if (!last && now >= shift.start + afterStart && now < shift.end && once(db, e.id, today, "in")) {
-        notify(ctx, [e.user_id], { title_ar: "لم تسجّل حضورك بعد", title_en: "You haven't checked in yet",
-          body_ar: shift.flex ? `آخر موعد للحضور دون تأخير ${pad2(shift.start)}` : `بدأ دوامك الساعة ${pad2(shift.start)}`,
-          body_en: shift.flex ? `On-time arrival was until ${pad2(shift.start)}` : `Your shift started at ${pad2(shift.start)}`, link: "#/", inAppOnly: true, tag: "ci-in" });
-        sent++;
+      // no check-in: a reminder every few minutes from one interval after the start (or after an approved late arrival), up
+      // to the most set; after the last one, the direct manager is told. Stops at the check-in or approved leave / task.
+      const lateOk = db.prepare("SELECT early_time FROM leave_requests WHERE employee_id=? AND type='late' AND status='approved' AND start_date=? ORDER BY id DESC LIMIT 1").get(e.id, today);
+      const from = Math.max(shift.start, lateOk ? clockMin(lateOk.early_time) ?? 0 : 0) + RM.in.every;
+      if (RM.in.on && !last && now >= from && now < shift.end) {
+        const k = Math.min(RM.in.max, Math.floor((now - from) / RM.in.every) + 1);
+        if (once(db, e.id, today, `in${k}`)) {
+          notify(ctx, [e.user_id], { title_ar: "لم تسجّل الحضور بعد", title_en: "You haven't checked in yet",
+            body_ar: `${shift.flex ? `آخر موعد للحضور دون تأخير ${pad2(shift.start)}` : `بدأ دوامك الساعة ${pad2(shift.start)}`} · تذكير ${k} من ${RM.in.max}`,
+            body_en: `${shift.flex ? `On-time arrival was until ${pad2(shift.start)}` : `Your shift started at ${pad2(shift.start)}`} · reminder ${k} of ${RM.in.max}`, link: "#/", inAppOnly: true, tag: "ci-in" });
+          sent++;
+          if (k === RM.in.max && once(db, e.id, today, "in_mgr")) {
+            const to = approversOf(db, e);
+            if (to.length) { notify(ctx, to, { title_ar: `${e.name_ar || e.name_en} لم يسجّل الحضور اليوم`, title_en: `${e.name_en || e.name_ar} has not checked in today`,
+              body_ar: `بعد ${RM.in.max} تذكيرات — بدأ الدوام ${pad2(shift.start)}`, body_en: `After ${RM.in.max} reminders — the shift started at ${pad2(shift.start)}`, link: `#/attendance?emp=${e.id}&m=${today.slice(0, 7)}`, inAppOnly: true }); sent++; }
+          }
+        }
       }
       // flexible hours: a few minutes before the person's own check-out time (in 08:45 → reminded at 16:35 for 16:45)
       if (last && last.kind === "in" && now >= shift.end - beforeEnd && now < shift.end && once(db, e.id, today, "soon")) {
@@ -145,14 +181,28 @@ export function runReminders(ctx, today, now) {
         sent++;
       }
       const open = openExtra(db, e.id, today);
-      if (last && last.kind === "in" && !open && now >= shift.end + afterEnd && once(db, e.id, today, "out")) {
-        notify(ctx, [e.user_id], { title_ar: "لم تسجّل انصرافك", title_en: "You haven't checked out", body_ar: `انتهى دوامك الساعة ${pad2(shift.end)} — سجّل انصرافك، أو أخبرنا إن كنت ما زلت في العمل`,
-          body_en: `Your shift ended at ${pad2(shift.end)} — check out, or tell us you're still working`, link: "#/?ci=out", inAppOnly: true, tag: "ci-out",
-          actions: [{ action: "#/?ci=out", title_ar: "انصراف الآن", title_en: "Check out now" }, { action: "#/?ci=stay", title_ar: "ما زلت في العمل", title_en: "I'm still working" }] });
-        sent++;
+      // still checked in after the person's own check-out time: a reminder a few minutes after it, then every interval, up to the most
+      const outFrom = shift.end + afterEnd;
+      if (RM.out.on && last && last.kind === "in" && !open && now >= outFrom && now < 23 * 60 + 59) {
+        const k = Math.min(RM.out.max, Math.floor((now - outFrom) / RM.out.every) + 1);
+        if (once(db, e.id, today, `out${k}`)) {
+          notify(ctx, [e.user_id], { title_ar: "لم تسجّل الانصراف بعد", title_en: "You haven't checked out yet", body_ar: `انتهى دوامك الساعة ${pad2(shift.end)} — سجّل انصرافك، أو أخبرنا إن كنت ما زلت في العمل · تذكير ${k} من ${RM.out.max}`,
+            body_en: `Your shift ended at ${pad2(shift.end)} — check out, or tell us you're still working · reminder ${k} of ${RM.out.max}`, link: "#/?ci=out", inAppOnly: true, tag: "ci-out",
+            actions: [{ action: "#/?ci=out", title_ar: "انصراف الآن", title_en: "Check out now" }, { action: "#/?ci=stay", title_ar: "ما زلت في العمل", title_en: "I'm still working" }] });
+          sent++;
+        }
       }
       if (last && last.kind === "in" && open && now >= 23 * 60 && once(db, e.id, today, "late")) {
         notify(ctx, [e.user_id], { title_ar: "ما زلت مسجّلاً في العمل", title_en: "You're still checked in", body_ar: "سجّل انصرافك عند الانتهاء", body_en: "Check out when you finish", link: "#/?ci=out", inAppOnly: true, tag: "ci-out" });
+        sent++;
+      }
+    }
+    // 23:59 (Oman time): a day still open is closed by the system — marked "Missing check-out", no hours counted until a
+    // correction is approved; a day left open while the server was down is closed the next time this runs
+    for (const d of now >= 23 * 60 + 59 ? [today, addDays(today, -1)] : [addDays(today, -1)]) {
+      const l = lastOf(e.id, d);
+      if (l && l.kind === "in" && once(db, e.id, d, "closed")) {
+        audit(db, null, "attendance.auto_close", "employee", e.id, null, { date: d, at: d === today ? "23:59" : "next day", missing: "out" });
         sent++;
       }
     }
@@ -164,7 +214,7 @@ export function runReminders(ctx, today, now) {
   }
   for (const [to, names] of missedBy) {
     if (!once(db, -to, today, "mgr")) continue; // keyed by the manager (a negative id: not an employee)
-    notify(ctx, [to], { title_ar: `لم يسجّلوا الانصراف: ${names.length}`, title_en: `Didn't check out: ${names.length}`, body_ar: names.join("، "), body_en: names.join(", "), link: "#/attendance/report", inAppOnly: true });
+    notify(ctx, [to], { title_ar: `بصمة غير مسجّلة (حضور أو انصراف): ${names.length}`, title_en: `Missing check-in / check-out: ${names.length}`, body_ar: names.join("، "), body_en: names.join(", "), link: "#/attendance/report", inAppOnly: true });
     sent++;
   }
   return sent;
@@ -254,7 +304,9 @@ export function registerCheckin(api, ctx) {
       expected_out: arrivedOrFixed(shift) && next === "out" && workingDay(db, emp, day) ? pad2(shift.end) : null, now: pad2(now),
       // 30 minutes after the shift and still checked in: "check out now" or "I'm still working" (with a reason)
       after_hours: next === "out" && workingDay(db, emp, day) && now > shift.end + AFTER_HOURS_MIN, staying: open ? { reason: open.reason } : null,
-      missed: missedCheckout(db, emp, day) });
+      missed: missedCheckout(db, emp, day),
+      // the leaving-site reminder: the page watches the phone's location while it is open and checked in
+      site_watch: next === "out" && attReminders(db).site.on && verifyFor(db, emp).location && sites.length ? sites.map((x) => ({ lat: Number(x.lat), lng: Number(x.lng), r: Number(x.radius_m) || 150 })) : null });
   });
 
   // ---- personal break (approved by the manager first): start it, then "Back to work" records how long it really took.
@@ -430,6 +482,24 @@ export function registerCheckin(api, ctx) {
   });
 
   // "I'm still working" (asked 30 minutes after the shift): a reason; the extra time goes to the manager once they check out
+  // the phone left every work site while still checked in (seen by the open page): "You left the site — check out now?",
+  // once a day; the server checks the place again
+  api.post("/api/attendance/checkin/left-site", async (req, res) => {
+    const sess = req.sess, emp = sess.employee;
+    if (!emp) throw new HttpError(400, "no_profile", "Your login is not linked to a staff profile");
+    const b = await readJson(req), p = { lat: Number(b.lat), lng: Number(b.lng) }, acc = Number(b.acc) || 0;
+    if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) throw new HttpError(400, "invalid", "No location");
+    const items = today(sess), last = items[items.length - 1];
+    const sites = sitesNow(), day = ctx.today();
+    const outside = sites.length && !sites.some((x) => metres(p, { lat: Number(x.lat), lng: Number(x.lng) }) <= (Number(x.radius_m) || 150) + Math.min(acc, 100));
+    let notified = false;
+    if (attReminders(db).site.on && verifyFor(db, emp).location && last && last.kind === "in" && outside && once(db, emp.id, day, "site")) {
+      notify(ctx, [sess.user.id], { title_ar: "غادرت موقع العمل — سجّل الانصراف الآن؟", title_en: "You left the site — check out now?", body_ar: "ما زلت مسجّلاً في العمل", body_en: "You are still checked in",
+        link: "#/?ci=out", tag: "ci-site", actions: [{ action: "#/?ci=out", title_ar: "انصراف الآن", title_en: "Check out now" }] });
+      notified = true;
+    }
+    send(req, res, 200, { outside: !!outside, notified });
+  });
   api.post("/api/attendance/checkin/stay", async (req, res) => {
     const sess = req.sess, emp = sess.employee;
     if (!canCheckIn(db, emp).ok) throw new HttpError(403, "forbidden", "Online check-in isn't on for you");

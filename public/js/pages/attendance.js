@@ -27,7 +27,8 @@ export function summaryTiles(s) {
     tile(`${num(s.onTime)} / ${num(s.workDays)}`, t("att_on_time_days")),
     tile(num(s.late), `${t("att_late")} · ${durText(s.lateMin)}`, s.late ? "warn" : ""),
     tile(num(s.early), `${t("att_early")} · ${durText(s.earlyMin)}`, s.early ? "warn" : ""),
-    tile(num(s.missing), t("att_missing"), s.missing ? "warn" : ""),
+    tile(num(s.missing), s.repeatedMissing ? `⚠️ ${t("att_missing")} · ${t("att_missing_repeated")}` : t("att_missing"), s.repeatedMissing ? "bad" : s.missing ? "warn" : ""),
+    s.corrPending || s.corrApproved || s.corrRejected ? tile(`${num(s.corrApproved)} ✓ · ${num(s.corrRejected)} ✗`, `${t("lt_correction")}${s.corrPending ? ` · ${t("rs_pending")} ${num(s.corrPending)}` : ""}`) : null,
     tile(num(s.absent), t("att_absent"), s.absent ? "bad" : ""),
     tile(num(s.leave), t("att_leave_days")),
     tile(num(s.mission), t("att_mission_days")),
@@ -79,6 +80,24 @@ export async function render(el, _p, { me, query, can }) {
     try { await api.post(`/api/attendance/employee/${empId}/review`, { month, note }); toast(t("saved")); rerender(); } catch (e) { toast(errText(e), "bad"); }
   }
 
+  // HR / Admin correct a day directly (any day; logged with the reason; the person is told)
+  function hrCorrect(x) {
+    const ti = h("input", { type: "time", name: "time", value: x.in !== null && x.in !== undefined ? clockText(x.in) : "" });
+    const to = h("input", { type: "time", name: "end_time", value: x.out !== null && x.out !== undefined ? clockText(x.out) : "" });
+    const why = h("textarea", { name: "reason", rows: 3, required: true });
+    const dlg = h("dialog", { class: "dialog" }, h("form", { onsubmit: async (ev) => {
+      ev.preventDefault();
+      if (!why.value.trim()) { toast(t("reason_required"), "bad"); return; }
+      try { await api.post(`/api/attendance/employee/${empId}/correct`, { date: x.date, time: ti.value || null, end_time: to.value || null, reason: why.value.trim() }); dlg.close(); toast(t("saved")); rerender(); }
+      catch (er) { toast(errText(er), "bad"); }
+    } },
+      h("h2", null, `${t("corr_hr_title")} · ${dmy(x.date)}`), h("p", { class: "sub" }, t("corr_hr_hint")),
+      h("div", { class: "fields" }, h("label", { class: "field" }, h("span", null, t("corr_in")), ti), h("label", { class: "field" }, h("span", null, t("corr_out")), to),
+        h("label", { class: "field full" }, h("span", null, t("reason")), why)),
+      h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary" }, t("save")))));
+    dlg.addEventListener("close", () => dlg.remove());
+    document.body.append(dlg); dlg.showModal();
+  }
   el.append(
     own ? null : backLink("#/attendance/report"),
     pageHead(own ? t("my_attendance") : t("att_of", { name: nm(d.employee) }),
@@ -103,6 +122,6 @@ export async function render(el, _p, { me, query, can }) {
     summaryTiles(d.summary),
     h("section", { class: "card", style: { marginTop: "16px" } },
       h("div", { class: "card-head" }, h("h2", null, t("att_days")), h("span", { class: "sub" }, d.flex && d.days.some((x) => x.shift && x.shift.flex) ? t("att_policy_flex", { a: clockText(d.flex.from), b: clockText(d.flex.to), n: num(d.flex.hours) }) : t("att_policy_note", { n: d.grace ?? 15 }))),
-      d.days.length ? dayRows(d.days, { source, own, today: todayIso() }) : empty()),
+      d.days.length ? dayRows(d.days, { source, own, today: todayIso(), onCorrect: !own && can.edit() ? (x) => hrCorrect(x) : null }) : empty()),
     reviewBox);
 }

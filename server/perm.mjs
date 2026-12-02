@@ -11,7 +11,7 @@ const MATRIX = {
   "import.run": ["hr", "admin"],
   "settings.edit": ["admin"],
   "users.manage": ["admin"],
-  "audit.view": ALL_VIEW,
+  "audit.view": ["admin"], // the system audit log: Admin only
   "requests.viewAll": CONSULT_VIEW,
 };
 

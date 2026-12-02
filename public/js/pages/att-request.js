@@ -16,7 +16,9 @@ export async function render(el, _p, { me, opts, query }) {
   const sheet = await api.get(`/api/attendance/employee/${me.employee.id}?month=${(query.get("date") || today).slice(0, 7)}`);
   const pre = /^\d{4}-\d{2}-\d{2}$/.test(query.get("date") || "") ? query.get("date") : kind === "correction" ? addDays(today, -1) : today;
   const dayOf = (iso) => sheet.days.find((x) => x.date === iso);
-  const date = h("input", { type: "date", name: "date", value: pre, max: kind === "correction" ? today : null });
+  // a correction: up to 7 days back (older days: HR)
+  const date = h("input", { type: "date", name: "date", value: pre, max: kind === "correction" ? today : null, min: kind === "correction" ? addDays(today, -7) : null });
+  const proof = kind === "correction" ? h("input", { type: "file", name: "proof", accept: "image/*,application/pdf" }) : null;
   const t1 = h("input", { type: "time", name: "time" }), t2 = h("input", { type: "time", name: "end_time" });
   const place = h("input", { name: "place", maxlength: 200 });
   // a task at a distant site may last several days: the last day, outside Muscat, staying overnight (the allowance)
@@ -60,6 +62,9 @@ export async function render(el, _p, { me, opts, query }) {
     submit.disabled = true;
     try {
       const r = await api.post("/api/requests", body);
+      // the optional proof (a photo or a note as a file), attached to the request
+      const f = proof && proof.files && proof.files[0];
+      if (f) { try { await api.upload(`/api/requests/${r.request.id}/files?name=${encodeURIComponent(f.name || "proof.jpg")}`, f); } catch (e2) { toast(errText(e2), "bad"); } }
       toast(t("request_sent"));
       location.hash = `#/leave/${r.request.id}`;
     } catch (er) {
@@ -74,7 +79,8 @@ export async function render(el, _p, { me, opts, query }) {
       field(t(kind === "mission" ? "mission_to" : "corr_out"), t2, { req: kind === "mission", hint: kind === "correction" ? t("corr_out_hint") : null }),
       kind === "mission" ? field(t("mission_place"), place, { full: true, req: true, hint: t("mission_place_hint") }) : null,
       kind === "mission" ? h("div", { class: "field full" }, tick(outside, "mission_outside_muscat"), tick(overnight, "mission_overnight"), h("div", { class: "hint" }, t("mission_allow_hint"))) : null,
-      field(t(kind === "mission" ? "mission_purpose" : "reason"), reason, { full: true, req: true }))),
+      field(t(kind === "mission" ? "mission_purpose" : "reason"), reason, { full: true, req: true }),
+      proof ? field(t("corr_proof"), proof, { full: true, hint: t("corr_proof_hint") }) : null)),
     info,
     h("div", { class: "form-actions" }, h("a", { class: "btn", href: back }, t("cancel")), submit));
   el.append(backLink(back), h("h1", null, t(kind === "mission" ? "new_mission" : "new_correction")), form);

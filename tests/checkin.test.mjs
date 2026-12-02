@@ -324,35 +324,52 @@ test("leaving after hours: a reason; the extra time goes to the manager (who may
   // the next morning: no missed check-out; a day without one shows on the card
   const day4 = "2026-11-08"; t.app.ctx.fakeToday = day4; t.app.ctx.fakeClock = "09:00"; await ci(w, "in"); // Sunday, never checked out
   t.app.ctx.fakeToday = "2026-11-09"; t.app.ctx.fakeClock = "08:00";
-  assert.deepEqual((await w.c.get("/api/attendance/checkin/today")).data.missed, { date: day4 });
+  assert.deepEqual((await w.c.get("/api/attendance/checkin/today")).data.missed, { date: day4, kind: "out" });
   t.app.ctx.fakeToday = "2026-11-02"; t.app.ctx.fakeClock = "23:30";
 });
 
-test("reminders: not checked in by start + 10, not out by end + 10 (with the two buttons), once each — times set by Admin; the manager's morning list", async () => {
+test("reminders: no check-in → every 30 min up to 4, then the manager; no check-out → 10 min after, then every 30 up to 2 (with the two buttons); the manager's morning list", async () => {
   const r = await makePerson(t.base, admin, { emp_no: "RM1", name_ar: "تذكير", join_date: "2022-01-01", department_id: dept.id, shift: 2, att_mode: "online" }, "staff");
   const fp = await makePerson(t.base, admin, { emp_no: "RM2", name_ar: "بصمة فقط", join_date: "2022-01-01", department_id: dept.id, att_mode: "machine" }, "staff");
-  const notes = async (p) => (await p.c.get("/api/notifications")).data.items;
-  const day = "2026-11-10"; // Tuesday
-  runReminders(t.app.ctx, day, 9 * 60 + 9); // 09:09: shift 2 starts 09:00 — not yet (10 minutes by default)
-  assert.ok(!(await notes(r)).some((n) => /haven't checked in/.test(n.title_en)));
-  runReminders(t.app.ctx, day, 9 * 60 + 10); runReminders(t.app.ctx, day, 9 * 60 + 40);
-  assert.equal((await notes(r)).filter((n) => /haven't checked in/.test(n.title_en)).length, 1, "once");
+  const notes = async (p) => (await p.c.get("/api/notifications?limit=100")).data.items;
+  const ins = async () => (await notes(r)).filter((n) => /haven't checked in/.test(n.title_en)).length;
+  const day = "2026-11-10"; // Tuesday — shift 2 starts 09:00
+  runReminders(t.app.ctx, day, 9 * 60 + 29);
+  assert.equal(await ins(), 0, "not before start + 30");
+  for (const m of [30, 31, 59, 60, 90, 120, 150, 180, 240]) runReminders(t.app.ctx, day, 9 * 60 + m);
+  assert.equal(await ins(), 4, "every 30 minutes, at most 4");
+  const told = (await notes(mgr)).filter((n) => /has not checked in today/.test(n.title_en) && n.title_en.startsWith("تذكير "));
+  assert.equal(told.length, 1, "after the last one, the direct manager is told (once)");
   assert.ok(!(await notes(fp)).some((n) => /checked in/.test(n.title_en)), "not for fingerprint-only staff");
-  // checked in; 18:35 → the check-out question
+  // checked in: 10 minutes after the check-out time, then every 30 minutes, at most 2
   await r.c.post("/api/attendance/checkin/consent", {});
   t.app.ctx.fakeToday = day; t.app.ctx.fakeClock = "09:50"; await ci(r, "in");
-  runReminders(t.app.ctx, day, 18 * 60 + 9);
-  assert.ok(!(await notes(r)).some((n) => /haven't checked out/.test(n.title_en)));
-  runReminders(t.app.ctx, day, 18 * 60 + 10);
-  const out = (await notes(r)).find((n) => /haven't checked out/.test(n.title_en));
+  const outs = async () => (await notes(r)).filter((n) => /haven't checked out/.test(n.title_en));
+  const end = 9 * 60 + 50 + 7 * 60; // flexible from the arrival? use the shift's own end from the card
+  const st = (await r.c.get("/api/attendance/checkin/today")).data, endMin = Number(st.shift_end.slice(0, 2)) * 60 + Number(st.shift_end.slice(3));
+  void end;
+  runReminders(t.app.ctx, day, endMin + 9); assert.equal((await outs()).length, 0);
+  runReminders(t.app.ctx, day, endMin + 10);
+  const out = (await outs())[0];
   assert.ok(out); assert.equal(out.link, "#/?ci=out");
+  for (const m of [20, 40, 70, 100, 160]) runReminders(t.app.ctx, day, endMin + m);
+  assert.equal((await outs()).length, 2, "at most 2");
   // not on a rest day
   runReminders(t.app.ctx, "2026-11-13", 10 * 60); // Friday
-  assert.equal((await notes(r)).filter((n) => /haven't checked in/.test(n.title_en)).length, 1);
+  assert.equal(await ins(), 4);
+  // 23:59: the open day is closed by the system (a missing check-out), logged
+  runReminders(t.app.ctx, day, 23 * 60 + 59);
+  assert.ok(t.db.prepare("SELECT 1 FROM att_reminders WHERE employee_id=? AND date=? AND kind='closed'").get(r.emp.id, day));
+  assert.ok(t.db.prepare("SELECT 1 FROM audit_log WHERE action='attendance.auto_close' AND entity_id=?").get(String(r.emp.id)));
+  const sheet = (await admin.get(`/api/attendance/employee/${r.emp.id}?month=2026-11&source=online`)).data;
+  const d = sheet.days.find((x) => x.date === day);
+  assert.equal(d.status, "missing"); assert.equal(d.missing, "out"); assert.equal(d.autoClosed, true); assert.ok(!d.worked, "no hours counted");
   // the next working morning: the manager gets the list (once)
+  const lists = async () => (await notes(mgr)).filter((n) => /Missing check-in \/ check-out/.test(n.title_en));
+  const n0 = (await lists()).length;
   runReminders(t.app.ctx, "2026-11-11", 9 * 60 + 5); runReminders(t.app.ctx, "2026-11-11", 9 * 60 + 10);
-  const m = (await notes(mgr)).filter((n) => /Didn't check out/.test(n.title_en));
-  assert.equal(m.length, 1); assert.match(m[0].body_ar, /تذكير/);
+  const m = await lists();
+  assert.equal(m.length, n0 + 1, "one list that morning"); assert.match(m[0].body_ar, /تذكير/);
   t.app.ctx.fakeToday = "2026-11-02"; t.app.ctx.fakeClock = "23:30";
 });
 
@@ -387,23 +404,27 @@ test("outside the sites from a phone: the quick check asks for the reason first;
   t.app.ctx.fakeToday = "2026-11-02"; t.app.ctx.fakeClock = "23:30";
 });
 
-test("Admin sets the reminder times in Settings (1–120 minutes); others can't", async () => {
-  assert.equal((await admin.get("/api/settings")).data.remind_checkin_min, 10);
-  assert.equal((await hr.c.put("/api/settings", { remind_checkin_min: 20 })).status, 403);
-  assert.equal((await admin.put("/api/settings", { remind_checkin_min: 0 })).status, 400);
-  assert.equal((await admin.put("/api/settings", { remind_checkout_min: 121 })).status, 400);
-  assert.equal((await admin.put("/api/settings", { remind_checkin_min: 20, remind_checkout_min: 15 })).status, 200);
+test("Admin sets the reminders in Settings (on / off, every, how many; leaving site) — logged; others can't", async () => {
+  assert.deepEqual((await admin.get("/api/settings")).data.att_reminders, { in: { on: true, every: 30, max: 4 }, out: { on: true, every: 30, max: 2 }, site: { on: true } });
+  assert.equal((await hr.c.put("/api/settings", { att_reminders: { in: { every: 20 } } })).status, 403);
+  assert.equal((await admin.put("/api/settings", { att_reminders: { in: { every: 2, max: 4 } } })).status, 400, "every 5–240");
+  assert.equal((await admin.put("/api/settings", { att_reminders: { out: { every: 30, max: 11 } } })).status, 400, "1–10");
+  assert.equal((await admin.put("/api/settings", { att_reminders: { in: { on: true, every: 20, max: 2 }, out: { on: false, every: 30, max: 2 }, site: { on: false } } })).status, 200);
+  const log = t.db.prepare("SELECT after FROM audit_log WHERE action='settings.update' ORDER BY id DESC").get();
+  assert.equal(JSON.parse(log.after).att_reminders.in.every, 20, "the change is logged");
   const r = await makePerson(t.base, admin, { emp_no: "RM9", name_ar: "تذكير معدّل", join_date: "2022-01-01", department_id: dept.id, shift: 2, att_mode: "online" }, "staff");
   const day = "2026-11-17"; // Tuesday
-  const count = async (re) => (await r.c.get("/api/notifications")).data.items.filter((n) => re.test(n.title_en)).length;
-  runReminders(t.app.ctx, day, 9 * 60 + 15); assert.equal(await count(/haven't checked in/), 0, "09:15 — set to 20");
-  runReminders(t.app.ctx, day, 9 * 60 + 20); assert.equal(await count(/haven't checked in/), 1);
+  const count = async (re) => (await r.c.get("/api/notifications?limit=100")).data.items.filter((n) => re.test(n.title_en)).length;
+  runReminders(t.app.ctx, day, 9 * 60 + 19); assert.equal(await count(/haven't checked in/), 0, "09:19 — every 20");
+  for (const m of [20, 40, 60, 80]) runReminders(t.app.ctx, day, 9 * 60 + m);
+  assert.equal(await count(/haven't checked in/), 2, "at most 2");
   await r.c.post("/api/attendance/checkin/consent", {});
   t.app.ctx.fakeToday = day; t.app.ctx.fakeClock = "09:25"; await ci(r, "in");
-  runReminders(t.app.ctx, day, 18 * 60 + 14); assert.equal(await count(/haven't checked out/), 0);
-  runReminders(t.app.ctx, day, 18 * 60 + 15); assert.equal(await count(/haven't checked out/), 1);
-  // leaving after hours still asks a reason only after 30 minutes
+  for (const m of [15, 45, 90]) runReminders(t.app.ctx, day, 18 * 60 + m);
+  assert.equal(await count(/haven't checked out/), 0, "check-out reminders off");
+  assert.equal((await r.c.get("/api/attendance/checkin/today")).data.site_watch, null, "leaving-site reminder off");
   t.app.ctx.fakeClock = "18:20"; assert.equal((await ci(r, "out")).status, 201);
-  await admin.put("/api/settings", { remind_checkin_min: 10, remind_checkout_min: 10 });
+  await admin.put("/api/settings", { att_reminders: { in: { on: true, every: 30, max: 4 }, out: { on: true, every: 30, max: 2 }, site: { on: true } } });
   t.app.ctx.fakeToday = "2026-11-02"; t.app.ctx.fakeClock = "23:30";
 });
+

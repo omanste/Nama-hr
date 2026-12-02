@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.10",
- "updated": "2026-12-02",
- "hash": "797ba16abd3e437c",
+ "version": "1.11",
+ "updated": "2026-12-03",
+ "hash": "d3df4a34ed8195ce",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "نسيت الحضور أو الانصراف: التذكير والتنبيه وتصحيح الحضور (7 أيام)",
+   "en": "Forgot to check in or out: reminders, banner, Attendance correction (7 days)"
+  },
   {
    "ar": "«رجوع» يعيدك إلى حيث كنت",
    "en": "Back returns to exactly where you were"
@@ -31,10 +35,6 @@
   {
    "ar": "الهيكل التنظيمي: الأقسام مع مديريها، والخط المتصل مديرك المباشر",
    "en": "Organization chart: departments with their manager; solid line = your manager"
-  },
-  {
-   "ar": "قرار مديرك نهائي؛ والإجازة المرضية تحتاج الشهادة؛ والمغادرة المبكرة من انصرافك الفعلي",
-   "en": "Your manager's decision is final; sick leave needs the certificate; early leave from your actual check-out"
   }
  ],
  "intro": [],
@@ -630,8 +630,53 @@
       {
        "type": "p",
        "text": {
-        "ar": "نسيت الانصراف؟ لا تُحتسب ساعات ذلك اليوم حتى يُعتمد التصحيح، ولا يُضاف حضور اليوم التالي إليه. اضغط «طلب تصحيح» في «الرئيسية» صباح اليوم التالي.",
-        "en": "Forgot to check out? That day’s hours don’t count until a correction is approved, and the next day’s check-in is never added to it. Press “Ask for a correction” on Home the next morning."
+        "ar": "نسيت الانصراف؟ في 23:59 يُغلق اليوم تلقائياً ويُعلَّم «انصراف غير مسجّل»، ولا تُحتسب ساعاته حتى يُعتمد التصحيح، ولا يُضاف حضور اليوم التالي إليه. صباح اليوم التالي يظهر لك تنبيه في «الرئيسية» لإرسال الطلب.",
+        "en": "Forgot to check out? At 23:59 the day is closed and marked “Missing check-out”; its hours don’t count until a correction is approved, and the next day’s check-in is never added to it. The next morning Home shows a banner to send the request."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "نسيت الحضور أو الانصراف؟ أرسل «تصحيح حضور»",
+      "en": "Forgot to check in or out? Send an “Attendance correction”"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "إن لم تسجّل حضورك بعد بداية دوامك يصلك تذكير كل 30 دقيقة (حتى 4 مرات)، ثم يُبلَّغ مديرك المباشر. ولا تذكير في يوم إجازة أو مهمة معتمدة. وإذا غادرت موقع العمل وأنت ما زلت مسجّلاً والبوابة مفتوحة على هاتفك: «غادرت الموقع — سجّل الانصراف الآن؟».",
+        "en": "If you haven’t checked in after your shift starts you get a reminder every 30 minutes (up to 4), then your direct manager is told. No reminders on a day of approved leave or a work task. If you leave the work site while still checked in, with the portal open on your phone: “You left the site — check out now?”."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "طلب تصحيح حضور",
+         "التاريخ",
+         "الوقت الصحيح",
+         "السبب",
+         "إثبات (اختياري)",
+         "إرسال"
+        ],
+        "en": [
+         "Attendance correction request",
+         "Date",
+         "Correct time",
+         "Reason",
+         "Proof (optional)",
+         "Send"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "حتى 7 أيام إلى الوراء. موافقة مديرك المباشر نهائية: يُطبَّق الوقت ويُعاد احتساب اليوم ويظهر «صُحّح — وافق <المدير>». وإن رُفض يبقى اليوم بصمة ناقصة. الأقدم من 7 أيام تصحّحه الموارد البشرية فقط.",
+        "en": "Up to 7 days back. Your direct manager’s approval is final: the time is applied, the day is recalculated and shows “Corrected — approved by <manager>”. If it’s rejected the day stays a missing punch. Older than 7 days: only HR can correct it."
        },
        "small": true
       }

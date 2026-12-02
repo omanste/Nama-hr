@@ -143,6 +143,10 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
   }
   const grace = Number(getSetting(db, "late_grace_min", 15)) || 0;
   const reqs = db.prepare("SELECT * FROM leave_requests WHERE employee_id=? AND status IN ('pending','approved') AND start_date<=? AND end_date>=?").all(emp.id, to, from);
+  // corrections the manager rejected (the day stays a missing punch), and days the system closed at 23:59
+  const corrNo = new Map(db.prepare("SELECT start_date d, id FROM leave_requests WHERE employee_id=? AND type='correction' AND status='rejected' AND start_date>=? AND start_date<=?").all(emp.id, from, to).map((r) => [r.d, r.id]));
+  const closed = new Set(db.prepare("SELECT date FROM att_reminders WHERE employee_id=? AND kind='closed' AND date>=? AND date<=?").all(emp.id, from, to).map((r) => r.date));
+  const nameOfUser = (uid) => { const u = uid && db.prepare("SELECT e.name_ar, e.name_en, u.username FROM users u LEFT JOIN employees e ON e.id=u.employee_id WHERE u.id=?").get(uid); return u ? { ar: u.name_ar || u.name_en || u.username, en: u.name_en || u.name_ar || u.username } : null; };
   const holidays = new Map(getSetting(db, "official_holidays", []).map((x) => [x.date, x.name]));
   const start = getSetting(db, "attendance_start", null);
   const days = [];
@@ -155,7 +159,8 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     const corr = approved.find((r) => r.type === "correction" && r.hr_class !== "refused");
     const machine = useMachine && !!(dataFrom && dataTo && date >= dataFrom && date <= dataTo);
     const viaPortal = useOnline && !!(firstOnline && (emp.att_mode || "both") !== "machine" && date >= firstOnline);
-    const covered = (machine || viaPortal) && date <= today && (!emp.join_date || date >= emp.join_date);
+    // an approved correction makes the day count even before the person's first check-in or fingerprint file
+    const covered = (machine || viaPortal || !!corr) && date <= today && (!emp.join_date || date >= emp.join_date);
     // time away: a check-out and a check-in again the same day, not covered by an approved permission, break or task
     const steps = seq.get(date) || [], gaps = [];
     for (let i = 0; i + 1 < steps.length; i++) if (steps[i].kind === "out" && steps[i + 1].kind === "in" && steps[i + 1].m > steps[i].m) gaps.push([steps[i].m, steps[i + 1].m]);
@@ -167,7 +172,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
       shift, shiftAt: shift.flex || shift.slide ? (inn) => shiftFor(db, emp, date, inn) : null, excusedAt, covered, grace, rest: isRestDay(date), holiday: holidays.has(date), leave: leaveReq ? leaveReq.type : null,
       pending: on.some((r) => r.status === "pending" && r.type !== "comp_day") || waiting.has(date),
       waitingCheckin: waiting.has(date), rejected: rejected.get(date) || [], awayMin,
-      now: date === today ? nowMin : null, // today's time: the day isn't judged before its shift ends
+      now: date === today && !closed.has(date) ? nowMin : null, // today's time: the day isn't judged before its shift ends (unless closed at 23:59)
       punches: punches.get(date) || [],
       onlineIn: labelled.has(date) ? labelled.get(date).in : null, onlineOut: labelled.has(date) ? labelled.get(date).out : null,
       excused: excusedAt(shift),
@@ -193,6 +198,10 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     // the correction waits on the manager
     const pc = on.find((r) => r.type === "correction" && r.status === "pending");
     if (pc) day.correctionPending = pc.id;
+    // "Corrected — approved by <manager>" (or by HR directly); a rejected one; closed by the system at 23:59
+    if (corr) day.corrected = { by: nameOfUser(corr.decided_by), hr: corr.route_reason === "hr_direct", in: corr.early_time, out: corr.end_time };
+    else if (corrNo.has(date)) day.correctionRejected = corrNo.get(date);
+    if (closed.has(date) && !(corr && corr.end_time)) day.autoClosed = true;
     days.push(day);
   }
   return { days, dataFrom, dataTo };
@@ -200,7 +209,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
 
 /** Totals over days (policy §18: approved leave and tasks are left out of the compliance rate). */
 export function summarize(days) {
-  const s = { worked: 0, awayDays: 0, awayMin: 0, flagged: 0, unverified: 0, afterMin: 0, afterDays: 0, extraMin: 0, outside: 0, workDays: 0, present: 0, onTime: 0, late: 0, lateMin: 0, early: 0, earlyMin: 0, missing: 0, absent: 0, pending: 0, leave: 0, mission: 0, restWorked: 0, onSite: 0, onSiteDays: 0, compliance: null };
+  const s = { corrPending: 0, corrApproved: 0, corrRejected: 0, autoClosed: 0, worked: 0, awayDays: 0, awayMin: 0, flagged: 0, unverified: 0, afterMin: 0, afterDays: 0, extraMin: 0, outside: 0, workDays: 0, present: 0, onTime: 0, late: 0, lateMin: 0, early: 0, earlyMin: 0, missing: 0, absent: 0, pending: 0, leave: 0, mission: 0, restWorked: 0, onSite: 0, onSiteDays: 0, compliance: null };
   for (const d of days) {
     if (["rest_worked", "holiday_worked"].includes(d.status)) s.restWorked++;
     if (d.status === "leave") s.leave++;
@@ -224,7 +233,13 @@ export function summarize(days) {
     if (d.checkins && d.checkins.some((c) => c.outside)) s.outside++; // a day with an online check-in outside the work sites
     if (d.checkins) s.flagged += d.checkins.filter((c) => c.flags && c.flags.length).length; // check-ins with a failed check (⚠️)
     if (d.checkins) s.unverified += d.checkins.filter((c) => c.flags && c.flags.some((f) => f.code === "unverified")).length;
+    // corrections: asked (waiting), approved, rejected; days the system closed at 23:59
+    if (d.correctionPending) s.corrPending++;
+    if (d.corrected) s.corrApproved++;
+    if (d.correctionRejected) s.corrRejected++;
+    if (d.autoClosed) s.autoClosed++;
   }
+  s.repeatedMissing = s.missing >= 3; // 3 or more missing punches in the period: highlighted for the manager
   s.compliance = s.workDays ? Math.round((s.onTime / s.workDays) * 1000) / 10 : null;
   return s;
 }
@@ -447,6 +462,7 @@ export function registerAttendance(api, ctx) {
       people.push({ employee: { id: e.id, emp_no: e.emp_no, name_ar: e.name_ar, name_en: e.name_en, dept_ar: e.dept_ar || null, dept_en: e.dept_en || null, shift: e.shift, job: e.job_title || null },
         summary, days: days.map((x) => ({ date: x.date, status: x.status, leave: x.leave || null, missing: x.missing, in: x.in, out: x.out, inSrc: x.inSrc || null, outSrc: x.outSrc || null, expectedOut: x.expectedOut ?? null,
           requests: (x.requests || []).map((r) => ({ type: r.type, status: r.status })),
+          corrected: x.corrected || null, correctionRejected: x.correctionRejected || null, correctionPending: x.correctionPending || null, autoClosed: !!x.autoClosed,
           onSite: x.onSite || 0, worked: x.worked || 0, away: x.away || 0, breakTaken: x.breakTaken || null, late: x.late || 0, early: x.early || 0, after: x.after || 0, extra: x.extra || 0, holiday: x.holiday || null, info: !!x.info,
           shift: x.shift, outside: !!(x.checkins && x.checkins.some((c) => c.outside)),
           flags: (x.checkins || []).filter((c) => c.flags && c.flags.length).map((c) => ({ kind: c.kind, time: c.time, flags: c.flags, status: c.flag_status })),
@@ -487,8 +503,8 @@ export function registerAttendance(api, ctx) {
     r.source = source;
     if (req.query.get("format") === "csv") {
       const h = (m) => (m / 60).toFixed(1);
-      const head = ["Work days", "On time", "Compliance %", "Late (times)", "Late (hours)", "Left early (times)", "Left early (hours)", "Missing punch", "Absent (unexcused)", "Absence pending a request", "Leave days", "External task days", "Worked on a rest day", "Outside work sites (days)", "Worked after official hours (days)", "Worked after official hours (hours)", "Approved extra time (hours)", "Flagged check-ins", "Unverified check-ins"];
-      const vals = (s) => [s.workDays, s.onTime, s.compliance ?? "", s.late, h(s.lateMin), s.early, h(s.earlyMin), s.missing, s.absent, s.pending, s.leave, s.mission, s.restWorked, s.outside || 0, s.afterDays || 0, h(s.afterMin || 0), h(s.extraMin || 0), s.flagged || 0, s.unverified || 0];
+      const head = ["Work days", "On time", "Compliance %", "Late (times)", "Late (hours)", "Left early (times)", "Left early (hours)", "Missing punch", "Absent (unexcused)", "Absence pending a request", "Leave days", "External task days", "Worked on a rest day", "Outside work sites (days)", "Worked after official hours (days)", "Worked after official hours (hours)", "Approved extra time (hours)", "Flagged check-ins", "Unverified check-ins", "Corrections asked", "Corrections approved", "Corrections rejected"];
+      const vals = (s) => [s.workDays, s.onTime, s.compliance ?? "", s.late, h(s.lateMin), s.early, h(s.earlyMin), s.missing, s.absent, s.pending, s.leave, s.mission, s.restWorked, s.outside || 0, s.afterDays || 0, h(s.afterMin || 0), h(s.extraMin || 0), s.flagged || 0, s.unverified || 0, s.corrPending || 0, s.corrApproved || 0, s.corrRejected || 0];
       const lines = [["Department", "Staff", ...head].join(",")];
       for (const d of r.departments) lines.push([d.name_en || d.name_ar || "—", d.staff, ...vals(d)].join(","));
       if (r.people.length) {

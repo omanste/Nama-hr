@@ -1,4 +1,5 @@
 /* Admin: departments (with approvers), settings, user accounts. */
+import { attReminders, cleanReminders } from "./checkin.mjs";
 import { tx, getSetting, setSetting } from "./db.mjs";
 import { send, readJson, HttpError } from "./http.mjs";
 import { can } from "./perm.mjs";
@@ -64,6 +65,8 @@ export function readSettings(db) {
     // reminders: minutes after the shift starts with no check-in, and after it ends with no check-out (Admin sets them)
     remind_checkin_min: getSetting(db, "remind_checkin_min", 10),
     remind_checkout_min: getSetting(db, "remind_checkout_min", 10),
+    // forgotten check-in / check-out: on or off, how often, and how many reminders; the leaving-site reminder
+    att_reminders: attReminders(db),
     // the three shifts (Flexible, 10–5, 10–6): start, end, flexible window, work hours, break (Admin)
     shifts: shiftDefs(db), emergency_relations: relationList(db), remind_before_out_min: getSetting(db, "remind_before_out_min", 10),
     // Face ID / fingerprint at check-in: required (default), optional, or off — HR can exempt a person on their profile
@@ -196,7 +199,7 @@ export function registerAdmin(api, ctx) {
   api.put("/api/settings", async (req, res) => {
     need(req.sess, "settings.edit");
     const b = await readJson(req);
-    const allowed = ["managers_approver_employee_id", "managers_approver_title", "chairman_employee_id", "ceo_final_types", "att_sites", "late_grace_min", "remind_checkin_min", "remind_checkout_min", "remind_before_out_min", "shifts", "emergency_relations", "faceid_mode", "verify", "verify_photo", "verify_faceid", "verify_location", "contract_types", "shift_1_start", "shift_1_end", "shift_2_start", "shift_2_end", "shift_3_start", "shift_3_end", "shift_4_start", "shift_4_end", "ramadan_start", "ramadan_end", "ramadan_hours", "attendance_start", "shift_self_select", "official_holidays", "org_chart_staff", "pantry_daily_email"];
+    const allowed = ["managers_approver_employee_id", "managers_approver_title", "chairman_employee_id", "ceo_final_types", "att_sites", "late_grace_min", "remind_checkin_min", "remind_checkout_min", "remind_before_out_min", "att_reminders", "shifts", "emergency_relations", "faceid_mode", "verify", "verify_photo", "verify_faceid", "verify_location", "contract_types", "shift_1_start", "shift_1_end", "shift_2_start", "shift_2_end", "shift_3_start", "shift_3_end", "shift_4_start", "shift_4_end", "ramadan_start", "ramadan_end", "ramadan_hours", "attendance_start", "shift_self_select", "official_holidays", "org_chart_staff", "pantry_daily_email"];
     if ("official_holidays" in b) {
       if (!Array.isArray(b.official_holidays) || !b.official_holidays.every((x) => x && isIsoDate(x.date))) throw invalid("official_holidays", "each holiday needs a valid date");
       b.official_holidays = b.official_holidays.map((x) => ({ date: x.date, name: String(x.name || "").trim().slice(0, 80) })).sort((x, y) => (x.date < y.date ? -1 : 1));
@@ -267,6 +270,7 @@ export function registerAdmin(api, ctx) {
       }
       b.shifts = { ...Object.fromEntries(NEW_SHIFTS.map((n) => [n, { start: cur[n].start, end: cur[n].end ?? null, flex_from: cur[n].flex_from, flex_to: cur[n].flex_to, work_hours: cur[n].work_hours, break_min: cur[n].break_min }])), ...out };
     }
+    if ("att_reminders" in b) b.att_reminders = cleanReminders(b.att_reminders);
     for (const k of ["remind_checkin_min", "remind_checkout_min", "remind_before_out_min"]) if (k in b && !(Number.isInteger(b[k]) && b[k] >= 1 && b[k] <= 120)) throw invalid(k, "Enter 1–120 minutes");
     if ("att_sites" in b) {
       if (!Array.isArray(b.att_sites) || b.att_sites.length > 50) throw invalid("att_sites", "sites must be a list");

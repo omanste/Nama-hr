@@ -2,7 +2,7 @@
 // Check-out | Hours | Late | Left early | After hours | Status | Note. Each time is followed by small icons only —
 // 📱/👆 where it came from (Combined), 📍 the place (name, inside / outside, distance in a tooltip), 📷 the photo and 🗺️
 // the map (both in a small pop-up), ⚠️ when the check-in was flagged. Phones get a compact card per day.
-import { t, getLang, tx } from "./i18n.js";
+import { t, getLang, tx, nm } from "./i18n.js";
 import { h, clockText, durText, dmy, viewFile } from "./ui.js";
 import { flagLabel } from "./checkin.js";
 import { srcIcon } from "./att-source.js";
@@ -52,19 +52,28 @@ function checkinAt(x, kind, min) {
 }
 
 /** The day's chips: requests (external task, permissions, corrections), time away, the break taken, the holiday. */
-function notes(x, { own, today }) {
+const back7 = (today) => { const d = new Date(today + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().slice(0, 10); };
+function notes(x, { own, today, onCorrect }) {
   const chips = x.requests.filter((r) => r.type !== "comp_day").map((r) => h("a", { class: "chip", href: `#/leave/${r.id}` }, t("lt_" + r.type),
     r.type === "overtime" && r.minutes ? ` ${durText(r.minutes)}` : "", r.status === "pending" ? ` · ${t("rs_pending")}` : ""));
   if (x.holiday) chips.push(h("span", { class: "chip" }, tx(x.holiday)));
   if (x.away) chips.push(h("span", { class: "chip bad", title: t("att_away_unapproved", { d: durText(x.away) }) }, "⚠️ ", durText(x.away)));
   if (x.breakTaken) chips.push(h("span", { class: "chip", title: t("att_break_taken", { from: x.breakTaken.from, to: x.breakTaken.to || "…", d: durText(x.breakTaken.minutes || 0) }) }, "☕ ", durText(x.breakTaken.minutes || 0)));
+  // corrections: approved (by whom), rejected; a day the system closed at 23:59
+  if (x.corrected) { const b = x.corrected.by || {}, name = (getLang() === "ar" ? b.ar || b.en : b.en || b.ar) || "";
+    chips.push(h("span", { class: "chip ok" }, "✓ ", t(x.corrected.hr ? "corr_done_hr" : "corr_done_by", { name }))); }
+  if (x.correctionRejected) chips.push(h("a", { class: "chip bad", href: `#/leave/${x.correctionRejected}` }, "✗ ", t("corr_rejected")));
+  if (x.autoClosed) chips.push(h("span", { class: "chip bad", title: t("att_auto_closed_hint") }, "🌙 ", t("att_auto_closed")));
+  // staff ask for a correction up to 7 days back; older days: HR
   if (own && !x.info && x.date <= today && !x.correctionPending && (x.status === "missing" || x.status === "absent"))
-    chips.push(h("a", { class: "chip act", href: `#/attendance/correction?date=${x.date}` }, t("att_ask_correction")));
+    chips.push(x.date >= back7(today) ? h("a", { class: "chip act", href: `#/attendance/correction?date=${x.date}` }, t("att_ask_correction")) : h("span", { class: "chip", title: t("corr_too_old") }, t("corr_ask_hr")));
+  // HR / Admin correct directly (logged with the reason)
+  if (onCorrect && !x.info && x.date <= today && !QUIET.includes(x.status)) chips.push(h("button", { class: "chip act", type: "button", onclick: () => onCorrect(x) }, "✎ ", t("corr_hr_btn")));
   return chips;
 }
 
 /** The table (desktop and laptop) and the cards (phones); CSS shows one of them. */
-export function dayRows(days, { source = "online", own = false, today }) {
+export function dayRows(days, { source = "online", own = false, today, onCorrect = null }) {
   const combined = source === "combined";
   const time = (x, kind) => {
     const min = kind === "in" ? x.in : x.out, c = checkinAt(x, kind, min);
@@ -90,7 +99,7 @@ export function dayRows(days, { source = "online", own = false, today }) {
         h("td", { class: "c" }, x.worked || x.onSite ? durText(x.worked ?? x.onSite) : dash(quiet)),
         h("td", { class: "c" }, num(x.late, "bad-text", quiet)), h("td", { class: "c" }, num(x.early, "bad-text", quiet)), h("td", { class: "c" }, num(x.after, "good-text", quiet)),
         h("td", { class: "st" }, h("span", { class: `badge ${STATUS_CLASS[x.status] || ""}` }, statusOf(x))),
-        h("td", { class: "nt" }, notes(x, { own, today })));
+        h("td", { class: "nt" }, notes(x, { own, today, onCorrect })));
     }))));
   const cards = h("div", { class: "dd-cards" }, list.map((x) => {
     const quiet = QUIET.includes(x.status), inn = time(x, "in"), out = time(x, "out");
@@ -101,7 +110,7 @@ export function dayRows(days, { source = "online", own = false, today }) {
         x.worked || x.onSite ? h("span", null, h("small", null, t("pdf_hours")), " ", durText(x.worked ?? x.onSite)) : null),
       !quiet && (x.late || x.early || x.after) ? h("div", { class: "dd-times" }, x.late ? h("span", { class: "bad-text" }, `${t("att_late")} ${durText(x.late)}`) : null,
         x.early ? h("span", { class: "bad-text" }, `${t("att_early")} ${durText(x.early)}`) : null, x.after ? h("span", { class: "good-text" }, `${t("att_after")} ${durText(x.after)}`) : null) : null,
-      notes(x, { own, today }).length ? h("div", { class: "dd-notes" }, notes(x, { own, today })) : null);
+      notes(x, { own, today, onCorrect }).length ? h("div", { class: "dd-notes" }, notes(x, { own, today, onCorrect })) : null);
   }));
   return h("div", { class: "dd-box" }, table, cards);
 }

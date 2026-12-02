@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.8",
- "updated": "2026-12-01",
- "hash": "23f2790e39af2377",
+ "version": "1.9",
+ "updated": "2026-12-03",
+ "hash": "724213ea016c49f6",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "تصحيح الحضور: قرارك نهائي؛ البصمات الناقصة المتكررة",
+   "en": "Attendance corrections: your decision is final; repeated missing punches"
+  },
   {
    "ar": "البانتري أصبح الضيافة",
    "en": "Pantry is now Hospitality · الضيافة"
@@ -31,10 +35,6 @@
   {
    "ar": "قرارك نهائي (والإجازة المرضية تُحال للموارد البشرية)؛ والمغادرة المبكرة تُحتسب من الانصراف الفعلي",
    "en": "Your decision is final (sick leave goes on to HR); early leave counted from the actual check-out"
-  },
-  {
-   "ar": "خطوة جديدة: إذا كنت رئيس القسم — طلبات فريقك أولاً ثم المدير",
-   "en": "New step: If you are a Department head — your team's requests first, then the manager"
   }
  ],
  "intro": [
@@ -286,16 +286,24 @@
     },
     {
      "title": {
-      "ar": "تصحيح البصمة",
-      "en": "Fingerprint corrections"
+      "ar": "تصحيح الحضور",
+      "en": "Attendance corrections"
      },
      "blocks": [
       {
        "type": "p",
        "text": {
-        "ar": "عند نسيان الحضور أو الانصراف يرسل الموظف الوقت الصحيح. تأكد منه ثم وافق — قرارك نهائي ويُحتسب اليوم مباشرة.",
-        "en": "When someone forgot to check in or out they send the right time. Check it, then approve — your decision is final and the day counts at once."
+        "ar": "عند نسيان الحضور أو الانصراف يرسل الموظف «تصحيح حضور» بالوقت الصحيح والسبب (حتى 7 أيام إلى الوراء، وقد يرفق إثباتاً). تأكد منه ثم وافق أو ارفض — قرارك نهائي: الموافقة تطبّق الوقت ويُعاد احتساب اليوم، والرفض يبقيه بصمة ناقصة.",
+        "en": "When someone forgot to check in or out they send an “Attendance correction” with the right time and a reason (up to 7 days back, sometimes with proof). Check it, then approve or reject — your decision is final: approving applies the time and recalculates the day; rejecting leaves it a missing punch."
        }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "إن لم يسجّل أحد فريقك حضوره بعد التذكيرات يصلك: «<الاسم> لم يسجّل حضوره اليوم». وفي متابعة الحضور تُعلَّم البصمات الناقصة المتكررة (3 أو أكثر في الشهر) بـ ⚠️.",
+        "en": "If someone in your team still hasn’t checked in after the reminders you get: “<name> has not checked in today”. In the attendance pages repeated missing punches (3 or more in a month) are marked ⚠️."
+       },
+       "small": true
       }
      ]
     },

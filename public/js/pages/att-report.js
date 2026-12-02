@@ -83,7 +83,8 @@ export async function render(el, _p, { me, can, query }) {
   // short two-line headers and compact cells, so every column fits in the card without scrolling (phones: one card per person)
   const COLS = [["att_h_work", (s) => num(s.workDays)], ["att_h_compliance", (s) => pct(s.compliance)],
     ["att_h_late", (s) => pair(s.late, s.lateMin)], ["att_h_early", (s) => pair(s.early, s.earlyMin)],
-    ["att_h_missing", (s) => num(s.missing)], ["att_h_absent", (s) => num(s.absent)], ["att_h_pending", (s) => num(s.pending)],
+    ["att_h_missing", (s) => (s.missing >= 3 ? h("b", { class: "bad-text", title: t("att_missing_repeated") }, "⚠️ ", num(s.missing)) : num(s.missing))],
+    ["att_h_corr", (s) => (s.corrApproved || s.corrRejected || s.corrPending ? h("span", { class: "pair1", title: t("att_corr_title") }, h("b", null, num(s.corrApproved || 0)), h("small", null, ` ✓ · ${num(s.corrRejected || 0)} ✗${s.corrPending ? ` · ${num(s.corrPending)} ⏳` : ""}`)) : "—")], ["att_h_absent", (s) => num(s.absent)], ["att_h_pending", (s) => num(s.pending)],
     ["att_h_leave", (s) => num(s.leave)], ["att_h_mission", (s) => num(s.mission)], ["att_h_outside", (s) => num(s.outside || 0)],
     ["att_h_after", (s) => (s.afterMin ? pair(s.afterDays, s.afterMin) : "—")], ["att_h_extra", (s) => (s.extraMin ? durText(s.extraMin) : "—")],
     ["att_h_flagged", (s) => (s.flagged ? h("span", { class: "pair1 bad-text", title: s.unverified ? `${t("att_unverified")} ${num(s.unverified)}` : "" }, "⚠️ ", h("b", null, num(s.flagged)), s.unverified ? h("small", null, ` · ${num(s.unverified)}`) : null) : "—")], ["att_h_hours", (s) => (s.worked || s.onSite ? durText(s.worked ?? s.onSite) : "—")]];
@@ -152,7 +153,7 @@ export async function render(el, _p, { me, can, query }) {
         r.departments.length ? [grid(t("f_department"), r.departments.map((d) => h("tr", null, h("td", { class: "name-col" }, h("span", null, h("b", null, nm(d) || t("no_department")), h("span", { class: "muted" }, ` · ${num(d.staff)}`))), cells(d)))),
           h("div", { class: "att-cards" }, r.departments.map((d) => cardOf(h("b", null, nm(d) || t("no_department")), t("att_n_staff", { n: num(d.staff) }), d)))] : empty(t("att_no_data"))),
       r.people.length ? h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("att_by_person")), h("p", { class: "sub" }, t("att_by_person_note")),
-        grid(t("employee"), r.people.map((p) => h("tr", null, h("td", { class: "num mono" }, p.employee.emp_no), h("td", { class: "name-col", title: `${nm(p.employee)}${personSub(p) ? ` · ${personSub(p)}` : ""}` }, personLink(p)), cells(p))), true),
+        grid(t("employee"), r.people.map((p) => h("tr", { class: p.missing >= 3 ? "att-rep-miss" : null }, h("td", { class: "num mono" }, p.employee.emp_no), h("td", { class: "name-col", title: `${nm(p.employee)}${personSub(p) ? ` · ${personSub(p)}` : ""}` }, personLink(p)), cells(p))), true),
         h("div", { class: "att-cards" }, r.people.map((p) => cardOf(personLink(p), personSub(p), p)))) : null].filter(Boolean));
     function personLink(p) { return h("a", { href: `#/attendance?emp=${p.employee.id}&m=${r.to.slice(0, 7)}&source=${source}` }, nm(p.employee)); }
     // measured whenever a table shows on screen or changes size (not only once after drawing)

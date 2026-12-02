@@ -98,7 +98,7 @@ function navItems() {
   if (["hr", "admin"].includes(me.user.role)) items.push(["#/pantry", "pt_nav_queue", "cup"]); // the live pantry orders
   if (["hr", "admin", "ceo", "chairman"].includes(me.user.role)) items.push(["#/pantry/reports", "pt_reports", "cup"]); // pantry reports (and the menu for HR / Admin)
   if (can.admin()) items.push(["#/settings", "nav_settings", "gear"], ["#/users", "nav_users", "key"], ["#/hr-backup", "nav_hr_backup", "upload"]);
-  if (can.viewAll() && me.user.role !== "consultant") items.push(["#/audit", "nav_audit", "clock"]);
+  if (can.admin()) items.push(["#/audit", "nav_audit", "clock"]); // the system audit log: Admin only
   if (me.employee) items.push(["#/me", "nav_me", "user"]); // my profile is always the last entry
   return items;
 }

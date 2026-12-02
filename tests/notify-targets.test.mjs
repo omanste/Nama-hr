@@ -113,7 +113,7 @@ test("the morning 'didn't check out' list goes only to that person's manager", a
   t.db.prepare("INSERT INTO att_checkins(employee_id,kind,at,lat,lng,outside,created_at) VALUES(?,?,?,?,?,?,?)").run(s.emp.id, "in", "2026-11-17 09:00", 0, 0, 0, "2026-11-17T05:00:00Z");
   const at = mark();
   runReminders(t.app.ctx, "2026-11-18", 9 * 60 + 5);
-  assert.deepEqual(who(at, /Didn't check out/), ["m"]);
+  assert.deepEqual(who(at, /Missing check-in \/ check-out/), ["m"]);
 });
 
 test("Staff Voice to HR stays with HR (private): not Admin, not managers", async () => {
