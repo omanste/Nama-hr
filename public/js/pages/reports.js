@@ -1,4 +1,5 @@
 // Permissions report: per person, how many times and how many hours of early leave, late arrival and personal breaks (approved).
+import { keepQuery, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm, getLang } from "../i18n.js";
 import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, toast, errText, bothLabel } from "../ui.js";
@@ -20,9 +21,9 @@ export async function render(el, _p, { me, can, query }) {
   const [f0, t0] = period("this_month");
   const from = h("input", { type: "date", value: query.get("from") || f0 });
   const to = h("input", { type: "date", value: query.get("to") || t0 });
-  const quick = select("period", [["this_month", t("this_month")], ["last_month", t("last_month")], ["this_year", t("this_year")], ["custom", t("custom_period")]], "this_month");
-  const dept = can.viewAll() ? select("department_id", [["", `${t("f_department")}: ${t("all")}`], ...depts.map((d) => [d.id, nm(d)])], "") : null;
-  const onlyUsed = h("input", { type: "checkbox", checked: true, style: { width: "22px", height: "22px", minHeight: "0" } });
+  const quick = select("period", [["this_month", t("this_month")], ["last_month", t("last_month")], ["this_year", t("this_year")], ["custom", t("custom_period")]], query.get("p") || (query.get("from") ? "custom" : "this_month"));
+  const dept = can.viewAll() ? select("department_id", [["", `${t("f_department")}: ${t("all")}`], ...depts.map((d) => [d.id, nm(d)])], query.get("dept") || "") : null;
+  const onlyUsed = h("input", { type: "checkbox", checked: query.get("used") !== "0", style: { width: "22px", height: "22px", minHeight: "0" } });
   const out = h("div");
   const hrs = (m) => num(Math.round(m / 6) / 10);
 
@@ -70,6 +71,7 @@ export async function render(el, _p, { me, can, query }) {
   for (const i of [from, to]) i.addEventListener("change", () => { quick.value = "custom"; if (from.value && to.value && from.value <= to.value) load(); else toast(t("err_end_before_start"), "bad"); });
   if (dept) dept.addEventListener("change", load);
   onlyUsed.addEventListener("change", load);
+  keepFilters([[quick, "p", "this_month"], [from, "from", f0], [to, "to", t0], [dept, "dept"], [onlyUsed, "used", "1"]]);
 
   el.append(pageHead(`${t("report_permissions")} · ${getLang() === "ar" ? "Permissions report" : "تقرير الاستئذانات"}`, pdfBtn, xlsBtn),
     h("section", { class: "card" }, h("div", { class: "fields" },

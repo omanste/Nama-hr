@@ -1,5 +1,6 @@
 // Online check-in log: who checked in and out from the portal, when and where — one line per person per day (the first
 // check-in and the last check-out), with the place, the manager's decision for outside the work sites, the photo and the map.
+import { keepQuery, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, errText, durText, toast, onResize } from "../ui.js";
@@ -72,6 +73,7 @@ export async function render(el, _p, { me, can, query }) {
         r.rows.length ? logRows(r.rows) : empty(t("ol_none"))));
   }
   for (const c of [from, to, dept, emp, flag].filter(Boolean)) c.addEventListener("change", load);
+  keepFilters([[from, "from", today.slice(0, 8) + "01"], [to, "to", today], [dept, "dept"], [emp, "emp"], [flag, "flag"]]); // Back returns to the same log
   el.append(pageHead(t("nav_att_online"), h("a", { class: "btn", href: "#/attendance/report" }, t("nav_att_report")), xlsBtn, pdfBtn),
     h("section", { class: "card" }, h("div", { class: "fields" }, field(t("holiday_from"), from), field(t("holiday_to"), to), dept ? field(t("f_department"), dept) : null, field(t("employee"), emp), field(t("ol_flag_filter"), flag))),
     out);

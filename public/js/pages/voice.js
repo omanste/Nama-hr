@@ -1,4 +1,5 @@
 // Staff Voice: my messages (sent) and, for managers / HR / the CEO, the messages sent to them (inbox).
+import { keepQuery, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { h, clear, select, pageHead, empty, dateTime } from "../ui.js";
@@ -12,13 +13,13 @@ export async function render(el, _p, { me, query }) {
   // inbox only for people who receive messages (or Admin, who can read all)
   const receives = ["hr", "ceo", "admin"].includes(me.user.role) || me.isApprover || (me.voiceInbox || 0) > 0;
   let box = query.get("box") === "inbox" && receives ? "inbox" : receives && !me.employee ? "inbox" : "sent";
-  const status = select("status", [["", `${t("status")}: ${t("all")}`], ...STATUSES.map((s) => [s, t("vs_" + s)])], "");
-  const cat = select("category", [["", `${t("kind")}: ${t("all")}`], ...CATS.map((c) => [c, t("vc_" + c)])], "");
+  const status = select("status", [["", `${t("status")}: ${t("all")}`], ...STATUSES.map((s) => [s, t("vs_" + s)])], query.get("status") || "");
+  const cat = select("category", [["", `${t("kind")}: ${t("all")}`], ...CATS.map((c) => [c, t("vc_" + c)])], query.get("category") || "");
   const tabs = h("div", { class: "seg", role: "tablist" });
   const out = h("div");
   async function load() {
     tabs.replaceChildren(...(receives ? [["sent", "voice_sent"], ["inbox", "voice_inbox"]] : [["sent", "voice_sent"]]).map(([k, label]) =>
-      h("button", { type: "button", role: "tab", "aria-pressed": String(k === box), onclick: () => { box = k; load(); } }, t(label), k === "inbox" && me.voiceInbox ? ` (${me.voiceInbox})` : "")));
+      h("button", { type: "button", role: "tab", "aria-pressed": String(k === box), onclick: () => { box = k; keepQuery({ box: k === "inbox" ? "inbox" : null }); load(); } }, t(label), k === "inbox" && me.voiceInbox ? ` (${me.voiceInbox})` : "")));
     const qs = new URLSearchParams({ box });
     if (status.value) qs.set("status", status.value);
     if (cat.value) qs.set("category", cat.value);
@@ -30,6 +31,7 @@ export async function render(el, _p, { me, query }) {
       m.hidden ? h("span", { class: "badge b-rejected" }, t("voice_hidden")) : null, voiceBadge(m.status)))) : empty(box === "inbox" ? t("voice_inbox_empty") : t("voice_sent_empty")));
   }
   status.addEventListener("change", load); cat.addEventListener("change", load);
+  keepFilters([[status, "status"], [cat, "category"]]);
   el.append(pageHead(t("nav_voice"), me.employee ? h("a", { class: "btn primary", href: "#/voice/new" }, t("voice_new")) : null),
     h("p", { class: "sub" }, t("voice_intro")),
     h("div", { class: "toolbar" }, tabs), h("div", { class: "toolbar" }, cat, status), out);

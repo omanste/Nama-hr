@@ -1,6 +1,7 @@
 // Overtime: the month's extra time after hours approved by the manager and confirmed by HR, for Accounts — the hours split
 // into daytime and night / rest-day hours with their multipliers, and the paid hours to multiply by the hourly basic wage.
 // HR (and Admin) set the multipliers at the top.
+import { keepQuery, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { h, clear, field, pageHead, empty, num, dmy, todayIso, toast, errText } from "../ui.js";
@@ -74,6 +75,7 @@ export async function render(el, _p, { me, query }) {
             h("td", { class: "num" }, h("b", null, hrs(x.paid_min)))))))) : empty(t("ot_none")))].filter(Boolean));
   }
   month.addEventListener("change", load);
+  keepFilters([[month, "m", todayIso().slice(0, 7)]]);
   el.append(pageHead(t("nav_overtime"), h("a", { class: "btn", href: "#/attendance/report" }, t("nav_att_report")), csv),
     rates, h("section", { class: "card", style: { marginTop: "16px" } }, h("div", { class: "fields" }, field(t("month"), month))), out);
   await load();

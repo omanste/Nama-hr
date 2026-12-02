@@ -5,6 +5,7 @@ import { api } from "./api.js";
 import { t, setLang, getLang, nm, has } from "./i18n.js";
 import { h, clear, errText, empty } from "./ui.js";
 import { refreshPush, maybeAskForPush } from "./push.js";
+import { enterEntry, leaveEntry, restoreEntry, watchOpens } from "./nav.js";
 
 const ROUTES = [
   ["/login", "login", { bare: true }],
@@ -233,7 +234,9 @@ export async function render() {
   }
   if (state.me && state.me.user.mustChange && path !== "/password" && path !== "/login") { location.hash = "#/password"; return; }
   if (!route) { location.hash = "#/"; return; }
+  const back = enterEntry(); // a view seen before (Back / Forward): its scroll and the opened row come back
   const main = h("main", { id: "main", tabindex: "-1" }, h("div", { class: "loading" }, t("loading")));
+  watchOpens(main);
   if (route.opts.bare || !state.me) root.replaceChildren(h("div", { class: "bare" }, main));
   else root.replaceChildren(header(), h("div", { class: "shell" }, sidebar(path), main), bottomBar(path));
   document.title = `${t("app_name")} · ${t("company")}`;
@@ -247,7 +250,7 @@ export async function render() {
     if (seq !== renderSeq) return;
     clear(main).append(view);
     if (!route.opts.bare) main.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    if (!(back && restoreEntry(main))) window.scrollTo(0, 0);
   } catch (e) {
     if (seq !== renderSeq) return;
     console.error(e);
@@ -273,6 +276,9 @@ export async function refreshMe() { try { await loadMe(); } catch {} }
 let initialLang = "ar";
 try { initialLang = localStorage.getItem("hr_lang") || "ar"; } catch {}
 setLang(initialLang);
-window.addEventListener("hashchange", render);
+window.addEventListener("hashchange", () => { leaveEntry(); render(); });
+// the scroll position is also noted as it changes (a phone may drop the page before "hashchange")
+let scrollT = null;
+window.addEventListener("scroll", () => { clearTimeout(scrollT); scrollT = setTimeout(leaveEntry, 250); }, { passive: true });
 watchPhones(document.body); // every phone field: country + number
 render();

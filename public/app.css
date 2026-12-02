@@ -920,3 +920,7 @@ section.card.dirty{border-color:var(--gold)}
 .nt-settings{margin-top:12px}
 .nt-settings>summary{cursor:pointer;font-weight:600}
 .nt-settings[open]>summary{margin-bottom:10px}
+
+/* Back: the row that was opened, briefly */
+.back-hit{outline:3px solid var(--gold) !important;outline-offset:2px;border-radius:10px;animation:backhit 2.2s ease}
+@keyframes backhit{0%,60%{background-color:color-mix(in srgb,var(--gold-soft) 70%,transparent)}100%{background-color:transparent}}

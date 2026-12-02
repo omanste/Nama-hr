@@ -2,7 +2,7 @@
 // Staff see their own; a manager their team; HR everyone (the picker lists who this login may open).
 import { api } from "../api.js";
 import { t, nm, getLang, tx } from "../i18n.js";
-import { h, select, pageHead, empty, num, dmy, todayIso, toast, errText, confirm, clockText, durText, dateTime, viewFile } from "../ui.js";
+import { h, backLink, select, pageHead, empty, num, dmy, todayIso, toast, errText, confirm, clockText, durText, dateTime, viewFile } from "../ui.js";
 import { render as rerender } from "../app.js";
 import { checkinPlace, flagLabel } from "../checkin.js";
 import { monthlyData, monthlyPdf } from "../att-pdf.js";
@@ -50,7 +50,8 @@ export async function render(el, _p, { me, query, can }) {
   const source = currentSource(query);
   const [d, people] = await Promise.all([api.get(`/api/attendance/employee/${empId}?month=${month}&source=${source}`), api.get("/api/attendance/people")]);
   const own = d.own;
-  const go = (m, e = empId, src = source) => { location.hash = `#/attendance?${e !== (me.employee && me.employee.id) ? `emp=${e}&` : ""}m=${m}&source=${src}`; };
+  // another month / source: the same view (no new Back step), so Back still returns to where this page was opened from
+  const go = (m, e = empId, src = source) => { history.replaceState(history.state, "", `#/attendance?${e !== (me.employee && me.employee.id) ? `emp=${e}&` : ""}m=${m}&source=${src}`); rerender(); };
   const srcTabs = sourceTabs(source, (k) => go(month, empId, k));
 
   const monthSel = select("month", Array.from({ length: 12 }, (_, i) => [pad(i + 1), new Intl.DateTimeFormat(loc(), { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, i, 1)))]), month.slice(5), { "aria-label": t("month") });
@@ -79,6 +80,7 @@ export async function render(el, _p, { me, query, can }) {
   }
 
   el.append(
+    own ? null : backLink("#/attendance/report"),
     pageHead(own ? t("my_attendance") : t("att_of", { name: nm(d.employee) }),
       // the PDF in the preview: the month and the source can be changed there
       h("button", { class: "btn primary", type: "button", onclick: () => {

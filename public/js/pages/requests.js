@@ -1,3 +1,4 @@
+import { keepQuery, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, getLang } from "../i18n.js";
 import { h, clear, select, pageHead, empty, num, daysText, todayIso, PERMISSIONS } from "../ui.js";
@@ -33,14 +34,14 @@ function summary(items, perm, emp) {
 
 export async function render(el, _p, { opts, query, me }) {
   const scope = opts.scope, mine = scope === "mine", perm = opts.kind === "permission";
-  const status = select("status", [["", `${t("status")}: ${t("all")}`], ...STATUSES.map((s) => [s, t("rs_" + s)])], query.get("status") || "");
+  const status = select("status", [["", `${t("status")}: ${t("all")}`], ...STATUSES.map((s) => [s, t("rs_" + s)])], qget(query, "status"));
   // my own pages are split (leave / permissions); team and all pages can filter by kind
   const kindSel = opts.kind ? null : select("kind", [["", `${t("kind")}: ${t("all")}`], ["leave", t("kind_leave")], ["permission", t("kind_permission")], ["attendance", t("kind_attendance")]], query.get("kind") || "");
   // period: a year, and optionally a month (permissions open on this month, everything else on this year)
   const now = todayIso(), thisYear = Number(now.slice(0, 4));
   const years = []; for (let y = thisYear + 1; y >= thisYear - 5; y--) years.push(y);
-  const yearSel = select("year", [["", `${t("year")}: ${t("all")}`], ...years.map((y) => [y, String(y)])], query.get("year") || (mine ? thisYear : ""));
-  const monthSel = select("month", [["", `${t("month")}: ${t("all")}`], ...Array.from({ length: 12 }, (_, i) => [i + 1, monthName(i + 1)])], query.get("month") || (mine && perm ? Number(now.slice(5, 7)) : ""));
+  const yearSel = select("year", [["", `${t("year")}: ${t("all")}`], ...years.map((y) => [y, String(y)])], qget(query, "year", mine ? String(thisYear) : ""));
+  const monthSel = select("month", [["", `${t("month")}: ${t("all")}`], ...Array.from({ length: 12 }, (_, i) => [i + 1, monthName(i + 1)])], qget(query, "month", mine && perm ? String(Number(now.slice(5, 7))) : ""));
   const head = h("div"), out = h("div");
   const load = async () => {
     monthSel.disabled = !yearSel.value;
@@ -58,6 +59,8 @@ export async function render(el, _p, { opts, query, me }) {
     clear(out).append(items.length ? h("div", { class: "list" }, items.map((r) => requestItem(r, !mine))) : empty());
   };
   for (const s of [status, yearSel, monthSel, kindSel]) if (s) s.addEventListener("change", load);
+  // the filters in the address: Back (from a request) returns to the same list
+  keepFilters([[status, "status"], [yearSel, "year", mine ? String(thisYear) : ""], [monthSel, "month", mine && perm ? String(Number(now.slice(5, 7))) : ""], [kindSel, "kind"]]);
   el.append(pageHead(t(perm ? "my_permissions" : opts.kind === "leave" && mine ? "my_leave" : TITLES[scope]),
       mine && me.employee && perm ? h("a", { class: "btn", href: "#/attendance/mission?from=permissions" }, t("lt_mission")) : null,
       mine && me.employee ? h("a", { class: "btn primary", href: perm ? "#/permissions/new" : "#/leave/new" }, t(perm ? "apply_permission" : "new_request")) : null),

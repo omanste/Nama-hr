@@ -1,3 +1,4 @@
+import { keepQuery, keepFilters } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm, tx, getLang } from "../i18n.js";
 import { h, clear, select, pageHead, badge, avatar, empty, dmy, num, toast, onResize } from "../ui.js";
@@ -42,13 +43,15 @@ export async function render(el, _p, { can, query }) {
   const daysLeft = (e) => Math.round((e.remaining / D) * 100) / 100;
   let R = await api.get("/api/staff-list"), D = R.day || 480;
   const sel = (name, opts, value, label) => select(name, opts, value, { "aria-label": label });
-  const status = sel("status", [["current", `${t("filter_status")}: ${t("sl_current")}`], ["", `${t("filter_status")}: ${t("all")}`], ...STATUSES.map((s) => [s, `${t("filter_status")}: ${t("st_" + s)}`])], query.get("status") ?? "current", t("filter_status"));
+  const status = sel("status", [["current", `${t("filter_status")}: ${t("sl_current")}`], ["", `${t("filter_status")}: ${t("all")}`], ...STATUSES.map((s) => [s, `${t("filter_status")}: ${t("st_" + s)}`])], (query.get("status") === "all" ? "" : query.get("status") ?? "current"), t("filter_status"));
   const depts = [...new Map(R.items.filter((e) => e.department_id).map((e) => [e.department_id, deptOf(e)])).entries()].sort((a, b) => a[1].localeCompare(b[1], L));
   const dept = sel("dept", [["", `${t("filter_dept")}: ${t("all")}`], ...depts.map(([id, n]) => [String(id), n])], query.get("dept") || "", t("filter_dept"));
   const jobs = [...new Set(R.items.map(jobOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, L));
-  const job = sel("job", [["", `${t("sl_filter_job")}: ${t("all")}`], ...jobs.map((j) => [j, j])], "", t("sl_filter_job"));
+  const job = sel("job", [["", `${t("sl_filter_job")}: ${t("all")}`], ...jobs.map((j) => [j, j])], query.get("job") || "", t("sl_filter_job"));
   const q = h("input", { type: "search", placeholder: t("sl_search"), "aria-label": t("sl_search"), value: query.get("q") || "" });
-  let sort = loadSort(), narrow = false, nowF = "";
+  // the sort: from the address first (Back returns to it), else the one this device used last
+  const qSort = /^-?[a-z_]+$/.test(query.get("sort") || "") && COLS.some(([k]) => k === query.get("sort").replace(/^-/, "")) ? { key: query.get("sort").replace(/^-/, ""), dir: query.get("sort").startsWith("-") ? -1 : 1 } : null;
+  let sort = qSort || loadSort(), narrow = false, nowF = query.get("now") || "";
   const out = h("div", { class: "sl-out" });
   onResize(out, () => { if (!narrow) fit(); }); // measured when the list shows on screen or changes size, not only once
   const fold = (v) => String(v || "").toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
@@ -66,7 +69,7 @@ export async function render(el, _p, { can, query }) {
     const r = typeof x === "number" && typeof y === "number" ? x - y : coll.compare(String(x), String(y));
     return (r || coll.compare(String(a.emp_no), String(b.emp_no))) * sort.dir;
   });
-  const setSort = (key) => { sort = { key, dir: sort.key === key ? -sort.dir : 1 }; saveSort(sort); draw(); };
+  const setSort = (key) => { sort = { key, dir: sort.key === key ? -sort.dir : 1 }; saveSort(sort); keepQuery({ sort: `${sort.dir < 0 ? "-" : ""}${sort.key}` }); draw(); };
   // the text of each cell, the same for the screen and the files
   // the live status: where a current person is right now (from today's attendance); others keep their employment status
   const NOW_CLASS = { on_duty: "b-approved", checked_out: "b-disabled", on_break: "b-pending", excused: "b-on_leave", on_leave: "b-on_leave", mission: "b-mission",
@@ -87,7 +90,7 @@ export async function render(el, _p, { can, query }) {
     // and right now: how many are on duty, out, on leave, on a task… (as of the time shown)
     const nowCounts = {}; for (const e of list) { const n = live(e); if (n) nowCounts[n.code] = (nowCounts[n.code] || 0) + 1; }
     const nowLine = Object.keys(nowCounts).length ? h("div", { class: "sl-now" }, h("span", { class: "muted" }, t("now_as_of", { t: R.clock || "" })),
-      Object.keys(NOW_CLASS).filter((k) => nowCounts[k]).map((k) => h("button", { type: "button", class: `badge ${NOW_CLASS[k]}${nowF === k ? " on" : ""}`, onclick: () => { nowF = nowF === k ? "" : k; draw(); } }, `${t("now_" + k)} · ${num(nowCounts[k])}`))) : null;
+      Object.keys(NOW_CLASS).filter((k) => nowCounts[k]).map((k) => h("button", { type: "button", class: `badge ${NOW_CLASS[k]}${nowF === k ? " on" : ""}`, onclick: () => { nowF = nowF === k ? "" : k; keepQuery({ now: nowF }); draw(); } }, `${t("now_" + k)} · ${num(nowCounts[k])}`))) : null;
     const summary = h("div", null, h("p", { class: "sub sl-count" }, t("sl_total", { n: num(list.length) }), " · ", STATUSES.filter((s) => counts[s]).map((s) => `${t("st_" + s)} ${num(counts[s])}`).join(" · ")), nowLine);
     if (!list.length) return clear(out).append(summary, empty());
     if (narrow || !matchMedia("(min-width: 700px)").matches) {
@@ -137,6 +140,9 @@ export async function render(el, _p, { can, query }) {
   let timer;
   q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(draw, 150); });
   for (const s of [status, dept, job]) s.addEventListener("change", draw);
+  // the filters and search in the address, so Back (from a profile) returns to the same list
+  status.addEventListener("change", () => keepQuery({ status: status.value === "current" ? null : status.value || "all" }));
+  keepFilters([[dept, "dept"], [job, "job"], [q, "q"]]);
   addEventListener("resize", () => { if (out.isConnected) { clearTimeout(timer); timer = setTimeout(() => { narrow = false; draw(); }, 150); } });
   const stamp = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); // Muscat date
   const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (x) { toast(x.message || String(x), "error"); } finally { btn.disabled = false; } };

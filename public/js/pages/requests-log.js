@@ -4,6 +4,7 @@
 //  · By status: tabs with counts (Pending · Approved · Rejected · Returned · All), filters, 25 one-line rows a page;
 //  · By employee: a line per person with their totals; a tap opens their file at the "Requests" tab.
 // The view is remembered per user; each view exports to Excel and PDF (with the preview).
+import { keepQuery } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm, getLang } from "../i18n.js";
 import { h, clear, select, pageHead, empty, num, dmy, toast, errText, confirm, when, todayIso, dateTime } from "../ui.js";
@@ -45,15 +46,16 @@ function periodDates(p, from, to) {
 export async function render(el, _p, { me, can, opts, query }) {
   const KEY = `rl-view-${me.user.id}`;
   let view = query.get("view") || store.get(KEY) || "awaiting"; if (!VIEWS.includes(view)) view = "awaiting";
-  let tab = query.get("status") || "pending", page = 1, awaiting = { items: [], count: 0 }, last = null;
+  let tab = query.get("status") || "pending", page = Math.max(1, Number(query.get("page")) || 1), awaiting = { items: [], count: 0 }, last = null;
   // filters
-  const typeSel = select("group", [["", `${t("rl_type")}: ${t("all")}`], ...GROUPS.map((g) => [g, t("rg_" + g)])], "");
-  const perSel = select("period", [["", `${t("rl_period")}: ${t("per_any")}`], ["week", t("per_week")], ["month", t("per_month")], ["last", t("per_last")], ["custom", t("per_custom")]], "");
-  const from = h("input", { type: "date", "aria-label": t("holiday_from"), hidden: true }), to = h("input", { type: "date", "aria-label": t("holiday_to"), hidden: true });
+  const typeSel = select("group", [["", `${t("rl_type")}: ${t("all")}`], ...GROUPS.map((g) => [g, t("rg_" + g)])], query.get("group") || "");
+  const perSel = select("period", [["", `${t("rl_period")}: ${t("per_any")}`], ["week", t("per_week")], ["month", t("per_month")], ["last", t("per_last")], ["custom", t("per_custom")]], query.get("period") || "");
+  const custom0 = query.get("period") === "custom";
+  const from = h("input", { type: "date", "aria-label": t("holiday_from"), hidden: !custom0, value: custom0 ? query.get("from") || "" : "" }), to = h("input", { type: "date", "aria-label": t("holiday_to"), hidden: !custom0, value: custom0 ? query.get("to") || "" : "" });
   const [depts, emps] = await Promise.all([api.get("/api/departments").catch(() => ({ items: [] })), api.get("/api/employees").catch(() => ({ items: [] }))]);
-  const deptSel = select("dept", [["", `${t("f_department")}: ${t("all")}`], ...depts.items.filter((d) => d.active).map((d) => [d.id, nm(d)])], "");
+  const deptSel = select("dept", [["", `${t("f_department")}: ${t("all")}`], ...depts.items.filter((d) => d.active).map((d) => [d.id, nm(d)])], query.get("dept") || "");
   const empSel = select("employee", [["", `${t("employee")}: ${t("all")}`], ...emps.items.map((e) => [e.id, `${nm(e)} · ${e.emp_no}`])], query.get("employee") || "");
-  const search = h("input", { type: "search", placeholder: t("rl_search"), "aria-label": t("rl_search") });
+  const search = h("input", { type: "search", placeholder: t("rl_search"), "aria-label": t("rl_search"), value: query.get("q") || "" });
   const filterBar = h("div", { class: "toolbar rl-filters" }, typeSel, perSel, from, to, depts.items.length > 1 ? deptSel : null, emps.items.length > 1 ? empSel : null, search);
   const qs = (extra = {}) => {
     const p = new URLSearchParams();
@@ -145,6 +147,10 @@ export async function render(el, _p, { me, can, opts, query }) {
   let seq = 0; // only the latest load draws: an older, slower answer never overwrites a newer one
   async function load() {
     const my = ++seq;
+    // the whole view in the address: Back (from a request or a person) returns to the same tab, filters and page
+    const cust = perSel.value === "custom";
+    keepQuery({ view: view === "awaiting" ? null : view, status: tab === "pending" ? null : tab, page: page > 1 ? page : null, group: typeSel.value, period: perSel.value,
+      from: cust ? from.value : null, to: cust ? to.value : null, dept: deptSel.value, employee: empSel.value, q: search.value.trim() });
     try {
       const aw = await api.get("/api/requests/awaiting");
       if (my !== seq) return;

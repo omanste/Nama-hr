@@ -148,7 +148,7 @@ export async function render(el, _p, { me, query }) {
   const status = query.get("status") || "pending";
   const { items } = await api.get(`/api/profile-changes?status=${status}`);
   const sel = select("status", [["pending", t("pcs_pending")], ["confirmed", t("pcs_confirmed")], ["reverted", t("pcs_reverted")], ["all", t("all")]], status, { "aria-label": t("status") });
-  sel.addEventListener("change", () => { location.hash = `#/profile-changes?status=${sel.value}`; });
+  sel.addEventListener("change", () => { history.replaceState(history.state, "", `#/profile-changes?status=${sel.value}`); rerender(); });
   const act = (c, action) => async () => {
     let note = "";
     if (action === "revert") { note = await confirm(t("pc_undo_q"), { input: t("pc_undo_reason"), required: true, okText: t("pc_undo"), danger: true }); if (note === null) return; }

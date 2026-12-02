@@ -1,3 +1,4 @@
+import { keepQuery, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { h, select, pageHead, dateTime, empty } from "../ui.js";
@@ -39,6 +40,7 @@ export async function render(el, _p, { can, query }) {
     more.hidden = !r.more;
   }
   entity.addEventListener("change", () => load(true));
+  keepFilters([[entity, "entity"]]);
   more.addEventListener("click", () => load(false));
   el.append(pageHead(t("audit_title")), h("div", { class: "toolbar" }, entity),
     h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, [t("at"), t("actor"), t("action"), t("details")].map((x) => h("th", null, x)))), body)), more);

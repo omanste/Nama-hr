@@ -7,7 +7,7 @@ import { render as rerender, refreshMe } from "../app.js";
 export async function render(el, _p, { can, query }) {
   if (!can.viewAll()) throw { status: 403 };
   const status = select("status", ["pending", "kept", "forfeited"].map((s) => [s, t("rv_" + s)]), query.get("status") || "pending");
-  status.addEventListener("change", () => { location.hash = `#/cap-reviews?status=${status.value}`; });
+  status.addEventListener("change", () => { history.replaceState(history.state, "", `#/cap-reviews?status=${status.value}`); rerender(); });
   const { items } = await api.get(`/api/cap-reviews?status=${status.value}`);
   const decide = (r, decision) => async () => {
     const reason = await confirm(`${decision === "keep" ? t("keep_work") : t("forfeit")} · ${nm(r)} · ${daysText(r.excess)}`, { input: t("decision_reason"), required: true, danger: decision === "forfeit", okText: decision === "keep" ? t("keep_work") : t("forfeit") });

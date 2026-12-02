@@ -1,3 +1,4 @@
+import { keepQuery } from "../nav.js";
 import { api } from "../api.js";
 import { relations, relationInput, relationText } from "../relation.js";
 import { phoneText } from "../phone.js";
@@ -281,7 +282,8 @@ function requestTabs(el, e, start, me) {
   // the Organization chart tab: for those who see the chart as HR, Admin or management (not staff through Admin's switch)
   const orgTab = !!(me && me.orgChart && me.orgChart.view && (["hr", "admin", "ceo", "chairman", "manager"].includes(me.user.role) || me.isApprover || me.hasTeam));
   const tabs = h("div", { class: "seg pt-tabs", role: "tablist" });
-  const show = (k) => {
+  const show = (k, keep = true) => {
+    if (keep) keepQuery({ tab: k === "profile" ? null : k }); // the tab in the address: Back returns to it
     filePanel.hidden = k !== "profile"; reqPanel.hidden = k !== "requests"; orgPanel.hidden = k !== "org";
     tabs.querySelectorAll("button").forEach((b) => { const on = b.dataset.k === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
     if (k === "requests" && !loaded) { loaded = true; loadHistory(); }
@@ -309,7 +311,7 @@ function requestTabs(el, e, start, me) {
           h("li", null, h("b", null, by(x)), " · ", t("ev_" + x.action), " · ", h("span", { class: "muted" }, dateTime(x.at)), h("div", null, x.comment)))) : null))) : empty(t("rl_no_requests")));
     } catch (er) { reqPanel.replaceChildren(empty(errText(er))); }
   }
-  show(start === "requests" ? "requests" : start === "org" && orgTab ? "org" : "profile");
+  show(start === "requests" ? "requests" : start === "org" && orgTab ? "org" : "profile", false);
 }
 
 /** A small tag when a bilingual field was written in the other language only (so the English page shows Arabic, or the reverse). */

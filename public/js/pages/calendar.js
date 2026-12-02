@@ -1,5 +1,6 @@
 // Company calendar: a month grid with leave (by what each person may see), official holidays, blocked days,
 // company occasions and birthdays. HR and Admin add or remove entries here.
+import { keepQuery, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm, getLang, tx } from "../i18n.js";
 import { h, field, select, pageHead, toast, errText, confirm, dmy, todayIso, isPermission, empty } from "../ui.js";
@@ -20,7 +21,8 @@ export async function render(el, _p, { query }) {
   const holidays = new Map(data.holidays.map((x) => [x.date, x.name]));
   let selected = query.get("d") && query.get("d").startsWith(month) ? query.get("d") : today.startsWith(month) ? today : `${month}-01`;
 
-  const go = (mm, d) => { location.hash = `#/calendar?m=${mm}${d ? `&d=${d}` : ""}`; };
+  // another month: the same view (no new Back step)
+  const go = (mm, d) => { history.replaceState(history.state, "", `#/calendar?m=${mm}${d ? `&d=${d}` : ""}`); rerender(); };
   const monthSel = select("month", Array.from({ length: 12 }, (_, i) => [pad(i + 1), new Intl.DateTimeFormat(loc(), { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, i, 1)))]), pad(m), { "aria-label": t("month") });
   const years = []; for (let k = y - 3; k <= y + 2; k++) years.push(k);
   const yearSel = select("year", years.map((k) => [k, String(k)]), y, { "aria-label": t("year") });
@@ -50,7 +52,7 @@ export async function render(el, _p, { query }) {
       const leaves = x.off.filter((r) => !isPermission(r.type)), perms = x.off.filter((r) => isPermission(r.type));
       cells.push(h("button", {
         type: "button", class: ["cal-cell", dow === 5 || dow === 6 ? "we" : "", x.holiday ? "hol" : "", x.blocked.length ? "blk" : "", iso === today ? "today" : "", iso === selected ? "sel" : ""].filter(Boolean).join(" "),
-        "aria-pressed": String(iso === selected), "aria-label": dmy(iso), onclick: () => { selected = iso; drawGrid(); drawDetail(); },
+        "aria-pressed": String(iso === selected), "aria-label": dmy(iso), onclick: () => { selected = iso; keepQuery({ d: iso }); drawGrid(); drawDetail(); },
       },
         h("span", { class: "dnum" }, String(d)),
         x.holiday ? h("span", { class: "tag hol" }, tx(x.holiday)) : null,

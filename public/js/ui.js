@@ -1,5 +1,6 @@
 // Small DOM helpers shared by every page.
 import { t, getLang, has, nm } from "./i18n.js";
+import { canGoBack } from "./nav.js";
 
 /** h("div", {class:"x", onclick: fn}, "text", child, [more]) */
 export function h(tag, attrs, ...children) {
@@ -150,7 +151,10 @@ export function select(name, options, value, attrs = {}) {
 }
 
 export const pageHead = (title, ...actions) => h("div", { class: "page-head" }, h("h1", null, title), h("div", { class: "row" }, actions));
-export const backLink = (href) => h("a", { class: "back", href }, h("span", { "aria-hidden": "true" }, getLang() === "ar" ? "→ " : "← "), t("back"));
+/** «← Back · رجوع»: back to exactly where you were (the same as the browser's Back); with no earlier page in this tab
+ * (a link opened directly), to the section's main list. */
+export const backLink = (href) => h("a", { class: "back", href, onclick: (e) => { if (canGoBack()) { e.preventDefault(); history.back(); } } },
+  h("span", { "aria-hidden": "true" }, getLang() === "ar" ? "→ " : "← "), t("back"));
 /** Run fn whenever the element's width changes — also when it first shows on screen (a table drawn before it is on the
  * page, or with the font already cached, is measured then) — at most once per frame; stops once the element is gone. */
 export function onResize(el, fn) {

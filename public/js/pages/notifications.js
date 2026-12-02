@@ -1,3 +1,4 @@
+import { keepQuery } from "../nav.js";
 import { api } from "../api.js";
 import { t, getLang } from "../i18n.js";
 import { h, pageHead, dateTime, empty, toast, errText } from "../ui.js";
@@ -53,9 +54,9 @@ function ago(iso) {
   return dateTime(iso);
 }
 
-export async function render(el) {
+export async function render(el, _p, { query } = {}) {
   const ar = getLang() === "ar";
-  let filter = "all", items = [], more = false, data = null;
+  let filter = CHIPS.some(([k]) => k === (query && query.get("filter"))) ? query.get("filter") : "all", items = [], more = false, data = null;
   const head = h("div"), chips = h("div", { class: "seg nt-chips", role: "tablist" }), list = h("div", { class: "nt-list" }), moreBox = h("div", { class: "row", style: { justifyContent: "center" } });
   const setBell = (n) => { const b = document.querySelector(".bell .count"); if (b) { b.textContent = n > 9 ? "9+" : n; b.hidden = !n; } };
   async function load(reset = true) {
@@ -86,7 +87,7 @@ export async function render(el) {
       h("p", { class: "sub" }, c.unread ? t("nt_unread_n", { n: c.unread }) : t("nt_all_read")));
     chips.replaceChildren(...CHIPS.map(([k, label]) => {
       const n = k === "all" ? c.unread : c[k];
-      return h("button", { type: "button", role: "tab", "aria-pressed": String(filter === k), onclick: () => { filter = k; load(); } }, t(label), n ? h("span", { class: "nt-count" }, n > 99 ? "99+" : n) : null);
+      return h("button", { type: "button", role: "tab", "aria-pressed": String(filter === k), onclick: () => { filter = k; keepQuery({ filter: k === "all" ? null : k }); load(); } }, t(label), n ? h("span", { class: "nt-count" }, n > 99 ? "99+" : n) : null);
     }));
     if (!items.length) { list.replaceChildren(empty(t(filter === "all" ? "no_notifications" : "nt_none_here"))); moreBox.replaceChildren(); return; }
     const out = []; let g = null;

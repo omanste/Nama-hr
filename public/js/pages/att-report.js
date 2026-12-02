@@ -2,6 +2,7 @@
 // HR's queue (permissions to classify, fingerprint corrections to confirm) sits underneath.
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
+import { keepQuery } from "../nav.js";
 import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, toast, errText, durText, when, amountText, onResize } from "../ui.js";
 import { monthlyData, monthlyPdf, downloadXlsx } from "../att-pdf.js";
 import { pdfPreview } from "../pdf-preview.js";
@@ -63,14 +64,16 @@ const pct = (x) => (x === null || x === undefined ? "—" : `${num(x)}%`);
 export async function render(el, _p, { me, can, query }) {
   if (!["hr", "admin", "ceo", "chairman", "consultant", "accounts"].includes(me.user.role) && !me.isApprover && !me.hasTeam) throw { status: 403 };
   const depts = can.viewAll() ? (await api.get("/api/departments")).items : [];
-  const [f0, t0] = query.get("from") ? [query.get("from"), query.get("to")] : period("last_week");
+  // the period, department and source are kept in the address, so Back (from a person) comes back to the same view
+  const qp = ["last_week", "this_week", "this_month", "last_month"].includes(query.get("p")) ? query.get("p") : null;
+  const [f0, t0] = qp ? period(qp) : query.get("from") ? [query.get("from"), query.get("to") || query.get("from")] : period("last_week");
   const from = h("input", { type: "date", value: f0 }), to = h("input", { type: "date", value: t0 });
-  const quick = select("period", [["last_week", t("last_week")], ["this_week", t("this_week")], ["this_month", t("this_month")], ["last_month", t("last_month")], ["custom", t("custom_period")]], query.get("from") ? "custom" : "last_week");
-  const dept = depts.length ? select("department_id", [["", `${t("f_department")}: ${t("all")}`], ...depts.map((d) => [d.id, nm(d)])], "") : null;
+  const quick = select("period", [["last_week", t("last_week")], ["this_week", t("this_week")], ["this_month", t("this_month")], ["last_month", t("last_month")], ["custom", t("custom_period")]], qp || (query.get("from") ? "custom" : "last_week"));
+  const dept = depts.length ? select("department_id", [["", `${t("f_department")}: ${t("all")}`], ...depts.map((d) => [d.id, nm(d)])], query.get("dept") || "") : null;
   // which punches count: the fingerprint machine, the online check-ins, or both (kept apart while both are on trial)
   let source = currentSource(query);
   const srcTabs = h("div");
-  const drawTabs = () => srcTabs.replaceChildren(sourceTabs(source, (k) => { source = k; drawTabs(); load(); }));
+  const drawTabs = () => srcTabs.replaceChildren(sourceTabs(source, (k) => { source = k; keepQuery({ source: k }); drawTabs(); load(); }));
   drawTabs();
   const out = h("div"), queue = h("div");
   // HR / Admin: older check-ins whose source couldn't be told (they count nowhere until sorted out)
@@ -122,6 +125,8 @@ export async function render(el, _p, { me, can, query }) {
 
   const personSub = (p) => `${p.employee.emp_no} · ${t("shift_" + (p.employee.shift || 2))}`;
   async function load() {
+    const custom = quick.value === "custom";
+    keepQuery({ p: custom || quick.value === "last_week" ? null : quick.value, from: custom ? from.value : null, to: custom ? to.value : null, dept: dept && dept.value });
     const qs = new URLSearchParams({ from: from.value, to: to.value });
     if (dept && dept.value) qs.set("department_id", dept.value);
     qs.set("source", source);

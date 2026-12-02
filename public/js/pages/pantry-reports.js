@@ -1,6 +1,7 @@
 // Pantry › Reports (Admin, HR, the CEO, the Chairman): a period (Today, This week, This month, Custom); the totals; by
 // department; who orders most; by item; by office boy (orders handled, minutes to accept and to deliver, rating); the busiest
 // hours and days; meetings and guests. Every box opens its list of orders. Export to Excel and PDF (with the preview).
+import { keepQuery, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm, getLang } from "../i18n.js";
 import { h, toast, errText, num, pageHead, empty, dmy, todayIso } from "../ui.js";
@@ -12,10 +13,10 @@ import { lineText, statusBadge, timeOf, placeText } from "../pantry.js";
 const iso = (d) => d.toISOString().slice(0, 10);
 const WD = (d) => new Intl.DateTimeFormat(getLang() === "ar" ? "ar-OM" : "en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 10, 1 + d))); // 1 Nov 2026 is a Sunday
 
-export async function render(el, _p, { me }) {
+export async function render(el, _p, { me, query }) {
   if (!["hr", "admin", "ceo", "chairman"].includes(me.user.role)) throw { status: 403 };
-  let period = "today";
-  const from = h("input", { type: "date", value: todayIso(), hidden: true, "aria-label": t("holiday_from") }), to = h("input", { type: "date", value: todayIso(), hidden: true, "aria-label": t("holiday_to") });
+  let period = ["today", "week", "month", "custom"].includes(query.get("period")) ? query.get("period") : "today";
+  const from = h("input", { type: "date", value: query.get("from") || todayIso(), hidden: period !== "custom", "aria-label": t("holiday_from") }), to = h("input", { type: "date", value: query.get("to") || todayIso(), hidden: period !== "custom", "aria-label": t("holiday_to") });
   const range = () => {
     const d = new Date(todayIso() + "T00:00:00Z");
     if (period === "today") return [iso(d), iso(d)];
@@ -24,8 +25,8 @@ export async function render(el, _p, { me }) {
     return [from.value, to.value];
   };
   const seg = h("div", { class: "seg" }, ["today", "week", "month", "custom"].map((k) => h("button", { type: "button", class: `btn small${k === period ? " on" : ""}`, "data-k": k,
-    onclick: () => { period = k; seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.k === k)); from.hidden = to.hidden = k !== "custom"; load(); } }, t("pt_" + k))), from, to);
-  for (const i of [from, to]) i.addEventListener("change", load);
+    onclick: () => { period = k; keepQuery({ period: k === "today" ? null : k, from: k === "custom" ? from.value : null, to: k === "custom" ? to.value : null }); seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.k === k)); from.hidden = to.hidden = k !== "custom"; load(); } }, t("pt_" + k))), from, to);
+  for (const i of [from, to]) i.addEventListener("change", () => { keepQuery({ from: from.value, to: to.value }); load(); });
   const out = h("div");
   let R = null;
   el.append(pageHead(t("pt_reports"),

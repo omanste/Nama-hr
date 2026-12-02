@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.9",
+ "version": "1.10",
  "updated": "2026-12-02",
- "hash": "02d3336efcf9acef",
+ "hash": "797ba16abd3e437c",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "«رجوع» يعيدك إلى حيث كنت",
+   "en": "Back returns to exactly where you were"
+  },
   {
    "ar": "صفحة الإشعارات: مجمّعة ومصفّاة وتُغلق ما عولج",
    "en": "The Notifications page: grouped, filtered, closes handled requests"
@@ -31,10 +35,6 @@
   {
    "ar": "قرار مديرك نهائي؛ والإجازة المرضية تحتاج الشهادة؛ والمغادرة المبكرة من انصرافك الفعلي",
    "en": "Your manager's decision is final; sick leave needs the certificate; early leave from your actual check-out"
-  },
-  {
-   "ar": "ورديتك: دوام 10–5 و10–6 ينتهي بعد 7 / 8 ساعات من حضورك",
-   "en": "Your shift: 10–5 and 10–6 end 7 / 8 hours after your arrival"
   }
  ],
  "intro": [],
@@ -101,6 +101,14 @@
        "text": {
         "en": "Light or dark: in “My profile”, the “Appearance” card — Automatic (as your phone or computer), Light or Dark; it is kept on that device. The language: the «EN» / «ع» button in the top bar.",
         "ar": "فاتح أو داكن: في «ملفي» بطاقة «المظهر» — تلقائي (حسب الهاتف أو الكمبيوتر) أو فاتح أو داكن، ويُحفظ اختيارك على الجهاز. واللغة: زر «EN» / «ع» في الشريط العلوي."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "en": "“← Back” at the top of a page (or your browser's or phone's Back, or a swipe back) returns to exactly where you were: the same tab, filters, period, search and scroll, with the row you opened briefly highlighted. A pop-up closes with Back or Esc and you stay on the page.",
+        "ar": "زر «رجوع» أعلى الصفحة (أو زر الرجوع في المتصفح أو الهاتف، أو السحب للخلف) يعيدك إلى حيث كنت تماماً: نفس التبويب والتصفية والفترة والبحث وموضع التمرير، مع إبراز السطر الذي فتحته لحظات. والنافذة المنبثقة تُغلق بالرجوع أو Esc وتبقى في الصفحة."
        }
       }
      ]
