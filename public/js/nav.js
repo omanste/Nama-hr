@@ -24,11 +24,20 @@ export function enterEntry() {
 /** Is there an earlier page of the portal in this tab to go back to? */
 export const canGoBack = () => !!(history.state && history.state.d > 0);
 
+/** What scrolls the page: on a computer the content area (#main) scrolls by itself, beside the menu (each with its own
+ * scrollbar on its outer side); on a phone, and on the sign-in page, the whole window. */
+export function pageScroller() {
+  const m = document.getElementById("main");
+  return m && /auto|scroll/.test(getComputedStyle(m).overflowY) ? m : null;
+}
+export const pageY = () => { const m = pageScroller(); return m ? m.scrollTop : window.scrollY; };
+export function scrollPageTo(y) { const m = pageScroller(); if (m) m.scrollTop = y; else window.scrollTo(0, y); }
+
 /** Remember the scroll position (and the opened link) of the view being left. */
 export function leaveEntry() {
   if (!cur) return;
   const s = store(), e = s[cur] || {};
-  e.y = window.scrollY; e.at = Date.now();
+  e.y = pageY(); e.at = Date.now();
   s[cur] = e;
   // keep the store small: the last 80 views
   const keys = Object.keys(s); if (keys.length > 80) keys.sort((a, b) => (s[a].at || 0) - (s[b].at || 0)).slice(0, keys.length - 80).forEach((k) => delete s[k]);
@@ -41,9 +50,10 @@ export function restoreEntry(main) {
   const e = store()[cur]; if (!e) return false;
   const t0 = Date.now();
   const tryIt = () => {
-    const tall = document.documentElement.scrollHeight - window.innerHeight >= (e.y || 0) - 4;
+    const m = pageScroller();
+    const tall = (m ? m.scrollHeight - m.clientHeight : document.documentElement.scrollHeight - window.innerHeight) >= (e.y || 0) - 4;
     if (tall || Date.now() - t0 > 3000) {
-      window.scrollTo(0, e.y || 0);
+      scrollPageTo(e.y || 0);
       if (e.open) highlight(main, e.open, t0);
       return;
     }
@@ -66,7 +76,7 @@ function highlight(main, href, t0) {
 export function watchOpens(main) {
   main.addEventListener("click", (ev) => {
     const a = ev.target.closest && ev.target.closest("a[href^='#/']");
-    if (a) remember({ open: a.getAttribute("href"), y: window.scrollY });
+    if (a) remember({ open: a.getAttribute("href"), y: pageY() });
   }, true);
 }
 

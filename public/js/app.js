@@ -5,7 +5,7 @@ import { api } from "./api.js";
 import { t, setLang, getLang, nm, has } from "./i18n.js";
 import { h, clear, errText, empty } from "./ui.js";
 import { refreshPush, maybeAskForPush } from "./push.js";
-import { enterEntry, leaveEntry, restoreEntry, watchOpens } from "./nav.js";
+import { enterEntry, leaveEntry, restoreEntry, watchOpens, scrollPageTo } from "./nav.js";
 
 const ROUTES = [
   ["/login", "login", { bare: true }],
@@ -239,6 +239,7 @@ export async function render() {
   watchOpens(main);
   if (route.opts.bare || !state.me) root.replaceChildren(h("div", { class: "bare" }, main));
   else root.replaceChildren(header(), h("div", { class: "shell" }, sidebar(path), main), bottomBar(path));
+  document.documentElement.classList.toggle("has-shell", !(route.opts.bare || !state.me)); // the menu and the content scroll apart (computer)
   document.title = `${t("app_name")} · ${t("company")}`;
   try {
     const mod = await import(`./pages/${route.page}.js`);
@@ -250,7 +251,7 @@ export async function render() {
     if (seq !== renderSeq) return;
     clear(main).append(view);
     if (!route.opts.bare) main.focus({ preventScroll: true });
-    if (!(back && restoreEntry(main))) window.scrollTo(0, 0);
+    if (!(back && restoreEntry(main))) scrollPageTo(0);
   } catch (e) {
     if (seq !== renderSeq) return;
     console.error(e);
@@ -279,6 +280,7 @@ setLang(initialLang);
 window.addEventListener("hashchange", () => { leaveEntry(); render(); });
 // the scroll position is also noted as it changes (a phone may drop the page before "hashchange")
 let scrollT = null;
-window.addEventListener("scroll", () => { clearTimeout(scrollT); scrollT = setTimeout(leaveEntry, 250); }, { passive: true });
+// (on a computer the content area scrolls, not the window: a scroll doesn't bubble, so it is caught on the way down)
+document.addEventListener("scroll", (e) => { if (e.target !== document && e.target.id !== "main") return; clearTimeout(scrollT); scrollT = setTimeout(leaveEntry, 250); }, { passive: true, capture: true });
 watchPhones(document.body); // every phone field: country + number
 render();

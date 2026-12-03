@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { t, nm, both } from "../i18n.js";
 import { h, clear, field, select, toast, errText, todayIso, dmy, num } from "../ui.js";
 import { parseWorkbook } from "../sheet.js";
+import { scrollPageTo } from "../nav.js";
 
 const FIELDS = ["name_ar", "name_en", "emp_no", "department", "job_title", "manager", "join_date", "opening_days", "civil_id", "civil_id_expiry", "nationality", "dob",
   "mobile", "email", "address", "emergency_name", "emergency_relation", "emergency_phone", "contract_type", "contract_end", "status",
@@ -87,7 +88,7 @@ export async function render(el, _p, { can }) {
   function drawSteps() {
     steps.replaceChildren(...["step_upload", "step_map", "step_preview", "step_done"].map((k, i) => h("li", { "aria-current": S.step === i + 1 ? "step" : null, class: S.step > i + 1 ? "done" : null }, t(k))));
   }
-  function go(n) { S.step = n; drawSteps(); clear(body); [null, stepUpload, stepMap, stepPreview, stepDone][n](); window.scrollTo(0, 0); }
+  function go(n) { S.step = n; drawSteps(); clear(body); [null, stepUpload, stepMap, stepPreview, stepDone][n](); scrollPageTo(0); }
 
   function recompute() {
     const ws = S.wb.Sheets[S.sheet];
