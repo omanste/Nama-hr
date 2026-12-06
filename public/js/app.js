@@ -38,6 +38,7 @@ const ROUTES = [
   ["/cap-reviews", "cap-reviews"],
   ["/calendar", "calendar"],
   ["/attendance", "attendance"],
+  ["/attendance/why", "att-why-page"],
   ["/attendance/correction", "att-request", { kind: "correction" }],
   ["/attendance/mission", "att-request", { kind: "mission" }],
   ["/attendance/report", "att-report"],

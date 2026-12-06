@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.10",
- "updated": "2026-12-06",
- "hash": "fe6b9145b976e8e6",
+ "version": "1.11",
+ "updated": "2026-12-07",
+ "hash": "e982d8304aeeb5a6",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "الحضور: الأسباب تُفتح من مربع نسبة الالتزام",
+   "en": "Attendance: the reasons open from the compliance tile"
+  },
   {
    "ar": "الحضور: أسباب انخفاض نسبة التزام الموظف",
    "en": "Attendance: the reasons behind a person's compliance rate"
@@ -31,10 +35,6 @@
   {
    "ar": "مسودات الهيكل التنظيمي للرئيس التنفيذي ورئيس المجلس",
    "en": "Organization chart drafts for the CEO and the Chairman"
-  },
-  {
-   "ar": "الهيكل التنظيمي: الرئيس ثم الرئيس التنفيذي ثم الأقسام، وخطوط متصلة ومنقطة، وPDF لقسم واحد",
-   "en": "Organization chart: Chairman, CEO, then departments; solid and dotted lines; PDF of one department"
   }
  ],
  "intro": [
@@ -456,8 +456,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "في شهر الموظف تشرح بطاقة «لماذا نسبة الالتزام؟» أسباب انخفاض نسبته يوماً بيوم مع الاقتراحات — مفيدة عند مناقشته في الالتزام.",
-        "en": "On a person’s month, the “Why is the compliance…?” card explains what lowered their rate, day by day, with suggestions — useful when you talk with them about it."
+        "ar": "في شهر الموظف اضغط مربع «نسبة الالتزام» لتفتح «لماذا نسبة الالتزام؟» التي تشرح أسباب انخفاض نسبته يوماً بيوم مع الاقتراحات — مفيدة عند مناقشته في الالتزام.",
+        "en": "On a person’s month, tap the “Compliance” tile to open “Why is the compliance…?”, which explains what lowered their rate, day by day, with suggestions — useful when you talk with them about it."
        }
       }
      ]

@@ -1012,7 +1012,7 @@ dialog.dialog.xwide{max-width:min(1180px,calc(100vw - 24px));width:min(1180px,ca
 .gh-ask-btns{display:grid;gap:8px;margin-top:12px}.gh-ask-btns .big{font-size:17px;padding:12px}
 
 /* «Why is my compliance X%?» on the attendance sheet (att-why.js) */
-.aw-card{margin-top:16px}.aw-card h2{margin-bottom:4px}
+.aw-card{margin-top:0}.aw-card h2{margin-bottom:4px}
 .aw-full p{margin:0;color:var(--ok);font-weight:600}
 .aw-head{margin:0 0 10px;font-weight:600}
 .aw-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -1032,3 +1032,10 @@ dialog.dialog.xwide{max-width:min(1180px,calc(100vw - 24px));width:min(1180px,ca
 @keyframes aw-flash{0%,60%{background:var(--gold-soft)}100%{background:transparent}}
 .aw-flash,.aw-flash td{animation:aw-flash 2s ease-out}
 @media (prefers-reduced-motion:reduce){.aw-flash,.aw-flash td{animation:none;outline:2px solid var(--gold)}}
+/* the compliance tile opens «Why…?»; the page's own layout */
+a.aw-tile{cursor:pointer;border-color:var(--gold);transition:box-shadow .15s,transform .15s}
+a.aw-tile:hover,a.aw-tile:focus-visible{box-shadow:0 2px 10px rgba(0,0,0,.08);transform:translateY(-1px)}
+.aw-tap{margin-top:2px;font-size:12px;font-weight:700;color:var(--brand)}
+.aw-month{margin:-6px 0 12px}
+.aw-back-row{margin-top:16px;justify-content:center}
+@media (prefers-reduced-motion:reduce){a.aw-tile{transition:none}a.aw-tile:hover{transform:none}}

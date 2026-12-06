@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.14",
- "updated": "2026-12-06",
- "hash": "920952e139c00ff9",
+ "version": "1.15",
+ "updated": "2026-12-07",
+ "hash": "ac610a6451bdeaee",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الحضور: «لماذا نسبة التزامي؟» تُفتح من مربع نسبة الالتزام",
+   "en": "Attendance: «Why is my compliance?» opens from the compliance tile"
+  },
   {
    "ar": "الحضور: لماذا انخفضت نسبة الالتزام وماذا تفعل",
    "en": "Attendance: why the compliance rate is low, and what to do"
@@ -31,10 +35,6 @@
   {
    "ar": "«رجوع» يعيدك إلى حيث كنت",
    "en": "Back returns to exactly where you were"
-  },
-  {
-   "ar": "صفحة الإشعارات: مجمّعة ومصفّاة وتُغلق ما عولج",
-   "en": "The Notifications page: grouped, filtered, closes handled requests"
   }
  ],
  "intro": [],
@@ -729,8 +729,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "نسبتك أقل من 100%؟ بطاقة «لماذا نسبة التزامي؟» تحت الأرقام تبيّن الأيام التي لم تُحسب في الوقت وسببها (تأخير، خروج مبكر، بصمة ناقصة، غياب، بانتظار الموافقة) وكم تخفض النسبة، مع اقتراح وزر للطلب المناسب، وهدف الشهر القادم. اضغط تاريخاً لتنتقل إلى ذلك اليوم.",
-        "en": "Below 100%? The “Why is my compliance…?” card under the numbers shows the days not counted on time and why (late, left early, missing punch, absent, waiting for approval), how much each costs, a suggestion with the button for the right request, and next month’s target. Tap a date to jump to that day."
+        "ar": "نسبتك أقل من 100%؟ اضغط مربع «نسبة الالتزام» لتفتح صفحة «لماذا نسبة التزامي؟»: تبيّن الأيام التي لم تُحسب في الوقت وسببها (تأخير، خروج مبكر، بصمة ناقصة، غياب، بانتظار الموافقة) وكم تخفض النسبة، مع اقتراح وزر للطلب المناسب، وهدف الشهر القادم. اضغط تاريخاً لتنتقل إلى ذلك اليوم في الجدول، و«رجوع إلى حضوري» يعيدك إلى الجدول.",
+        "en": "Below 100%? Tap the “Compliance” tile to open “Why is my compliance…?”: it shows the days not counted on time and why (late, left early, missing punch, absent, waiting for approval), how much each costs, a suggestion with the button for the right request, and next month’s target. Tap a date to jump to that day in the table; “Back to my attendance” returns to the table."
        }
       }
      ]

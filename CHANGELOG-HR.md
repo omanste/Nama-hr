@@ -21,6 +21,11 @@ How to write an entry (one per change, under the day it was made):
 The history before this page existed (26 October – 22 November 2026) was filled in from the project history; its dates
 are the dates of each change on dev.
 
+## 2026-12-07
+- [Attendance · Improvement] "Why is my compliance?" opens from the compliance tile | «لماذا نسبة التزامي؟» تُفتح من مربع نسبة الالتزام
+  The reasons now open on their own page when you tap the compliance tile, instead of above the table, with a button back to the attendance table; tapping a date opens the table at that day | الأسباب تُفتح الآن في صفحة مستقلة عند الضغط على مربع نسبة الالتزام بدلاً من ظهورها فوق الجدول، مع زر للرجوع إلى جدول الحضور؛ والضغط على تاريخ يفتح الجدول عند ذلك اليوم
+  key: att-compliance-why-page
+
 ## 2026-12-06
 - [Attendance · New feature] Why is my compliance rate low? | لماذا انخفضت نسبة التزامي؟
   Under the attendance numbers, a card lists the days not counted on time and why (late, left early, missing punch, absent, waiting for approval), how much each lowers the rate, a suggestion with the button for the right request, and next month's target; managers see it on their team's sheets | تحت أرقام الحضور بطاقة تبيّن الأيام التي لم تُحسب في الوقت وسببها (تأخير، خروج مبكر، بصمة ناقصة، غياب، بانتظار الموافقة) وكم يخفض كل سبب النسبة، مع اقتراح وزر للطلب المناسب، وهدف الشهر القادم؛ ويراها المدير في كشوف فريقه

@@ -69,8 +69,13 @@ try {
   await admin.post("/api/attendance/upload", { name: "oct.xls", punches: [{ no: "77", name: "JUHAINA", at: "2026-10-25 09:40" }, { no: "77", name: "JUHAINA", at: "2026-10-25 18:05" }] });
   await admin.put("/api/attendance/devices/77", { employee_id: staffEmp.id });
   await s.goto(`${t.base}/#/attendance?m=2026-10&source=fingerprint`);
+  await s.waitForSelector(".att-tiles a.aw-tile");
+  assert.equal(await s.$(".aw-card"), null, "the reasons aren't on the sheet itself");
+  await s.click("a.aw-tile");
   await s.waitForSelector(".aw-card .aw-row.aw-late a[href='#/permissions/new?type=late']");
-  assert.match(await s.textContent(".aw-card h2"), /لماذا/);
+  assert.match(await s.textContent("h1"), /لماذا/);
+  await s.click("a.back");
+  await s.waitForSelector(".att-tiles");
 
   // Hospitality orders: the open orders show as soon as the page opens, not at the first refresh (8 s)
   const menu = (await tawfiq.c.get("/api/pantry/menu")).data.items;
