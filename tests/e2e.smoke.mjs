@@ -106,6 +106,10 @@ try {
   assert.match(await a.textContent(".aw-month"), /25\/10\/2026/);
   await a.click("a.back");
   await a.waitForSelector("a.aw-pct >> visible=true");
+  // the person's name opens their sheet for the same period: the same %
+  await a.click(".att-pcard .pc-head a >> visible=true");
+  await a.waitForSelector(".aw-period-note");
+  assert.equal((await a.textContent(".att-tiles .tile .n")).trim(), repPct);
   assert.deepEqual(pageErrors, []);
   console.log("e2e smoke: ok");
 } finally {

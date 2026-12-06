@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.12",
+ "version": "1.13",
  "updated": "2026-12-07",
- "hash": "756c198152a8d7dd",
+ "hash": "f57c60d94cecdbd8",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "تقرير الحضور: الاسم يفتح الكشف للفترة نفسها",
+   "en": "Attendance report: a name opens the sheet for the same period"
+  },
   {
    "ar": "الحضور: نسبة الالتزام في التقرير تفتح أسبابها للفترة نفسها",
    "en": "Attendance: the report's compliance % opens its reasons for the same period"
@@ -31,10 +35,6 @@
   {
    "ar": "البانتري أصبح الضيافة",
    "en": "Pantry is now Hospitality · الضيافة"
-  },
-  {
-   "ar": "تبويب الهيكل التنظيمي في ملف الموظف",
-   "en": "Organization chart tab on the staff profile"
   }
  ],
  "intro": [
@@ -426,8 +426,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "«تقارير الحضور» تعرض حسب القسم وحسب الموظف: الالتزام والتأخير والخروج المبكر والغياب والوقت بعد الدوام. اضغط نسبة الالتزام لموظف لترى أسبابها للفترة نفسها؛ أما كشف الموظف فيعرض الشهر، لذا قد تختلف النسبة بينهما. اختر المصدر في الأعلى، ويُحسب كل شيء منه فقط:",
-        "en": "“Attendance reports” show by department and by person: compliance, lateness, early exits, absence and time after hours. Tap a person’s compliance % to see its reasons for the same period; their sheet shows the month, so its % can differ. Choose the source at the top; everything is worked out from it only:"
+        "ar": "«تقارير الحضور» تعرض حسب القسم وحسب الموظف: الالتزام والتأخير والخروج المبكر والغياب والوقت بعد الدوام. اسم الموظف يفتح كشفه لفترة التقرير نفسها فتتطابق الأرقام («عرض الشهر كاملاً» للشهر)، ونسبة الالتزام تفتح أسبابها للفترة نفسها. اختر المصدر في الأعلى، ويُحسب كل شيء منه فقط:",
+        "en": "“Attendance reports” show by department and by person: compliance, lateness, early exits, absence and time after hours. A person’s name opens their sheet for the report’s same period, so the figures match (“Show the whole month” for the month); their compliance % opens its reasons for the same period. Choose the source at the top; everything is worked out from it only:"
        }
       },
       {

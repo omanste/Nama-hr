@@ -158,7 +158,8 @@ export async function render(el, _p, { me, can, query }) {
       r.people.length ? h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("att_by_person")), h("p", { class: "sub" }, t("att_by_person_note")),
         grid(t("employee"), r.people.map((p) => h("tr", { class: p.missing >= 3 ? "att-rep-miss" : null }, h("td", { class: "num mono" }, p.employee.emp_no), h("td", { class: "name-col", title: `${nm(p.employee)}${personSub(p) ? ` · ${personSub(p)}` : ""}` }, personLink(p)), cells(p))), true),
         h("div", { class: "att-cards" }, r.people.map((p) => cardOf(personLink(p), personSub(p), p)))) : null].filter(Boolean));
-    function personLink(p) { return h("a", { href: `#/attendance?emp=${p.employee.id}&m=${r.to.slice(0, 7)}&source=${source}` }, nm(p.employee)); }
+    // the person's sheet for this same period, so its figures are the report's
+    function personLink(p) { return h("a", { href: `#/attendance?emp=${p.employee.id}&from=${r.from}&to=${r.to}&source=${source}` }, nm(p.employee)); }
     // measured whenever a table shows on screen or changes size (not only once after drawing)
     out.querySelectorAll(".att-one-wrap").forEach((w) => onResize(w, fit));
     requestAnimationFrame(fit);

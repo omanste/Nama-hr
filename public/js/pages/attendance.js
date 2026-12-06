@@ -61,13 +61,18 @@ function goToDay(date) {
 export async function render(el, _p, { me, query, can }) {
   const empId = Number(query.get("emp")) || (me.employee && me.employee.id);
   if (!empId) { el.append(empty(t("no_profile"))); return; }
-  const month = /^\d{4}-\d{2}$/.test(query.get("m") || "") ? query.get("m") : todayIso().slice(0, 7);
+  // a period (opened from the attendance report: the report's own from–to, so the figures are the report's) or a month
+  const iso = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : null);
+  const period = iso(query.get("from")) && iso(query.get("to")) && query.get("from") <= query.get("to") ? { from: query.get("from"), to: query.get("to") } : null;
+  const month = period ? period.to.slice(0, 7) : /^\d{4}-\d{2}$/.test(query.get("m") || "") ? query.get("m") : todayIso().slice(0, 7);
   const source = currentSource(query);
-  const [d, people] = await Promise.all([api.get(`/api/attendance/employee/${empId}?month=${month}&source=${source}`), api.get("/api/attendance/people")]);
+  const [d, people] = await Promise.all([api.get(`/api/attendance/employee/${empId}?${period ? `from=${period.from}&to=${period.to}` : `month=${month}`}&source=${source}`), api.get("/api/attendance/people")]);
   const own = d.own;
   // another month / source: the same view (no new Back step), so Back still returns to where this page was opened from
+  // the source tabs keep the report's period; the month and person pickers open a month
+  const goSrc = (k) => { if (!period) return go(month, empId, k); history.replaceState(history.state, "", `#/attendance?${empId !== (me.employee && me.employee.id) ? `emp=${empId}&` : ""}from=${period.from}&to=${period.to}&source=${k}`); rerender(); };
   const go = (m, e = empId, src = source) => { history.replaceState(history.state, "", `#/attendance?${e !== (me.employee && me.employee.id) ? `emp=${e}&` : ""}m=${m}&source=${src}`); rerender(); };
-  const srcTabs = sourceTabs(source, (k) => go(month, empId, k));
+  const srcTabs = sourceTabs(source, goSrc);
 
   const monthSel = select("month", Array.from({ length: 12 }, (_, i) => [pad(i + 1), new Intl.DateTimeFormat(loc(), { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, i, 1)))]), month.slice(5), { "aria-label": t("month") });
   const y = Number(month.slice(0, 4)), years = []; for (let k = y - 2; k <= y + 1; k++) years.push(k);
@@ -133,13 +138,16 @@ export async function render(el, _p, { me, query, can }) {
     srcTabs,
     sourceNote(source),
     notes,
-    summaryTiles(d.summary, `#/attendance/why?${own ? "" : `emp=${empId}&`}m=${month}&source=${source}&back=sheet`),
+    summaryTiles(d.summary, `#/attendance/why?${own ? "" : `emp=${empId}&`}${period ? `from=${period.from}&to=${period.to}` : `m=${month}`}&source=${source}&back=sheet`),
     // the tiles are for this month: a report for a week or another period can show another %
-    h("p", { class: "sub aw-month-note" }, t("att_month_rate_note", { m: new Intl.DateTimeFormat(loc(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`)) })),
+    period
+      ? h("div", { class: "note aw-period-note" }, t("att_period_note", { a: dmy(period.from), b: dmy(period.to) }), " ",
+          h("button", { class: "btn small", type: "button", onclick: () => go(month) }, t("att_whole_month")))
+      : h("p", { class: "sub aw-month-note" }, t("att_month_rate_note", { m: new Intl.DateTimeFormat(loc(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`)) })),
     h("section", { class: "card", style: { marginTop: "16px" } },
       h("div", { class: "card-head" }, h("h2", null, t("att_days")), h("span", { class: "sub" }, d.flex && d.days.some((x) => x.shift && x.shift.flex) ? t("att_policy_flex", { a: clockText(d.flex.from), b: clockText(d.flex.to), n: num(d.flex.hours) }) : t("att_policy_note", { n: d.grace ?? 15 }))),
       d.days.length ? dayRows(d.days, { source, own, today: todayIso(), onCorrect: !own && can.edit() ? (x) => hrCorrect(x) : null }) : empty()),
-    reviewBox);
+    period ? null : reviewBox); // the review is of a month
   const day = query.get("day");
   if (/^\d{4}-\d{2}-\d{2}$/.test(day || "")) { let n = 0; const tryGo = () => { if (!(el.isConnected && goToDay(day)) && ++n < 40) setTimeout(tryGo, 50); }; tryGo(); }
 }

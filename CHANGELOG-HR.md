@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-07
+- [Attendance · Fix] From the attendance report, a person's sheet opens for the report's period | من تقرير الحضور يُفتح كشف الموظف لفترة التقرير
+  Clicking a name in the attendance report opens that person's sheet for the same period, so the compliance % and every figure match the report; "Show the whole month" switches to the month | الضغط على اسم الموظف في تقرير الحضور يفتح كشفه للفترة نفسها، فتتطابق نسبة الالتزام وكل الأرقام مع التقرير؛ و«عرض الشهر كاملاً» يعرض الشهر
+  key: att-report-sheet-period
 - [Attendance · Fix] The compliance % in the attendance report opens its reasons for the same period | نسبة الالتزام في تقرير الحضور تفتح أسبابها للفترة نفسها
   A person's % in the attendance report now opens the reasons for the report's own period, so the figures match; the person's sheet says its figures are for the month, which can differ from a week's report | نسبة الموظف في تقرير الحضور تفتح الآن الأسباب لفترة التقرير نفسها فتتطابق الأرقام، وكشف الموظف يوضح أن أرقامه للشهر وقد تختلف عن تقرير أسبوع
   key: att-report-why-period

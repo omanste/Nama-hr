@@ -715,6 +715,7 @@ const D = {
   att_why_back: ["رجوع إلى حضوري", "Back to my attendance"], att_why_back_name: ["رجوع إلى حضور {name}", "Back to {name}'s attendance"],
   att_why_back_table: ["رجوع إلى جدول الحضور", "Back to the attendance table"], att_why_none: ["لا أيام عمل في هذه الفترة بعد.", "No work days in this period yet."],
   att_why_period: ["الفترة: {a} – {b}", "Period: {a} – {b}"], att_why_back_report: ["رجوع إلى تقرير الحضور", "Back to the attendance report"],
+  att_period_note: ["الأرقام لفترة تقرير الحضور: {a} – {b}.", "Figures for the attendance report's period: {a} – {b}."], att_whole_month: ["عرض الشهر كاملاً", "Show the whole month"],
   att_month_rate_note: ["الأرقام في هذه الصفحة لشهر {m}، وقد تختلف عن تقرير حضور لأسبوع أو لفترة أخرى.", "The figures on this page are for {m}, and may differ from an attendance report for a week or another period."],
   att_review_ok: ["راجعت الكشف ✓", "I've reviewed it ✓"], att_review_problem: ["لدي ملاحظة", "Something's wrong"],
   att_review_note_q: ["ما الخطأ في الكشف؟ ستصل ملاحظتك إلى الموارد البشرية.", "What's wrong on the sheet? Your note goes to HR."], att_review_note: ["الملاحظة", "Note"],

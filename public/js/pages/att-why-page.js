@@ -53,7 +53,7 @@ export async function render(el, _p, { me, query }) {
   const d = await api.get(`/api/attendance/employee/${empId}?${period ? `from=${period.from}&to=${period.to}` : `month=${month}`}&source=${source}`);
   const own = d.own;
   const sheetOf = (m) => `#/attendance?${own ? "" : `emp=${empId}&`}m=${m}&source=${source}`;
-  const sheet = sheetOf(period ? period.to.slice(0, 7) : month);
+  const sheet = period ? `#/attendance?${own ? "" : `emp=${empId}&`}from=${period.from}&to=${period.to}&source=${source}` : sheetOf(month);
   // back: to the report when opened from it, else to the sheet; the browser's Back when that page is the one before (it
   // keeps its place and period), else open it
   const back = query.get("back") === "report" ? "report" : query.get("back") === "sheet" ? "sheet" : null;
@@ -67,6 +67,6 @@ export async function render(el, _p, { me, query }) {
     h("a", { class: "back", href: backHref, onclick: toSheet }, h("span", { "aria-hidden": "true" }, getLang() === "ar" ? "→ " : "← "), backText),
     h("div", { class: "page-head" }, h("h1", null, w.rate === null ? t("att_compliance") : withPct(t(own ? "att_why_title_own" : "att_why_title", { p: "\u0001" }), w.rate))),
     h("p", { class: "sub aw-month" }, own ? monthName : `${nm(d.employee)} · ${monthName}`),
-    whyCard(d, own, { onDay: (x) => { location.hash = `${sheetOf(x.slice(0, 7)).slice(1)}&day=${x}`; } }) || empty(t("att_why_none")),
+    whyCard(d, own, { onDay: (x) => { location.hash = `${(period ? sheet : sheetOf(x.slice(0, 7))).slice(1)}&day=${x}`; } }) || empty(t("att_why_none")),
     h("div", { class: "row aw-back-row" }, h("a", { class: "btn primary big", href: backHref, onclick: toSheet }, getLang() === "ar" ? "→ " : "← ", back === "report" ? t("att_why_back_report") : t("att_why_back_table"))));
 }

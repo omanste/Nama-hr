@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.19",
+ "version": "1.20",
  "updated": "2026-12-07",
- "hash": "a5668a0aa5e8ab7e",
+ "hash": "8aa6358a1dce0849",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "تقرير الحضور: الاسم يفتح الكشف للفترة نفسها",
+   "en": "Attendance report: a name opens the sheet for the same period"
+  },
   {
    "ar": "الحضور: نسبة الالتزام في التقرير تفتح أسبابها للفترة نفسها",
    "en": "Attendance: the report's compliance % opens its reasons for the same period"
@@ -31,10 +35,6 @@
   {
    "ar": "تصحيح الحضور مباشرة؛ إعدادات التذكير؛ سجل التغييرات لمسؤول النظام فقط",
    "en": "Correct attendance directly; reminder settings; the audit log is admin-only"
-  },
-  {
-   "ar": "البانتري أصبح الضيافة",
-   "en": "Pantry is now Hospitality · الضيافة"
   }
  ],
  "intro": [
@@ -711,8 +711,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "في «تقارير الحضور» والملف الشهري: البصمات الناقصة لكل موظف (⚠️ عند 3 أو أكثر) والتصحيحات المعتمدة والمرفوضة والمنتظرة. واليوم الذي أُغلق في 23:59 يظهر «انصراف غير مسجّل» ولا تُحتسب ساعاته حتى يُصحَّح. اضغط نسبة الالتزام لموظف لترى أسبابها للفترة نفسها؛ أما كشف الموظف فيعرض الشهر، لذا قد تختلف النسبة بينهما.",
-        "en": "In “Attendance reports” and the monthly file: each person’s missing punches (⚠️ at 3 or more) and the approved, rejected and waiting corrections. A day closed at 23:59 shows “Missing check-out” and its hours don’t count until corrected. Tap a person’s compliance % to see its reasons for the same period; their sheet shows the month, so its % can differ."
+        "ar": "في «تقارير الحضور» والملف الشهري: البصمات الناقصة لكل موظف (⚠️ عند 3 أو أكثر) والتصحيحات المعتمدة والمرفوضة والمنتظرة. واليوم الذي أُغلق في 23:59 يظهر «انصراف غير مسجّل» ولا تُحتسب ساعاته حتى يُصحَّح. اسم الموظف يفتح كشفه لفترة التقرير نفسها فتتطابق الأرقام («عرض الشهر كاملاً» للشهر)، ونسبة الالتزام تفتح أسبابها للفترة نفسها.",
+        "en": "In “Attendance reports” and the monthly file: each person’s missing punches (⚠️ at 3 or more) and the approved, rejected and waiting corrections. A day closed at 23:59 shows “Missing check-out” and its hours don’t count until corrected. A person’s name opens their sheet for the report’s same period, so the figures match (“Show the whole month” for the month); their compliance % opens its reasons for the same period."
        },
        "small": true
       }
