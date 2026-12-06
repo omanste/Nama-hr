@@ -91,7 +91,7 @@ export function dayRows(days, { source = "online", own = false, today, onCorrect
     h("tbody", null, list.map((x) => {
       const quiet = QUIET.includes(x.status);
       const inn = time(x, "in"), out = time(x, "out");
-      return h("tr", { class: quiet ? "q" : null },
+      return h("tr", { class: quiet ? "q" : null, "data-date": x.date },
         h("td", { class: "dt" }, h("b", null, dmy(x.date).slice(0, 5)), " ", h("span", { class: "muted" }, weekday(x.date))),
         h("td", { class: "c tmc" }, inn || dash(quiet)),
         h("td", { class: "c" }, !quiet && x.expectedOut !== null && x.expectedOut !== undefined ? clockText(x.expectedOut) : ""),
@@ -103,7 +103,7 @@ export function dayRows(days, { source = "online", own = false, today, onCorrect
     }))));
   const cards = h("div", { class: "dd-cards" }, list.map((x) => {
     const quiet = QUIET.includes(x.status), inn = time(x, "in"), out = time(x, "out");
-    return h("div", { class: `dd-card${quiet ? " q" : ""}` },
+    return h("div", { class: `dd-card${quiet ? " q" : ""}`, "data-date": x.date },
       h("div", { class: "dd-top" }, h("b", null, dmy(x.date).slice(0, 5)), h("span", { class: "muted" }, weekday(x.date)), h("span", { class: `badge ${STATUS_CLASS[x.status] || ""}` }, statusOf(x))),
       quiet ? null : h("div", { class: "dd-times" },
         h("span", null, h("small", null, t("att_in")), " ", inn || "—"), h("span", null, h("small", null, t("att_out")), " ", out || "—"),

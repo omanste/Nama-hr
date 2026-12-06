@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.13",
+ "version": "1.14",
  "updated": "2026-12-06",
- "hash": "23726f3e6c077b4f",
+ "hash": "920952e139c00ff9",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الحضور: لماذا انخفضت نسبة الالتزام وماذا تفعل",
+   "en": "Attendance: why the compliance rate is low, and what to do"
+  },
   {
    "ar": "شاشة «اضغط السماح» قبل سؤال الهاتف عن الموقع",
    "en": "Press Allow screen before the phone asks for location"
@@ -31,10 +35,6 @@
   {
    "ar": "صفحة الإشعارات: مجمّعة ومصفّاة وتُغلق ما عولج",
    "en": "The Notifications page: grouped, filtered, closes handled requests"
-  },
-  {
-   "ar": "البانتري أصبح الضيافة",
-   "en": "Pantry is now Hospitality · الضيافة"
   }
  ],
  "intro": [],
@@ -725,6 +725,13 @@
         "en": "A day missing a punch? Press “Ask for a correction” on that day. “Download my report (PDF)” opens a preview first: zoom, change the month or the source, then Download or Print."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "نسبتك أقل من 100%؟ بطاقة «لماذا نسبة التزامي؟» تحت الأرقام تبيّن الأيام التي لم تُحسب في الوقت وسببها (تأخير، خروج مبكر، بصمة ناقصة، غياب، بانتظار الموافقة) وكم تخفض النسبة، مع اقتراح وزر للطلب المناسب، وهدف الشهر القادم. اضغط تاريخاً لتنتقل إلى ذلك اليوم.",
+        "en": "Below 100%? The “Why is my compliance…?” card under the numbers shows the days not counted on time and why (late, left early, missing punch, absent, waiting for approval), how much each costs, a suggestion with the button for the right request, and next month’s target. Tap a date to jump to that day."
+       }
       }
      ]
     },

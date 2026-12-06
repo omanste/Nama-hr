@@ -9,6 +9,7 @@ import { monthlyData, monthlyPdf } from "../att-pdf.js";
 import { pdfPreview } from "../pdf-preview.js";
 import { currentSource, sourceTabs, sourceSelect, sourceNote, rememberSource } from "../att-source.js";
 import { dayRows } from "../day-rows.js";
+import { complianceWhy } from "../att-why.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const loc = () => (getLang() === "ar" ? "ar-OM-u-nu-latn" : "en-GB");
@@ -43,6 +44,44 @@ export function summaryTiles(s) {
 /** One online check-in on the sheet: time, site (or outside, with the reason), the photo and the place on a map. */
 // one online check-in in the day's full list: ⏱/🏁 time, then the place, the manager's decision, 📷 and 🗺
 const checkinChip = (c) => h("div", { class: `ci-chip ${c.outside ? "outside" : ""}` }, h("b", null, c.kind === "in" ? "⏱ " : "🏁 ", c.time), " ", checkinPlace(c));
+
+// «Why is my compliance X%?»: the work days not counted on time, by reason (worst first), each with what it means, what to do
+// and — on one's own sheet — the button that does it; the weekday most late days fall on; next month's target.
+const WHY_LINK = { late: "#/permissions/new?type=late", early: "#/permissions/new?type=early", missing: "#/attendance/correction", absent: "#/leave/new" };
+const WHY_ICON = { late: "⏰", early: "🏃", missing: "✋", absent: "❌", pending: "⏳" };
+// the text with its {p} as "65%" in its own left-to-right box (Arabic would otherwise show "%65")
+const withPct = (text, n) => { const [a, b = ""] = text.split("\u0001"); return [a, h("bdi", { dir: "ltr" }, `${num(n)}%`), b]; };
+function goToDay(date) {
+  const el = [...document.querySelectorAll(`.dd-box [data-date="${date}"]`)].find((x) => x.getClientRects().length);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("aw-flash"); void el.offsetWidth; el.classList.add("aw-flash");
+}
+export function whyCard(d, own) {
+  const w = complianceWhy(d.days);
+  if (!w.workDays) return null;
+  if (!w.lost) return h("section", { class: "card aw-card aw-full" }, h("p", null, t("att_why_full")));
+  const flex = d.days.some((x) => x.shift && x.shift.flex);
+  const long = (iso) => new Intl.DateTimeFormat(loc(), { weekday: "long", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
+  const row = (r) => h("li", { class: `aw-row aw-${r.key}` },
+    h("div", { class: "aw-top" },
+      h("span", { class: "aw-ico", "aria-hidden": "true" }, WHY_ICON[r.key]),
+      h("b", null, t("att_why_r_" + r.key)),
+      h("span", { class: "aw-n" }, t("att_n_days", { n: num(r.days.length) }), r.minutes ? ` · ${durText(r.minutes)}` : ""),
+      h("span", { class: "aw-cost", dir: "ltr" }, `−${num(r.pct)}%`)),
+    h("p", { class: "sub" }, r.key === "late" ? (flex ? t("att_why_late_what_flex") : t("att_why_late_what", { n: num(d.grace ?? 15) })) : t(`att_why_${r.key}_what`)),
+    h("div", { class: "aw-dates" }, r.days.map((x) => h("button", { type: "button", class: "aw-date", onclick: () => goToDay(x) }, `${dmy(x).slice(0, 5)} ${weekday(x)}`))),
+    r.key === "late" && w.pattern ? h("p", { class: "aw-pattern" }, "🔁 ", t("att_why_pattern", { d: long(w.pattern.date), n: num(w.pattern.count) })) : null,
+    h("p", { class: "aw-tip" }, "💡 ", t(`att_why_${r.key}_tip`)),
+    own && WHY_LINK[r.key] ? h("a", { class: "btn small", href: WHY_LINK[r.key] }, t(`att_why_${r.key}_btn`)) : null);
+  return h("section", { class: "card aw-card" },
+    h("h2", null, withPct(t(own ? "att_why_title_own" : "att_why_title", { p: "\u0001" }), w.rate)),
+    h("p", { class: "aw-head" }, t("att_why_head", { a: num(w.onTime), b: num(w.workDays), c: t("att_n_days", { n: num(w.lost) }) })),
+    h("ul", { class: "aw-list" }, w.reasons.map(row)),
+    w.target ? h("p", { class: "aw-target" }, "🎯 ", w.target.maxLost ? withPct(t("att_why_target", { p: "\u0001", n: num(w.target.maxLost), w: num(w.workDays) }), w.target.pct) : withPct(t("att_why_target_zero", { p: "\u0001" }), w.target.pct)) : null,
+    h("p", { class: "sub" }, t("att_why_rule")),
+    own ? h("p", { class: "sub" }, "📝 ", t("att_why_review")) : null);
+}
 
 export async function render(el, _p, { me, query, can }) {
   const empId = Number(query.get("emp")) || (me.employee && me.employee.id);
@@ -120,6 +159,7 @@ export async function render(el, _p, { me, query, can }) {
     sourceNote(source),
     notes,
     summaryTiles(d.summary),
+    whyCard(d, own),
     h("section", { class: "card", style: { marginTop: "16px" } },
       h("div", { class: "card-head" }, h("h2", null, t("att_days")), h("span", { class: "sub" }, d.flex && d.days.some((x) => x.shift && x.shift.flex) ? t("att_policy_flex", { a: clockText(d.flex.from), b: clockText(d.flex.to), n: num(d.flex.hours) }) : t("att_policy_note", { n: d.grace ?? 15 }))),
       d.days.length ? dayRows(d.days, { source, own, today: todayIso(), onCorrect: !own && can.edit() ? (x) => hrCorrect(x) : null }) : empty()),

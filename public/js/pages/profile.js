@@ -711,7 +711,8 @@ function attendanceCard(e) {
     const f = (k, v) => h("div", null, h("dt", null, t(k)), h("dd", { class: "num" }, v));
     box.append(h("div", { class: "card-head" }, h("h2", null, t("att_this_month")), h("a", { class: "btn small", href: `#/attendance?${d.own ? "" : `emp=${e.id}&`}m=${d.month}` }, t("att_open_sheet"))),
       h("dl", { class: "facts" },
-        f("att_compliance", s.compliance === null ? "—" : `${num(s.compliance)}%`), f("att_on_time_days", `${num(s.onTime)} / ${num(s.workDays)}`),
+        h("div", null, h("dt", null, t("att_compliance")), h("dd", { class: "num" }, s.compliance === null ? "—" : `${num(s.compliance)}%`,
+          s.compliance !== null && s.compliance < 100 ? [" ", h("a", { class: "small", href: `#/attendance?${d.own ? "" : `emp=${e.id}&`}m=${d.month}` }, t("att_why_link"))] : null)), f("att_on_time_days", `${num(s.onTime)} / ${num(s.workDays)}`),
         f("att_late", `${num(s.late)} · ${durText(s.lateMin)}`), f("att_early", `${num(s.early)} · ${durText(s.earlyMin)}`),
         f("att_missing", num(s.missing)), f("att_absent", num(s.absent))));
     box.hidden = false;

@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-06
+- [Attendance · New feature] Why is my compliance rate low? | لماذا انخفضت نسبة التزامي؟
+  Under the attendance numbers, a card lists the days not counted on time and why (late, left early, missing punch, absent, waiting for approval), how much each lowers the rate, a suggestion with the button for the right request, and next month's target; managers see it on their team's sheets | تحت أرقام الحضور بطاقة تبيّن الأيام التي لم تُحسب في الوقت وسببها (تأخير، خروج مبكر، بصمة ناقصة، غياب، بانتظار الموافقة) وكم يخفض كل سبب النسبة، مع اقتراح وزر للطلب المناسب، وهدف الشهر القادم؛ ويراها المدير في كشوف فريقه
+  key: att-compliance-why
 - [Attendance · Improvement] "Press Allow" before the phone asks for the location | «اضغط السماح» قبل أن يسأل الهاتف عن الموقع
   The first time someone checks in on a phone, the portal shows a simple screen before the phone's own question: "Your phone will ask for your location — press Allow", with a picture of the message and the Allow button marked in green. This prevents most cases of pressing "Don't Allow" by mistake, which can only be fixed in the phone's settings. People whose phone already allows location never see it. | عند أول تسجيل حضور على الهاتف، تعرض البوابة شاشة بسيطة قبل سؤال الهاتف نفسه: «هاتفك سيسألك عن موقعك — اضغط السماح»، مع صورة للرسالة وزر «السماح» مميّز بالأخضر. وهذا يمنع معظم حالات الضغط على «عدم السماح» بالخطأ، والتي لا تُصلح إلا من إعدادات الهاتف. ومن يسمح هاتفه بالموقع مسبقاً لا يراها.
   key: geo-ask-first

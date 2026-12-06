@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.9",
- "updated": "2026-12-03",
- "hash": "724213ea016c49f6",
+ "version": "1.10",
+ "updated": "2026-12-06",
+ "hash": "fe6b9145b976e8e6",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "الحضور: أسباب انخفاض نسبة التزام الموظف",
+   "en": "Attendance: the reasons behind a person's compliance rate"
+  },
   {
    "ar": "تصحيح الحضور: قرارك نهائي؛ البصمات الناقصة المتكررة",
    "en": "Attendance corrections: your decision is final; repeated missing punches"
@@ -31,10 +35,6 @@
   {
    "ar": "الهيكل التنظيمي: الرئيس ثم الرئيس التنفيذي ثم الأقسام، وخطوط متصلة ومنقطة، وPDF لقسم واحد",
    "en": "Organization chart: Chairman, CEO, then departments; solid and dotted lines; PDF of one department"
-  },
-  {
-   "ar": "قرارك نهائي (والإجازة المرضية تُحال للموارد البشرية)؛ والمغادرة المبكرة تُحتسب من الانصراف الفعلي",
-   "en": "Your decision is final (sick leave goes on to HR); early leave counted from the actual check-out"
   }
  ],
  "intro": [
@@ -452,6 +452,13 @@
         "en": "Open a name to see their month, one line per day (📍 place, 📷 photo, 🗺️ map, ⚠️ flag). “Monthly attendance PDF / Excel”: pick the month, the whole team or one person, and the source. Every PDF opens in a preview first: zoom, change the options, then Download or Print. Staff are reminded when they haven't checked in or out, and each morning you get the list of who on your team didn't check out yesterday."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في شهر الموظف تشرح بطاقة «لماذا نسبة الالتزام؟» أسباب انخفاض نسبته يوماً بيوم مع الاقتراحات — مفيدة عند مناقشته في الالتزام.",
+        "en": "On a person’s month, the “Why is the compliance…?” card explains what lowered their rate, day by day, with suggestions — useful when you talk with them about it."
+       }
       }
      ]
     },

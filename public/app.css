@@ -1010,3 +1010,25 @@ dialog.dialog.xwide{max-width:min(1180px,calc(100vw - 24px));width:min(1180px,ca
 @keyframes gh-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--ok) 0%,transparent)}}
 @media (prefers-reduced-motion:reduce){.gh-mock-btns .yes{animation:none}}
 .gh-ask-btns{display:grid;gap:8px;margin-top:12px}.gh-ask-btns .big{font-size:17px;padding:12px}
+
+/* «Why is my compliance X%?» on the attendance sheet (att-why.js) */
+.aw-card{margin-top:16px}.aw-card h2{margin-bottom:4px}
+.aw-full p{margin:0;color:var(--ok);font-weight:600}
+.aw-head{margin:0 0 10px;font-weight:600}
+.aw-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.aw-row{border:1px solid var(--line);border-inline-start:4px solid var(--warn);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.aw-row.aw-absent{border-inline-start-color:var(--bad)}.aw-row.aw-pending{border-inline-start-color:var(--info)}
+.aw-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.aw-ico{font-size:18px}.aw-n{color:var(--muted);font-size:13px}
+.aw-cost{margin-inline-start:auto;background:var(--warn-soft);color:var(--warn);font-weight:700;border-radius:999px;padding:2px 10px;font-size:13px}
+.aw-absent .aw-cost{background:var(--bad-soft);color:var(--bad)}.aw-pending .aw-cost{background:var(--info-soft);color:var(--info)}
+.aw-row .sub{margin:4px 0 6px}
+.aw-dates{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.aw-date{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer;font:inherit;font-size:12px}
+.aw-date:hover{border-color:var(--brand)}
+.aw-pattern,.aw-tip{margin:4px 0;font-size:14px}.aw-tip{color:var(--fg)}
+.aw-row .btn.small{margin-top:4px}
+.aw-target{margin:12px 0 4px;font-weight:600}
+@keyframes aw-flash{0%,60%{background:var(--gold-soft)}100%{background:transparent}}
+.aw-flash,.aw-flash td{animation:aw-flash 2s ease-out}
+@media (prefers-reduced-motion:reduce){.aw-flash,.aw-flash td{animation:none;outline:2px solid var(--gold)}}
