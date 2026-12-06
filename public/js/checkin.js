@@ -4,6 +4,7 @@ import { api } from "./api.js";
 import { t, nm, getLang } from "./i18n.js";
 import { h, toast, errText, viewFile, confirm } from "./ui.js";
 import { render as rerender } from "./app.js";
+import { geoHelp } from "./geo-help.js";
 
 const DEVICE_KEY = "nama.device";
 /** A random id for this browser (Phase 2 will ask HR to approve new devices). */
@@ -98,6 +99,7 @@ async function start(kind, st, btn) {
   if (running) return;
   running = true;
   btn.disabled = true;
+  let again = false; // "Try again" in the location help
   // what this person is asked for (Admin's switches, or their own), in this order: location (required), Face ID,
   // a photo only when Face ID fails (or is off) — two more tries — else the punch is saved Unverified
   const V = st.verify || { photo: true, faceid: true, location: true };
@@ -106,7 +108,11 @@ async function start(kind, st, btn) {
     let pos = null;
     if (V.location) {
       toast(t("ci_locating"));
-      try { pos = await locate(); } catch (e) { toast(`${e.message} ${t("ci_loc_required")}`, "bad", 9000); return; }
+      try { pos = await locate(); } catch (e) {
+        // refused: the steps for this phone (iPhone, Android, computer), and "Try again"
+        if (e.denied) { again = await geoHelp(); return; }
+        toast(`${e.message} ${t("ci_loc_required")}`, "bad", 9000); return;
+      }
     }
     // before Face ID / the photo: outside the work sites (why), leaving early (sure?), after hours (why)?
     let reason = "", extraReason = "";
@@ -129,7 +135,7 @@ async function start(kind, st, btn) {
     }
     await send(kind, pos, photo, reason, extraReason, bad);
   } catch (e) { toast(e.status || e.error ? errText(e) : (e.message && !/load failed|failed to fetch|network/i.test(e.message) ? e.message : t("ci_conn_lost")), "bad"); }
-  finally { btn.disabled = false; running = false; }
+  finally { btn.disabled = false; running = false; if (again) start(kind, st, btn); }
 }
 /** The photo, with two more tries ("face the camera in good light"); then { photo, bad: true } (saved Unverified), or
  * null when the window was closed (nothing saved). A try fails on a refused camera, no picture, an almost-black one,
@@ -201,7 +207,7 @@ function notice() {
 function locate() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error(t("ci_no_geo")));
-    navigator.geolocation.getCurrentPosition(resolve, (e) => reject(new Error(t(e.code === 1 ? "ci_geo_denied" : "ci_geo_failed"))),
+    navigator.geolocation.getCurrentPosition(resolve, (e) => reject(Object.assign(new Error(t(e.code === 1 ? "ci_geo_denied" : "ci_geo_failed")), { denied: e.code === 1 })),
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   });
 }

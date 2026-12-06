@@ -654,7 +654,7 @@ const D = {
   ci_notice_ok: ["موافق، متابعة", "I agree, continue"],
   ci_no_geo: ["جهازك لا يدعم تحديد الموقع.", "This device can't share its location."],
   ci_geo_denied: ["اسمح للموقع بالوصول إلى موقعك (إعدادات المتصفح) ثم حاول مجدداً.", "Allow this site to use your location (browser settings), then try again."],
-  ci_geo_failed: ["تعذّر تحديد موقعك. تأكد من تشغيل الموقع (GPS) وحاول مجدداً.", "Couldn't find your location. Turn location (GPS) on and try again."],
+  ci_geo_failed: ["تعذّر تحديد موقعك. تأكد من تشغيل الموقع (GPS)، واقترب من نافذة، وحاول مجدداً.", "Couldn't find your location. Make sure location (GPS) is on, move near a window and try again."],
   ci_no_camera: ["لا تتوفر كاميرا على هذا الجهاز.", "No camera is available on this device."],
   ci_camera_denied: ["اسمح للموقع باستخدام الكاميرا (إعدادات المتصفح) ثم حاول مجدداً.", "Allow this site to use the camera (browser settings), then try again."],
   ci_photo_title: ["صورة التسجيل", "Check-in photo"], ci_photo_hint: ["انظر إلى الكاميرا ثم اضغط «التقاط».", "Look at the camera, then press Take photo."], ci_take: ["التقاط", "Take photo"],

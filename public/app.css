@@ -990,3 +990,9 @@ dialog.dialog.xwide{max-width:min(1180px,calc(100vw - 24px));width:min(1180px,ca
   .pl-d{grid-area:d}.pl-st{grid-area:st}.pl-who{grid-area:who;font-weight:600}.pl-items{grid-area:items}
   .pl-place{grid-area:place;color:var(--muted);font-size:12.5px}.pl-place::before{content:"📍 "}.pl-by{grid-area:by;color:var(--muted);font-size:12.5px;text-align:end}
 }
+/* location refused: the steps for this device (../js/geo-help.js) */
+.gh-dialog{max-width:min(520px,calc(100vw - 24px))}.gh-dialog h2{margin:0 0 6px;font-size:18px}
+.gh-device{margin:10px 0 4px;font-weight:600;color:var(--brand)}
+.gh-steps{margin:0;padding-inline-start:22px;display:grid;gap:8px}.gh-steps li{line-height:1.6}
+.gh-others{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.gh-others summary{cursor:pointer;color:var(--muted);font-size:14px}
+.gh-others h3{font-size:14px;margin:12px 0 6px}.gh-others .gh-steps{font-size:14px}

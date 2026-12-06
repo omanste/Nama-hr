@@ -21,6 +21,11 @@ How to write an entry (one per change, under the day it was made):
 The history before this page existed (26 October – 22 November 2026) was filled in from the project history; its dates
 are the dates of each change on dev.
 
+## 2026-12-06
+- [Attendance · Improvement] Clear steps when the phone refuses its location | خطوات واضحة عندما يرفض الهاتف مشاركة الموقع
+  When someone taps "Check in" and their phone refuses to share its location, a window now shows how to turn it on for their own device (iPhone or iPad with Safari or the portal on the Home Screen, iPhone with Chrome, Android, Windows or Mac), with the other devices under "Other devices" and a "Try again" button. Before, a short red line only said "browser settings". | عند الضغط على «تسجيل حضور» ورفض الهاتف مشاركة الموقع، تظهر الآن نافذة بخطوات تشغيله لجهاز الموظف نفسه (iPhone أو iPad مع Safari أو البوابة على الشاشة الرئيسية، أو iPhone مع Chrome، أو Android، أو Windows، أو Mac)، مع باقي الأجهزة تحت «الأجهزة الأخرى» وزر «حاول مجدداً». وكان يظهر سابقاً سطر أحمر قصير يقول «إعدادات المتصفح» فقط.
+  key: geo-help-steps
+
 ## 2026-12-03
 - [General · Fix] Each scrollbar sits beside the area it moves | كل شريط تمرير بجانب الجزء الذي يحرّكه
   On a computer, the side menu and the page now scroll separately, each with its scrollbar on the outer edge of its own area: in Arabic the menu's scrollbar is at the far right of the screen and the page's at the far left; in English the other way round. The mouse wheel moves only the area under it, the menu stays in place while the page scrolls, and reaching the end of one never moves the other. Switching the language moves the scrollbars at once. Phones are unchanged. | على الكمبيوتر أصبحت القائمة الجانبية والصفحة تتمرران كلٌّ على حدة، ولكلٍّ شريط تمرير على الحافة الخارجية لجزئه: بالعربية شريط القائمة في أقصى يمين الشاشة وشريط الصفحة في أقصى يسارها، وبالإنجليزية العكس. وعجلة الفأرة تحرّك الجزء الذي تحتها فقط، وتبقى القائمة ثابتة أثناء تمرير الصفحة، والوصول إلى نهاية أحدهما لا يحرّك الآخر. وعند تغيير اللغة تنتقل الأشرطة فورًا. والهاتف كما هو.

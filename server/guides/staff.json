@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.11",
- "updated": "2026-12-03",
- "hash": "d3df4a34ed8195ce",
+ "version": "1.12",
+ "updated": "2026-12-06",
+ "hash": "52ea102d01834433",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "خطوات السماح بالموقع عند رفض تسجيل الحضور",
+   "en": "Steps to allow location when check-in is refused"
+  },
   {
    "ar": "نسيت الحضور أو الانصراف: التذكير والتنبيه وتصحيح الحضور (7 أيام)",
    "en": "Forgot to check in or out: reminders, banner, Attendance correction (7 days)"
@@ -31,10 +35,6 @@
   {
    "ar": "الفاتح / الداكن في ملفي، وزر اللغة في الشريط العلوي",
    "en": "Light / dark in My profile; the language button in the top bar"
-  },
-  {
-   "ar": "الهيكل التنظيمي: الأقسام مع مديريها، والخط المتصل مديرك المباشر",
-   "en": "Organization chart: departments with their manager; solid line = your manager"
   }
  ],
  "intro": [],
@@ -516,6 +516,14 @@
        "text": {
         "ar": "من «الرئيسية» اضغط «تسجيل حضور». أولاً موقعك (إلزامي)، ثم الوجه (Face ID) أو البصمة. إن لم يعمل التحقق بالوجه فالتقط صورة بدلاً منه — محاولتان إضافيتان، وبعدها يُحفظ التسجيل «غير موثق» ليراجعه مديرك. وفي نهاية اليوم اضغط «تسجيل انصراف». في الدوام المرن احضر بين 08:30 و09:15، ويصلك تنبيه إن لم تسجّل حضورك.",
         "en": "On “Home” press “Check in”. First your location (required), then Face ID or your fingerprint. If Face ID doesn’t work, take a photo instead — two more tries, after that the check-in is saved as “Unverified” for your manager to review. At the end of the day press “Check out”. Flexible shift: arrive between 08:30 and 09:15; you’re reminded if you haven’t checked in."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "إذا رفض الهاتف مشاركة الموقع تظهر نافذة «اسمح بالموقع لتسجيل الحضور» بخطوات تشغيله لجهازك (iPhone أو Android أو الكمبيوتر)، ثم اضغط «حاول مجدداً».",
+        "en": "If your phone refuses to share its location, the “Allow location to check in” window shows how to turn it on for your device (iPhone, Android or computer); then press “Try again”."
        }
       },
       {

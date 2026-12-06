@@ -6,6 +6,7 @@ import { waTab } from "../wa-settings.js";
 import { departmentsCard } from "../departments.js";
 import { render as rerender } from "../app.js";
 import { holidayEditor } from "../holidays.js";
+import { geoHelp } from "../geo-help.js";
 
 export async function render(el, p, { can }) {
   if (!can.admin()) throw { status: 403 };
@@ -215,7 +216,7 @@ function sitesCard(settings, save) {
       h("div", { class: "row", style: { gap: "8px", marginTop: "8px" } },
         h("button", { class: "btn small", type: "button", onclick: () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(
           (p) => { f.lat.value = p.coords.latitude.toFixed(6); f.lng.value = p.coords.longitude.toFixed(6); toast(`±${Math.round(p.coords.accuracy)} m`); },
-          () => toast(t("ci_geo_denied"), "bad"), { enableHighAccuracy: true, timeout: 15000 }) : toast(t("ci_no_geo"), "bad") }, t("site_here")),
+          (e) => (e.code === 1 ? geoHelp() : toast(t("ci_geo_failed"), "bad")), { enableHighAccuracy: true, timeout: 15000 }) : toast(t("ci_no_geo"), "bad") }, t("site_here")),
         h("button", { class: "btn small", type: "button", onclick: () => f.lat.value && f.lng.value && window.open(`https://maps.google.com/?q=${f.lat.value},${f.lng.value}`, "_blank", "noopener") }, "🗺 ", t("site_map")),
         h("button", { class: "btn small danger", type: "button", onclick: () => box.remove() }, t("delete"))));
     box.read = () => ({ id: s.id, name_ar: f.name_ar.value, name_en: f.name_en.value, lat: f.lat.value, lng: f.lng.value, radius_m: Number(f.radius_m.value) });
