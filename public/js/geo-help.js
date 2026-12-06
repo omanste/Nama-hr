@@ -53,6 +53,38 @@ const TITLES = {
 };
 const block = (k, open = true) => h("div", { class: "gh-block" }, open ? null : h("h3", null, TITLES[k]()), h("ol", { class: "gh-steps" }, STEPS[k]().map((s) => h("li", null, s))));
 
+/** Has the phone decided? "granted" | "denied" | "prompt" | "unknown" (an older phone can't tell) */
+export async function geoState() {
+  try { const p = await navigator.permissions.query({ name: "geolocation" }); return p.state || "unknown"; } catch { return "unknown"; }
+}
+// location worked once on this device: no "press Allow" screen again (an iPhone may ask every day; it gets the question only)
+const MARK = "hr_geo_ok";
+export const geoWorkedHere = () => { try { return localStorage.getItem(MARK) === "1"; } catch { return false; } };
+export const markGeoWorked = () => { try { localStorage.setItem(MARK, "1"); } catch { /* private mode: the screen may show again */ } };
+
+/** Before the phone's own question: "Your phone will ask for your location — press Allow". true = Continue, false = Cancel. */
+export function askFirst({ kind = deviceKind() } = {}) {
+  const ios = kind === "ios" || kind === "ios-chrome";
+  return new Promise((resolve) => {
+    let answer = false;
+    // a drawing of the phone's question with "Allow" picked out (not a picture of the real one: it differs by phone)
+    const mock = h("div", { class: `gh-mock ${ios ? "ios" : "droid"}`, "aria-hidden": "true" },
+      h("div", { class: "gh-mock-q" }, W(`يريد «${location.hostname}» استخدام موقعك الحالي`, `“${location.hostname}” would like to use your current location`)),
+      h("div", { class: "gh-mock-btns" }, h("span", { class: "no" }, W("عدم السماح", "Don't Allow")), h("span", { class: "yes" }, W("السماح", "Allow"), h("i", { class: "gh-tap" }, "👆"))));
+    const dlg = h("dialog", { class: "dialog gh-dialog gh-ask" },
+      h("div", { class: "gh-pin" }, "📍"),
+      h("h2", null, W("هاتفك سيسألك عن موقعك", "Your phone will ask for your location")),
+      h("p", { class: "gh-lead" }, W("لتسجيل الحضور اضغط ", "To check in, press "), h("b", null, W("«السماح»", "“Allow”")), W(" في الرسالة التالية.", " on the next message.")),
+      mock,
+      h("p", { class: "sub" }, W("لا تضغط «عدم السماح» — وإلا ستحتاج تغيير الإعدادات.", "Don't press “Don't Allow” — otherwise you'll need to change your settings.")),
+      h("div", { class: "gh-ask-btns" },
+        h("button", { class: "btn primary big", type: "button", onclick: () => { answer = true; dlg.close(); } }, W("متابعة", "Continue")),
+        h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, W("إلغاء", "Cancel"))));
+    dlg.addEventListener("close", () => { dlg.remove(); resolve(answer); });
+    document.body.append(dlg); dlg.showModal();
+  });
+}
+
 /** The window; resolves true for "Try again", false for "Close". */
 export function geoHelp({ kind = deviceKind() } = {}) {
   const mine = STEPS[kind] ? kind : null;

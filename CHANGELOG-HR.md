@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-06
+- [Attendance · Improvement] "Press Allow" before the phone asks for the location | «اضغط السماح» قبل أن يسأل الهاتف عن الموقع
+  The first time someone checks in on a phone, the portal shows a simple screen before the phone's own question: "Your phone will ask for your location — press Allow", with a picture of the message and the Allow button marked in green. This prevents most cases of pressing "Don't Allow" by mistake, which can only be fixed in the phone's settings. People whose phone already allows location never see it. | عند أول تسجيل حضور على الهاتف، تعرض البوابة شاشة بسيطة قبل سؤال الهاتف نفسه: «هاتفك سيسألك عن موقعك — اضغط السماح»، مع صورة للرسالة وزر «السماح» مميّز بالأخضر. وهذا يمنع معظم حالات الضغط على «عدم السماح» بالخطأ، والتي لا تُصلح إلا من إعدادات الهاتف. ومن يسمح هاتفه بالموقع مسبقاً لا يراها.
+  key: geo-ask-first
 - [Attendance · Improvement] Clear steps when the phone refuses its location | خطوات واضحة عندما يرفض الهاتف مشاركة الموقع
   When someone taps "Check in" and their phone refuses to share its location, a window now shows how to turn it on for their own device (iPhone or iPad with Safari or the portal on the Home Screen, iPhone with Chrome, Android, Windows or Mac), with the other devices under "Other devices" and a "Try again" button. Before, a short red line only said "browser settings". | عند الضغط على «تسجيل حضور» ورفض الهاتف مشاركة الموقع، تظهر الآن نافذة بخطوات تشغيله لجهاز الموظف نفسه (iPhone أو iPad مع Safari أو البوابة على الشاشة الرئيسية، أو iPhone مع Chrome، أو Android، أو Windows، أو Mac)، مع باقي الأجهزة تحت «الأجهزة الأخرى» وزر «حاول مجدداً». وكان يظهر سابقاً سطر أحمر قصير يقول «إعدادات المتصفح» فقط.
   key: geo-help-steps

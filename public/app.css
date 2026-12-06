@@ -996,3 +996,17 @@ dialog.dialog.xwide{max-width:min(1180px,calc(100vw - 24px));width:min(1180px,ca
 .gh-steps{margin:0;padding-inline-start:22px;display:grid;gap:8px}.gh-steps li{line-height:1.6}
 .gh-others{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.gh-others summary{cursor:pointer;color:var(--muted);font-size:14px}
 .gh-others h3{font-size:14px;margin:12px 0 6px}.gh-others .gh-steps{font-size:14px}
+/* before the phone's own question: "press Allow" (../js/geo-help.js askFirst) */
+.gh-ask{text-align:center}.gh-ask h2{font-size:20px;margin:4px 0 6px}
+.gh-pin{font-size:44px;line-height:1}
+.gh-lead{font-size:17px;margin:0 0 12px}.gh-lead b{color:var(--ok)}
+.gh-mock{margin:6px auto 10px;max-width:290px;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px;box-shadow:0 6px 18px -10px rgba(0,0,0,.35)}
+.gh-mock-q{padding:14px 14px 12px;font-weight:600;overflow-wrap:anywhere}
+.gh-mock-btns{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.gh-mock-btns span{padding:10px 6px;position:relative}.gh-mock-btns .no{color:var(--muted);border-inline-end:1px solid var(--line)}
+.gh-mock-btns .yes{color:#fff;background:var(--ok);font-weight:700;animation:gh-pulse 1.6s ease-in-out infinite}
+.gh-mock.droid{border-radius:20px}.gh-mock.droid .gh-mock-btns{gap:8px;padding:0 12px 12px;border-top:0}.gh-mock.droid .gh-mock-btns span{border-radius:999px;border:0}.gh-mock.droid .no{background:var(--surface)}
+.gh-tap{position:absolute;inset-inline-end:6px;bottom:-6px;font-style:normal;font-size:20px}
+@keyframes gh-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--ok) 0%,transparent)}}
+@media (prefers-reduced-motion:reduce){.gh-mock-btns .yes{animation:none}}
+.gh-ask-btns{display:grid;gap:8px;margin-top:12px}.gh-ask-btns .big{font-size:17px;padding:12px}

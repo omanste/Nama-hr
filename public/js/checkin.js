@@ -4,7 +4,7 @@ import { api } from "./api.js";
 import { t, nm, getLang } from "./i18n.js";
 import { h, toast, errText, viewFile, confirm } from "./ui.js";
 import { render as rerender } from "./app.js";
-import { geoHelp } from "./geo-help.js";
+import { geoHelp, geoState, askFirst, geoWorkedHere, markGeoWorked } from "./geo-help.js";
 
 const DEVICE_KEY = "nama.device";
 /** A random id for this browser (Phase 2 will ask HR to approve new devices). */
@@ -107,8 +107,10 @@ async function start(kind, st, btn) {
     if (!st.consent) { if (!(await notice())) return; await api.post("/api/attendance/checkin/consent", {}); st.consent = true; }
     let pos = null;
     if (V.location) {
+      // the phone hasn't been asked yet: first a clear screen — "press Allow on the next message"
+      if (!geoWorkedHere() && ["prompt", "unknown"].includes(await geoState()) && !(await askFirst())) return;
       toast(t("ci_locating"));
-      try { pos = await locate(); } catch (e) {
+      try { pos = await locate(); markGeoWorked(); } catch (e) {
         // refused: the steps for this phone (iPhone, Android, computer), and "Try again"
         if (e.denied) { again = await geoHelp(); return; }
         toast(`${e.message} ${t("ci_loc_required")}`, "bad", 9000); return;

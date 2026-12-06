@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.12",
+ "version": "1.13",
  "updated": "2026-12-06",
- "hash": "52ea102d01834433",
+ "hash": "23726f3e6c077b4f",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "شاشة «اضغط السماح» قبل سؤال الهاتف عن الموقع",
+   "en": "Press Allow screen before the phone asks for location"
+  },
   {
    "ar": "خطوات السماح بالموقع عند رفض تسجيل الحضور",
    "en": "Steps to allow location when check-in is refused"
@@ -31,10 +35,6 @@
   {
    "ar": "البانتري أصبح الضيافة",
    "en": "Pantry is now Hospitality · الضيافة"
-  },
-  {
-   "ar": "الفاتح / الداكن في ملفي، وزر اللغة في الشريط العلوي",
-   "en": "Light / dark in My profile; the language button in the top bar"
   }
  ],
  "intro": [],
@@ -522,8 +522,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "إذا رفض الهاتف مشاركة الموقع تظهر نافذة «اسمح بالموقع لتسجيل الحضور» بخطوات تشغيله لجهازك (iPhone أو Android أو الكمبيوتر)، ثم اضغط «حاول مجدداً».",
-        "en": "If your phone refuses to share its location, the “Allow location to check in” window shows how to turn it on for your device (iPhone, Android or computer); then press “Try again”."
+        "ar": "في المرة الأولى تخبرك البوابة أن هاتفك سيسألك عن موقعك: اضغط «متابعة» ثم «السماح» في رسالة الهاتف. إذا رفض الهاتف مشاركة الموقع تظهر نافذة «اسمح بالموقع لتسجيل الحضور» بخطوات تشغيله لجهازك (iPhone أو Android أو الكمبيوتر)، ثم اضغط «حاول مجدداً».",
+        "en": "The first time, the portal tells you that your phone will ask for your location: press “Continue”, then “Allow” on your phone’s message. If your phone refuses to share its location, the “Allow location to check in” window shows how to turn it on for your device (iPhone, Android or computer); then press “Try again”."
        }
       },
       {
