@@ -165,6 +165,13 @@ test("weekly report: by department without names for the CEO; HR and the manager
   assert.equal(sales.mission, 1);
   const h = (await hr.c.get(`/api/attendance/report?${q}`)).data;
   assert.ok(h.people.some((p) => p.employee.id === s.emp.id));
+  // the person's numbers for the report's own period (the report's % opens «Why…?» with it) are the report's numbers
+  const row = h.people.find((p) => p.employee.id === s.emp.id);
+  const one = (await hr.c.get(`/api/attendance/employee/${s.emp.id}?${q}`)).data;
+  assert.deepEqual([one.from, one.to, one.summary.workDays, one.summary.onTime, one.summary.compliance], ["2026-10-25", "2026-10-29", row.workDays, row.onTime, row.compliance]);
+  assert.equal((await hr.c.get(`/api/attendance/employee/${s.emp.id}?from=2026-10-29&to=2026-10-25`)).status, 400);
+  assert.equal((await hr.c.get(`/api/attendance/employee/${s.emp.id}?from=2025-01-01&to=2026-10-29`)).status, 400);
+  assert.equal((await ceo.c.get(`/api/attendance/employee/${s.emp.id}?${q}`)).status, 403);
   // the manager's decision is stamped with the real clock, so count corrections settled up to today
   const realToday = new Date().toISOString().slice(0, 10);
   assert.equal((await hr.c.get(`/api/attendance/report?from=2026-10-25&to=${realToday > "2026-10-29" ? realToday : "2026-10-29"}`)).data.corrections, 1);

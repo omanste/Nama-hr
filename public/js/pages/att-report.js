@@ -81,7 +81,10 @@ export async function render(el, _p, { me, can, query }) {
   const csv = h("a", { class: "btn", href: "#" }, "⬇ ", t("download_excel"));
 
   // short two-line headers and compact cells, so every column fits in the card without scrolling (phones: one card per person)
-  const COLS = [["att_h_work", (s) => num(s.workDays)], ["att_h_compliance", (s) => pct(s.compliance)],
+  let shown = null; // the report on screen (its period): a person's % opens «Why…?» for this same period, so the figures match
+  const whyPct = (s) => (s.employee && shown && s.compliance !== null && s.compliance < 100
+    ? h("a", { class: "aw-pct", href: `#/attendance/why?emp=${s.employee.id}&from=${shown.from}&to=${shown.to}&source=${source}&back=report`, title: t("att_why_link") }, pct(s.compliance)) : pct(s.compliance));
+  const COLS = [["att_h_work", (s) => num(s.workDays)], ["att_h_compliance", whyPct],
     ["att_h_late", (s) => pair(s.late, s.lateMin)], ["att_h_early", (s) => pair(s.early, s.earlyMin)],
     ["att_h_missing", (s) => (s.missing >= 3 ? h("b", { class: "bad-text", title: t("att_missing_repeated") }, "⚠️ ", num(s.missing)) : num(s.missing))],
     ["att_h_corr", (s) => (s.corrApproved || s.corrRejected || s.corrPending ? h("span", { class: "pair1", title: t("att_corr_title") }, h("b", null, num(s.corrApproved || 0)), h("small", null, ` ✓ · ${num(s.corrRejected || 0)} ✗${s.corrPending ? ` · ${num(s.corrPending)} ⏳` : ""}`)) : "—")], ["att_h_absent", (s) => num(s.absent)], ["att_h_pending", (s) => num(s.pending)],
@@ -133,7 +136,7 @@ export async function render(el, _p, { me, can, query }) {
     qs.set("source", source);
     csv.href = `/api/attendance/report?${qs}&format=csv`;
     let r;
-    try { r = await api.get(`/api/attendance/report?${qs}`); } catch (e) { clear(out).append(empty(errText(e))); return; }
+    try { r = await api.get(`/api/attendance/report?${qs}`); shown = r; } catch (e) { clear(out).append(empty(errText(e))); return; }
     const T = r.total;
     clear(out).append(...[
       sourceNote(source),

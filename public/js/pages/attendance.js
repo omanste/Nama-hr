@@ -133,7 +133,9 @@ export async function render(el, _p, { me, query, can }) {
     srcTabs,
     sourceNote(source),
     notes,
-    summaryTiles(d.summary, `#/attendance/why?${own ? "" : `emp=${empId}&`}m=${month}&source=${source}&from=sheet`),
+    summaryTiles(d.summary, `#/attendance/why?${own ? "" : `emp=${empId}&`}m=${month}&source=${source}&back=sheet`),
+    // the tiles are for this month: a report for a week or another period can show another %
+    h("p", { class: "sub aw-month-note" }, t("att_month_rate_note", { m: new Intl.DateTimeFormat(loc(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`)) })),
     h("section", { class: "card", style: { marginTop: "16px" } },
       h("div", { class: "card-head" }, h("h2", null, t("att_days")), h("span", { class: "sub" }, d.flex && d.days.some((x) => x.shift && x.shift.flex) ? t("att_policy_flex", { a: clockText(d.flex.from), b: clockText(d.flex.to), n: num(d.flex.hours) }) : t("att_policy_note", { n: d.grace ?? 15 }))),
       d.days.length ? dayRows(d.days, { source, own, today: todayIso(), onCorrect: !own && can.edit() ? (x) => hrCorrect(x) : null }) : empty()),

@@ -95,6 +95,17 @@ try {
   assert.match(await a.textContent(".pl-row .pl-dur"), /(min|د)$/);
   await a.click(".pl-row");
   await a.waitForSelector(".pl-detail .pl-steps li");
+  // the attendance report: a person's % opens «Why…?» for the report's own period — the same %
+  await a.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close())); // the order list window above
+  await a.goto(`${t.base}/#/attendance/report?from=2026-10-25&to=2026-10-25&source=fingerprint`);
+  await a.waitForSelector("a.aw-pct >> visible=true"); // (a phone: the person's card)
+  const repPct = (await a.textContent("a.aw-pct >> visible=true")).trim();
+  await a.click("a.aw-pct >> visible=true");
+  await a.waitForSelector(".aw-card");
+  assert.ok((await a.textContent("h1")).includes(repPct), `the same % (${repPct})`);
+  assert.match(await a.textContent(".aw-month"), /25\/10\/2026/);
+  await a.click("a.back");
+  await a.waitForSelector("a.aw-pct >> visible=true");
   assert.deepEqual(pageErrors, []);
   console.log("e2e smoke: ok");
 } finally {

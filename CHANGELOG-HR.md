@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-07
+- [Attendance · Fix] The compliance % in the attendance report opens its reasons for the same period | نسبة الالتزام في تقرير الحضور تفتح أسبابها للفترة نفسها
+  A person's % in the attendance report now opens the reasons for the report's own period, so the figures match; the person's sheet says its figures are for the month, which can differ from a week's report | نسبة الموظف في تقرير الحضور تفتح الآن الأسباب لفترة التقرير نفسها فتتطابق الأرقام، وكشف الموظف يوضح أن أرقامه للشهر وقد تختلف عن تقرير أسبوع
+  key: att-report-why-period
 - [Attendance · Improvement] "Why is my compliance?" opens from the compliance tile | «لماذا نسبة التزامي؟» تُفتح من مربع نسبة الالتزام
   The reasons now open on their own page when you tap the compliance tile, instead of above the table, with a button back to the attendance table; tapping a date opens the table at that day | الأسباب تُفتح الآن في صفحة مستقلة عند الضغط على مربع نسبة الالتزام بدلاً من ظهورها فوق الجدول، مع زر للرجوع إلى جدول الحضور؛ والضغط على تاريخ يفتح الجدول عند ذلك اليوم
   key: att-compliance-why-page

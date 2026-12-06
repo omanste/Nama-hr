@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.18",
- "updated": "2026-12-03",
- "hash": "1bbc8d4b7bfeff68",
+ "version": "1.19",
+ "updated": "2026-12-07",
+ "hash": "a5668a0aa5e8ab7e",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الحضور: نسبة الالتزام في التقرير تفتح أسبابها للفترة نفسها",
+   "en": "Attendance: the report's compliance % opens its reasons for the same period"
+  },
   {
    "ar": "قائمة طلبات الضيافة: سطر لكل طلب مع الأوقات والمدة",
    "en": "Hospitality order list: one line per order with times and duration"
@@ -31,10 +35,6 @@
   {
    "ar": "البانتري أصبح الضيافة",
    "en": "Pantry is now Hospitality · الضيافة"
-  },
-  {
-   "ar": "تبويب الهيكل التنظيمي في ملف الموظف",
-   "en": "Organization chart tab on the staff profile"
   }
  ],
  "intro": [
@@ -711,8 +711,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "في «تقارير الحضور» والملف الشهري: البصمات الناقصة لكل موظف (⚠️ عند 3 أو أكثر) والتصحيحات المعتمدة والمرفوضة والمنتظرة. واليوم الذي أُغلق في 23:59 يظهر «انصراف غير مسجّل» ولا تُحتسب ساعاته حتى يُصحَّح.",
-        "en": "In “Attendance reports” and the monthly file: each person’s missing punches (⚠️ at 3 or more) and the approved, rejected and waiting corrections. A day closed at 23:59 shows “Missing check-out” and its hours don’t count until corrected."
+        "ar": "في «تقارير الحضور» والملف الشهري: البصمات الناقصة لكل موظف (⚠️ عند 3 أو أكثر) والتصحيحات المعتمدة والمرفوضة والمنتظرة. واليوم الذي أُغلق في 23:59 يظهر «انصراف غير مسجّل» ولا تُحتسب ساعاته حتى يُصحَّح. اضغط نسبة الالتزام لموظف لترى أسبابها للفترة نفسها؛ أما كشف الموظف فيعرض الشهر، لذا قد تختلف النسبة بينهما.",
+        "en": "In “Attendance reports” and the monthly file: each person’s missing punches (⚠️ at 3 or more) and the approved, rejected and waiting corrections. A day closed at 23:59 shows “Missing check-out” and its hours don’t count until corrected. Tap a person’s compliance % to see its reasons for the same period; their sheet shows the month, so its % can differ."
        },
        "small": true
       }

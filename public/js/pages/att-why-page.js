@@ -46,19 +46,27 @@ export async function render(el, _p, { me, query }) {
   if (!empId) { el.append(empty(t("no_profile"))); return; }
   const month = /^\d{4}-\d{2}$/.test(query.get("m") || "") ? query.get("m") : todayIso().slice(0, 7);
   const source = currentSource(query);
-  const d = await api.get(`/api/attendance/employee/${empId}?month=${month}&source=${source}`);
+  // a period (opened from the attendance report: the report's own from–to, so the % is the same) or a month (the sheet)
+  const iso = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : null);
+  const pFrom = iso(query.get("from")), pTo = iso(query.get("to"));
+  const period = pFrom && pTo ? { from: pFrom, to: pTo } : null;
+  const d = await api.get(`/api/attendance/employee/${empId}?${period ? `from=${period.from}&to=${period.to}` : `month=${month}`}&source=${source}`);
   const own = d.own;
-  const sheet = `#/attendance?${own ? "" : `emp=${empId}&`}m=${month}&source=${source}`;
-  // back to the sheet: the browser's Back when this page was opened from its tile (the sheet keeps its place), else open it
-  const fromSheet = query.get("from") === "sheet";
-  const toSheet = (e) => { if (fromSheet && canGoBack()) { e.preventDefault(); history.back(); } };
-  const backText = own ? t("att_why_back") : t("att_why_back_name", { name: nm(d.employee) });
-  const monthName = new Intl.DateTimeFormat(loc(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
+  const sheetOf = (m) => `#/attendance?${own ? "" : `emp=${empId}&`}m=${m}&source=${source}`;
+  const sheet = sheetOf(period ? period.to.slice(0, 7) : month);
+  // back: to the report when opened from it, else to the sheet; the browser's Back when that page is the one before (it
+  // keeps its place and period), else open it
+  const back = query.get("back") === "report" ? "report" : query.get("back") === "sheet" ? "sheet" : null;
+  const backHref = back === "report" ? "#/attendance/report" : sheet;
+  const toSheet = (e) => { if (back && canGoBack()) { e.preventDefault(); history.back(); } };
+  const backText = back === "report" ? t("att_why_back_report") : own ? t("att_why_back") : t("att_why_back_name", { name: nm(d.employee) });
+  const monthName = period ? t("att_why_period", { a: dmy(period.from), b: dmy(period.to) })
+    : new Intl.DateTimeFormat(loc(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
   const w = complianceWhy(d.days);
   el.append(
-    h("a", { class: "back", href: sheet, onclick: toSheet }, h("span", { "aria-hidden": "true" }, getLang() === "ar" ? "→ " : "← "), backText),
+    h("a", { class: "back", href: backHref, onclick: toSheet }, h("span", { "aria-hidden": "true" }, getLang() === "ar" ? "→ " : "← "), backText),
     h("div", { class: "page-head" }, h("h1", null, w.rate === null ? t("att_compliance") : withPct(t(own ? "att_why_title_own" : "att_why_title", { p: "\u0001" }), w.rate))),
     h("p", { class: "sub aw-month" }, own ? monthName : `${nm(d.employee)} · ${monthName}`),
-    whyCard(d, own, { onDay: (x) => location.replace(`${sheet}&day=${x}`) }) || empty(t("att_why_none")),
-    h("div", { class: "row aw-back-row" }, h("a", { class: "btn primary big", href: sheet, onclick: toSheet }, getLang() === "ar" ? "→ " : "← ", t("att_why_back_table"))));
+    whyCard(d, own, { onDay: (x) => { location.hash = `${sheetOf(x.slice(0, 7)).slice(1)}&day=${x}`; } }) || empty(t("att_why_none")),
+    h("div", { class: "row aw-back-row" }, h("a", { class: "btn primary big", href: backHref, onclick: toSheet }, getLang() === "ar" ? "→ " : "← ", back === "report" ? t("att_why_back_report") : t("att_why_back_table"))));
 }

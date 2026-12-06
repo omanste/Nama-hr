@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.15",
+ "version": "1.16",
  "updated": "2026-12-07",
- "hash": "ac610a6451bdeaee",
+ "hash": "3edaffc8d6bb1953",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الحضور: نسبة الالتزام في التقرير تفتح أسبابها للفترة نفسها",
+   "en": "Attendance: the report's compliance % opens its reasons for the same period"
+  },
   {
    "ar": "الحضور: «لماذا نسبة التزامي؟» تُفتح من مربع نسبة الالتزام",
    "en": "Attendance: «Why is my compliance?» opens from the compliance tile"
@@ -31,10 +35,6 @@
   {
    "ar": "نسيت الحضور أو الانصراف: التذكير والتنبيه وتصحيح الحضور (7 أيام)",
    "en": "Forgot to check in or out: reminders, banner, Attendance correction (7 days)"
-  },
-  {
-   "ar": "«رجوع» يعيدك إلى حيث كنت",
-   "en": "Back returns to exactly where you were"
   }
  ],
  "intro": [],
@@ -729,8 +729,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "نسبتك أقل من 100%؟ اضغط مربع «نسبة الالتزام» لتفتح صفحة «لماذا نسبة التزامي؟»: تبيّن الأيام التي لم تُحسب في الوقت وسببها (تأخير، خروج مبكر، بصمة ناقصة، غياب، بانتظار الموافقة) وكم تخفض النسبة، مع اقتراح وزر للطلب المناسب، وهدف الشهر القادم. اضغط تاريخاً لتنتقل إلى ذلك اليوم في الجدول، و«رجوع إلى حضوري» يعيدك إلى الجدول.",
-        "en": "Below 100%? Tap the “Compliance” tile to open “Why is my compliance…?”: it shows the days not counted on time and why (late, left early, missing punch, absent, waiting for approval), how much each costs, a suggestion with the button for the right request, and next month’s target. Tap a date to jump to that day in the table; “Back to my attendance” returns to the table."
+        "ar": "نسبتك أقل من 100%؟ اضغط مربع «نسبة الالتزام» لتفتح صفحة «لماذا نسبة التزامي؟»: تبيّن الأيام التي لم تُحسب في الوقت وسببها (تأخير، خروج مبكر، بصمة ناقصة، غياب، بانتظار الموافقة) وكم تخفض النسبة، مع اقتراح وزر للطلب المناسب، وهدف الشهر القادم. اضغط تاريخاً لتنتقل إلى ذلك اليوم في الجدول، و«رجوع إلى حضوري» يعيدك إلى الجدول. النسبة في كشفك للشهر المختار، وقد تختلف عن تقرير لأسبوع.",
+        "en": "Below 100%? Tap the “Compliance” tile to open “Why is my compliance…?”: it shows the days not counted on time and why (late, left early, missing punch, absent, waiting for approval), how much each costs, a suggestion with the button for the right request, and next month’s target. Tap a date to jump to that day in the table; “Back to my attendance” returns to the table. The % on your sheet is for the chosen month, and can differ from a report for a week."
        }
       }
      ]

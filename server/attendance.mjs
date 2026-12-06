@@ -404,9 +404,17 @@ export function registerAttendance(api, ctx) {
     if (!emp) throw new HttpError(404, "not_found", "Not found");
     if (!canSeeAttendance(db, req.sess, emp)) throw forbidden();
     const today = ctx.today();
-    const month = req.query.get("month") || today.slice(0, 7);
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw err(400, "invalid", "month must be YYYY-MM", "month");
-    const from = `${month}-01`, to = lastDayOf(month);
+    // a month (the sheet), or a period (from–to: the report's period, so its compliance % reads the same here)
+    let month = req.query.get("month") || today.slice(0, 7), from, to;
+    if (req.query.get("from") || req.query.get("to")) {
+      from = req.query.get("from"); to = req.query.get("to");
+      if (!isIsoDate(from) || !isIsoDate(to) || to < from) throw err(400, "invalid", "Choose a valid period");
+      if (addDays(from, 500) < to) throw err(400, "invalid", "At most about 16 months at a time");
+      month = to.slice(0, 7);
+    } else {
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw err(400, "invalid", "month must be YYYY-MM", "month");
+      from = `${month}-01`; to = lastDayOf(month);
+    }
     const source = sourceOf(req.query.get("source"));
     const { days, dataFrom, dataTo } = employeeDays(db, emp, from, to, today, source, clockMin(ctx.clock()));
     const review = db.prepare("SELECT r.*, u.username FROM att_reviews r LEFT JOIN users u ON u.id=r.user_id WHERE r.employee_id=? AND r.month=?").get(emp.id, month) || null;
@@ -415,7 +423,7 @@ export function registerAttendance(api, ctx) {
       verify: verifyFor(db, emp), checksOff: checksOff(db, emp),
       grace: Number(getSetting(db, "late_grace_min", 15)) || 0,
       flex: (() => { const f = flexRules(db); return f ? { from: f.from, to: f.to, hours: f.hours } : null; })(),
-      month, source, days, summary: summarize(days), review, linked, dataFrom, dataTo, start: getSetting(db, "attendance_start", null),
+      month, from, to, source, days, summary: summarize(days), review, linked, dataFrom, dataTo, start: getSetting(db, "attendance_start", null),
       own: !!(req.sess.employee && req.sess.employee.id === emp.id), exempt: attendanceExempt(db).includes(emp.id) });
   });
   // the person confirms they reviewed the month, or notes what is wrong (HR is told)
