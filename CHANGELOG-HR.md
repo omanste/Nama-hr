@@ -25,6 +25,9 @@ are the dates of each change on dev.
 - [Profiles · Improvement] The emergency contact field is now called "Emergency contact name" | حقل جهة الاتصال للطوارئ أصبح «اسم جهة الاتصال في حالات الطوارئ»
   In the profile form, the field for the emergency contact's name has a clearer label | في نموذج الملف الشخصي أصبح عنوان حقل اسم جهة الاتصال في حالات الطوارئ أوضح
   key: profile-emergency-name-label
+- [Profiles · Improvement] The profile's emergency contact section is now called "Emergency contact" in clearer Arabic | قسم «جهة الاتصال للطوارئ» في الملف الشخصي أصبح «جهة الاتصال في حالات الطوارئ»
+  The section title on the profile page matches the form's wording | عنوان القسم في صفحة الملف الشخصي يطابق صياغة النموذج
+  key: profile-emergency-section-title
 - [Attendance · Fix] From the attendance report, a person's sheet opens for the report's period | من تقرير الحضور يُفتح كشف الموظف لفترة التقرير
   Clicking a name in the attendance report opens that person's sheet for the same period, so the compliance % and every figure match the report; "Show the whole month" switches to the month | الضغط على اسم الموظف في تقرير الحضور يفتح كشفه للفترة نفسها، فتتطابق نسبة الالتزام وكل الأرقام مع التقرير؛ و«عرض الشهر كاملاً» يعرض الشهر
   key: att-report-sheet-period

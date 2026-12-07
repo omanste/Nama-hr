@@ -472,7 +472,7 @@ const D = {
   cal_vis_personal: ["شخصي — أنا فقط", "Personal — only me"], cal_vis_company: ["مشترك مع جميع الموظفين", "Shared with all staff"],
   cal_hint_personal: ["لا يراه أحد غيرك.", "Nobody else sees it."], cal_hint_shared: ["يظهر في تقويم جميع الموظفين باسمك.", "Shows on every staff member's calendar, with your name."],
   cal_added_by: ["أضافه {name}", "added by {name}"],
-  sec_address: ["العنوان", "Address"], emergency_person: ["الاسم", "Name"], sec_emergency: ["جهة الاتصال للطوارئ", "Emergency contact"],
+  sec_address: ["العنوان", "Address"], emergency_person: ["الاسم", "Name"], sec_emergency: ["جهة الاتصال في حالات الطوارئ", "Emergency contact"],
   place_other: ["أخرى…", "Other…"], place_other_hint: ["اكتب المكان", "Type the place"],
   address_hint: ["مثال: سكة 1234، مبنى 56، شقة 7", "e.g. Way 1234, Building 56, Flat 7"],
   f_bank_name: ["البنك", "Bank"], f_bank_account: ["رقم الحساب", "Account number"], f_bank_iban: ["رقم الآيبان (IBAN)", "IBAN"], f_photo_file_id: ["الصورة الشخصية", "Profile photo"],
