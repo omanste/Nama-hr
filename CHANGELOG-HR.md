@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-07
+- [Profiles · Improvement] The emergency contact field is now called "Emergency contact name" | حقل جهة الاتصال للطوارئ أصبح «اسم جهة الاتصال في حالات الطوارئ»
+  In the profile form, the field for the emergency contact's name has a clearer label | في نموذج الملف الشخصي أصبح عنوان حقل اسم جهة الاتصال في حالات الطوارئ أوضح
+  key: profile-emergency-name-label
 - [Attendance · Fix] From the attendance report, a person's sheet opens for the report's period | من تقرير الحضور يُفتح كشف الموظف لفترة التقرير
   Clicking a name in the attendance report opens that person's sheet for the same period, so the compliance % and every figure match the report; "Show the whole month" switches to the month | الضغط على اسم الموظف في تقرير الحضور يفتح كشفه للفترة نفسها، فتتطابق نسبة الالتزام وكل الأرقام مع التقرير؛ و«عرض الشهر كاملاً» يعرض الشهر
   key: att-report-sheet-period
