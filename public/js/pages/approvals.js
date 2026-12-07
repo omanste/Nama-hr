@@ -1,6 +1,6 @@
 import { api } from "../api.js";
 import { t, nm, getLang } from "../i18n.js";
-import { h, when, amountText, daysText, pageHead, empty, select, field, dmy, toast, errText, todayIso, confirm, viewFile, avatar } from "../ui.js";
+import { h, when, amountText, daysText, pageHead, empty, select, field, dmy, toast, errText, todayIso, confirm, viewFile, avatar, balText } from "../ui.js";
 import { render as rerender } from "../app.js";
 import { decide } from "./request.js";
 import { flagLabel } from "../checkin.js";
@@ -65,7 +65,7 @@ export async function render(el, _p, { me }) {
       h("dl", { class: "facts" },
         h("div", null, h("dt", null, t("date")), h("dd", null, when(r))),
         h("div", null, h("dt", null, t("amount")), h("dd", null, amountText(r))),
-        ["annual", "emergency", "umrah"].includes(r.type) ? h("div", null, h("dt", null, t("current_balance")), h("dd", null, daysText(r.balance))) : null,
+        ["annual", "emergency", "umrah"].includes(r.type) ? h("div", null, h("dt", null, t("current_balance")), h("dd", null, balText(r.balance))) : null,
         r.reason ? h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("reason")), h("dd", null, r.reason)) : null),
       h("div", { class: "row", style: { marginTop: "14px" } },
         h("button", { class: "btn ok", type: "button", onclick: async () => { if (await decide(r.id, "approve", r)) rerender(); } }, t("approve")),

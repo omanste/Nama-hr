@@ -2,7 +2,7 @@
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { appliesTo } from "../leave-types.js";
-import { h, field, select, toast, errText, showFieldError, backLink, daysText, num, dmy, todayIso, empty } from "../ui.js";
+import { h, field, select, toast, errText, showFieldError, backLink, daysText, num, dmy, todayIso, empty, balText } from "../ui.js";
 
 // mirrors server/leave.mjs TYPES (the server enforces every limit; this only guides the form)
 const RULES = {
@@ -72,8 +72,8 @@ export async function render(el, _p, { me, query }) {
     calc.replaceChildren(...[
       h("dl", { class: "facts" },
         h("div", null, h("dt", null, t("this_request")), h("dd", { class: "num" }, R.hours ? t("hours", { n: num(m / 60) }) : daysText(m))),
-        R.deduct ? h("div", null, h("dt", null, t("bal_available")), h("dd", { class: "num" }, daysText(L.available))) : null,
-        R.deduct ? h("div", null, h("dt", null, t("available_after")), h("dd", { class: "num", style: { color: over ? "var(--bad)" : null } }, daysText(L.available - m))) : null,
+        R.deduct ? h("div", null, h("dt", null, t("bal_available")), h("dd", { class: "num" }, balText(L.available))) : null,
+        R.deduct ? h("div", null, h("dt", null, t("available_after")), h("dd", { class: "num", style: { color: over ? "var(--bad)" : null } }, balText(L.available - m))) : null,
         max ? h("div", null, h("dt", null, t("max_allowed")), h("dd", { class: "num" }, t("up_to", { n: t("days", { n: max }) }))) : null),
       h("p", { class: "sub", style: { margin: "10px 0 0" } }, t("rule_" + type, { n: num(settings.early_free_hours_month ?? 4) }), R.unpaid ? ` · ${t("unpaid_note")}` : ""),
       R.deduct && d > 0 && workDays(start.value, end.value) < d ? h("p", { class: "sub", style: { margin: "4px 0 0" } }, t("holidays_excluded")) : null,

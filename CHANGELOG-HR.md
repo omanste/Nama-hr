@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-07
+- [Leave · Improvement] Leave balances show whole days | أرصدة الإجازات تظهر بالأيام الكاملة
+  A balance such as 44.41 days now shows as 44 days (rounded down) on the profile, the home page and requests; hours taken from annual leave still count | رصيد مثل 44.41 يوماً يظهر الآن 44 يوماً (مقرّباً للأقل) في الملف الشخصي والرئيسية والطلبات، وتبقى الساعات المأخوذة من الإجازة السنوية محسوبة
+  key: leave-balance-whole-days
 - [Profiles · Improvement] The emergency contact field is now called "Emergency contact name" | حقل جهة الاتصال للطوارئ أصبح «اسم جهة الاتصال في حالات الطوارئ»
   In the profile form, the field for the emergency contact's name has a clearer label | في نموذج الملف الشخصي أصبح عنوان حقل اسم جهة الاتصال في حالات الطوارئ أوضح
   key: profile-emergency-name-label

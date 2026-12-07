@@ -1,6 +1,6 @@
 import { api } from "../api.js";
 import { t, nm, getLang } from "../i18n.js";
-import { h, badge, when, amountText, dateTime, daysText, confirm, toast, errText, backLink, dmy, field, isPermission, isAttendanceReq, viewFile, num } from "../ui.js";
+import { h, badge, when, amountText, dateTime, daysText, confirm, toast, errText, backLink, dmy, field, isPermission, isAttendanceReq, viewFile, num, balText } from "../ui.js";
 import { render as rerender, refreshMe } from "../app.js";
 
 /** Extra time after hours: approve as it is, or with a different end time (the manager — or HR — adjusts it). */
@@ -83,7 +83,7 @@ export async function render(el, params, { me, can }) {
       ...(r.type === "mission" ? missionRows(r, row, can) : []),
       d.classes && r.hr_class ? row("hr_classification", h("span", { class: "badge b-approved" }, t("pc_" + r.hr_class))) : null,
       ...earlyRows(r, row),
-      ["annual", "emergency", "umrah"].includes(r.type) ? row("current_balance", daysText(r.balance)) : null,
+      ["annual", "emergency", "umrah"].includes(r.type) ? row("current_balance", balText(r.balance)) : null,
       isPermission(r.type) && d.deducted > 0 ? row("deducted_from_annual", t("hours", { n: d.deducted / 60 })) : null,
       r.type === "comp_day" ? row("comp_choice", t(r.comp_choice === "pay" ? "comp_pay" : "comp_leave")) : null,
       r.relation ? row(r.type === "patient_care" ? "patient_relation" : "relation", r.type === "bereavement" ? t("rel_" + r.relation) : r.relation) : null,

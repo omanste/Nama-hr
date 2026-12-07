@@ -9,7 +9,7 @@ import { BANKS, bankName, ibanText, validIban } from "../banks.js";
 import { GOVERNORATES, MUSCAT_GROUPS, wilayatName, areaName, isWilayat, isArea } from "../places.js";
 import { countryName } from "../countries.js";
 import { appliesTo } from "../leave-types.js";
-import { h, badge, avatar, dmy, dateTime, daysText, num, daysOf, empty, toast, errText, confirm, select, field, backLink, todayIso, isPermission, isAttendanceReq, durText, viewFile, busy, saveWithExpiryCheck, emailInput, when } from "../ui.js";
+import { h, badge, avatar, dmy, dateTime, daysText, num, daysOf, empty, toast, errText, confirm, select, field, backLink, todayIso, isPermission, isAttendanceReq, durText, viewFile, busy, saveWithExpiryCheck, emailInput, when, balText } from "../ui.js";
 import { balanceHero, requestItem } from "./home.js";
 import { render as rerender, refreshMe } from "../app.js";
 import { registerWithHelp, faceIdSupported, faceIdError } from "../checkin.js";
@@ -664,7 +664,7 @@ async function adjustDialog(e) {
     const setting = sign.value === "set";
     unit.disabled = setting; if (setting) unit.value = "480";
     const diff = setting && amount.value !== "" ? Math.round(Number(amount.value) * 480) - current : null;
-    preview.textContent = current === null ? "" : `${t("adjust_current")}: ${daysText(current)}` + (diff !== null ? ` · ${t("adjust_diff")}: ${diff > 0 ? "+" : ""}${daysText(diff)}` : "");
+    preview.textContent = current === null ? "" : `${t("adjust_current")}: ${balText(current)}` + (diff !== null ? ` · ${t("adjust_diff")}: ${diff > 0 ? "+" : ""}${daysText(diff)}` : "");
   };
   sign.addEventListener("change", show); amount.addEventListener("input", show);
   const dlg = h("dialog", { class: "dialog" }, h("form", { class: "form", onsubmit: async (ev) => {

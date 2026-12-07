@@ -2,11 +2,11 @@ import { api } from "../api.js";
 import { t, nm, tx } from "../i18n.js";
 import { leaveSections } from "./profile.js";
 import { checkinCard } from "../checkin.js";
-import { h, num, daysOf, daysText, dmy, badge, when, amountText, empty, todayIso, avatar, pager } from "../ui.js";
+import { h, num, daysOf, daysText, balDays, balText, dmy, badge, when, amountText, empty, todayIso, avatar, pager } from "../ui.js";
 
 export const balanceHero = (leave, { apply = true } = {}) => h("section", { class: "card hero", "aria-label": t("bal_available") },
   h("div", { class: "lbl" }, t("bal_available")),
-  h("div", { class: "big" }, num(daysOf(leave.available)), h("small", null, t("days", { n: "" }).trim())),
+  h("div", { class: "big" }, num(balDays(leave.available)), h("small", null, t("days", { n: "" }).trim())),
   h("div", { class: "lbl" }, t("leave_year", { d: dmy(leave.yearStart) })),
   h("div", { class: "facts" },
     fact("bal_remaining", leave.remaining), fact("bal_entitlement", leave.entitlement), fact("bal_carried", leave.carried),
@@ -14,7 +14,7 @@ export const balanceHero = (leave, { apply = true } = {}) => h("section", { clas
     leave.adjustments ? fact("bal_adjustments", leave.adjustments) : null,
     leave.encashed ? fact("bal_encashed", leave.encashed) : null),
   apply ? h("div", { class: "row hero-actions" }, h("a", { class: "btn gold", href: "#/leave/new" }, t("apply_leave")), h("a", { class: "btn ghost-light", href: "#/permissions/new" }, t("apply_permission")), h("a", { class: "btn ghost-light", href: "#/attendance/mission" }, t("lt_mission"))) : null);
-const fact = (key, min) => h("div", null, h("b", null, num(daysOf(min))), h("span", null, t(key)));
+const fact = (key, min) => h("div", null, h("b", null, num(balDays(min))), h("span", null, t(key)));
 
 export const requestItem = (r, showName = false) => h("a", { class: "item", href: `#/leave/${r.id}` },
   h("div", { class: "grow" },
@@ -73,12 +73,12 @@ export async function render(el, _p, { me, can }) {
       const under30 = active.filter((e) => e.under_30_in_2y);
       Object.assign(lists, {
         approvals: { title: t("pending_approvals"), items: appr.items, row: reqRow, href: "#/approvals" },
-        staff: { title: t("staff_count"), items: active, row: (e) => person(e, [e.emp_no, tx(e.job_title)].filter(Boolean).join(" · "), `#/staff/${e.id}`, h("span", { class: "num" }, daysText(e.remaining))), href: "#/staff" },
+        staff: { title: t("staff_count"), items: active, row: (e) => person(e, [e.emp_no, tx(e.job_title)].filter(Boolean).join(" · "), `#/staff/${e.id}`, h("span", { class: "num" }, balText(e.remaining))), href: "#/staff" },
         pending: { title: t("all_pending"), items: pend.items, row: reqRow, href: "#/requests?status=pending" },
         expiring: { title: t("ids_expiring"), items: exp.items, row: (x) => person(x.employee, [t("dt_" + x.what), dmy(x.expiry)].join(" · "), `#/staff/${x.employee.id}`,
           h("span", { class: `badge ${x.days <= 0 ? "b-rejected" : "b-pending"}` }, x.days <= 0 ? t("doc_expired") : t("in_days", { n: num(x.days) }))) },
         nojoin: { title: t("missing_join"), items: noJoin, row: (e) => person(e, t("no_join_date"), `#/staff/${e.id}/edit`) },
-        caps: { title: t("pending_reviews"), items: caps.items, row: (c) => person({ id: c.employee_id, ...c }, `${t("excess")}: ${daysText(c.excess)}`, "#/cap-reviews"), href: "#/cap-reviews" },
+        caps: { title: t("pending_reviews"), items: caps.items, row: (c) => person({ id: c.employee_id, ...c }, `${t("excess")}: ${balText(c.excess)}`, "#/cap-reviews"), href: "#/cap-reviews" },
         under30: { title: t("under_30_title"), items: under30, row: (e) => person(e, t("under_30_title")) },
       });
       const tilesBox = h("div", { class: "grid tiles home-tiles" },
