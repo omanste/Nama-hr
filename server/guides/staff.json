@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.21",
+ "version": "1.22",
  "updated": "2026-12-09",
- "hash": "4629c3aadc1ad40e",
+ "hash": "e78be9d5255cd9a7",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "رصيد الإجازة يظهر بالأيام الكاملة",
+   "en": "Leave balances show in whole days"
+  },
   {
    "ar": "الاستئذان المعتمد وقت عمل؛ والحد الشهري للاستئذان",
    "en": "Approved permissions count as working time; the monthly allowance"
@@ -31,10 +35,6 @@
   {
    "ar": "قراءة ملف بيانات العامل من وزارة العمل",
    "en": "Reading the Ministry of Labour worker-details PDF"
-  },
-  {
-   "ar": "الحضور: نسبة الالتزام في التقرير تفتح أسبابها للفترة نفسها",
-   "en": "Attendance: the report's compliance % opens its reasons for the same period"
   }
  ],
  "intro": [],
@@ -561,8 +561,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "رصيدك يُستحق يوماً بيوم: نحو 2.5 يوم شهرياً (30 يوماً في السنة) حتى 60 يوماً. ترى في «الرئيسية» المتاح للطلب بخانتين عشريتين و«المستحق هذا العام». عند الطلب يُحسب رصيدك في يوم بداية الإجازة، بما فيه ما ستستحقه حتى ذلك اليوم، بأيام كاملة.",
-        "en": "Your leave is earned day by day: about 2.5 days a month (30 a year), up to 60 days. “Home” shows what you can request, with 2 decimals, and “Accrued this year”. A request uses your balance on the leave's first day, including what you'll have earned by then, in whole days."
+        "ar": "رصيدك يُستحق يوماً بيوم: نحو 2.5 يوم شهرياً (30 يوماً في السنة) حتى 60 يوماً. ترى في «الرئيسية» المتاح للطلب بالأيام الكاملة (مثلاً 44.41 يظهر 44، والكسر يبقى محسوباً) و«المستحق هذا العام». عند الطلب يُحسب رصيدك في يوم بداية الإجازة، بما فيه ما ستستحقه حتى ذلك اليوم، بأيام كاملة.",
+        "en": "Your leave is earned day by day: about 2.5 days a month (30 a year), up to 60 days. “Home” shows what you can request in whole days (44.41 shows as 44; the part day still counts) and “Accrued this year”. A request uses your balance on the leave's first day, including what you'll have earned by then, in whole days."
        }
       },
       {

@@ -1,6 +1,6 @@
 // End-to-end (Playwright): the switch to daily leave accrual — HR (English, iPad) sees the preview on Leave balances and
 // confirms the older staff's balances; Admin (English, iPad) applies it in Settings › Leave; a staff member (Arabic,
-// phone) then sees the balance with 2 decimals, "accrued this year" and the earning note, and no balance history.
+// phone) then sees the balance in whole days, "accrued this year" and the earning note, and no balance history.
 // Made-up people. Run: npm run test:e2e   (SHOTS=<dir> also saves screenshots)
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -64,14 +64,14 @@ try {
   await shot(a, "en-ipad-4-applied");
   runLeaveAccrual(t.app.ctx, "2026-12-10"); t.app.ctx.fakeToday = "2026-12-10";
 
-  // the staff member, Arabic, phone: 2 decimals, accrued this year, the earning note, no balance history
+  // the staff member, Arabic, phone: whole days, accrued this year, the earning note, no balance history
   const st = await open("ar", phone, "e1", "Passw0rd!" + s.emp.id);
   await st.goto(`${t.base}/#/`);
   await st.waitForSelector(".hero .acc-note");
   const hero = await st.textContent(".hero");
   assert.match(hero, /المستحق هذا العام/);
   assert.match(await st.textContent(".hero .acc-note"), /يُستحق نحو 2\.5 يوم شهرياً/);
-  assert.match(await st.textContent(".hero .big"), /^\d+\.\d{1,2}/, "the balance with decimals");
+  assert.match(await st.textContent(".hero .big"), /^\d+\D/, "the balance in whole days"); // e.g. 15.47 shows as 15
   await shot(st, "ar-phone-5-home-balance");
   await st.goto(`${t.base}/#/me`);
   await st.waitForSelector(".profile-head");

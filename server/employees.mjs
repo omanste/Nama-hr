@@ -5,7 +5,7 @@ import { nowIso, tx, getSetting } from "./db.mjs";
 import { send, readJson, HttpError } from "./http.mjs";
 import { can, canViewEmployee, approvedDepartments } from "./perm.mjs";
 import { audit } from "./audit.mjs";
-import { isIsoDate, ANNUAL, DAY, fmtDays, addDays, TYPES, clockMin } from "./leave.mjs";
+import { isIsoDate, ANNUAL, DAY, fmtDays, fmtBal, addDays, TYPES, clockMin } from "./leave.mjs";
 import { postLedger, leaveSummary, ledgerRows, yearStartFor, balanceOf, pendingMinutes } from "./ledger.mjs";
 import { isDaily, startEarning, accrualInfo, usable, projectBalance, availableFor } from "./accrual.mjs";
 import { tempPassword, hashPassword } from "./auth.mjs";
@@ -443,7 +443,7 @@ export function registerEmployees(api, ctx) {
     const minutes = Math.round(Number(days) * DAY);
     if (!Number.isFinite(minutes) || minutes <= 0) throw bad("days", "Enter the number of days");
     const available = balanceOf(db, emp.id) - pendingMinutes(db, emp.id);
-    if (minutes > available) throw new HttpError(409, "insufficient_balance", `Only ${fmtDays(available)} days are available`);
+    if (minutes > available) throw new HttpError(409, "insufficient_balance", `Only ${fmtBal(available)} days are available`);
     tx(db, () => {
       const id = postLedger(db, emp, { kind: "encashment", minutes: -minutes, date: ctx.today(), note: `Paid in cash (basic wage), consent file #${doc.id}${note ? " — " + String(note).slice(0, 300) : ""}`, by: req.sess.user.id });
       db.prepare("UPDATE leave_ledger SET file_id=? WHERE id=?").run(doc.id, id);

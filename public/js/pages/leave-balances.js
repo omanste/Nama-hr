@@ -3,7 +3,7 @@
 // Excel and PDF. Before the switch to daily accrual, HR and Admin also see the switch-over card here.
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
-import { h, select, dmy, num, toast, errText, empty, pageHead, todayIso, balDays } from "../ui.js";
+import { h, select, dmy, num, toast, errText, empty, pageHead, todayIso, balDays, daysOf } from "../ui.js";
 import { saveXlsx } from "../xlsx-out.js";
 import { pdfPreview } from "../pdf-preview.js";
 import { letterPage, logoData, makePdf } from "../att-pdf.js";
@@ -21,7 +21,7 @@ export async function render(el, _p, { me, query }) {
   const COLS = [
     ["emp_no", "f_emp_no", (x) => x.employee.emp_no], ["name", "employee", (x) => nm(x.employee)], ["dept", "f_department", (x) => nm(x.employee, "dept") || ""],
     ["accrued", "lb_accrued", (x) => balDays(x.accrued)], ["taken", "lb_taken", (x) => balDays(x.taken)], ["pending", "bal_pending", (x) => balDays(x.pending)],
-    ["balance", "lb_balance", (x) => balDays(x.balance)], ["available", "bal_available", (x) => balDays(x.available)], ["over", "lb_over", (x) => (x.over ? balDays(x.over) : "")],
+    ["balance", "lb_balance", (x) => balDays(x.balance)], ["available", "bal_available", (x) => balDays(x.available)], ["over", "lb_over", (x) => (x.over ? daysOf(x.over) : "")],
     ...(daily ? [["from", "lb_from", (x) => (x.from ? dmy(x.from) : t("acc_need_join"))]] : []),
   ];
   const rowsOf = () => data.items.filter((x) => !dept.value || String(x.employee.department_id) === dept.value);

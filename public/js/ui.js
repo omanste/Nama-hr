@@ -36,8 +36,9 @@ export const dateTime = (iso) => {
 };
 export const daysOf = (min) => Math.round((min / 480) * 100) / 100;
 export const daysText = (min) => t("days", { n: num(daysOf(min)) });
-// a leave balance in days with 2 decimals (daily accrual earns fractions), rounded toward zero so it never shows more than there is
-export const balDays = (min) => { const v = (min || 0) / 480; return v < 0 ? Math.ceil(v * 100 - 1e-6) / 100 : Math.floor(v * 100 + 1e-6) / 100; };
+// a leave balance in whole days, rounded toward zero so it never shows more than there is (44.41 → 44); the hours behind
+// it (daily accrual, hours taken from annual leave) still count — they just don't show as decimals
+export const balDays = (min) => { const v = (min || 0) / 480; return v < 0 ? Math.ceil(v - 1e-6) : Math.floor(v + 1e-6); };
 export const balText = (min) => t("days", { n: num(balDays(min)) });
 /** Early leave reads better in hours. */
 /** Permissions: short absences inside a working day, counted in hours. */

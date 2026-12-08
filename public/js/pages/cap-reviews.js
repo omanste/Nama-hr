@@ -12,7 +12,7 @@ export async function render(el, _p, { can, query }) {
   const { items } = await api.get(`/api/cap-reviews?status=${status.value}`);
   const decide = (r, decision) => async () => {
     const label = { keep: t("keep_work"), forfeit: t("forfeit"), pay: t("pay_cash") }[decision];
-    const reason = await confirm(`${label} · ${nm(r)} · ${balText(r.excess)}`, { input: t("decision_reason"), required: true, danger: decision === "forfeit", okText: label });
+    const reason = await confirm(`${label} · ${nm(r)} · ${daysText(r.excess)}`, { input: t("decision_reason"), required: true, danger: decision === "forfeit", okText: label });
     if (reason === null) return;
     try { await api.post(`/api/cap-reviews/${r.id}`, { decision, reason }); toast(t("saved")); await refreshMe(); rerender(); } catch (e) { toast(errText(e), "bad"); }
   };
@@ -20,7 +20,7 @@ export async function render(el, _p, { can, query }) {
     items.length ? h("div", { class: "grid cols2" }, items.map((r) => h("article", { class: "card" },
       h("div", { class: "card-head" }, h("h2", null, h("a", { href: `#/staff/${r.employee_id}` }, nm(r))), h("span", { class: `badge b-${r.status === "pending" ? "pending" : ["kept", "paid"].includes(r.status) ? "approved" : "cancelled"}` }, t("rv_" + r.status))),
       h("dl", { class: "facts" },
-        h("div", null, h("dt", null, t("excess")), h("dd", { class: "num" }, balText(r.excess))),
+        h("div", null, h("dt", null, t("excess")), h("dd", { class: "num" }, daysText(r.excess))),
         h("div", null, h("dt", null, t("bal_remaining")), h("dd", { class: "num" }, balText(r.balance))),
         h("div", null, h("dt", null, r.source === "accrual" ? t("cap_src_accrual") : t("leave_year", { d: dmy(r.year_start) })), h("dd", null, r.emp_no)),
         r.reason ? h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("reason")), h("dd", null, r.reason, " · ", dateTime(r.decided_at))) : null),

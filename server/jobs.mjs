@@ -5,7 +5,7 @@ import { tx, getSetting, setSetting } from "./db.mjs";
 import { sendRaw, send, readJson, HttpError } from "./http.mjs";
 import { can } from "./perm.mjs";
 import { audit } from "./audit.mjs";
-import { ANNUAL, DAY, dueCredits, capForfeit, probationEnd, addDays, fmtDays, todayMuscat } from "./leave.mjs";
+import { ANNUAL, DAY, dueCredits, capForfeit, probationEnd, addDays, fmtDays, fmtBal, todayMuscat } from "./leave.mjs";
 import { postLedger, balanceOf, compMinutes } from "./ledger.mjs";
 import { notify, hrTeam, cleanNotifications } from "./notify.mjs";
 import { runBirthdayAlerts } from "./calendar.mjs";
@@ -83,7 +83,7 @@ export function runAnniversaries(ctx, today) {
     }
     const user = db.prepare("SELECT id FROM users WHERE employee_id=? AND active=1").get(emp.id);
     if (user) {
-      const bal = fmtDays(balanceOf(db, emp.id));
+      const bal = fmtBal(balanceOf(db, emp.id));
       notify(ctx, [user.id], {
         title_ar: "تمت إضافة رصيد الإجازة السنوية", title_en: "Your yearly leave balance was added",
         body_ar: `أضيف ٣٠ يوماً. رصيدك الآن ${bal} يوم.`,

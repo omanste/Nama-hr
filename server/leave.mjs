@@ -253,6 +253,12 @@ export function summarize(rows, pendingMinutes, yearStart) {
   };
 }
 
+/** A leave balance in whole days, rounded toward zero (44.41 → 44), as the screens show it. */
+export function fmtBal(min) {
+  const v = min / DAY, w = v < 0 ? Math.ceil(v - 1e-6) : Math.floor(v + 1e-6);
+  return String(Object.is(w, -0) ? 0 : w);
+}
+
 export function fmtDays(min) {
   const v = Math.round((min / DAY) * 100) / 100;
   return String(Object.is(v, -0) ? 0 : v);

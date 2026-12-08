@@ -20,7 +20,7 @@ export const balanceHero = (leave, { apply = true } = {}) => h("section", { clas
 // daily accrual: how it is earned, when earning starts, and the cap warning
 const accrualNote = (leave) => {
   const a = leave.accrual, today = todayIso();
-  const lines = [a.from && a.from > today ? t("acc_starts", { d: dmy(a.from) }) : a.from ? t("acc_per_month", { n: num(balDays(a.perMonth)) }) : t("acc_no_join")];
+  const lines = [a.from && a.from > today ? t("acc_starts", { d: dmy(a.from) }) : a.from ? t("acc_per_month", { n: num(daysOf(a.perMonth)) }) : t("acc_no_join")];
   if (leave.available >= a.cap - 1e-6) lines.push(t("acc_at_cap", { n: num(balDays(a.cap)) }));
   else if (leave.available >= a.warn - 1e-6) lines.push(t("acc_near_cap", { n: num(balDays(a.cap)) }));
   return h("div", { class: "lbl acc-note" }, lines.join(" · "));
@@ -90,7 +90,7 @@ export async function render(el, _p, { me, can }) {
         expiring: { title: t("ids_expiring"), items: exp.items, row: (x) => person(x.employee, [t("dt_" + x.what), dmy(x.expiry)].join(" · "), `#/staff/${x.employee.id}`,
           h("span", { class: `badge ${x.days <= 0 ? "b-rejected" : "b-pending"}` }, x.days <= 0 ? t("doc_expired") : t("in_days", { n: num(x.days) }))) },
         nojoin: { title: t("missing_join"), items: noJoin, row: (e) => person(e, t("no_join_date"), `#/staff/${e.id}/edit`) },
-        caps: { title: t("pending_reviews"), items: caps.items, row: (c) => person({ id: c.employee_id, ...c }, `${t("excess")}: ${balText(c.excess)}`, "#/cap-reviews"), href: "#/cap-reviews" },
+        caps: { title: t("pending_reviews"), items: caps.items, row: (c) => person({ id: c.employee_id, ...c }, `${t("excess")}: ${daysText(c.excess)}`, "#/cap-reviews"), href: "#/cap-reviews" },
         under30: { title: t("under_30_title"), items: under30, row: (e) => person(e, t("under_30_title")) },
       });
       // family visas (HR and Admin): not used yet, and visas / residences expiring within 30 days

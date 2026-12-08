@@ -40,8 +40,8 @@ export async function render(el, _p, { can, query }) {
   const two = (e, k) => (L === "ar" ? e[`${k}_ar`] || e[`${k}_en`] : e[`${k}_en`] || e[`${k}_ar`]) || "";
   const repOf = (e) => two(e, "reports");
   const jobOf = (e) => tx(e.job_title) || "";
-  // the Staff list shows whole days, rounded down: 44.41 shows as 44
-  const daysLeft = (e) => { const v = (e.remaining || 0) / D; return v < 0 ? Math.ceil(v - 1e-9) : Math.floor(v + 1e-9); };
+  // whole days, rounded down: 44.41 shows as 44
+  const daysLeft = (e) => { const v = (e.remaining || 0) / D; return v < 0 ? Math.ceil(v - 1e-6) : Math.floor(v + 1e-6); };
   let R = await api.get("/api/staff-list"), D = R.day || 480;
   const sel = (name, opts, value, label) => select(name, opts, value, { "aria-label": label });
   const status = sel("status", [["current", `${t("filter_status")}: ${t("sl_current")}`], ["", `${t("filter_status")}: ${t("all")}`], ...STATUSES.map((s) => [s, `${t("filter_status")}: ${t("st_" + s)}`])], (query.get("status") === "all" ? "" : query.get("status") ?? "current"), t("filter_status"));

@@ -8,7 +8,7 @@ import { send, readJson, HttpError } from "./http.mjs";
 import { audit } from "./audit.mjs";
 import { notify, hrTeam } from "./notify.mjs";
 import { postLedger, balanceOf, compMinutes, pendingMinutes, yearStartFor } from "./ledger.mjs";
-import { DAY, TYPES, addDays, isIsoDate, anniversaryOn, leaveYearStart, fmtDays } from "./leave.mjs";
+import { DAY, TYPES, addDays, isIsoDate, anniversaryOn, leaveYearStart, fmtDays, fmtBal } from "./leave.mjs";
 import { backupBeforeChange } from "./hrbackup.mjs";
 
 export const ACCRUAL_DEFAULTS = Object.freeze({ mode: "yearly", switch_date: null, applied_at: null, applied_by: null,
@@ -113,7 +113,7 @@ export function runLeaveAccrual(ctx, today) {
       if (own) notify(ctx, [own], { title_ar: `بلغ رصيد إجازتك الحد الأعلى (${s.cap_days} يوماً)`, title_en: `Your leave balance reached the ${s.cap_days}-day limit`,
         body_ar: "لن يُضاف رصيد جديد حتى تأخذ إجازة؛ تراجع الموارد البشرية الأيام الزائدة.", body_en: "No more days are added until you take leave; HR reviews the extra days.", link: "#/me" });
     } else if (out.warned) {
-      const bal = fmtDays(balanceOf(db, emp.id));
+      const bal = fmtBal(balanceOf(db, emp.id));
       if (own) notify(ctx, [own], { title_ar: `رصيد إجازتك ${bal} يوماً — يقترب من الحد (${s.cap_days})`, title_en: `Your leave balance is ${bal} days — close to the ${s.cap_days}-day limit`,
         body_ar: "خطّط لإجازتك: عند بلوغ الحد يتوقف إضافة الرصيد.", body_en: "Plan your leave: once the limit is reached no more days are added.", link: "#/me" });
       notify(ctx, hrTeam(db, { except: [own] }), { title_ar: `رصيد ${name[0]} بلغ ${bal} يوماً`, title_en: `${name[1]}'s leave balance is ${bal} days`,
