@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.17",
+ "version": "1.18",
  "updated": "2026-12-08",
- "hash": "6cf65e22490872c1",
+ "hash": "cdae20bd3d608c78",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "عائلتك وتأشيراتهم: إضافة أفراد العائلة ورفع تأشيراتهم",
+   "en": "Your family and their visas: add family members and upload their visas"
+  },
   {
    "ar": "قراءة ملف بيانات العامل من وزارة العمل",
    "en": "Reading the Ministry of Labour worker-details PDF"
@@ -31,10 +35,6 @@
   {
    "ar": "شاشة «اضغط السماح» قبل سؤال الهاتف عن الموقع",
    "en": "Press Allow screen before the phone asks for location"
-  },
-  {
-   "ar": "خطوات السماح بالموقع عند رفض تسجيل الحضور",
-   "en": "Steps to allow location when check-in is refused"
   }
  ],
  "intro": [],
@@ -369,6 +369,64 @@
          "Take photo",
          "Upload file"
         ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "عائلتك وتأشيراتهم",
+      "en": "Your family and their visas"
+     },
+     "pill": {
+      "ar": "👪 العائلة",
+      "en": "👪 Family"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «ملفي» افتح تبويب «العائلة». اضغط «📄 رفع التأشيرة» واختر ملف تأشيرة فرد العائلة (PDF من شرطة عُمان السلطانية) أو صوّرها بـ«📷 تصوير بالكاميرا». تُقرأ البيانات والصورة ورمز QR تلقائياً.",
+        "en": "In “My profile” open the “Family” tab. Tap “📄 Upload visa” and choose the family member's visa (the Royal Oman Police PDF), or take a photo of it with “📷 Scan with camera”. The details, the photo and the QR code are read for you."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "العائلة",
+         "📄 رفع التأشيرة",
+         "صلة القرابة",
+         "حفظ"
+        ],
+        "en": [
+         "Family",
+         "📄 Upload visa",
+         "Relationship",
+         "Save"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تظهر المراجعة: المستند في جهة والقيم في الأخرى. قارن كل قيمة، وعدّل ما يلزم؛ القيم الملوّنة غير مؤكدة. اختر «صلة القرابة» (إلزامي) ثم «حفظ». إذا كان رقم الجواز مسجلاً لفرد من عائلتك تُحفظ كتأشيرة جديدة له (تجديد) وتبقى القديمة في السجل.",
+        "en": "The review opens: the document on one side, the values on the other. Compare each value and edit any that need it; coloured values are uncertain. Choose the “Relationship” (required), then “Save”. If the passport number is already on file for one of your family, it is saved as their new visa (renewal) and the old one is kept."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "افتح فرد العائلة لرؤية بياناته وسجل تأشيراته ومستنداته. بعد صدور الإقامة اضغط «رفع البطاقة المدنية / الإقامة»: يُقرأ الرقم المدني وتاريخ الانتهاء، وتصبح التأشيرة «مستخدمة – مقيم». يمكنك أيضاً تسجيل «غادر عُمان» أو «إلغاء» مع السبب. «التحقق من التأشيرة» يفتح موقع التحقق عند الضغط فقط.",
+        "en": "Open a family member to see their details, visa history and documents. Once the residence card is issued, tap “Upload civil ID / residence card”: the civil number and expiry are read and the visa becomes “Used – resident”. You can also record “Left Oman” or “Cancel” with the reason. “Verify visa” opens the checking page only when you tap it."
+       }
+      },
+      {
+       "type": "small",
+       "text": {
+        "ar": "لا يرى بيانات عائلتك إلا أنت والموارد البشرية ومدير النظام. تصلك تنبيهات قبل انتهاء مهلة استخدام التأشيرة وقبل انتهاء الإقامة والجواز. تراجع الموارد البشرية ما تضيفه.",
+        "en": "Only you, HR and Admin see your family's details. You are reminded before a visa's use-by date and before a residence or passport expires. HR checks what you add."
        }
       }
      ]

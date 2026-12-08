@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.21",
+ "version": "1.22",
  "updated": "2026-12-08",
- "hash": "5d32464b241b7499",
+ "hash": "73d4822de15b617c",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "تأشيرات العائلات: قائمة تأشيرات عائلات الموظفين والتنبيهات والمراجعة",
+   "en": "Family visas: the list of staff families' visas, alerts and reviews"
+  },
   {
    "ar": "قراءة ملف بيانات العامل من وزارة العمل",
    "en": "Reading the Ministry of Labour worker-details PDF"
@@ -31,10 +35,6 @@
   {
    "ar": "المستخدمون: مطابقة الحسابات مع «الموظفون»",
    "en": "Users: check accounts against HR › Employees"
-  },
-  {
-   "ar": "تقارير الضيافة ← سرعة الاستجابة والتوصيل",
-   "en": "Hospitality reports › Response & speed"
   }
  ],
  "intro": [
@@ -230,6 +230,67 @@
          "Verify",
          "Put the old value back + reason"
         ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "تأشيرات العائلات",
+      "en": "Family visas"
+     },
+     "pill": {
+      "ar": "👪 تأشيرات العائلات",
+      "en": "👪 Family visas"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "القائمة «تأشيرات العائلات» تعرض كل فرد من عائلات الموظفين وتأشيرته الحالية: الموظف، فرد العائلة، صلة القرابة، الجنسية، نوع التأشيرة ورقمها، تاريخ الاستخدام، انتهاء التأشيرة والإقامة والجواز، الحالة والأيام المتبقية (الأحمر ≤ 7، البرتقالي ≤ 30).",
+        "en": "“Family visas” lists every staff family member and their current visa: the employee, the family member, relationship, nationality, visa type and number, use-by date, visa, residence and passport expiry, status and days left (red ≤ 7, orange ≤ 30)."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "كل الحالات",
+         "خلال 30 يوماً",
+         "كل الأقسام",
+         "كل الجنسيات",
+         "تصدير Excel",
+         "تصدير PDF"
+        ],
+        "en": [
+         "All statuses",
+         "Within 30 days",
+         "All departments",
+         "All nationalities",
+         "Export Excel",
+         "Export PDF"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ابحث بالاسم أو رقم التأشيرة أو رقم الجواز. اضغط عنوان العمود للترتيب. في الرئيسية مربعان: «تأشيرات عائلات لم تُستخدم» و«تأشيرات / إقامات عائلات تنتهي خلال 30 يوماً».",
+        "en": "Search by name, visa number or passport number. Tap a column title to sort. Home has two boxes: “Family visas not used yet” and “Family visas / residences expiring in 30 days”."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "يمكنك إضافة عائلة أي موظف من تبويب «العائلة» في ملفه. ما يضيفه الموظف بنفسه يظهر في «تحديثات الملفات» لتأكيده أو التراجع عنه. عند استقالة الموظف أو إنهاء خدمته يصلك تنبيه بتأشيرات عائلته السارية. أيام التنبيه في الإعدادات › القوائم.",
+        "en": "You can add any employee's family from the “Family” tab on their profile. What a person adds themself appears in “Profile updates” to confirm or undo. When an employee resigns or is dismissed you are told about their family's active visas. The reminder days are in Settings › Lists."
+       }
+      },
+      {
+       "type": "small",
+       "text": {
+        "ar": "لا يرى العائلة إلا الموظف والموارد البشرية ومدير النظام — لا المدير المباشر ولا الإدارة. أرقام الجواز والبطاقة المدنية مخفية جزئياً في القوائم.",
+        "en": "Only the employee, HR and Admin see a family — not the manager or management. Passport and civil numbers are partly hidden in lists."
        }
       }
      ]

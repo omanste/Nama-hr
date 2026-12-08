@@ -420,7 +420,7 @@ export const isMolWorker = (text) => /Registering Worker Details|Work Permit Det
 /** Read the ministry's worker-details PDF text (pdftotext, with or without -layout). The labels are fixed, so every value is
  * taken as printed: names, numbers and dates (dd/mm/yyyy → yyyy-mm-dd). Keys are the profile columns they fill. */
 export function parseMolWorker(text) {
-  const all = String(text || "").normalize("NFKC").replace(/[‎‏‪-‮⁦-⁩]/g, "");
+  const all = String(text || "").normalize("NFKC").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
   const [en = "", ...rest] = all.split("\f");
   const tokens = en.split("\n").flatMap((l) => l.split(/\s{2,}/)).map((s) => s.trim()).filter(Boolean);
   // label, then its value (the next piece of text); the bare "Issue Date" / "Expiry Date" are the work permit's — every other
@@ -525,4 +525,180 @@ export async function readPdf(buffer, readImage = readDocument, opts = {}) {
     if (nameAr && !best.found.name_ar) best = { ...best, found: { ...best.found, name_ar: nameAr } };
     return best;
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+// ---------- Royal Oman Police e-Visa ("Visa Confirmation" PDF): a family member's visa ----------
+const EVISA_LABELS = [
+  ["Travel Document Expiry Date", "passport_expiry"], ["Travel Document Expiry", "passport_expiry"], ["Travel Document Number", "passport_no"], ["Visa Application No", "application_no"],
+  ["Visa Grant Date", "grant_date"], ["Visa Use By Date", "use_by_date"], ["Visa Expiry Date", "expiry_date"], ["Visa Number", "visa_no"],
+  ["Given Name(s)", "given_names"], ["Given Names", "given_names"], ["Given Name", "given_names"], ["Family Name", "family_name"],
+  ["Gender", "gender"], ["Nationality", "nationality"], ["Occupation Name", "occupation"], ["Length of Stay in Oman", "length_of_stay"],
+  ["Number of Entries", "entries"], ["Sponsor Name", "sponsor_name"], ["Sponsor Address", "sponsor_address"], ["Printed on", "printed_at"]];
+const EVISA_DATES = ["grant_date", "use_by_date", "expiry_date", "passport_expiry"];
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const LABEL_RE = new RegExp(`(${EVISA_LABELS.map(([l]) => esc(l)).join("|")})\\s*:?`, "gi");
+const labelKey = (l) => (EVISA_LABELS.find(([x]) => x.toLowerCase() === l.toLowerCase()) || [])[1];
+const AR = /[ء-ي]/;
+/** "10-11-2026", "10/11/2026" or "2026-11-10" → "2026-11-10"; anything else → undefined. */
+export function visaDate(v) {
+  const s = String(v || "").trim();
+  let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s);
+  const iso = m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`
+    : (m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/.exec(s)) ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : null;
+  return iso && isIsoDay(iso) ? iso : undefined;
+}
+// some PDFs give the "لأ / لإ / لآ" ligature back to front ("باألقارب"): put the article right again ("بالأقارب")
+const vclean = (s) => String(s || "").normalize("NFKC").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/ا([أإآ])ل/g, "ال$1");
+/** Is this text the ROP "Visa Confirmation"? */
+export const isRopEvisa = (text) => { const s = vclean(text); return /Visa\s+Confirmation/i.test(s) && /ROYAL\s+OMAN\s+POLICE|Visa\s+Application\s+No/i.test(s); };
+const titleCase = (s) => s.split(/\s+/).filter(Boolean).map((w) => w.split("-").map((p) => (p ? cap(p) : p)).join("-")).join(" ");
+
+/** Read the ROP e-Visa text (pdftotext -layout, or OCR text). Each label's value is on its line, up to the next label
+ * (or a wide gap); a value printed on the next line is taken too. Returns { found, confidence } — confidence per field:
+ * `base` (1 for the PDF's own text, less for OCR / AI), lowered to 0.3 when the value fails its check — or null. */
+export function parseRopEvisa(text, { base = 1 } = {}) {
+  const lines = vclean(text).split("\n");
+  const raw = {};
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i], hits = [...line.matchAll(LABEL_RE)];
+    hits.forEach((m, j) => {
+      const key = labelKey(m[1]); if (!key || raw[key] !== undefined) return;
+      const end = j + 1 < hits.length ? hits[j + 1].index : line.length;
+      let val = line.slice(m.index + m[0].length, end).replace(/^[\s:]+/, "").split(/\s{3,}/)[0].trim();
+      // nothing after the label on its line (and it's the line's last label): the value is on the next line
+      if (!val && j === hits.length - 1) { const nx = (lines[i + 1] || "").trim(); if (nx && !new RegExp(LABEL_RE.source, "i").test(nx)) val = nx.split(/\s{3,}/)[0].trim(); }
+      raw[key] = val;
+    });
+  }
+  const found = {}, confidence = {};
+  const put = (k, v, ok = true) => { if (v === undefined || v === null || v === "") return; found[k] = v; confidence[k] = ok ? base : Math.min(base, 0.3); };
+  const digits = (k) => { const v = String(raw[k] || "").replace(/\s/g, ""); if (v) put(k, v, /^\d{4,15}$/.test(v)); };
+  digits("visa_no"); digits("application_no");
+  for (const k of EVISA_DATES) if (raw[k]) { const d = visaDate(raw[k]); put(k, d || raw[k], !!d); }
+  const pass = String(raw.passport_no || "").replace(/\s/g, "").toUpperCase(); if (pass) put("passport_no", pass, /^[A-Z0-9]{6,12}$/.test(pass));
+  // printed on: a date and time
+  if (raw.printed_at) { const d = visaDate(raw.printed_at), tm = /(\d{1,2}:\d{2}(?::\d{2})?)/.exec(raw.printed_at); put("printed_at", d ? `${d}${tm ? " " + tm[1] : ""}` : raw.printed_at, !!d); }
+  const given = String(raw.given_names || "").replace(/\s+/g, " ").trim(), family = String(raw.family_name || "").replace(/\s+/g, " ").trim();
+  const name = [given, family].filter(Boolean).join(" ");
+  if (name) put("name_en", /^[A-Za-z][A-Za-z' .-]*$/.test(name) ? titleCase(name) : name, /^[A-Za-z][A-Za-z' .-]*$/.test(name));
+  const g = String(raw.gender || "").trim();
+  if (g) put("gender", /^f/i.test(g) ? "female" : /^m/i.test(g) ? "male" : g, /^(m|f|male|female)$/i.test(g));
+  if (raw.nationality) { const c = toCountryCode(raw.nationality.replace(/\s+/g, " ")); put("nationality", /^[A-Z]{2}$/.test(c || "") ? c : raw.nationality, /^[A-Z]{2}$/.test(c || "")); }
+  if (raw.occupation) put("occupation", raw.occupation.replace(/\s+/g, " "));
+  if (raw.length_of_stay) put("length_of_stay", raw.length_of_stay.replace(/\s+/g, " "));
+  if (raw.entries) put("entries", /multi/i.test(raw.entries) ? "multiple" : /single/i.test(raw.entries) ? "single" : raw.entries, /multi|single/i.test(raw.entries));
+  // the sponsor: the English name, or the Arabic one when the English is empty or "00"
+  const all = lines.join("\n");
+  const spEn = String(raw.sponsor_name || "").replace(/\s+/g, " ").trim();
+  const arLine = lines.find((l) => /اسم\s*الكفيل/.test(l));
+  // the Arabic label and its value may come out in either order ("اسم الكفيل : …" or "… : اسم الكفيل")
+  const spAr = arLine ? arLine.replace(/اسم\s*الكفيل/, "  ").split(/\s{3,}|:/).map((x) => x.trim()).find((x) => AR.test(x))
+    : (lines.find((l) => /Sponsor Name/i.test(l)) || "").split(/\s{2,}/).find((p) => AR.test(p) && !/[A-Za-z]/.test(p));
+  if (spEn && !/^0+$/.test(spEn) && !AR.test(spEn)) put("sponsor_name", spEn);
+  else if (spAr && AR.test(spAr)) put("sponsor_name", spAr.replace(/\s+/g, " "));
+  else if (spEn && AR.test(spEn)) put("sponsor_name", spEn);
+  if (raw.sponsor_address) put("sponsor_address", raw.sponsor_address.replace(/\s+/g, " "));
+  // the visa type: its code (14A), name ("Relative Joining Visa") and category ("(RESIDENT)"), and the Arabic name
+  const tl = lines.find((l) => /\b\d{1,2}[A-Z]\b[^\n]*[A-Za-z]+ Visa\b/.test(l)) || "";
+  const code = /\b(\d{1,2}[A-Z])\b/.exec(tl); if (code) put("visa_type_code", code[1]);
+  const en = /\b\d{1,2}[A-Z]\b\s*[-–:]?\s*([A-Za-z][A-Za-z ]*?Visa)\b/.exec(tl) || /([A-Z][A-Za-z ]+ Visa)\b/.exec(tl);
+  if (en) put("visa_type_en", en[1].replace(/\s+/g, " ").trim());
+  const cat = /\(\s*([A-Z][A-Z ]{2,})\s*\)/.exec(all); if (cat) put("category", cat[1].trim());
+  const ar = /(تأشيرة\s+(?!رقم)[ء-ي ]{3,60})/.exec(all);
+  if (ar) put("visa_type_ar", ar[1].replace(/\s+/g, " ").trim());
+  if (!Object.keys(found).length) return null;
+  // the passport must still be valid when the visa is granted
+  if (found.passport_expiry && found.grant_date && /^\d{4}-/.test(found.passport_expiry) && found.passport_expiry <= found.grant_date) confidence.passport_expiry = Math.min(base, 0.3);
+  return { found, confidence, kind: "rop_evisa" };
+}
+
+/** pdftotext with the page layout kept (labels and their values on one line). */
+export async function pdfLayoutText(buffer, pages = 2) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nama-pdf-"));
+  try {
+    const file = path.join(dir, "doc.pdf"); fs.writeFileSync(file, buffer);
+    return (await run("pdftotext", ["-layout", "-f", "1", "-l", String(pages), file, "-"], { timeout: 20000, maxBuffer: 4 << 20 })).stdout;
+  } catch (e) { if (e.code === "ENOENT") return null; return ""; }
+  finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+/** ImageMagick's printed answer (e.g. -format …  info:), or "" when it isn't installed. */
+async function magickOut(args) {
+  for (const cmd of magickCmd === undefined ? ["magick", "convert"] : magickCmd ? [magickCmd] : []) {
+    try { const r = await run(cmd, args, { timeout: 30000 }); magickCmd = cmd; return r.stdout.trim(); }
+    catch (e) { if (e.code !== "ENOENT") throw e; }
+  }
+  return "";
+}
+/** The person's photo printed on a PDF's first page: its largest colour picture, cut to a square (from the top, where the
+ * face is) as a 400×400 JPEG. null when there's none or poppler / ImageMagick are missing. */
+export async function pdfPhoto(buffer) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nama-img-"));
+  try {
+    const file = path.join(dir, "doc.pdf"); fs.writeFileSync(file, buffer);
+    const list = (await run("pdfimages", ["-list", "-f", "1", "-l", "1", file], { timeout: 20000 })).stdout.split("\n").slice(2)
+      .map((l) => l.trim().split(/\s+/)).filter((c) => c.length > 8)
+      .map((c, i) => ({ i, type: c[2], w: Number(c[3]), h: Number(c[4]), color: c[5], bpc: Number(c[7]) }));
+    // pictures only (no masks, no black-and-white QR code), big enough to be a photo
+    const pics = list.filter((x) => x.type === "image" && x.bpc > 1 && x.w >= 60 && x.h >= 60 && Math.max(x.w, x.h) / Math.min(x.w, x.h) < 2.5);
+    if (!pics.length) return null;
+    await run("pdfimages", ["-png", "-f", "1", "-l", "1", file, path.join(dir, "img")], { timeout: 20000 });
+    const imgs = fs.readdirSync(dir).filter((f) => /^img-\d+\.png$/.test(f)).sort();
+    // the largest that is a real picture: a QR code or a logo has only a handful of colours
+    let best = null;
+    for (const x of pics.sort((a, b) => b.w * b.h - a.w * a.h)) {
+      if (!imgs[x.i]) continue;
+      const colours = Number(await magickOut([path.join(dir, imgs[x.i]), "-format", "%k", "info:"]));
+      if (!colours || colours > 64) { best = x; break; }
+    }
+    if (!best) return null;
+    const src = path.join(dir, imgs[best.i]);
+    const side = Math.min(best.w, best.h), out = path.join(dir, "photo.jpg");
+    if (!(await imageMagick([src, "-gravity", "North", "-crop", `${side}x${side}+0+0`, "+repage", "-resize", "400x400", "-quality", "88", out]))) return null;
+    return fs.readFileSync(out);
+  } catch (e) { if (e.code === "ENOENT") return null; console.error(`photo from PDF: ${e.message}`); return null; }
+  finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+/** A binary PPM (P6) → { data: RGBA, width, height }. */
+function ppmToRgba(buf) {
+  let pos = 0; const tok = [];
+  while (tok.length < 4) {
+    while (/\s/.test(String.fromCharCode(buf[pos]))) pos++;
+    if (buf[pos] === 35) { while (buf[pos] !== 10) pos++; continue; } // a comment
+    let s = ""; while (!/\s/.test(String.fromCharCode(buf[pos]))) s += String.fromCharCode(buf[pos++]);
+    tok.push(s);
+  }
+  pos++;
+  const [magic, w, h] = [tok[0], Number(tok[1]), Number(tok[2])];
+  if (magic !== "P6") return null;
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let p = 0, q = pos; p < w * h; p++, q += 3) { data[p * 4] = buf[q]; data[p * 4 + 1] = buf[q + 1]; data[p * 4 + 2] = buf[q + 2]; data[p * 4 + 3] = 255; }
+  return { data, width: w, height: h };
+}
+/** The text of the QR code on a visa (a PDF's first page, or a photo of it) — usually the ROP's link to check the visa.
+ * Only read, never opened. null when there's none. */
+export async function decodeQr(buffer, mime = "application/pdf") {
+  const jsQR = require("jsqr");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nama-qr-"));
+  try {
+    const src = path.join(dir, mime === "application/pdf" ? "doc.pdf" : "img"); fs.writeFileSync(src, buffer);
+    const tries = [];
+    if (mime === "application/pdf") {
+      for (const r of [150, 300]) { await run("pdftoppm", ["-r", String(r), "-f", "1", "-l", "1", src, path.join(dir, `p${r}`)], { timeout: 60000 }); }
+      tries.push(...fs.readdirSync(dir).filter((f) => /^p\d+.*\.ppm$/.test(f)).sort().map((f) => path.join(dir, f)));
+    } else {
+      for (const [i, size] of [[0, "1600x1600>"], [1, "2600x2600>"]]) {
+        const out = path.join(dir, `i${i}.ppm`);
+        if (await imageMagick([src + "[0]", "-auto-orient", "-resize", size, out])) tries.push(out);
+      }
+    }
+    for (const f of tries) {
+      const img = ppmToRgba(fs.readFileSync(f)); if (!img) continue;
+      const code = jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" });
+      if (code && code.data) return code.data.slice(0, 1000);
+    }
+    return null;
+  } catch (e) { if (e.code === "ENOENT") return null; console.error(`QR: ${e.message}`); return null; }
+  finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }

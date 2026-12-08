@@ -7,8 +7,29 @@ import { h, select, pageHead, empty, dmy, dateTime, toast, errText, confirm, ava
 import { render as rerender, refreshMe } from "../app.js";
 import { bankName, ibanText } from "../banks.js";
 import { wilayatName, areaName } from "../places.js";
+import { relationText, familyRelations } from "../relation.js";
 
-const SOURCE_KEYS = { identity: "sec_identity", contact: "sec_contact", qualifications: "sec_qualifications", bank: "sec_bank", id: "pc_src_id", photo: "pc_src_photo" };
+const SOURCE_KEYS = { identity: "sec_identity", contact: "sec_contact", qualifications: "sec_qualifications", bank: "sec_bank", id: "pc_src_id", photo: "pc_src_photo",
+  family_add: "fam_src_add", family_edit: "fam_src_edit", family_visa: "fam_src_visa", family_doc: "fam_src_doc" };
+const FAM_DATES = ["date_of_birth", "passport_expiry", "residence_expiry"];
+let FAM_REL = [];
+/** A family member's change: the field in the family wording; "_dependent" / "_visa" / "_file" are what was added (shown as a line). */
+const famRows = (c) => Object.entries(c.changes).filter(([k]) => !k.startsWith("_"));
+function famShow(k, v) {
+  if (v === null || v === undefined || v === "") return h("span", { class: "muted" }, "—");
+  if (FAM_DATES.includes(k)) return dmy(v);
+  if (k === "relation") return relationText(v, FAM_REL);
+  if (k === "in_oman") return t(v ? "yes" : "no");
+  if (k === "sponsor_type") return t("fam_sp_" + v);
+  if (k === "status") return t("fam_st_" + v);
+  return show(k, v);
+}
+function famHead(c) {
+  const ch = c.changes, added = [ch._dependent && ch._dependent[1] ? t("fam_pc_added") : null, ch._visa && ch._visa[1] ? t("fam_pc_visa") : null, ch._file && ch._file[1] ? t("fam_pc_file") : null].filter(Boolean);
+  const name = (getLang() === "ar" ? c.dep_name_ar || c.dep_name_en : c.dep_name_en || c.dep_name_ar) || "—";
+  return h("div", { class: "note" }, "👪 ", t("fam_member"), ": ", h("a", { href: `#/family/${c.dependent_id}`, dir: "auto" }, name),
+    c.dep_relation ? h("span", { class: "muted" }, " · ", relationText(c.dep_relation, FAM_REL)) : null, added.length ? h("div", null, added.join(" · ")) : null);
+}
 const DATES = ["dob", "civil_id_expiry", "passport_expiry", "visa_expiry", "arrival_date", "work_permit_expiry"];
 function show(k, v) {
   if (v === null || v === undefined || v === "") return h("span", { class: "muted" }, "—");
@@ -146,7 +167,8 @@ async function feedbackCard(me) {
 export async function render(el, _p, { me, query }) {
   if (!["hr", "admin"].includes(me.user.role)) throw { status: 403 };
   const status = query.get("status") || "pending";
-  const { items } = await api.get(`/api/profile-changes?status=${status}`);
+  const [{ items }, famRel] = await Promise.all([api.get(`/api/profile-changes?status=${status}`), familyRelations()]);
+  FAM_REL = famRel;
   const sel = select("status", [["pending", t("pcs_pending")], ["confirmed", t("pcs_confirmed")], ["reverted", t("pcs_reverted")], ["all", t("all")]], status, { "aria-label": t("status") });
   sel.addEventListener("change", () => { history.replaceState(history.state, "", `#/profile-changes?status=${sel.value}`); rerender(); });
   const act = (c, action) => async () => {
@@ -171,9 +193,11 @@ export async function render(el, _p, { me, query }) {
         h("span", { class: `badge ${c.status === "pending" ? "b-pending" : c.status === "confirmed" ? "b-approved" : "b-rejected"}` }, t("pcs_" + c.status))),
       whenLine(c),
       h("div", { class: `pc-body ${(c.docs || []).length ? "with-doc" : ""}` },
-        h("div", { class: "table-wrap keep-table" }, h("table", null,
+        c.dependent_id ? famHead(c) : null,
+        c.dependent_id && !famRows(c).length ? null : h("div", { class: "table-wrap keep-table" }, h("table", null,
           h("thead", null, h("tr", null, h("th", null, t("pc_field")), h("th", null, t("pc_before")), h("th", null, t("pc_after")))),
-          h("tbody", null, Object.entries(c.changes).map(([k, [a, b]]) => h("tr", null, h("td", null, t("f_" + k)), h("td", { class: "pc-old" }, show(k, a)), h("td", { class: "pc-new" }, show(k, b))))))),
+          h("tbody", null, (c.dependent_id ? famRows(c) : Object.entries(c.changes)).map(([k, [a, b]]) => h("tr", null, h("td", null, t((c.dependent_id ? "fam_f_" : "f_") + k)),
+            h("td", { class: "pc-old" }, (c.dependent_id ? famShow : show)(k, a)), h("td", { class: "pc-new" }, (c.dependent_id ? famShow : show)(k, b))))))),
         docBox(c)),
       mine(c) ? (c.status === "pending" ? h("p", { class: "sub" }, t("pc_not_own")) : null) : h("div", { class: "row end", style: { marginTop: "10px" } },
         h("button", { class: "btn danger", type: "button", onclick: del(c) }, "🗑 ", t("delete")),

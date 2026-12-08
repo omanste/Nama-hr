@@ -67,6 +67,11 @@ export function buildBackup(ctx, { type = "full", photos = false, by = null } = 
       reports_to: all("SELECT manager_employee_id m FROM org_links WHERE node=? ORDER BY rowid", "x:" + x.id).map((l) => E(l.m)).filter(Boolean) })),
     cover: all("SELECT * FROM approver_cover ORDER BY id").map((c) => ({ ...without(c, "id", "approver_user_id", "deputy_user_id", "created_by", "request_id"),
       approver: U(c.approver_user_id), deputy: U(c.deputy_user_id), created_by: U(c.created_by), request: R(c.request_id) })),
+    // family members and every visa of theirs (the visa PDFs and photos are among the documents)
+    dependents: all("SELECT * FROM dependents ORDER BY id").map((d) => ({ ...without(d, "id", "employee_id", "photo_file_id", "created_by"),
+      key: `dep:${d.id}`, employee: E(d.employee_id), photo: F(d.photo_file_id), created_by: U(d.created_by),
+      visas: all("SELECT * FROM dependent_visas WHERE dependent_id=? ORDER BY id", d.id).map((v) => ({ ...without(v, "id", "dependent_id", "file_id", "replaced_by_id", "created_by"),
+        key: `dv:${v.id}`, file: F(v.file_id), replaced_by: v.replaced_by_id ? `dv:${v.replaced_by_id}` : null, created_by: U(v.created_by) })) })),
   };
   sections.attendance = {
     checkins: all("SELECT * FROM att_checkins ORDER BY id").map((c) => ({ ...without(c, "id", "employee_id", "decided_by", "flag_by", "photo_file_id"),
@@ -101,7 +106,8 @@ export function buildBackup(ctx, { type = "full", photos = false, by = null } = 
     const data = fs.readFileSync(up(f.id)), hash = sha(data), ext = (path.extname(f.name || "") || "").slice(0, 8).replace(/[^.a-z0-9]/gi, "");
     const p = `files/${hash}${ext}`;
     files.set(p, data);
-    docs.push({ ...without(f, "id", "employee_id", "request_id", "uploaded_by", "replaced_by", "voice_id"), key: F(f.id), employee: E(f.employee_id), request: R(f.request_id),
+    docs.push({ ...without(f, "id", "employee_id", "request_id", "uploaded_by", "replaced_by", "voice_id", "dependent_id"), key: F(f.id), employee: E(f.employee_id), request: R(f.request_id),
+      dependent: f.dependent_id ? `dep:${f.dependent_id}` : null,
       uploaded_by: U(f.uploaded_by), replaced_by: F(f.replaced_by), sha256: hash, path: p });
   }
   sections.documents = { files: docs, checkin_photos: photos };
@@ -269,6 +275,26 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
         }
       }
     }
+    // ---- family members (with the staff): matched by the employee and the passport number, else the name and relationship
+    const depMap = new Map(), visaMap = new Map();
+    const findDep = (d, emp) => (d.passport_no ? one("SELECT * FROM dependents WHERE employee_id=? AND UPPER(passport_no)=?", emp, String(d.passport_no).toUpperCase()) : null)
+      || one("SELECT * FROM dependents WHERE employee_id=? AND name_en=? AND name_ar=? AND relation=?", emp, d.name_en || "", d.name_ar || "", d.relation);
+    for (const d of (S.staff && S.staff.dependents) || []) {
+      const emp = empId(d.employee);
+      if (!emp) { if (pick.has("staff")) { skipped.push({ section: "staff", what: `${d.employee} · ${d.name_en || d.name_ar}`, why: "staff not found" }); tally("staff", "skipped"); } continue; }
+      const ex = findDep(d, emp);
+      if (!pick.has("staff")) { if (ex) depMap.set(d.key, ex.id); continue; }
+      const { key, employee, photo, created_by, visas, ...row } = d;
+      const [id] = upsert("staff", "dependents", ex, { ...row, employee_id: emp, created_by: userId(created_by) ?? (ex ? ex.created_by : null) });
+      depMap.set(key, id);
+      for (const v of visas || []) {
+        const vx = one("SELECT * FROM dependent_visas WHERE dependent_id=? AND coalesce(visa_no,'')=? AND coalesce(application_no,'')=?", id, v.visa_no || "", v.application_no || "");
+        const { key: vk, file, replaced_by, created_by: vby, ...vrow } = v;
+        const [vid] = upsert("staff", "dependent_visas", vx, { ...vrow, dependent_id: id, created_by: userId(vby) ?? (vx ? vx.created_by : null) });
+        visaMap.set(vk, { id: vid, file, replaced_by });
+      }
+    }
+    for (const v of visaMap.values()) if (v.replaced_by && visaMap.has(v.replaced_by)) db.prepare("UPDATE dependent_visas SET replaced_by_id=? WHERE id=?").run(visaMap.get(v.replaced_by).id, v.id);
     // ---- the organization chart's place of each department (the manager it sits under, its head), once the staff exist
     if (pick.has("settings")) for (const d of S.settings.departments || []) {
       if (d.parent === undefined && d.head === undefined) continue; // a backup made before the organization chart
@@ -289,14 +315,18 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
         // the same document (staff + type + content) is never added twice
         const same = db.prepare("SELECT * FROM files WHERE coalesce(employee_id,0)=? AND coalesce(doc_type,'')=? AND kind=? AND size=?").all(emp || 0, f.doc_type || "", f.kind, data.length)
           .find((x) => { const p = path.join(ctx.dataDir, "uploads", String(x.id)); return fs.existsSync(p) && sha(fs.readFileSync(p)) === f.sha256; });
-        const { key, employee, request, uploaded_by, replaced_by, sha256, path: _p, ...row } = f;
-        const [id, r] = upsert("documents", "files", same, { ...row, employee_id: emp, uploaded_by: userId(uploaded_by) ?? (same ? same.uploaded_by : null) });
+        const { key, employee, request, uploaded_by, replaced_by, sha256, path: _p, dependent, ...row } = f;
+        const [id, r] = upsert("documents", "files", same, { ...row, employee_id: emp, dependent_id: dependent ? depMap.get(dependent) ?? null : null,
+          uploaded_by: userId(uploaded_by) ?? (same ? same.uploaded_by : null) });
         fileMap.set(key, id);
         if (r === "added") pendingFiles.push([id, data]);
       }
       for (const f of S.documents.files || []) if (f.replaced_by && fileMap.has(f.key) && fileMap.has(f.replaced_by)) db.prepare("UPDATE files SET replaced_by=? WHERE id=?").run(fileMap.get(f.replaced_by), fileMap.get(f.key));
       // profile photos
       for (const p of people) if (p.photo && fileMap.has(p.photo) && empId(p.emp_no)) db.prepare("UPDATE employees SET photo_file_id=? WHERE id=?").run(fileMap.get(p.photo), empId(p.emp_no));
+      // family members' photos and each visa's PDF
+      for (const d of (S.staff && S.staff.dependents) || []) if (d.photo && fileMap.has(d.photo) && depMap.has(d.key)) db.prepare("UPDATE dependents SET photo_file_id=? WHERE id=?").run(fileMap.get(d.photo), depMap.get(d.key));
+      for (const v of visaMap.values()) if (v.file && fileMap.has(v.file)) db.prepare("UPDATE dependent_visas SET file_id=? WHERE id=?").run(fileMap.get(v.file), v.id);
     } else for (const f of (S.documents && S.documents.files) || []) { // links to documents already here (same staff, type and content)
       const emp = empId(f.employee);
       const ex = db.prepare("SELECT id FROM files WHERE coalesce(employee_id,0)=? AND coalesce(doc_type,'')=? AND kind=? AND name=?").get(emp || 0, f.doc_type || "", f.kind, f.name);

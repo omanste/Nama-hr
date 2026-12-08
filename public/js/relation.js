@@ -6,6 +6,9 @@ import { h, select } from "./ui.js";
 
 let cache = null;
 export const relations = () => (cache ||= api.get("/api/emergency-relations").then((r) => r.items).catch(() => []));
+let famCache = null;
+/** The family members' relationships (wife, husband, son, daughter, father, mother, other) — Settings › Lists. */
+export const familyRelations = () => (famCache ||= api.get("/api/dependent-relations").then((r) => r.items).catch(() => []));
 const OTHER = /^(?:other|other family(?: member)?)\s*:\s*/i; // "other:cousin" (and the older "Other family: cousin")
 const keyOf = (r) => (r.other ? "other" : r.key || String(r.en || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""));
 /** The list item a saved value stands for: by its key, or (older records) by the English or Arabic word. */

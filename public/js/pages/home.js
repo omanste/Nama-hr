@@ -3,6 +3,7 @@ import { t, nm, tx } from "../i18n.js";
 import { leaveSections } from "./profile.js";
 import { checkinCard } from "../checkin.js";
 import { h, num, daysOf, daysText, balDays, balText, dmy, badge, when, amountText, empty, todayIso, avatar, pager } from "../ui.js";
+import { depName, daysPill } from "../family.js";
 
 export const balanceHero = (leave, { apply = true } = {}) => h("section", { class: "card hero", "aria-label": t("bal_available") },
   h("div", { class: "lbl" }, t("bal_available")),
@@ -67,7 +68,8 @@ export async function render(el, _p, { me, can }) {
   const reqRow = (r) => requestItem(r, true);
   if (can.viewAll()) {
     jobs.push(Promise.all([api.get("/api/employees"), api.get("/api/requests?scope=all&status=pending"), api.get("/api/expiring"),
-      can.approve() ? api.get("/api/requests?scope=approvals") : Promise.resolve({ items: [] }), api.get("/api/cap-reviews?status=pending")]).then(([emps, pend, exp, appr, caps]) => {
+      can.approve() ? api.get("/api/requests?scope=approvals") : Promise.resolve({ items: [] }), api.get("/api/cap-reviews?status=pending"),
+      can.edit() ? api.get("/api/family-visas").catch(() => null) : Promise.resolve(null)]).then(([emps, pend, exp, appr, caps, fam]) => {
       const active = emps.items.filter((e) => e.status === "active" || e.status === "on_leave");
       const noJoin = active.filter((e) => !e.join_date);
       const under30 = active.filter((e) => e.under_30_in_2y);
@@ -81,6 +83,15 @@ export async function render(el, _p, { me, can }) {
         caps: { title: t("pending_reviews"), items: caps.items, row: (c) => person({ id: c.employee_id, ...c }, `${t("excess")}: ${balText(c.excess)}`, "#/cap-reviews"), href: "#/cap-reviews" },
         under30: { title: t("under_30_title"), items: under30, row: (e) => person(e, t("under_30_title")) },
       });
+      // family visas (HR and Admin): not used yet, and visas / residences expiring within 30 days
+      const famLive = fam ? fam.items.filter((x) => x.status === "active") : [];
+      const famUnused = famLive.filter((x) => x.visa && x.visa.state === "approved");
+      const famSoon = famLive.filter((x) => x.key_what === "expiry" && x.days_left !== null && x.days_left <= 30);
+      const famRow = (x) => person({ id: x.employee_id, name_ar: x.emp_name_ar, name_en: x.emp_name_en }, [depName(x), x.key_date ? dmy(x.key_date) : null].filter(Boolean).join(" · "), `#/family/${x.id}`, daysPill(x.days_left));
+      if (fam) Object.assign(lists, {
+        fam_unused: { title: t("fam_tile_unused"), items: famUnused, row: famRow, href: "#/family-visas?status=approved" },
+        fam_soon: { title: t("fam_tile_soon"), items: famSoon, row: famRow, href: "#/family-visas?within=30" },
+      });
       const tilesBox = h("div", { class: "grid tiles home-tiles" },
         can.approve() ? tileBtn("approvals", appr.items.length, t("pending_approvals"), appr.items.length ? "warn" : "") : null,
         tileBtn("staff", active.length, t("staff_count")),
@@ -88,7 +99,9 @@ export async function render(el, _p, { me, can }) {
         tileBtn("expiring", exp.items.length, t("ids_expiring"), exp.items.length ? "alert" : "good"),
         tileBtn("nojoin", noJoin.length, t("missing_join"), noJoin.length ? "warn" : "good"),
         tileBtn("caps", caps.items.length, t("pending_reviews"), caps.items.length ? "warn" : "good"),
-        tileBtn("under30", under30.length, t("under_30_title"), under30.length ? "warn" : "good"));
+        tileBtn("under30", under30.length, t("under_30_title"), under30.length ? "warn" : "good"),
+        fam ? tileBtn("fam_unused", famUnused.length, t("fam_tile_unused"), famUnused.length ? "warn" : "good") : null,
+        fam ? tileBtn("fam_soon", famSoon.length, t("fam_tile_soon"), famSoon.length ? "alert" : "good") : null);
       return h("div", { class: "grid" }, tilesBox, h("p", { class: "sub", style: { margin: 0 } }, t("tiles_hint")), panel);
     }));
   } else if (can.approve()) {

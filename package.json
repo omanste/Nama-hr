@@ -11,15 +11,19 @@
     "start": "node --disable-warning=ExperimentalWarning server/index.mjs",
     "dev": "APP_ENV=dev DATA_DIR=./data ADMIN_USERNAME=admin ADMIN_PASSWORD=Admin#2026 node --disable-warning=ExperimentalWarning server/index.mjs",
     "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 tests/*.test.mjs",
-    "test:e2e": "node --disable-warning=ExperimentalWarning tests/e2e.smoke.mjs",
+    "test:e2e": "node --disable-warning=ExperimentalWarning tests/e2e.smoke.mjs && node --disable-warning=ExperimentalWarning tests/e2e.family.mjs",
     "guide:bump": "node tools/guide-bump.mjs"
   },
   "dependencies": {
     "@simplewebauthn/server": "14.0.3",
     "@tesseract.js-data/ara": "1.0.0",
     "@tesseract.js-data/eng": "1.0.0",
+    "jsqr": "1.4.0",
     "nodemailer": "10.2.1",
     "tesseract.js": "7.0.0",
     "web-push": "3.6.7"
+  },
+  "devDependencies": {
+    "qrcode": "1.5.4"
   }
 }

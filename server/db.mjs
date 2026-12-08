@@ -335,6 +335,25 @@ const MIGRATIONS = [
   // work permit number and expiry, and the occupation registered with the ministry
   `ALTER TABLE employees ADD COLUMN visa_no TEXT; ALTER TABLE employees ADD COLUMN arrival_date TEXT; ALTER TABLE employees ADD COLUMN work_permit_no TEXT;
    ALTER TABLE employees ADD COLUMN work_permit_expiry TEXT; ALTER TABLE employees ADD COLUMN mol_occupation TEXT;`,
+  // 59: family members (dependents) and their visas (the ROP "Visa Confirmation"): each visa kept, a renewal points to it;
+  // family papers are ordinary files linked to the employee AND the family member; a person's own family changes are
+  // listed for HR like other profile changes
+  `CREATE TABLE dependents(id INTEGER PRIMARY KEY, employee_id INTEGER NOT NULL REFERENCES employees(id),
+     relation TEXT NOT NULL, name_en TEXT NOT NULL DEFAULT '', name_ar TEXT NOT NULL DEFAULT '', gender TEXT CHECK(gender IN ('male','female')),
+     date_of_birth TEXT, nationality TEXT, passport_no TEXT, passport_expiry TEXT, civil_or_residence_no TEXT, residence_expiry TEXT,
+     sponsor_type TEXT CHECK(sponsor_type IN ('company','employee')), sponsor_name TEXT, in_oman INTEGER NOT NULL DEFAULT 0,
+     status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','left','cancelled')), status_reason TEXT,
+     photo_file_id INTEGER, notes TEXT, created_by INTEGER, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+   CREATE INDEX dep_emp ON dependents(employee_id); CREATE INDEX dep_pass ON dependents(passport_no);
+   CREATE TABLE dependent_visas(id INTEGER PRIMARY KEY, dependent_id INTEGER NOT NULL REFERENCES dependents(id),
+     visa_type_code TEXT, visa_type_en TEXT, visa_type_ar TEXT, category TEXT, visa_no TEXT, application_no TEXT,
+     grant_date TEXT, use_by_date TEXT, expiry_date TEXT, length_of_stay TEXT, entries TEXT CHECK(entries IN ('single','multiple')),
+     occupation TEXT, sponsor_name TEXT, sponsor_address TEXT, qr_text TEXT, printed_at TEXT, file_id INTEGER,
+     status TEXT NOT NULL DEFAULT 'approved' CHECK(status IN ('approved','used','expired','cancelled','renewed')),
+     replaced_by_id INTEGER, created_by INTEGER, created_at TEXT NOT NULL);
+   CREATE INDEX dv_dep ON dependent_visas(dependent_id); CREATE INDEX dv_exp ON dependent_visas(expiry_date); CREATE INDEX dv_use ON dependent_visas(use_by_date);
+   ALTER TABLE files ADD COLUMN dependent_id INTEGER REFERENCES dependents(id); CREATE INDEX files_dep ON files(dependent_id);
+   ALTER TABLE profile_changes ADD COLUMN dependent_id INTEGER;`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

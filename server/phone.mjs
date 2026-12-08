@@ -15,6 +15,12 @@ export const DEFAULT_RELATIONS = [
 /** A list item's key: its own, else made from the English word ("Grand father" → "grand_father"). */
 export const relKey = (r) => r.other ? "other" : r.key || String(r.en || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "rel";
 export const relationList = (db) => getSetting(db, "emergency_relations", DEFAULT_RELATIONS).map((r) => ({ ...r, key: relKey(r) }));
+/** A family member's relationship to the employee (Settings › Lists › Family members). */
+export const DEFAULT_DEPENDENT_RELATIONS = [
+  { key: "wife", en: "Wife", ar: "الزوجة" }, { key: "husband", en: "Husband", ar: "الزوج" }, { key: "son", en: "Son", ar: "الابن" },
+  { key: "daughter", en: "Daughter", ar: "الابنة" }, { key: "father", en: "Father", ar: "الأب" }, { key: "mother", en: "Mother", ar: "الأم" },
+  { key: "other", en: "Other family member", ar: "فرد آخر من العائلة", other: true }];
+export const dependentRelationList = (db) => getSetting(db, "dependent_relations", DEFAULT_DEPENDENT_RELATIONS).map((r) => ({ ...r, key: relKey(r) }));
 
 /** A typed or pasted number → the full number, or an error message for the field. Empty stays empty. */
 export function cleanPhone(v) {
@@ -26,9 +32,9 @@ export function cleanPhone(v) {
 }
 /** A relationship from the list (its key, or the English or Arabic word), or "other:<text>" (also the older "Other family:
  * <text>"); saved as the key. Anything else → an error. */
-export function cleanRelation(db, v) {
+export function cleanRelation(db, v, list = relationList(db)) {
   if (v === null || v === undefined || String(v).trim() === "") return { value: null };
-  const s = String(v).trim(), list = relationList(db);
+  const s = String(v).trim();
   const m = /^(?:other|other family(?: member)?|فرد آخر من العائلة)\s*[:：-]\s*(.*)$/i.exec(s);
   if (m) return m[1].trim().length >= 2 ? { value: `other:${m[1].trim().slice(0, 60)}` } : { error: "Say which family member" };
   const hit = list.find((r) => !r.other && [r.key, r.en, r.ar, ...(r.ar || "").split(" / ")].some((x) => x && x.toLowerCase() === s.toLowerCase()));

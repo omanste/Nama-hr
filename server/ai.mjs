@@ -66,7 +66,7 @@ export function aiActive(ctx) {
 }
 
 // ---------- calling the providers ----------
-const PROMPT = `You read identity documents for an HR system in Oman: a civil ID card (front or back), a passport or a visa.
+const ID_PROMPT = `You read identity documents for an HR system in Oman: a civil ID card (front or back), a passport or a visa.
 Return ONLY one JSON object, no other text, with these keys (leave out any you cannot read clearly; never guess):
 "kind": "id" | "passport" | "visa",
 "civil_id": the civil number (digits only),
@@ -97,7 +97,7 @@ async function call(url, opts) {
 const b64 = (buf) => Buffer.from(buf).toString("base64");
 
 /** Ask the provider to read the document; returns the raw text of its answer. */
-async function ask(ctx, { provider, model, key }, buffer, mime) {
+async function ask(ctx, { provider, model, key }, buffer, mime, PROMPT = ID_PROMPT) {
   const pdf = mime === "application/pdf", data = b64(buffer);
   if (provider === "openai" || provider === "openrouter") {
     const part = pdf ? { type: "file", file: { filename: "document.pdf", file_data: `data:application/pdf;base64,${data}` } } : { type: "image_url", image_url: { url: `data:${mime};base64,${data}` } };
@@ -172,6 +172,23 @@ export async function aiReadDocument(ctx, buffer, mime, active = aiActive(ctx)) 
   const ans = jsonFrom(text);
   if (!ans) throw new AiError("bad_answer", "The AI's answer was not readable");
   return { found: checkRead(ans), by: `ai:${active.provider}/${active.model}` };
+}
+
+// a family member's Royal Oman Police visa: the AI copies the printed labels and values, and our own parser (with its
+// checks) reads them — the same as for the PDF's own text
+const VISA_PROMPT = `This is a Royal Oman Police "Visa Confirmation" (e-Visa) for an HR system in Oman.
+Return ONLY one JSON object: {"lines": [...]} where each item is one printed line copied exactly, in the form
+"Label : value" for these labels when present: Visa Grant Date, Visa Use By Date, Visa Application No, Visa Number,
+Visa Expiry Date, Family Name, Given Name(s), Gender, Nationality, Occupation Name, Travel Document Number,
+Travel Document Expiry Date, Length of Stay in Oman, Number of Entries, Sponsor Name, Sponsor Address, Printed on;
+plus the visa type line as printed (e.g. "14A - Relative Joining Visa (RESIDENT)") and its Arabic name as printed.
+Leave a value empty when it is blank on the document; never guess.`;
+/** Read a family visa with the AI that is on: its printed lines, parsed like the PDF's own text. Returns {text, by}. */
+export async function aiReadVisa(ctx, buffer, mime, active = aiActive(ctx)) {
+  if (!active) throw new AiError("off", "AI is off");
+  const ans = jsonFrom(await ask(ctx, active, buffer, mime, VISA_PROMPT));
+  if (!ans || !Array.isArray(ans.lines)) throw new AiError("bad_answer", "The AI's answer was not readable");
+  return { text: ans.lines.map((l) => String(l).replace(/\s*:\s*/, " : ")).join("\n"), by: `ai:${active.provider}/${active.model}` };
 }
 
 /** The provider's model list (ids), for the picker. Returns null when it can't be read. */

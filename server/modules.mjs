@@ -17,6 +17,7 @@ import { registerBackup } from "./backup.mjs";
 import { registerHrBackup } from "./hrbackup.mjs";
 import { registerUsersHrCheck } from "./users-hr-check.mjs";
 import { registerProfileChanges } from "./profile-changes.mjs";
+import { registerFamily } from "./family.mjs";
 
 import { registerCheckin } from "./checkin.mjs";
 import { registerOvertime } from "./overtime.mjs";
@@ -56,4 +57,5 @@ export async function registerModules(api, ctx) {
   registerHrBackup(api, ctx);
   registerUsersHrCheck(api, ctx);
   registerProfileChanges(api, ctx);
+  registerFamily(api, ctx);
 }

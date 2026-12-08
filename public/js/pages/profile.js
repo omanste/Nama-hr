@@ -290,13 +290,20 @@ function requestTabs(el, e, start, me) {
   const head = el.querySelector(".profile-head"); if (!head) return;
   const after = [...el.children].slice([...el.children].indexOf(head) + 1);
   const filePanel = h("div", { class: "pt-panel" }, ...after), reqPanel = h("div", { class: "pt-panel", hidden: true }), orgPanel = h("div", { class: "pt-panel", hidden: true });
-  let loaded = false, orgLoaded = false;
+  const famPanel = h("div", { class: "pt-panel", hidden: true });
+  let loaded = false, orgLoaded = false, famLoaded = false;
+  // the Family tab: the person themself, HR and Admin only (nobody else sees a family — the server checks too)
+  const famTab = !!(me && ((me.employee && me.employee.id === e.id) || ["hr", "admin"].includes(me.user.role)));
   // the Organization chart tab: for those who see the chart as HR, Admin or management (not staff through Admin's switch)
   const orgTab = !!(me && me.orgChart && me.orgChart.view && (["hr", "admin", "ceo", "chairman", "manager"].includes(me.user.role) || me.isApprover || me.hasTeam));
   const tabs = h("div", { class: "seg pt-tabs", role: "tablist" });
   const show = (k, keep = true) => {
     if (keep) keepQuery({ tab: k === "profile" ? null : k }); // the tab in the address: Back returns to it
-    filePanel.hidden = k !== "profile"; reqPanel.hidden = k !== "requests"; orgPanel.hidden = k !== "org";
+    filePanel.hidden = k !== "profile"; reqPanel.hidden = k !== "requests"; orgPanel.hidden = k !== "org"; famPanel.hidden = k !== "family";
+    if (k === "family" && !famLoaded) {
+      famLoaded = true; famPanel.append(h("div", { class: "loading" }, t("loading")));
+      import("../family.js").then((m) => m.familyPanel(e)).then((x) => famPanel.replaceChildren(x)).catch((er) => { famLoaded = false; famPanel.replaceChildren(empty(errText(er))); });
+    }
     tabs.querySelectorAll("button").forEach((b) => { const on = b.dataset.k === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
     if (k === "requests" && !loaded) { loaded = true; loadHistory(); }
     if (k === "org" && !orgLoaded) {
@@ -304,8 +311,8 @@ function requestTabs(el, e, start, me) {
       import("../org-place.js").then((m) => m.orgPlace(e.id)).then((x) => orgPanel.replaceChildren(x)).catch((er) => { orgLoaded = false; orgPanel.replaceChildren(empty(errText(er))); });
     }
   };
-  tabs.append(...["profile", "requests", ...(orgTab ? ["org"] : [])].map((k) => h("button", { type: "button", role: "tab", class: "btn small", "data-k": k, onclick: () => show(k) }, t("pt_" + k))));
-  head.after(tabs, filePanel, reqPanel, orgPanel);
+  tabs.append(...["profile", ...(famTab ? ["family"] : []), "requests", ...(orgTab ? ["org"] : [])].map((k) => h("button", { type: "button", role: "tab", class: "btn small", "data-k": k, onclick: () => show(k) }, t("pt_" + k))));
+  head.after(tabs, filePanel, famPanel, reqPanel, orgPanel);
   async function loadHistory() {
     reqPanel.append(h("div", { class: "loading" }, t("loading")));
     try {
@@ -323,7 +330,7 @@ function requestTabs(el, e, start, me) {
           h("li", null, h("b", null, by(x)), " · ", t("ev_" + x.action), " · ", h("span", { class: "muted" }, dateTime(x.at)), h("div", null, x.comment)))) : null))) : empty(t("rl_no_requests")));
     } catch (er) { reqPanel.replaceChildren(empty(errText(er))); }
   }
-  show(start === "requests" ? "requests" : start === "org" && orgTab ? "org" : "profile", false);
+  show(start === "requests" ? "requests" : start === "org" && orgTab ? "org" : start === "family" && famTab ? "family" : "profile", false);
 }
 
 /** A small tag when a bilingual field was written in the other language only (so the English page shows Arabic, or the reverse). */

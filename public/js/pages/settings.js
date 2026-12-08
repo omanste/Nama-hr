@@ -68,7 +68,7 @@ export async function render(el, p, { can }) {
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("span", { class: "sub" }, t("holidays_save_hint")), h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
         official_holidays: hol.value(),
       })) }, t("save")))),
-      relationsCard(settings, save)],
+      relationsCard(settings, save), relationsCard(settings, save, "dependent_relations"), familyAlertsCard(settings, save)],
     pantry: () => [
     h("section", { class: "card", id: "pantry" }, h("h2", null, "☕ ", t("pt_nav")),
       h("label", { class: "row", style: { gap: "10px", alignItems: "center" } }, pantrySwitch, h("b", null, t("pt_daily_email"))),
@@ -79,7 +79,7 @@ export async function render(el, p, { can }) {
     backup: () => [backupCard(), restoreCard()],
   };
   // old links to a card (#/settings with a card id) and the tab in the address: #/settings/<tab>
-  const CARD_TAB = { "org-chart": "org", pantry: "pantry", verify: "attendance", shifts: "attendance", relations: "lists" };
+  const CARD_TAB = { "org-chart": "org", pantry: "pantry", verify: "attendance", shifts: "attendance", relations: "lists", "family-relations": "lists", "family-alerts": "lists" };
   const tab = TABS[p.tab] ? p.tab : CARD_TAB[p.tab] || "org";
   const cards = TABS[tab]();
   const panel = h("div", { class: "st-panel", role: "tabpanel", id: "st-panel" }, h("p", { class: "sub st-intro" }, t(`st_${tab}_hint`)), cards);
@@ -145,15 +145,37 @@ function verifyCard(settings, save) {
       verify: { photo: boxes.photo.checked, faceid: boxes.faceid.checked, location: boxes.location.checked } })) }, t("save"))));
 }
 
-/** Lists › Emergency contact relationship (family only): one per line "English | Arabic"; "Other family member" stays last. */
-function relationsCard(settings, save) {
-  const L = settings.emergency_relations || [];
+/** Lists › Emergency contact relationship, and the family members' relationship (family only): one per line
+ * "English | Arabic"; "Other family member" stays last. */
+function relationsCard(settings, save, name = "emergency_relations") {
+  const fam = name === "dependent_relations";
+  const L = settings[name] || [];
   const box = h("textarea", { rows: 8, dir: "auto" }); box.value = L.filter((r) => !r.other).map((r) => `${r.en} | ${r.ar}`).join("\n");
   const other = L.find((r) => r.other);
-  return h("section", { class: "card", id: "relations" }, h("h2", null, t("rel_list")), h("p", { class: "sub" }, t("rel_list_hint")),
-    field(t("rel_list"), box, { hint: other ? `+ ${other.en} · ${other.ar}` : null }),
+  const title = fam ? t("fam_rel_list") : t("rel_list");
+  return h("section", { class: "card", id: fam ? "family-relations" : "relations" }, h("h2", null, title), h("p", { class: "sub" }, fam ? t("fam_rel_list_hint") : t("rel_list_hint")),
+    field(title, box, { hint: other ? `+ ${other.en} · ${other.ar}` : null }),
     h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
-      emergency_relations: [...box.value.split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((p) => p[0]).map(([en, ar]) => ({ en, ar: ar || "" })), other || { en: "Other family member", ar: "فرد آخر من العائلة", other: true }] })) }, t("save"))));
+      [name]: [...box.value.split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((p) => p[0]).map(([en, ar]) => ({ en, ar: ar || "", key: (L.find((r) => r.en === en) || {}).key })), other || { en: "Other family member", ar: "فرد آخر من العائلة", other: true }] })) }, t("save"))));
+}
+
+/** Lists › Family visa reminders: the days before a visa's use-by date, before a residence / visa expires (and weekly
+ * once expired, until renewed), and before a family member's passport expires. The employee and HR are told. */
+function familyAlertsCard(settings, save) {
+  const A = settings.family_alerts || { use_by: [30, 7], expiry: [60, 30, 7, 0], weekly_after: true, passport_days: 183 };
+  const list = (v) => h("input", { value: (v || []).join(", "), dir: "ltr", inputmode: "numeric", style: { maxWidth: "220px" } });
+  const useBy = list(A.use_by), expiry = list(A.expiry);
+  const weekly = h("input", { type: "checkbox", checked: A.weekly_after !== false, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
+  const pass = h("input", { type: "number", min: 0, max: 400, step: 1, value: A.passport_days ?? 183, style: { maxWidth: "120px" } });
+  const nums = (el) => el.value.split(/[,،\s]+/).filter(Boolean).map(Number);
+  return h("section", { class: "card", id: "family-alerts" }, h("h2", null, t("fam_alerts_title")), h("p", { class: "sub" }, t("fam_alerts_hint")),
+    h("div", { class: "fields" },
+      field(t("fam_alerts_use_by"), useBy, { hint: t("fam_alerts_days_hint") }),
+      field(t("fam_alerts_expiry"), expiry, { hint: t("fam_alerts_days_hint") }),
+      field(t("fam_alerts_passport"), pass)),
+    h("label", { class: "row", style: { gap: "8px", alignItems: "center", marginTop: "8px" } }, weekly, t("fam_alerts_weekly")),
+    h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
+      family_alerts: { use_by: nums(useBy), expiry: nums(expiry), weekly_after: weekly.checked, passport_days: Number(pass.value) } })) }, t("save"))));
 }
 
 /** The three shifts (Admin): Flexible (the default), 10–5 and 10–6 — start, end, the flexible window, work hours and

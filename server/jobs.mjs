@@ -13,6 +13,7 @@ import { runWeeklyAttendance } from "./attendance.mjs";
 import { runCheckinRetention, runReminders } from "./checkin.mjs";
 import { clockMin } from "./leave.mjs";
 import { syncLeaveStatus } from "./employees.mjs";
+import { runFamilyCheck } from "./family.mjs";
 
 const dmy = (iso) => iso.split("-").reverse().join("/");
 
@@ -162,7 +163,7 @@ export function expiringItems(db, today, days = 30, { passportDays = Math.max(da
   }
   for (const f of db.prepare("SELECT * FROM files WHERE kind='doc' AND request_id IS NULL AND archived_at IS NULL AND expiry IS NOT NULL AND expiry<=?").all(wide)) {
     const e = byId.get(f.employee_id);
-    if (!e || f.expiry > (f.doc_type === "passport" ? pLimit : limit)) continue;
+    if (!e || f.dependent_id || f.expiry > (f.doc_type === "passport" ? pLimit : limit)) continue; // a family member's papers: the family check
     // the civil ID copy carries the same date as the profile field: one alert is enough
     if ((f.doc_type === "civil_id" && e.civil_id_expiry === f.expiry) || (f.doc_type === "passport" && e.passport_expiry === f.expiry) || (f.doc_type === "visa" && e.visa_expiry === f.expiry)) continue;
     // only the newest copy of each kind counts (an older passport stays on file after a renewal)
@@ -232,7 +233,7 @@ export function registerJobs(api, ctx) {
   const tick = () => {
     try {
       const today = todayMuscat();
-      if (state.daily !== today) { state.daily = today; const r = runAnniversaries(ctx, today); runExpiryCheck(ctx, today); runBirthdayAlerts(ctx, today); runWeeklyAttendance(ctx, today); runMonthlySummary(ctx, today); runCheckinRetention(ctx, today); try { cleanNotifications(ctx.db); } catch (e) { console.error("notifications clean-up failed", e.message); } syncLeaveStatus(ctx.db, today); if (r.credits) console.log(`Leave credits posted: ${r.credits}, balances over the cap for review: ${r.reviews}`); }
+      if (state.daily !== today) { state.daily = today; const r = runAnniversaries(ctx, today); runExpiryCheck(ctx, today); try { runFamilyCheck(ctx, today); } catch (e) { console.error("family visa check failed", e.message); } runBirthdayAlerts(ctx, today); runWeeklyAttendance(ctx, today); runMonthlySummary(ctx, today); runCheckinRetention(ctx, today); try { cleanNotifications(ctx.db); } catch (e) { console.error("notifications clean-up failed", e.message); } syncLeaveStatus(ctx.db, today); if (r.credits) console.log(`Leave credits posted: ${r.credits}, balances over the cap for review: ${r.reviews}`); }
       if (state.backup !== today && muscatTime() >= (env.BACKUP_TIME || "02:00")) { state.backup = today; backup(ctx, today, Number(env.BACKUP_KEEP_DAYS || 14)); }
     } catch (e) { console.error("scheduled job failed:", e); }
   };

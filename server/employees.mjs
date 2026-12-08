@@ -16,6 +16,7 @@ import { PHONE_FIELDS, cleanPhone, cleanRelation } from "./phone.mjs";
 import { recordSelfChange, pendingChangesOf } from "./profile-changes.mjs";
 import { removeUpload } from "./files.mjs";
 import { presenceNow } from "./attendance.mjs";
+import { familyOnLeaving } from "./family.mjs";
 
 const CONTACT = ["mobile", "personal_phone", "personal_email", "perm_wilayat", "current_area", "address", "emergency_name", "emergency_relation", "emergency_phone"];
 const BANK = ["bank_name", "bank_account", "bank_iban"];
@@ -190,7 +191,8 @@ export function profile(db, sess, emp, today) {
   // archived copies (a renewed ID, passport or visa) only for HR and Admin
   const mine = sess.employee && sess.employee.id === emp.id;
   // archived copies (a renewed ID, passport or visa) only for HR and Admin; a consultant sees nobody's documents but their own
-  const files = isConsultant(sess) && !mine ? [] : db.prepare(`SELECT id,kind,doc_type,name,mime,size,expiry,note,uploaded_at,archived_at,replaced_by FROM files WHERE employee_id=? AND request_id IS NULL AND voice_id IS NULL AND kind<>'checkin'
+  const files = isConsultant(sess) && !mine ? [] : db.prepare(`SELECT id,kind,doc_type,name,mime,size,expiry,note,uploaded_at,archived_at,replaced_by FROM files WHERE employee_id=? AND request_id IS NULL AND voice_id IS NULL AND kind NOT IN ('checkin','family_photo') AND dependent_id IS NULL
+    AND IFNULL(doc_type,'') NOT IN ('family_visa','family_passport','family_civil_id','birth_certificate','marriage_contract','family_other')
     ${["hr", "admin"].includes(sess.user.role) ? "" : "AND archived_at IS NULL"} ORDER BY uploaded_at DESC`).all(emp.id);
   if (isConsultant(sess) && !mine) { emp = { ...emp }; for (const k of PRIVATE) delete emp[k]; }
   const requests = db.prepare("SELECT * FROM leave_requests WHERE employee_id=? ORDER BY start_date DESC, id DESC").all(emp.id);
@@ -390,6 +392,8 @@ export function registerEmployees(api, ctx) {
     });
     // a new direct manager: their waiting requests go to them
     if ("manager_employee_id" in values && values.manager_employee_id !== cur.manager_employee_id) rerouteFor(ctx, emp.id);
+    // resigned or dismissed: HR is told which family visas are still active
+    if (LEFT.includes(emp.status) && !LEFT.includes(cur.status)) { try { familyOnLeaving(ctx, emp); } catch (e) { console.error(e); } }
     send(req, res, 200, { employee: emp });
   });
 
@@ -485,7 +489,11 @@ export function registerEmployees(api, ctx) {
       db.prepare("UPDATE departments SET head_employee_id=NULL WHERE head_employee_id=?").run(cur.id);
       db.prepare("DELETE FROM leave_ledger WHERE employee_id=?").run(cur.id);
       db.prepare("DELETE FROM cap_reviews WHERE employee_id=?").run(cur.id);
+      // the family (added by mistake with the record): their visas, their papers, then them (each points at the other)
+      db.prepare("UPDATE dependents SET photo_file_id=NULL WHERE employee_id=?").run(cur.id);
+      db.prepare("DELETE FROM dependent_visas WHERE dependent_id IN (SELECT id FROM dependents WHERE employee_id=?)").run(cur.id);
       db.prepare("DELETE FROM files WHERE employee_id=?").run(cur.id);
+      db.prepare("DELETE FROM dependents WHERE employee_id=?").run(cur.id);
       db.prepare("DELETE FROM employees WHERE id=?").run(cur.id);
       audit(db, req.sess.user.id, "employee.delete", "employee", cur.id, { emp_no: cur.emp_no, name_ar: cur.name_ar, name_en: cur.name_en }, null);
     });

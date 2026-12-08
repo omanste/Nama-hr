@@ -19,11 +19,14 @@ import { canSeeAttendance } from "./attendance.mjs";
 import { runExpiryCheck } from "./jobs.mjs";
 import { recordSelfChange } from "./profile-changes.mjs";
 import { cleanEmployee } from "./employees.mjs";
+import { canSeeFamily } from "./family.mjs";
 
 export const MAX_FILE = 10 * 1024 * 1024;
 const IMAGES = ["image/jpeg", "image/png", "image/webp"];
 const DOCS = [...IMAGES, "application/pdf"];
-export const DOC_TYPES = ["civil_id", "passport", "visa", "mol_worker", "resume", "certificate", "course", "contract", "medical", "consent", "other"];
+/** A family member's papers (stored with the employee AND the family member; only the employee, HR and Admin see them). */
+export const FAMILY_DOC_TYPES = ["family_visa", "family_passport", "family_civil_id", "birth_certificate", "marriage_contract", "family_other"];
+export const DOC_TYPES = ["civil_id", "passport", "visa", "mol_worker", "resume", "certificate", "course", "contract", "medical", "consent", "other", ...FAMILY_DOC_TYPES];
 // what staff may upload to their own profile (a copy of their contract too); payout consents stay with HR. Only HR deletes.
 const READABLE = ["civil_id", "passport", "visa", "mol_worker"];
 export const RENEWABLE = ["civil_id", "passport", "visa"];
@@ -116,6 +119,8 @@ export function registerFiles(api, ctx) {
   /** Only what this kind of document may fill (plus how it was read). */
   const forDoc = (docType, read) => read && Object.fromEntries(Object.entries(read).filter(([k]) => readMap(docType)[k] || ["verified", "kind", "name_ar_from", "read_by"].includes(k)));
   /** Read a stored ID, passport or visa (image or PDF) on our server; keeps what was read on the file. Returns the values, or null. */
+  // the family pages read a family member's civil ID / residence card or passport with the same reader
+  ctx.readIdFile = (file, docType) => readStored({ ...file, doc_type: docType });
   async function readStored(file) {
     const pdf = file.mime === "application/pdf";
     if (!READABLE.includes(file.doc_type) || !(file.mime.startsWith("image/") || pdf)) return null;
@@ -401,7 +406,9 @@ export function registerFiles(api, ctx) {
     const emp = getEmployee(db, f.employee_id);
     const reqRow = f.request_id && db.prepare("SELECT * FROM leave_requests WHERE id=?").get(f.request_id);
     const approverOfRequest = !!reqRow && (reqRow.approver_user_id === req.sess.user.id || deputyOf(db, reqRow.approver_user_id, ctx.today()) === req.sess.user.id);
-    if (f.kind === "pantry") { /* a picture on the pantry menu: everyone who can order sees it */ }
+    if (f.dependent_id || FAMILY_DOC_TYPES.includes(f.doc_type) || f.kind === "family_photo") { // a family member's papers or photo
+      if (!canSeeFamily(req.sess, f.employee_id)) throw forbidden();
+    } else if (f.kind === "pantry") { /* a picture on the pantry menu: everyone who can order sees it */ }
     else if (f.voice_id) { // Staff Voice attachments: only the people who can read the message
       const m = db.prepare("SELECT * FROM voice_messages WHERE id=?").get(f.voice_id);
       if (!m || !canReadVoice(req.sess, m)) throw forbidden();
