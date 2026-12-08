@@ -90,7 +90,7 @@ try {
   assert.match(await h.textContent(".cal-detail .cal-occ"), /Team lunch/, "the occasions first");
   assert.equal(await h.$eval(".cal-detail .cal-grp[data-g=remote] .cal-grp-head", (e) => getComputedStyle(e).color), "rgb(79, 70, 229)", "same colour as the badge");
   const gb = await h.$eval(".cal-card", (e) => e.getBoundingClientRect().toJSON()), db = await h.$eval(".cal-detail", (e) => e.getBoundingClientRect().toJSON());
-  assert.ok(db.left >= gb.right - 1 && Math.abs(db.top - gb.top) < 5, "a side panel beside the month on an iPad");
+  assert.ok(db.top >= gb.bottom - 1 && Math.abs(db.width - gb.width) < 3, "the day's events under the month on an iPad, as wide as it");
   await shot(h, "en-ipad-2-day-panel");
   // the legend: hide Leave (remembered), then show it again
   await h.click(".cal-legend-staff button[data-g=leave]");

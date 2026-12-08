@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-09
+- [Calendar · Improvement] A day's events show under the calendar again | أحداث اليوم تظهر أسفل التقويم من جديد
+  On a computer and an iPad, tapping a day shows its occasions and staff under the month, across the full width in columns, and the page scrolls to them; on a phone they still slide up from the bottom | على الكمبيوتر والآيباد، الضغط على اليوم يعرض مناسباته وموظفيه أسفل الشهر بعرض الصفحة في أعمدة، وتنتقل الصفحة إليها؛ وعلى الهاتف تظهر كما كانت من الأسفل
+  key: calendar-day-under-month
 - [Attendance · Improvement] The online check-in log shows the same table for all staff as for one person | سجل الحضور الإلكتروني يعرض الجدول نفسه لكل الموظفين كما لموظف واحد
   With "All" chosen, the log is the one-line table instead of cards: names and departments stay in full, and a very long location ends with "…" (the full text shows when you point at it). Cards appear only where the table can't fit, such as on an iPad | عند اختيار «الكل» يظهر السجل جدولاً بسطر واحد لكل يوم بدلاً من البطاقات: الأسماء والأقسام كاملة، والموقع الطويل جداً ينتهي بـ«…» (يظهر النص كاملاً عند الإشارة إليه). البطاقات تظهر فقط حيث لا يتسع الجدول، كما في الآيباد
   key: checkin-log-all-staff-table

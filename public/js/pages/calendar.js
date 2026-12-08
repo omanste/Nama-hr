@@ -84,7 +84,8 @@ export async function render(el, _p, { query, me }) {
   // the day's full list: a side panel on a computer or iPad, a bottom sheet on a phone (opened by a tap on a day)
   const detail = h("section", { class: "card cal-detail", "aria-live": "polite" });
   const backdrop = h("div", { class: "cal-backdrop", onclick: () => closeSheet() });
-  function openSheet() { detail.classList.add("open"); backdrop.classList.add("open"); }
+  // a phone: the sheet slides up; a computer / iPad: the day's events under the month come into view
+  function openSheet() { detail.classList.add("open"); backdrop.classList.add("open"); if (!matchMedia("(max-width:700px)").matches) requestAnimationFrame(() => detail.scrollIntoView({ block: "nearest", behavior: "smooth" })); }
   function closeSheet() { detail.classList.remove("open"); backdrop.classList.remove("open"); }
   function drawGrid() {
     // the day names, and a one-letter form for narrow phones (the full names don't fit 7 columns there)

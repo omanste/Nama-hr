@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.16",
+ "version": "1.17",
  "updated": "2026-12-09",
- "hash": "f7f65ecc7c88fc6b",
+ "hash": "a20202159b19a9ca",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "أحداث اليوم أسفل التقويم",
+   "en": "A day's events under the calendar"
+  },
   {
    "ar": "الموافقة على الاستئذان: أرقام الحد الشهري",
    "en": "Approving permissions: the monthly allowance figures"
@@ -31,10 +35,6 @@
   {
    "ar": "الحضور: نسبة الالتزام في التقرير تفتح أسبابها للفترة نفسها",
    "en": "Attendance: the report's compliance % opens its reasons for the same period"
-  },
-  {
-   "ar": "الحضور: الأسباب تُفتح من مربع نسبة الالتزام",
-   "en": "Attendance: the reasons open from the compliance tile"
   }
  ],
  "intro": [
@@ -459,8 +459,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "اضغط على اليوم: تظهر القائمة بجانب التقويم (وعلى الهاتف من الأسفل) — المناسبات، ثم كل نوع ومن فيه: الاسم والرقم الوظيفي والقسم والتفاصيل والحالة ومن وافق ورابط الطلب. ⏰ يشمل أيضاً «تأخير بدون استئذان» لمن حضر متأخراً دون طلب.",
-        "en": "Tap a day: the list opens beside the calendar (from the bottom on a phone) — the occasions, then each type and who is in it: name, staff no., department, details, status, who approved and a link to the request. ⏰ also lists “Late without permission” for anyone who came in late without a request."
+        "ar": "اضغط على اليوم: تظهر القائمة أسفل التقويم (وعلى الهاتف في نافذة من الأسفل) — المناسبات، ثم كل نوع ومن فيه: الاسم والرقم الوظيفي والقسم والتفاصيل والحالة ومن وافق ورابط الطلب. ⏰ يشمل أيضاً «تأخير بدون استئذان» لمن حضر متأخراً دون طلب.",
+        "en": "Tap a day: the list opens under the calendar (in a sheet from the bottom on a phone) — the occasions, then each type and who is in it: name, staff no., department, details, status, who approved and a link to the request. ⏰ also lists “Late without permission” for anyone who came in late without a request."
        }
       },
       {

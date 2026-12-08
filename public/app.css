@@ -1160,15 +1160,16 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
 .cal-grp .item{border-inline-start:3px solid color-mix(in srgb,var(--sb) 60%,transparent)}
 .cal-grp.g-leave{--sb:var(--sb-leave)}.cal-grp.g-remote{--sb:var(--sb-remote)}.cal-grp.g-late{--sb:var(--sb-late)}.cal-grp.g-perm{--sb:var(--sb-perm)}.cal-grp.g-mission{--sb:var(--sb-mission)}
 .cal-pi.pending{border-style:dashed}
-/* a side panel beside the month on a computer / iPad; a bottom sheet on a phone */
-.cal-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,32%);gap:12px;align-items:start}
-.cal-layout .cal-detail{position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto;margin:0}
+/* the day's events under the month on a computer / iPad (in columns across the width); a bottom sheet on a phone */
+.cal-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.cal-layout .cal-detail{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px 14px;align-items:start;scroll-margin-bottom:12px}
+.cal-layout .cal-detail > h2,.cal-layout .cal-detail > .cal-occ,.cal-layout .cal-detail > .empty{grid-column:1/-1;margin:0}
 .cal-layout .cal-card{margin:0}
 .cal-sheet-x{display:none;float:inline-end}
 .cal-backdrop{display:none}
 @media (max-width:700px){
   .cal-layout{display:block}
-  .cal-layout .cal-detail{position:fixed;inset:auto 0 0 0;top:auto;max-height:75vh;z-index:60;border-radius:16px 16px 0 0;transform:translateY(105%);transition:transform .2s ease;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+  .cal-layout .cal-detail{display:block;overflow:auto;position:fixed;inset:auto 0 0 0;top:auto;max-height:75vh;z-index:60;border-radius:16px 16px 0 0;transform:translateY(105%);transition:transform .2s ease;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
   .cal-layout .cal-detail.open{transform:none}
   .cal-backdrop.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:59}
   .cal-sheet-x{display:inline-flex}
