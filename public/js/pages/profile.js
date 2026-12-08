@@ -225,17 +225,17 @@ export async function render(el, params, { me, can, opts, query }) {
           h("td", { class: "muted" }, l.request_id ? h("a", { href: `#/leave/${l.request_id}` }, `#${l.request_id}`) : null, " ", l.kind === "adjustment" ? l.note : ""))))))) : null,
 
     h("div", { class: "grid cols2" },
-      h("section", { class: "card" }, h("div", { class: "card-head" }, h("h2", null, t("sec_personal")), badgeIfPending(p, "identity"), mayUpload ? h("button", { class: "btn small report-btn", type: "button", title: t("ri_hint"), onclick: () => reportDialog(e, p.files || []) }, "⚠ ", t("ri_button")) : null,
+      h("section", { class: "card wide-facts", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_personal")), badgeIfPending(p, "identity"), mayUpload ? h("button", { class: "btn small report-btn", type: "button", title: t("ri_hint"), onclick: () => reportDialog(e, p.files || []) }, "⚠ ", t("ri_button")) : null,
           can.edit() ? editLink(e, "personal", !!opts.me) : mayUpload ? h("button", { class: "btn small", type: "button", onclick: () => identityDialog(e) }, t("edit_id_details")) : null), facts([
         ["f_name_ar", e.name_ar], ["f_name_en", e.name_en], ["f_emp_no", e.emp_no], ["f_gender", e.gender ? t("g_" + e.gender) : ""], ["f_nationality", countryName(e.nationality, getLang())], ["f_dob", dmy(e.dob)], ["age", ageText(e.dob)],
         ["f_civil_id", e.civil_id], ["f_civil_id_expiry", e.civil_id_expiry ? h("span", null, dmy(e.civil_id_expiry), " ", expiryBadge(e.civil_id_expiry)) : null],
         ["f_passport_no", e.passport_no && h("span", { dir: "ltr" }, e.passport_no)], ["f_passport_expiry", e.passport_expiry ? h("span", null, dmy(e.passport_expiry), " ", expiryBadge(e.passport_expiry)) : null],
         ["f_visa_no", e.visa_no && h("span", { dir: "ltr" }, e.visa_no)],
         ["f_visa_expiry", e.visa_expiry ? h("span", null, dmy(e.visa_expiry), " ", expiryBadge(e.visa_expiry)) : null],
-        ["f_arrival_date", dmy(e.arrival_date)], ["f_work_permit_no", e.work_permit_no && h("span", { dir: "ltr" }, e.work_permit_no)],
+        ["f_arrival_date", e.arrival_date && dmy(e.arrival_date)], ["f_work_permit_no", e.work_permit_no && h("span", { dir: "ltr" }, e.work_permit_no)],
         ["f_work_permit_expiry", e.work_permit_expiry ? h("span", null, dmy(e.work_permit_expiry), " ", expiryBadge(e.work_permit_expiry)) : null],
         ["f_mol_occupation", tx(e.mol_occupation)]].filter(([k, v]) => v || !MOL_ONLY.includes(k)))),
-      h("section", { class: "card" }, h("div", { class: "card-head" }, h("h2", null, t("sec_contact")), badgeIfPending(p, "contact"),
+      h("section", { class: "card wide-facts", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_contact")), badgeIfPending(p, "contact"),
           mayUpload ? h("button", { class: "btn small", type: "button", onclick: () => contactDialog(e, can.edit()) }, t("edit")) : null),
         facts([
           ["f_mobile", e.mobile && h("a", { href: `tel:${e.mobile}`, dir: "ltr" }, phoneText(e.mobile))], ["f_personal_phone", e.personal_phone && h("a", { href: `tel:${e.personal_phone}`, dir: "ltr" }, phoneText(e.personal_phone))],
@@ -244,7 +244,7 @@ export async function render(el, params, { me, can, opts, query }) {
           ["f_perm_wilayat", wilayatName(e.perm_wilayat)], ["f_current_area", areaName(e.current_area)], ["f_address", e.address]])),
         h("div", { class: "sub-box" }, h("h3", null, t("sec_emergency")), facts([
           ["emergency_person", e.emergency_name], ["f_emergency_relation", e.emergency_relation && relLabel(e.emergency_relation)], ["f_emergency_phone", e.emergency_phone && h("a", { href: `tel:${e.emergency_phone}`, dir: "ltr" }, phoneText(e.emergency_phone))]]))),
-      h("section", { class: "card" }, h("div", { class: "card-head" }, h("h2", null, t("sec_job")), can.edit() ? editLink(e, "job", !!opts.me) : null), facts([
+      h("section", { class: "card wide-facts", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_job")), can.edit() ? editLink(e, "job", !!opts.me) : null), facts([
         ["f_department_id", nm(p.department)], ["dept_head", p.deptHead ? nm(p.deptHead) : null], ["dept_manager", p.deptManager ? nm(p.deptManager) : null], ["f_job_title", tx(e.job_title)], ["f_manager_employee_id", h("span", null, p.manager ? nm(p.manager) : can.edit() ? h("span", { class: "muted" }, t("mgr_none")) : null, " ", can.edit() && !opts.me ? h("button", { class: "btn small mgr-btn", type: "button", onclick: () => managerDialog(e) }, p.manager ? t("shift_change") : t("mgr_assign")) : null, p.manager ? h("div", { class: "muted", style: { fontSize: ".85rem" } }, t("mgr_routes")) : null)], ["f_join_date", dmy(e.join_date)], ["f_status", t("st_" + e.status)],
         ["f_shift", h("span", null, t(`shift_${[1, 2, 3, 4, 5, 6, 7].includes(p.shiftToday ?? e.shift) ? p.shiftToday ?? e.shift : 5}_full`), p.shiftNext ? h("span", { class: "muted" }, ` · ${t("shift_next", { name: t("shift_" + p.shiftNext.shift), d: dmy(p.shiftNext.from) })}`) : null)]])),
       h("section", { class: "card", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_contract")), can.edit() ? editLink(e, "contract", !!opts.me) : null), facts([

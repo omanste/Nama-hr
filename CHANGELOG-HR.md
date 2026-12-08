@@ -25,6 +25,9 @@ are the dates of each change on dev.
 - [Profiles · New feature] The Ministry of Labour worker-details file fills the personal data | ملف بيانات العامل من وزارة العمل يملأ البيانات الشخصية
   Upload the "Worker details" PDF from the ministry's portal on a profile: the name, civil number, passport, visa, arrival date, work permit and occupation are read as printed and shown next to the current values to tick and save; the work permit's expiry is reminded like a visa | ارفع ملف «بيانات العامل» من بوابة الوزارة في ملف الموظف: يُقرأ الاسم والرقم المدني والجواز والتأشيرة وتاريخ الوصول وترخيص العمل والمهنة كما هي مطبوعة، وتظهر بجانب القيم الحالية لاختيار ما يُحفظ؛ ويُذكَّر بانتهاء ترخيص العمل مثل التأشيرة
   key: profile-mol-worker-read
+- [Profiles · Improvement] Personal, Contact and Job cards shown across the page | بطاقات البيانات الشخصية والتواصل والوظيفة بعرض الصفحة
+  On the profile these three cards now span the full width with their details side by side, like Contract and Bank details | في الملف أصبحت هذه البطاقات الثلاث بعرض الصفحة وتفاصيلها جنباً إلى جنب، مثل العقد والبيانات البنكية
+  key: profile-cards-full-width
 
 ## 2026-12-07
 - [Leave · Improvement] Leave balances show whole days | أرصدة الإجازات تظهر بالأيام الكاملة
