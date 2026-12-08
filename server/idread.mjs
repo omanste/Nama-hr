@@ -399,6 +399,82 @@ export function fromTextLayer(text) {
 }
 
 const run = promisify(execFile);
+
+// ---------- Ministry of Labour "Registering Worker Details" (a PDF with real text: English page, then Arabic page) ----------
+const MOL_LABELS = ["Civil Number", "Visa Number", "Name", "ROP Card Expiry Date", "Visa Issue Date", "Gender", "Visa Expiry Date", "Nationality",
+  "Passport Number", "Birth Date", "Passport Issue Country", "Arrival Date", "Passport Expiry Date", "Passport Issue Date", "CR Number", "Employer Name",
+  "Labour Authorisation Number", "Issue Date", "Work Permit Number", "Expiry Date", "Work Permit Status", "Work Permit Duration", "Work Permit Status Date",
+  "Skill Level", "Activity", "Occupation", "Work Location"];
+const MOL_SECTIONS = ["Registering Worker Details", "Worker Details", "Employer Details", "Work Permit Details"];
+const molDate = (v) => {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v || "").trim());
+  if (!m) return undefined;
+  const iso = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  return isIsoDay(iso) ? iso : undefined;
+};
+const isIsoDay = (s) => { const d = new Date(`${s}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s; };
+/** "1234567890 - Accountant" → "Accountant" (the ministry's occupation code is dropped). */
+const dropCode = (s) => String(s || "").replace(/^[\s\d-]+/, "").replace(/[\s\d-]+$/, "").replace(/\s+/g, " ").trim();
+/** Is this the Ministry of Labour worker-details page? */
+export const isMolWorker = (text) => /Registering Worker Details|Work Permit Details/.test(String(text || "")) && /Civil Number/.test(String(text || ""));
+/** Read the ministry's worker-details PDF text (pdftotext, with or without -layout). The labels are fixed, so every value is
+ * taken as printed: names, numbers and dates (dd/mm/yyyy → yyyy-mm-dd). Keys are the profile columns they fill. */
+export function parseMolWorker(text) {
+  const all = String(text || "").normalize("NFKC").replace(/[‎‏‪-‮⁦-⁩]/g, "");
+  const [en = "", ...rest] = all.split("\f");
+  const tokens = en.split("\n").flatMap((l) => l.split(/\s{2,}/)).map((s) => s.trim()).filter(Boolean);
+  // label, then its value (the next piece of text); the bare "Issue Date" / "Expiry Date" are the work permit's — every other
+  // date has its own label
+  const v = {}, isLabel = (s) => MOL_LABELS.includes(s) || MOL_SECTIONS.includes(s);
+  for (let i = 0; i < tokens.length; i++) {
+    const tk = tokens[i];
+    if (!MOL_LABELS.includes(tk)) continue;
+    const next = tokens[i + 1];
+    if (next === undefined || isLabel(next)) continue; // printed empty
+    let val = next; i++;
+    // a long name wraps onto the next line
+    if (tk === "Name") while (tokens[i + 1] && !isLabel(tokens[i + 1]) && /^[A-Za-z][A-Za-z' .-]*$/.test(tokens[i + 1])) val += " " + tokens[++i];
+    if (v[tk] === undefined) v[tk] = val;
+  }
+  const out = {};
+  const digits = (s) => (/^\d{5,12}$/.test(String(s || "").replace(/\s/g, "")) ? String(s).replace(/\s/g, "") : undefined);
+  out.civil_id = digits(v["Civil Number"]);
+  const name = String(v.Name || "").replace(/\s+/g, " ").trim();
+  if (/^[A-Za-z][A-Za-z' .-]+$/.test(name)) out.name_en = name.split(" ").map((w) => w.split("-").map((p) => (p ? cap(p) : p)).join("-")).join(" ");
+  if (/^m(ale)?$/i.test(v.Gender || "")) out.gender = "male"; else if (/^f(emale)?$/i.test(v.Gender || "")) out.gender = "female";
+  const nat = v.Nationality && toCountryCode(v.Nationality); if (/^[A-Z]{2}$/.test(nat || "")) out.nationality = nat;
+  out.dob = molDate(v["Birth Date"]);
+  out.civil_id_expiry = molDate(v["ROP Card Expiry Date"]);
+  const pass = String(v["Passport Number"] || "").replace(/\s/g, "").toUpperCase(); if (/^[A-Z0-9]{5,15}$/.test(pass)) out.passport_no = pass;
+  out.passport_expiry = molDate(v["Passport Expiry Date"]);
+  out.visa_no = digits(v["Visa Number"]);
+  out.visa_expiry = molDate(v["Visa Expiry Date"]);
+  out.arrival_date = molDate(v["Arrival Date"]);
+  const permit = String(v["Work Permit Number"] || "").trim(); if (/^[\d/-]{4,20}$/.test(permit)) out.work_permit_no = permit;
+  out.work_permit_expiry = molDate(v["Expiry Date"]);
+  // the Arabic page: the worker's name and the occupation, each on the line after its label
+  const ar = rest.join("\n").split("\n").map((s) => s.trim()).filter(Boolean);
+  const after = (label) => { const i = ar.findIndex((l) => l === label); return i >= 0 ? ar[i + 1] : undefined; };
+  const nameAr = String(after("اسم العامل") || "").replace(/\s+/g, " ").trim();
+  if (/^[ء-ي ]+$/.test(nameAr) && nameAr.split(" ").length >= 2 && nameAr.split(" ").length <= 8) out.name_ar = nameAr;
+  const occEn = dropCode(v.Occupation), occAr = dropCode(after("المهنة"));
+  const occ = occEn && /[ء-ي]/.test(occAr) ? `${occEn} | ${occAr}` : occEn || (/[ء-ي]/.test(occAr) ? occAr : "");
+  if (occ) out.mol_occupation = occ.slice(0, 120);
+  for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
+  if (!Object.keys(out).length) return null;
+  // printed by the ministry, not scanned: every value is as exact as the document itself
+  return { ...out, kind: "mol_worker", verified: Object.keys(out) };
+}
+/** All the text of a PDF (poppler's pdftotext), pages separated by form feeds; null when poppler isn't installed. */
+export async function pdfText(buffer, pages = 3) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nama-pdf-"));
+  try {
+    const file = path.join(dir, "doc.pdf");
+    fs.writeFileSync(file, buffer);
+    return (await run("pdftotext", ["-f", "1", "-l", String(pages), file, "-"], { timeout: 20000, maxBuffer: 4 << 20 })).stdout;
+  } catch (e) { if (e.code === "ENOENT") return null; return ""; }
+  finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
 /** Read a PDF scan (poppler's pdftotext / pdftoppm, when installed): first its text layer — phone scans usually carry one,
  * with the "<<<" lines — then, if that gave no dates, its first pages as pictures. Returns like readDocument, or null. */
 export async function readPdf(buffer, readImage = readDocument, opts = {}) {

@@ -11,7 +11,7 @@ import { audit } from "./audit.mjs";
 import { isIsoDate } from "./leave.mjs";
 import { getEmployee } from "./employees.mjs";
 import { deputyOf } from "./requests.mjs";
-import { readDocument, readPdf } from "./idread.mjs";
+import { readDocument, readPdf, pdfText, isMolWorker, parseMolWorker } from "./idread.mjs";
 import { aiActive, aiReadDocument } from "./ai.mjs";
 import { toArabicName, completeArabicName } from "./names-ar.mjs";
 import { canReadVoice } from "./voice.mjs";
@@ -23,13 +23,17 @@ import { cleanEmployee } from "./employees.mjs";
 export const MAX_FILE = 10 * 1024 * 1024;
 const IMAGES = ["image/jpeg", "image/png", "image/webp"];
 const DOCS = [...IMAGES, "application/pdf"];
-export const DOC_TYPES = ["civil_id", "passport", "visa", "resume", "certificate", "course", "contract", "medical", "consent", "other"];
+export const DOC_TYPES = ["civil_id", "passport", "visa", "mol_worker", "resume", "certificate", "course", "contract", "medical", "consent", "other"];
 // what staff may upload to their own profile (a copy of their contract too); payout consents stay with HR. Only HR deletes.
-const READABLE = ["civil_id", "passport", "visa"];
+const READABLE = ["civil_id", "passport", "visa", "mol_worker"];
 export const RENEWABLE = ["civil_id", "passport", "visa"];
 const pick = (e) => ({ civil_id: e.civil_id, civil_id_expiry: e.civil_id_expiry, passport_no: e.passport_no, passport_expiry: e.passport_expiry, visa_expiry: e.visa_expiry,
-  dob: e.dob, gender: e.gender, nationality: e.nationality, name_en: e.name_en, name_ar: e.name_ar });
-export const SELF_DOC_TYPES = ["civil_id", "passport", "visa", "resume", "certificate", "course", "contract", "medical", "other"];
+  dob: e.dob, gender: e.gender, nationality: e.nationality, name_en: e.name_en, name_ar: e.name_ar,
+  visa_no: e.visa_no, arrival_date: e.arrival_date, work_permit_no: e.work_permit_no, work_permit_expiry: e.work_permit_expiry, mol_occupation: e.mol_occupation });
+/** What the Ministry of Labour worker-details PDF fills: the personal data, each value going to the column of the same name. */
+export const MOL_FIELDS = ["civil_id", "name_en", "name_ar", "gender", "nationality", "dob", "civil_id_expiry", "passport_no", "passport_expiry",
+  "visa_no", "visa_expiry", "arrival_date", "work_permit_no", "work_permit_expiry", "mol_occupation"];
+export const SELF_DOC_TYPES = ["civil_id", "passport", "visa", "mol_worker", "resume", "certificate", "course", "contract", "medical", "other"];
 
 /** Store an uploaded body; returns the files row. Caller checks permissions. */
 export async function storeUpload(ctx, req, { employeeId, requestId = null, voiceId = null, kind = "doc", body: given = null }) {
@@ -107,13 +111,16 @@ export function registerFiles(api, ctx) {
   const readMap = (docType) => docType === "civil_id"
     ? { civil_id: "civil_id", dob: "dob", gender: "gender", nationality: "nationality", name_en: "name_en", name_ar: "name_ar", expiry: "civil_id_expiry" }
     : docType === "passport" ? { passport_no: "passport_no", expiry: "passport_expiry" }
-    : docType === "visa" ? { expiry: "visa_expiry" } : {};
+    : docType === "visa" ? { expiry: "visa_expiry" }
+    : docType === "mol_worker" ? Object.fromEntries(MOL_FIELDS.map((k) => [k, k])) : {};
   /** Only what this kind of document may fill (plus how it was read). */
   const forDoc = (docType, read) => read && Object.fromEntries(Object.entries(read).filter(([k]) => readMap(docType)[k] || ["verified", "kind", "name_ar_from", "read_by"].includes(k)));
   /** Read a stored ID, passport or visa (image or PDF) on our server; keeps what was read on the file. Returns the values, or null. */
   async function readStored(file) {
     const pdf = file.mime === "application/pdf";
     if (!READABLE.includes(file.doc_type) || !(file.mime.startsWith("image/") || pdf)) return null;
+    // the Ministry of Labour worker details: a PDF with real text, read exactly as printed (no AI or scanning needed)
+    if (file.doc_type === "mol_worker") return readMol(file, pdf);
     const ai = aiActive(ctx);
     if (!ai && ctx.env.OCR === "off") return null;
     try {
@@ -139,6 +146,19 @@ export function registerFiles(api, ctx) {
       }
       return read;
     } catch (e) { console.error(`reading document ${file.id} failed: ${e.message}`); return null; }
+  }
+  async function readMol(file, pdf) {
+    if (!pdf) return null;
+    try {
+      const text = await pdfText(fs.readFileSync(path.join(ctx.dataDir, "uploads", String(file.id))));
+      const read = text && isMolWorker(text) ? parseMolWorker(text) : null;
+      if (!read) return null;
+      read.read_by = "mol";
+      db.prepare("UPDATE files SET extracted=? WHERE id=?").run(JSON.stringify(read), file.id);
+      // the work permit's expiry is the document's own date: it drives the reminders, like a visa's
+      if (read.work_permit_expiry && !file.expiry) { db.prepare("UPDATE files SET expiry=? WHERE id=?").run(read.work_permit_expiry, file.id); file.expiry = read.work_permit_expiry; }
+      return read;
+    } catch (e) { console.error(`reading worker details ${file.id} failed: ${e.message}`); return null; }
   }
   /** No Arabic name on the card (or not readable): the English one spelled in Arabic, when every word is a known name — used
    * only to fill an empty Arabic name or complete a shorter one (جواهر سالم الجابري → جواهر سالم خلفان الجابري), never to
@@ -248,6 +268,7 @@ export function registerFiles(api, ctx) {
   const needAdmin = (sess) => { if (sess.user.role !== "admin") throw forbidden(); };
   // a mistake on any profile field (the person, HR, Admin): what it shows, what's right, a comment, and the document if any
   const REPORT_FIELDS = ["name_ar", "name_en", "civil_id", "civil_id_expiry", "dob", "gender", "nationality", "passport_no", "passport_expiry", "visa_expiry",
+    "visa_no", "arrival_date", "work_permit_no", "work_permit_expiry", "mol_occupation",
     "mobile", "personal_phone", "email", "personal_email", "perm_wilayat", "current_area", "address", "job_title", "department_id", "join_date", "bank_name", "bank_account", "bank_iban", "other"];
   api.post("/api/employees/:id/report-issue", async (req, res) => {
     const emp = getEmployee(db, req.params.id);
@@ -288,7 +309,8 @@ export function registerFiles(api, ctx) {
     const status = ["open", "resolved", "all"].includes(req.query.get("status")) ? req.query.get("status") : "open";
     const rows = db.prepare(`SELECT r.*, e.emp_no, u.username FROM read_feedback r JOIN employees e ON e.id=r.employee_id LEFT JOIN users u ON u.id=r.user_id
       ${status === "all" ? "" : "WHERE r.status=?"} ORDER BY r.id LIMIT 300`).all(...(status === "all" ? [] : [status]));
-    const PERSONAL = ["name_ar", "name_en", "civil_id", "civil_id_expiry", "dob", "gender", "nationality", "passport_no", "passport_expiry", "visa_expiry"];
+    const PERSONAL = ["name_ar", "name_en", "civil_id", "civil_id_expiry", "dob", "gender", "nationality", "passport_no", "passport_expiry", "visa_expiry",
+      "visa_no", "arrival_date", "work_permit_no", "work_permit_expiry", "mol_occupation"];
     const out = [], docs = new Map(); let bytes = 0;
     const addDoc = (fid) => {
       if (docs.has(fid)) return docs.get(fid).path;

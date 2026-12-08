@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.16",
- "updated": "2026-12-07",
- "hash": "3edaffc8d6bb1953",
+ "version": "1.17",
+ "updated": "2026-12-08",
+ "hash": "6cf65e22490872c1",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "قراءة ملف بيانات العامل من وزارة العمل",
+   "en": "Reading the Ministry of Labour worker-details PDF"
+  },
   {
    "ar": "الحضور: نسبة الالتزام في التقرير تفتح أسبابها للفترة نفسها",
    "en": "Attendance: the report's compliance % opens its reasons for the same period"
@@ -31,10 +35,6 @@
   {
    "ar": "خطوات السماح بالموقع عند رفض تسجيل الحضور",
    "en": "Steps to allow location when check-in is refused"
-  },
-  {
-   "ar": "نسيت الحضور أو الانصراف: التذكير والتنبيه وتصحيح الحضور (7 أيام)",
-   "en": "Forgot to check in or out: reminders, banner, Attendance correction (7 days)"
   }
  ],
  "intro": [],
@@ -141,6 +141,13 @@
        "text": {
         "ar": "في «المستندات» اختر النوع وارفع الملف. تُؤخذ بياناتك الشخصية (الاسم بالعربية والإنجليزية، الرقم المدني، تاريخ الميلاد، الجنسية) من البطاقة المدنية، ومن الجواز رقمه وتاريخ انتهائه فقط، وتظهر لك: السابق والجديد. أزل التحديد عن أي قيمة غير صحيحة ثم «تحديث الملف». وعند انتهاء أحدهما اضغط «تجديد» وارفع الجديد.",
         "en": "In “Documents”, choose the type and upload the file. Your personal details (Arabic and English name, civil number, date of birth, nationality) come from your civil ID; the passport gives only its number and expiry. They are shown before and after. Untick anything that’s wrong, then “Update profile”. When one expires, press “Renew” and upload the new one."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ملف «بيانات العامل» من وزارة العمل (PDF): اختر النوع «بيانات العامل — وزارة العمل» وارفع الملف كما نزّلته من بوابة الوزارة. تُقرأ منه البيانات الشخصية كما هي مطبوعة: الاسم بالعربية والإنجليزية، الرقم المدني وانتهاء البطاقة، الجنس، الجنسية، تاريخ الميلاد، رقم الجواز وانتهاؤه، رقم التأشيرة وانتهاؤها، تاريخ الوصول، رقم ترخيص العمل وانتهاؤه، والمهنة. تظهر كل قيمة بجانب الحالية، فأبقِ علامة ✓ على ما تريد حفظه.",
+        "en": "The Ministry of Labour “Worker details” file (PDF): choose the type “Worker details — Ministry of Labour” and upload the file as downloaded from the ministry's portal. The personal data is read from it exactly as printed: Arabic and English name, civil number and card expiry, gender, nationality, date of birth, passport number and expiry, visa number and expiry, arrival date, work permit number and expiry, and occupation. Each value shows next to the current one; keep ✓ on what you want saved."
        }
       },
       {

@@ -21,6 +21,11 @@ How to write an entry (one per change, under the day it was made):
 The history before this page existed (26 October – 22 November 2026) was filled in from the project history; its dates
 are the dates of each change on dev.
 
+## 2026-12-08
+- [Profiles · New feature] The Ministry of Labour worker-details file fills the personal data | ملف بيانات العامل من وزارة العمل يملأ البيانات الشخصية
+  Upload the "Worker details" PDF from the ministry's portal on a profile: the name, civil number, passport, visa, arrival date, work permit and occupation are read as printed and shown next to the current values to tick and save; the work permit's expiry is reminded like a visa | ارفع ملف «بيانات العامل» من بوابة الوزارة في ملف الموظف: يُقرأ الاسم والرقم المدني والجواز والتأشيرة وتاريخ الوصول وترخيص العمل والمهنة كما هي مطبوعة، وتظهر بجانب القيم الحالية لاختيار ما يُحفظ؛ ويُذكَّر بانتهاء ترخيص العمل مثل التأشيرة
+  key: profile-mol-worker-read
+
 ## 2026-12-07
 - [Leave · Improvement] Leave balances show whole days | أرصدة الإجازات تظهر بالأيام الكاملة
   A balance such as 44.41 days now shows as 44 days (rounded down) on the profile, the home page and requests; hours taken from annual leave still count | رصيد مثل 44.41 يوماً يظهر الآن 44 يوماً (مقرّباً للأقل) في الملف الشخصي والرئيسية والطلبات، وتبقى الساعات المأخوذة من الإجازة السنوية محسوبة

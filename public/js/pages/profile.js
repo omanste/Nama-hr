@@ -15,9 +15,9 @@ import { render as rerender, refreshMe } from "../app.js";
 import { registerWithHelp, faceIdSupported, faceIdError } from "../checkin.js";
 import { degreesView, coursesView, listEditor, languagesEditor, highestDegree, parseList } from "../quals.js";
 
-const DOC_TYPES = ["civil_id", "passport", "visa", "resume", "certificate", "course", "contract", "medical", "consent", "other"]; // also the order the categories are listed in
+const DOC_TYPES = ["civil_id", "passport", "visa", "mol_worker", "resume", "certificate", "course", "contract", "medical", "consent", "other"]; // also the order the categories are listed in
 // staff may add their own papers (a copy of their contract too); payout consents stay with HR (server enforces the same)
-const SELF_DOC_TYPES = ["civil_id", "passport", "visa", "resume", "certificate", "course", "contract", "medical", "other"];
+const SELF_DOC_TYPES = ["civil_id", "passport", "visa", "mol_worker", "resume", "certificate", "course", "contract", "medical", "other"];
 const DOC_ACCEPT = "application/pdf,image/png,image/jpeg,image/webp";
 
 /** HR/Admin: ✏️ on a profile section opens the full edit form at that section. */
@@ -50,7 +50,8 @@ async function uploadDoc(e, f, docType, expiry, canEditAll, replaces = null) {
 async function identityDialog(e, why = null) {
   const cur = (await api.get(`/api/employees/${e.id}`)).employee; // the latest, after any update from a document
   const F = [["civil_id", { dir: "ltr", inputmode: "numeric", maxlength: 12 }], ["civil_id_expiry", { type: "date" }], ["passport_no", { dir: "ltr", maxlength: 20 }],
-    ["passport_expiry", { type: "date" }], ["visa_expiry", { type: "date" }]];
+    ["passport_expiry", { type: "date" }], ["visa_no", { dir: "ltr", inputmode: "numeric", maxlength: 15 }], ["visa_expiry", { type: "date" }], ["arrival_date", { type: "date" }],
+    ["work_permit_no", { dir: "ltr", maxlength: 20 }], ["work_permit_expiry", { type: "date" }]];
   const inputs = Object.fromEntries(F.map(([k, a]) => [k, h("input", { name: k, value: cur[k] || "", ...a })]));
   let saved = null; // resolves with what was saved (null if cancelled)
   return new Promise((resolve) => {
@@ -59,8 +60,13 @@ async function identityDialog(e, why = null) {
       t("verify_note"), false, () => resolve(saved));
   });
 }
+/** What the Ministry of Labour worker-details PDF fills (the server's list, in the same order). */
+const MOL_FIELDS = ["civil_id", "name_en", "name_ar", "gender", "nationality", "dob", "civil_id_expiry", "passport_no", "passport_expiry",
+  "visa_no", "visa_expiry", "arrival_date", "work_permit_no", "work_permit_expiry", "mol_occupation"];
+/** Shown on the profile only when filled (most Omani staff have no visa or work permit). */
+const MOL_ONLY = ["f_visa_no", "f_arrival_date", "f_work_permit_no", "f_work_permit_expiry", "f_mol_occupation"];
 /** Documents that expire and get reminders 30 days before. */
-const EXPIRING = ["civil_id", "passport", "visa"];
+const EXPIRING = ["civil_id", "passport", "visa", "mol_worker"]; // the worker details: the work permit's expiry
 /** Set or correct a document's expiry date (it drives the reminders). */
 function expiryDialog(f, missing = false) {
   return new Promise((resolve) => {
@@ -85,10 +91,12 @@ function expiryDialog(f, missing = false) {
  * digits confirm; a value that would replace something different (or wasn't confirmed) is asked about — old → new, ticked. */
 async function readDialog(e, r, docType, canEditAll) {
   const found = r.read || {}, cur = r.current || {}, verified = new Set(found.verified || []);
-  const show = (k, v) => (v === null || v === undefined || v === "" ? "—" : k === "dob" || k === "expiry" ? dmy(v) : k === "gender" ? t("g_" + v) : k === "nationality" ? countryName(v, getLang()) : String(v));
+  const show = (k, v) => (v === null || v === undefined || v === "" ? "—" : ["dob", "expiry", "arrival_date"].includes(k) || /_expiry$/.test(k) ? dmy(v) : k === "gender" ? t("g_" + v)
+    : k === "nationality" ? countryName(v, getLang()) : k === "mol_occupation" ? tx(v) : String(v));
   // the expiry goes to the matching profile date (civil ID, passport or visa)
   const expCol = { civil_id: "civil_id_expiry", passport: "passport_expiry", visa: "visa_expiry" }[docType] || null;
-  const FIELDS = [["civil_id", "f_civil_id", "civil_id"], ["passport_no", "f_passport_no", docType === "passport" ? "passport_no" : null],
+  // the Ministry of Labour worker details fill each column of the same name
+  const FIELDS = docType === "mol_worker" ? MOL_FIELDS.map((k) => [k, "f_" + k, k]) : [["civil_id", "f_civil_id", "civil_id"], ["passport_no", "f_passport_no", docType === "passport" ? "passport_no" : null],
     ["expiry", expCol ? "f_" + expCol : "doc_expiry", expCol],
     ["dob", "f_dob", "dob"], ["gender", "f_gender", "gender"], ["nationality", "f_nationality", "nationality"], ["name_en", "f_name_en", "name_en"], ["name_ar", "f_name_ar", "name_ar"]];
   // every value read that differs from the profile: before → after, ticked; untick what the scanner got wrong
@@ -106,7 +114,7 @@ async function readDialog(e, r, docType, canEditAll) {
       h("div", { class: "grow" }, h("div", { class: "sub" }, t(x.label)),
         h("div", { class: "read-before-after" }, h("span", { class: "muted" }, t("pc_before"), ": "), h("span", { class: x.now ? "pc-old-inline" : "muted", dir: "auto" }, show(x.k, x.now)),
           h("br"), h("span", { class: "muted" }, t("pc_after"), ": "), h("b", { dir: "auto" }, show(x.k, found[x.k])),
-          verified.has(x.k) ? h("span", { class: "badge b-approved", style: { marginInlineStart: "8px" } }, "✓ ", t("read_verified")) : h("span", { class: "badge b-pending", style: { marginInlineStart: "8px" } }, t("read_check"))), correct)) };
+          verified.has(x.k) ? h("span", { class: "badge b-approved", style: { marginInlineStart: "8px" } }, "✓ ", t(found.read_by === "mol" ? "read_verified_mol" : "read_verified")) : h("span", { class: "badge b-pending", style: { marginInlineStart: "8px" } }, t("read_check"))), correct)) };
   });
   const comment = h("textarea", { name: "fb_comment", rows: 3, placeholder: t("fb_placeholder"), dir: "auto" });
   // what was unticked (with any right value typed) and the comment go to one list for HR / Admin to look at
@@ -132,7 +140,7 @@ async function readDialog(e, r, docType, canEditAll) {
       h("h2", null, t("read_update_title")),
       filled.length ? h("div", { class: "note" }, t("read_filled", { n: filled.length })) : null,
       h("p", { class: "sub" }, t("read_update_intro")),
-      found.read_by ? h("p", { class: "sub read-by" }, found.read_by.startsWith("ai:") ? `🤖 ${t("read_by_ai", { p: t("ai_p_" + found.read_by.slice(3).split("/")[0]) })}` : `🖥️ ${t("read_by_local")}`) : null,
+      found.read_by ? h("p", { class: "sub read-by" }, found.read_by.startsWith("ai:") ? `🤖 ${t("read_by_ai", { p: t("ai_p_" + found.read_by.slice(3).split("/")[0]) })}` : found.read_by === "mol" ? `📄 ${t("read_by_mol")}` : `🖥️ ${t("read_by_local")}`) : null,
       rows.length > 1 ? h("div", { class: "row", style: { gap: "8px" } },
         h("button", { class: "btn small", type: "button", onclick: () => rows.forEach((x) => { x.box.checked = true; }) }, t("select_all")),
         h("button", { class: "btn small", type: "button", onclick: () => rows.forEach((x) => { x.box.checked = false; }) }, t("select_none"))) : null,
@@ -222,7 +230,11 @@ export async function render(el, params, { me, can, opts, query }) {
         ["f_name_ar", e.name_ar], ["f_name_en", e.name_en], ["f_emp_no", e.emp_no], ["f_gender", e.gender ? t("g_" + e.gender) : ""], ["f_nationality", countryName(e.nationality, getLang())], ["f_dob", dmy(e.dob)], ["age", ageText(e.dob)],
         ["f_civil_id", e.civil_id], ["f_civil_id_expiry", e.civil_id_expiry ? h("span", null, dmy(e.civil_id_expiry), " ", expiryBadge(e.civil_id_expiry)) : null],
         ["f_passport_no", e.passport_no && h("span", { dir: "ltr" }, e.passport_no)], ["f_passport_expiry", e.passport_expiry ? h("span", null, dmy(e.passport_expiry), " ", expiryBadge(e.passport_expiry)) : null],
-        ["f_visa_expiry", e.visa_expiry ? h("span", null, dmy(e.visa_expiry), " ", expiryBadge(e.visa_expiry)) : null]])),
+        ["f_visa_no", e.visa_no && h("span", { dir: "ltr" }, e.visa_no)],
+        ["f_visa_expiry", e.visa_expiry ? h("span", null, dmy(e.visa_expiry), " ", expiryBadge(e.visa_expiry)) : null],
+        ["f_arrival_date", dmy(e.arrival_date)], ["f_work_permit_no", e.work_permit_no && h("span", { dir: "ltr" }, e.work_permit_no)],
+        ["f_work_permit_expiry", e.work_permit_expiry ? h("span", null, dmy(e.work_permit_expiry), " ", expiryBadge(e.work_permit_expiry)) : null],
+        ["f_mol_occupation", tx(e.mol_occupation)]].filter(([k, v]) => v || !MOL_ONLY.includes(k)))),
       h("section", { class: "card" }, h("div", { class: "card-head" }, h("h2", null, t("sec_contact")), badgeIfPending(p, "contact"),
           mayUpload ? h("button", { class: "btn small", type: "button", onclick: () => contactDialog(e, can.edit()) }, t("edit")) : null),
         facts([
@@ -404,9 +416,10 @@ function rereadButton(e, f, can, mayUpload) {
 /** Report a wrong detail on the profile (any field): what's right and a comment, with the document it should match if any.
  * It goes to one list Admin downloads for whoever fixes the reader; the profile isn't changed. */
 const REPORT_FIELDS = ["name_en", "name_ar", "civil_id", "civil_id_expiry", "dob", "gender", "nationality", "passport_no", "passport_expiry", "visa_expiry",
+  "visa_no", "arrival_date", "work_permit_no", "work_permit_expiry", "mol_occupation",
   "mobile", "personal_phone", "email", "personal_email", "perm_wilayat", "current_area", "address", "job_title", "join_date", "bank_name", "bank_account", "bank_iban", "other"];
 function reportDialog(e, files) {
-  const showVal = (k) => { const v = e[k]; return v === null || v === undefined || v === "" ? "—" : k === "dob" || /_expiry$|join_date/.test(k) ? dmy(v) : k === "gender" ? t("g_" + v) : k === "nationality" ? countryName(v, getLang()) : String(v); };
+  const showVal = (k) => { const v = e[k]; return v === null || v === undefined || v === "" ? "—" : k === "dob" || /_expiry$|join_date|arrival_date/.test(k) ? dmy(v) : k === "gender" ? t("g_" + v) : k === "nationality" ? countryName(v, getLang()) : String(v); };
   const fieldSel = select("ri_field", REPORT_FIELDS.map((k) => [k, k === "other" ? t("ri_other") : t("f_" + k)]), "name_en");
   const now = h("div", { class: "note", dir: "auto" });
   const drawNow = () => { now.replaceChildren(fieldSel.value === "other" ? t("ri_other_hint") : h("span", null, t("ri_shown"), ": ", h("b", { dir: "auto" }, showVal(fieldSel.value)))); };
@@ -477,11 +490,13 @@ function documents(p, e, can, mayUpload, setPhoto) {
   const picks = pickButtons((f) => uploadDoc(e, f, type.value, expiry.value, can.edit()));
   // an ID or passport is uploaded as a file (a clear scan or PDF reads better than a phone photo)
   const scan = picks.querySelector(".scan-btn");
-  const onType = () => { scan.hidden = ["civil_id", "passport"].includes(type.value); };
+  // the Ministry of Labour worker details: the PDF from the ministry's portal, read as printed
+  const molNote = h("div", { class: "note", style: { gridColumn: "1/-1" }, hidden: true }, "📄 ", t("mol_hint"));
+  const onType = () => { scan.hidden = ["civil_id", "passport", "mol_worker"].includes(type.value); molNote.hidden = type.value !== "mol_worker"; };
   type.addEventListener("change", onType); onType();
   const upload = mayUpload ? h("div", { class: "fields", style: { marginTop: "14px" } },
     field(t("doc_type"), type), field(t("doc_expiry"), expiry),
-    h("div", { class: "field", style: { alignSelf: "end" } }, picks)) : null;
+    h("div", { class: "field", style: { alignSelf: "end" } }, picks), molNote) : null;
   return h("section", { class: "card" }, h("h2", null, t("sec_documents")),
     // one group per document type (category), in the order of the type list
     docs.length ? h("div", { class: "doc-groups" }, [...DOC_TYPES].map((k) => [k, docs.filter((f) => (DOC_TYPES.includes(f.doc_type) ? f.doc_type : "other") === k)]).filter(([, fs]) => fs.length).map(([k, fs]) =>

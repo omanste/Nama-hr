@@ -20,7 +20,7 @@ import { presenceNow } from "./attendance.mjs";
 const CONTACT = ["mobile", "personal_phone", "personal_email", "perm_wilayat", "current_area", "address", "emergency_name", "emergency_relation", "emergency_phone"];
 const BANK = ["bank_name", "bank_account", "bank_iban"];
 /** A consultant sees how the company is organised, not people's private papers: these stay out of what they're sent. */
-const PRIVATE = ["civil_id", "civil_id_expiry", "passport_no", "passport_expiry", "visa_expiry", "dob", "personal_email", "personal_phone", "address",
+const PRIVATE = ["civil_id", "civil_id_expiry", "passport_no", "passport_expiry", "visa_expiry", "visa_no", "arrival_date", "work_permit_no", "work_permit_expiry", "dob", "personal_email", "personal_phone", "address",
   "perm_wilayat", "current_area", "emergency_name", "emergency_relation", "emergency_phone", ...BANK];
 export const isConsultant = (sess) => sess.user.role === "consultant";
 /** Who sees bank details: the person, HR, Admin and Accounts (salary transfer). */
@@ -35,8 +35,8 @@ export function validIban(s) {
 export const STATUSES = ["active", "on_leave", "resigned", "terminated", "disabled"];
 const GONE = ["resigned", "terminated", "disabled"]; // no access to the portal
 const LEFT = ["resigned", "terminated"]; // left the company: the last working day is kept
-const TEXT = ["name_ar", "name_en", "civil_id", "passport_no", "nationality", "mobile", "address", "emergency_name", "emergency_relation", "emergency_phone", "job_title", "contract_type"];
-const DATES = ["civil_id_expiry", "passport_expiry", "visa_expiry", "dob", "join_date", "contract_end", "last_working_day"];
+const TEXT = ["name_ar", "name_en", "civil_id", "passport_no", "visa_no", "work_permit_no", "mol_occupation", "nationality", "mobile", "address", "emergency_name", "emergency_relation", "emergency_phone", "job_title", "contract_type"];
+const DATES = ["civil_id_expiry", "passport_expiry", "visa_expiry", "work_permit_expiry", "arrival_date", "dob", "join_date", "contract_end", "last_working_day"];
 export const LONG = ["education", "specialization", "experience", "languages", "skills", "certifications", "main_tasks"];
 /** Degrees and courses as lists, each with the year it was obtained (so the profile shows how long ago): degrees
  * [{level, field, year}], courses [{name, year}]; stored as JSON. */
@@ -44,7 +44,7 @@ export const QUAL_LISTS = ["degrees", "courses"];
 export const DEGREE_LEVELS = ["general", "diploma", "higher_diploma", "bachelor", "master", "phd", "professional", "other"];
 export const FIELDS = ["emp_no", ...TEXT, ...LONG, ...QUAL_LISTS, "prior_exp_months", "email", ...DATES, "department_id", "manager_employee_id", "status", "gender", "shift", "shift_locked", "faceid_exempt", "verify_photo", "verify_faceid", "verify_location", "att_mode", "reports_to_top", "personal_email", "personal_phone", "perm_wilayat", "current_area", ...BANK];
 export const GENDERS = ["male", "female"];
-const EXPIRIES = ["civil_id_expiry", "passport_expiry", "visa_expiry"];
+const EXPIRIES = ["civil_id_expiry", "passport_expiry", "visa_expiry", "work_permit_expiry"];
 /** An email as typed on any keyboard: without invisible direction marks, zero-width characters and spaces, in lower case. */
 export const cleanEmail = (v) => String(v ?? "").replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\s]/g, "").replace(/＠/g, "@").replace(/。|．/g, ".").toLowerCase();
 export const EMAIL_RE = /^[a-z0-9._%+'-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/;
@@ -338,7 +338,7 @@ export function registerEmployees(api, ctx) {
   selfSection("qualifications", [...LONG, ...QUAL_LISTS, "prior_exp_months"]);
   selfSection("bank", BANK);
   // ID numbers and dates typed by hand (when a document couldn't be read) — HR verifies them like the rest
-  selfSection("identity", ["civil_id", "civil_id_expiry", "passport_no", "passport_expiry", "visa_expiry"]);
+  selfSection("identity", ["civil_id", "civil_id_expiry", "passport_no", "passport_expiry", "visa_expiry", "visa_no", "arrival_date", "work_permit_no", "work_permit_expiry"]);
 
   // staff choose their own shift while the company allows it and HR hasn't fixed theirs (policy §3: HR assigns it in writing)
   api.put("/api/employees/:id/shift", async (req, res) => {

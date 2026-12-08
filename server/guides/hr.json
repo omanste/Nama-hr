@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.20",
- "updated": "2026-12-07",
- "hash": "8aa6358a1dce0849",
+ "version": "1.21",
+ "updated": "2026-12-08",
+ "hash": "5d32464b241b7499",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "قراءة ملف بيانات العامل من وزارة العمل",
+   "en": "Reading the Ministry of Labour worker-details PDF"
+  },
   {
    "ar": "تقرير الحضور: الاسم يفتح الكشف للفترة نفسها",
    "en": "Attendance report: a name opens the sheet for the same period"
@@ -31,10 +35,6 @@
   {
    "ar": "تقارير الضيافة ← سرعة الاستجابة والتوصيل",
    "en": "Hospitality reports › Response & speed"
-  },
-  {
-   "ar": "تصحيح الحضور مباشرة؛ إعدادات التذكير؛ سجل التغييرات لمسؤول النظام فقط",
-   "en": "Correct attendance directly; reminder settings; the audit log is admin-only"
   }
  ],
  "intro": [
@@ -1055,6 +1055,13 @@
        "text": {
         "ar": "تُقرأ البطاقة المدنية والجواز والتأشيرة على خادم نما (بدون ذكاء اصطناعي، ولا يُرسل شيء للخارج). ويمكن لمسؤول النظام أن يجعل الذكاء الاصطناعي يقرؤها، ويغيّر المزوّد أو النموذج في أي وقت دون تعديل الخادم:",
         "en": "Civil IDs, passports and visas are read on Nama's server (no AI, nothing sent outside). The system admin can have an AI read them instead, and change the provider or the model at any time without touching the server:"
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ملف «بيانات العامل» من وزارة العمل (PDF): اختر النوع «بيانات العامل — وزارة العمل» وارفع الملف كما نزّلته من بوابة الوزارة. تُقرأ منه البيانات الشخصية كما هي مطبوعة: الاسم بالعربية والإنجليزية، الرقم المدني وانتهاء البطاقة، الجنس، الجنسية، تاريخ الميلاد، رقم الجواز وانتهاؤه، رقم التأشيرة وانتهاؤها، تاريخ الوصول، رقم ترخيص العمل وانتهاؤه، والمهنة. تظهر كل قيمة بجانب الحالية، فأبقِ علامة ✓ على ما تريد حفظه. ويُذكَّر الموظف والموارد البشرية قبل انتهاء ترخيص العمل بشهر.",
+        "en": "The Ministry of Labour “Worker details” file (PDF): choose the type “Worker details — Ministry of Labour” and upload the file as downloaded from the ministry's portal. The personal data is read from it exactly as printed: Arabic and English name, civil number and card expiry, gender, nationality, date of birth, passport number and expiry, visa number and expiry, arrival date, work permit number and expiry, and occupation. Each value shows next to the current one; keep ✓ on what you want saved. The person and HR are reminded a month before the work permit expires."
        }
       },
       {
