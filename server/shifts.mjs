@@ -14,6 +14,10 @@ export const LEGACY_SHIFTS = [1, 2, 3, 4];
 export const NEW_SHIFTS = [5, 6, 7];
 export const FLEX_SHIFT = 5;
 export const SHIFTS = [...LEGACY_SHIFTS, ...NEW_SHIFTS];
+/** "Exempt from attendance": the last choice in a person's Shift (HR and Admin only). No check-in, no reminders, days not
+ * judged (shown as "Exempt"); fingerprint punches are still kept. Stored as shift 0, with its start date in shift_history. */
+export const EXEMPT_SHIFT = 0;
+export const isShiftNo = (n) => SHIFTS.includes(Number(n)) || Number(n) === EXEMPT_SHIFT;
 export const SELF_SHIFTS = []; // staff don't choose their shift: HR / Admin assign it
 export const SHIFT_DEFAULTS = { 1: ["08:30", "17:30"], 2: ["09:00", "18:00"], 3: ["10:00", "17:00"], 4: ["10:00", "18:00"] };
 export const SHIFT_DEFS = {
@@ -56,14 +60,19 @@ export function shiftOn(db, emp, date) {
   if (!emp) return defaultShift;
   const r = emp.id ? db.prepare("SELECT shift FROM shift_history WHERE employee_id=? AND from_date<=? ORDER BY from_date DESC, id DESC LIMIT 1").get(emp.id, date) : null;
   if (r) return r.shift;
-  return SHIFTS.includes(Number(emp.shift)) ? Number(emp.shift) : defaultShift;
+  return emp.shift !== null && emp.shift !== undefined && isShiftNo(emp.shift) ? Number(emp.shift) : defaultShift;
 }
 
 /** The working day of a person on a date, in minutes after midnight: {no, start (late after it), end (expected
  * check-out), expected (work minutes), brk (break minutes), grace, ramadan, flex?}. On the Flexible shift the end
  * follows the arrival `inMin` (unknown: the earliest; `latest` asks for the latest instead). */
-export function shiftFor(db, emp, date, inMin = null, { latest = false } = {}) {
+export function shiftFor(db, emp, date, inMin = null, opts = {}) {
   const no = shiftOn(db, emp, date);
+  // exempt that day: the Flexible shift's times (so nothing breaks), marked exempt — the day isn't judged
+  if (no === EXEMPT_SHIFT) return { ...shiftForNo(db, FLEX_SHIFT, date, inMin, opts), exempt: true, no: EXEMPT_SHIFT };
+  return shiftForNo(db, no, date, inMin, opts);
+}
+function shiftForNo(db, no, date, inMin = null, { latest = false } = {}) {
   const ramadan = inRamadan(db, date), rHours = Number(getSetting(db, "ramadan_hours", 6));
   if (NEW_SHIFTS.includes(no)) {
     const d = shiftDefs(db)[no], brk = ramadan ? 0 : Number(d.break_min) || 0;

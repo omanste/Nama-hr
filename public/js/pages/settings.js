@@ -44,6 +44,7 @@ export async function render(el, p, { can }) {
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
         managers_approver_employee_id: mgr.value ? Number(mgr.value) : null, managers_approver_title: "ceo", chairman_employee_id: chair.value ? Number(chair.value) : null,
         ceo_final_types: finalBoxes.filter(([, x]) => x.checked).map(([k]) => k) })) }, t("save")))),
+    leaveRemindCard(settings, save),
     // the organization chart for every staff member (view-only); Admin, HR and management always see it
     h("section", { class: "card", id: "org-chart" }, h("h2", null, t("nav_org")),
       h("label", { class: "row", style: { gap: "10px", alignItems: "center" } }, orgSwitch, h("b", null, t("oc_switch"))),
@@ -79,7 +80,7 @@ export async function render(el, p, { can }) {
     backup: () => [backupCard(), restoreCard()],
   };
   // old links to a card (#/settings with a card id) and the tab in the address: #/settings/<tab>
-  const CARD_TAB = { "org-chart": "org", pantry: "pantry", verify: "attendance", shifts: "attendance", relations: "lists", "family-relations": "lists", "family-alerts": "lists" };
+  const CARD_TAB = { "org-chart": "org", "leave-remind": "org", pantry: "pantry", verify: "attendance", shifts: "attendance", relations: "lists", "family-relations": "lists", "family-alerts": "lists" };
   const tab = TABS[p.tab] ? p.tab : CARD_TAB[p.tab] || "org";
   const cards = TABS[tab]();
   const panel = h("div", { class: "st-panel", role: "tabpanel", id: "st-panel" }, h("p", { class: "sub st-intro" }, t(`st_${tab}_hint`)), cards);
@@ -101,6 +102,14 @@ export async function render(el, p, { can }) {
   if (p.tab && CARD_TAB[p.tab]) document.getElementById(p.tab)?.scrollIntoView({ block: "start" });
 }
 const TAB_ICON = { org: "🏢", attendance: "🕘", lists: "📅", pantry: "☕", ai: "🤖", whatsapp: "💬", backup: "💾" };
+
+/** How many days before an approved leave starts its manager and department head are reminded (default 2). */
+function leaveRemindCard(settings, save) {
+  const days = h("input", { type: "number", name: "leave_remind_days", min: 0, max: 30, step: 1, value: settings.leave_remind_days ?? 2, style: { maxWidth: "120px" } });
+  return h("section", { class: "card", id: "leave-remind" }, h("h2", null, t("lr_title")), h("p", { class: "sub" }, t("lr_hint")),
+    h("div", { class: "fields" }, field(t("lr_days"), days)),
+    h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { leave_remind_days: Number(days.value) })) }, t("save"))));
+}
 
 /** Download a full backup (Admin). */
 function backupCard() {

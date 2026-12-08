@@ -14,6 +14,7 @@ import { runCheckinRetention, runReminders } from "./checkin.mjs";
 import { clockMin } from "./leave.mjs";
 import { syncLeaveStatus } from "./employees.mjs";
 import { runFamilyCheck } from "./family.mjs";
+import { runLeaveReminders } from "./leave-remind.mjs";
 
 const dmy = (iso) => iso.split("-").reverse().join("/");
 
@@ -233,7 +234,7 @@ export function registerJobs(api, ctx) {
   const tick = () => {
     try {
       const today = todayMuscat();
-      if (state.daily !== today) { state.daily = today; const r = runAnniversaries(ctx, today); runExpiryCheck(ctx, today); try { runFamilyCheck(ctx, today); } catch (e) { console.error("family visa check failed", e.message); } runBirthdayAlerts(ctx, today); runWeeklyAttendance(ctx, today); runMonthlySummary(ctx, today); runCheckinRetention(ctx, today); try { cleanNotifications(ctx.db); } catch (e) { console.error("notifications clean-up failed", e.message); } syncLeaveStatus(ctx.db, today); if (r.credits) console.log(`Leave credits posted: ${r.credits}, balances over the cap for review: ${r.reviews}`); }
+      if (state.daily !== today) { state.daily = today; const r = runAnniversaries(ctx, today); runExpiryCheck(ctx, today); try { runFamilyCheck(ctx, today); } catch (e) { console.error("family visa check failed", e.message); } runBirthdayAlerts(ctx, today); runWeeklyAttendance(ctx, today); runMonthlySummary(ctx, today); runCheckinRetention(ctx, today); try { cleanNotifications(ctx.db); } catch (e) { console.error("notifications clean-up failed", e.message); } syncLeaveStatus(ctx.db, today); try { runLeaveReminders(ctx, today); } catch (e) { console.error("leave reminders failed", e.message); } if (r.credits) console.log(`Leave credits posted: ${r.credits}, balances over the cap for review: ${r.reviews}`); }
       if (state.backup !== today && muscatTime() >= (env.BACKUP_TIME || "02:00")) { state.backup = today; backup(ctx, today, Number(env.BACKUP_KEEP_DAYS || 14)); }
     } catch (e) { console.error("scheduled job failed:", e); }
   };

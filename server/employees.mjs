@@ -11,7 +11,7 @@ import { tempPassword, hashPassword } from "./auth.mjs";
 import { toCountryCode } from "../public/js/countries.js";
 import { permissionSummary } from "./permissions.mjs";
 import { rerouteFallbacks, rerouteFor } from "./requests.mjs";
-import { SHIFTS, SELF_SHIFTS, defaultShiftNo, shiftOn } from "./shifts.mjs";
+import { SHIFTS, SELF_SHIFTS, EXEMPT_SHIFT, defaultShiftNo, shiftOn } from "./shifts.mjs";
 import { PHONE_FIELDS, cleanPhone, cleanRelation } from "./phone.mjs";
 import { recordSelfChange, pendingChangesOf } from "./profile-changes.mjs";
 import { removeUpload } from "./files.mjs";
@@ -120,7 +120,7 @@ export function cleanEmployee(db, body, cur = null, { today = null, form = false
     if (k === "status" && !STATUSES.includes(v ?? "active")) throw bad(k, "unknown status");
     if (k === "status" && v === null) v = "active";
     if (k === "gender" && v !== null && !GENDERS.includes(v)) throw bad(k, "gender must be male or female");
-    if (k === "shift") { if (v === null) continue; v = Number(v); if (!SHIFTS.includes(v)) throw bad(k, "shift must be Flexible (5), 10–5 (6) or 10–6 (7)"); }
+    if (k === "shift") { if (v === null) continue; v = Number(v); if (!SHIFTS.includes(v) && v !== EXEMPT_SHIFT) throw bad(k, "shift must be Flexible (5), 10–5 (6), 10–6 (7) or Exempt from attendance (0)"); }
     if (k === "shift_locked" || k === "faceid_exempt") v = v === true || v === 1 || v === "1" || v === "on" ? 1 : 0;
     if (["verify_photo", "verify_faceid", "verify_location"].includes(k)) { if (v === "" || v === "default") v = null; if (v !== null && !["on", "off"].includes(v)) throw bad(k, "Default, On or Off"); }
     if (k === "reports_to_top" && v !== null && !["ceo", "chairman", "both"].includes(v)) throw bad(k, "reports to must be the CEO, the Chairman or both");
@@ -362,6 +362,9 @@ export function registerEmployees(api, ctx) {
     const cur = getEmployee(db, req.params.id);
     if (!cur) throw new HttpError(404, "not_found", "Employee not found");
     const values = cleanEmployee(db, await readJson(req), cur, { today: ctx.today(), form: true });
+    // "Exempt from attendance" (the last Shift choice): set or removed by HR (the HR Manager) and Admin only
+    if ("shift" in values && Number(values.shift) !== Number(cur.shift) && (Number(values.shift) === EXEMPT_SHIFT || Number(cur.shift) === EXEMPT_SHIFT)
+      && !["hr", "admin"].includes(req.sess.user.role)) throw new HttpError(403, "forbidden", "Only the HR Manager or Admin can set or remove Exempt from attendance");
     // a person's check-in verification (Default / On / Off): Admin only
     if (["verify_photo", "verify_faceid", "verify_location"].some((k) => k in values) && req.sess.user.role !== "admin")
       throw new HttpError(403, "forbidden", "Only Admin can change a person's check-in verification");
@@ -371,9 +374,10 @@ export function registerEmployees(api, ctx) {
     const emp = tx(db, () => {
       const cols = Object.keys(values);
       if (cols.length) db.prepare(`UPDATE employees SET ${cols.map((c) => `${c}=?`).join(",")},updated_at=? WHERE id=?`).run(...cols.map((c) => values[c]), nowIso(), cur.id);
-      // a new shift applies from the next day: today (and the days before) keep the shift they were worked under
+      // a new shift applies from the next day: today (and the days before) keep the shift they were worked under;
+      // "Exempt from attendance" applies from today (no check-in or reminders from now on)
       if ("shift" in values && Number(values.shift) !== Number(cur.shift)) {
-        const from = new Date(Date.parse(ctx.today() + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
+        const from = Number(values.shift) === EXEMPT_SHIFT ? ctx.today() : new Date(Date.parse(ctx.today() + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
         if (!db.prepare("SELECT 1 FROM shift_history WHERE employee_id=?").get(cur.id))
           db.prepare("INSERT INTO shift_history(employee_id,shift,from_date,changed_by,changed_at) VALUES(?,?,?,?,?)").run(cur.id, cur.shift, "0001-01-01", null, nowIso());
         db.prepare("INSERT INTO shift_history(employee_id,shift,from_date,changed_by,changed_at) VALUES(?,?,?,?,?)").run(cur.id, values.shift, from, req.sess.user.id, nowIso());

@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.22",
+ "version": "1.23",
  "updated": "2026-12-08",
- "hash": "73d4822de15b617c",
+ "hash": "b8e9978b3050f98c",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "فترة «معفي من الحضور» وتقويم إجازات الفريق",
+   "en": "Exempt from attendance shift and the team leave calendar"
+  },
   {
    "ar": "تأشيرات العائلات: قائمة تأشيرات عائلات الموظفين والتنبيهات والمراجعة",
    "en": "Family visas: the list of staff families' visas, alerts and reviews"
@@ -31,10 +35,6 @@
   {
    "ar": "قائمة طلبات الضيافة: سطر لكل طلب مع الأوقات والمدة",
    "en": "Hospitality order list: one line per order with times and duration"
-  },
-  {
-   "ar": "المستخدمون: مطابقة الحسابات مع «الموظفون»",
-   "en": "Users: check accounts against HR › Employees"
   }
  ],
  "intro": [
@@ -730,6 +730,13 @@
         "ar": "بطاقة «الوظيفة» تعرض أيضاً «رئيس القسم» و«المدير» للقسم؛ ويُعيَّنان من «الأقسام».",
         "en": "The Job card also shows the department's Department head and Manager; they are set under “Departments”."
        }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "آخر خيار في «الفترة» هو «معفي من نظام الحضور والانصراف»: لا يظهر زر تسجيل الحضور، ولا تذكيرات ولا تنبيه للمدير، ولا تأخير أو غياب. يظهر «معفي» في التقارير والكشف الشهري و«أين الجميع الآن» ولا يدخل في نسبة الالتزام، وتبقى بصمات الجهاز محفوظة وظاهرة. لا يضبطه أو يلغيه إلا مدير الموارد البشرية أو مدير النظام؛ يسري من اليوم، والعودة إلى فترة تسري من اليوم التالي.",
+        "en": "The last «Shift» choice is «Exempt from attendance»: no check-in button, no reminders or manager alert, no late or absent. Reports, the monthly sheet and «Where is everyone now» show «Exempt», outside the compliance %; fingerprint punches are still kept and shown. Only the HR Manager or Admin can set or remove it; it applies from today, and going back to a shift applies from the next day."
+       }
       }
      ]
     },
@@ -951,6 +958,13 @@
        "text": {
         "ar": "أضف العطل الرسمية والمناسبات، وعدّل المناسبات الوطنية لهذه السنة أو احذفها لكل السنوات.",
         "en": "Add official holidays and occasions; edit a national day for this year, or remove it for every year."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ترى الموارد البشرية في التقويم إجازات الجميع مع «في إجازة الآن» وعروض شهر/أسبوع/قائمة والتصفية حسب القسم والموظف والنوع. عدد أيام تذكير المدير قبل الإجازة في الإعدادات › المؤسسة (الافتراضي 2).",
+        "en": "HR sees everyone's leave on the calendar, with «On leave now», Month / Week / List views and filters by department, employee and type. How many days before leave the manager is reminded is in Settings › Organization (default 2)."
        }
       }
      ]

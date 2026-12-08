@@ -82,7 +82,7 @@ export async function render(el, _p, { me, can, query }) {
 
   // short two-line headers and compact cells, so every column fits in the card without scrolling (phones: one card per person)
   let shown = null; // the report on screen (its period): a person's % opens «Why…?» for this same period, so the figures match
-  const whyPct = (s) => (s.employee && shown && s.compliance !== null && s.compliance < 100
+  const whyPct = (s) => (s.exemptAll ? h("span", { class: "badge" }, t("as_exempt")) : s.employee && shown && s.compliance !== null && s.compliance < 100
     ? h("a", { class: "aw-pct", href: `#/attendance/why?emp=${s.employee.id}&from=${shown.from}&to=${shown.to}&source=${source}&back=report`, title: t("att_why_link") }, pct(s.compliance)) : pct(s.compliance));
   const COLS = [["att_h_work", (s) => num(s.workDays)], ["att_h_compliance", whyPct],
     ["att_h_late", (s) => pair(s.late, s.lateMin)], ["att_h_early", (s) => pair(s.early, s.earlyMin)],
@@ -127,7 +127,7 @@ export async function render(el, _p, { me, can, query }) {
   const cardOf = (title, sub, s) => h("div", { class: "card att-pcard" }, h("div", { class: "pc-head" }, title, sub ? h("div", { class: "muted" }, sub) : null),
     h("div", { class: "pc-grid" }, COLS.map(([k, f]) => h("div", null, h("span", null, t(k)), h("b", null, f(s))))));
 
-  const personSub = (p) => `${p.employee.emp_no} · ${t("shift_" + (p.employee.shift || 2))}`;
+  const personSub = (p) => `${p.employee.emp_no} · ${t("shift_" + (p.employee.shift ?? 2))}`;
   async function load() {
     const custom = quick.value === "custom";
     keepQuery({ p: custom || quick.value === "last_week" ? null : quick.value, from: custom ? from.value : null, to: custom ? to.value : null, dept: dept && dept.value });
@@ -153,7 +153,7 @@ export async function render(el, _p, { me, can, query }) {
         h("div", { class: "card tile" }, h("div", { class: "n" }, num(r.openRequests)), h("div", { class: "l" }, t("att_open_requests"))),
         h("div", { class: "card tile" }, h("div", { class: "n" }, r.correctionHours === null ? "—" : t("hours", { n: num(r.correctionHours) })), h("div", { class: "l" }, t("att_corr_time")))),
       h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("att_by_department")),
-        r.departments.length ? [grid(t("f_department"), r.departments.map((d) => h("tr", null, h("td", { class: "name-col" }, h("span", null, h("b", null, nm(d) || t("no_department")), h("span", { class: "muted" }, ` · ${num(d.staff)}`))), cells(d)))),
+        r.departments.length ? [grid(t("f_department"), r.departments.map((d) => h("tr", null, h("td", { class: "name-col" }, h("span", null, h("b", null, nm(d) || t("no_department")), h("span", { class: "muted" }, ` · ${num(d.staff)}${d.exemptStaff ? ` · ${t("ar_exempt_n", { n: num(d.exemptStaff) })}` : ""}`))), cells(d)))),
           h("div", { class: "att-cards" }, r.departments.map((d) => cardOf(h("b", null, nm(d) || t("no_department")), t("att_n_staff", { n: num(d.staff) }), d)))] : empty(t("att_no_data"))),
       r.people.length ? h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("att_by_person")), h("p", { class: "sub" }, t("att_by_person_note")),
         grid(t("employee"), r.people.map((p) => h("tr", { class: p.missing >= 3 ? "att-rep-miss" : null }, h("td", { class: "num mono" }, p.employee.emp_no), h("td", { class: "name-col", title: `${nm(p.employee)}${personSub(p) ? ` · ${personSub(p)}` : ""}` }, personLink(p)), cells(p))), true),

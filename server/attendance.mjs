@@ -22,7 +22,15 @@ const parseJson = (x, d) => { try { return x ? JSON.parse(x) : d; } catch { retu
 const toMin = (at) => +at.slice(11, 13) * 60 + +at.slice(14, 16);
 const MANAGERS = ["hr", "admin"]; // see everyone's attendance with names (policy §7, §18)
 /** The CEO and the Chairman are outside the fingerprint policy: not measured, not in the reports. */
-export const attendanceExempt = (db) => [getSetting(db, "managers_approver_employee_id", null), getSetting(db, "chairman_employee_id", null)].filter(Boolean).map(Number);
+export const topExempt = (db) => [getSetting(db, "managers_approver_employee_id", null), getSetting(db, "chairman_employee_id", null)].filter(Boolean).map(Number);
+/** Who is outside attendance on a day: the CEO and the Chairman, and everyone whose Shift is "Exempt from attendance"
+ * that day (the same flag, shown through the Shift). No check-in, no reminders, days not judged. */
+export function attendanceExempt(db, date = null) {
+  const day = date || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Muscat" }).format(new Date());
+  const byShift = db.prepare(`SELECT e.id FROM employees e WHERE coalesce((SELECT h.shift FROM shift_history h WHERE h.employee_id=e.id AND h.from_date<=?
+    ORDER BY h.from_date DESC, h.id DESC LIMIT 1), e.shift)=0`).all(day).map((r) => r.id);
+  return [...new Set([...topExempt(db), ...byShift])];
+}
 
 /** Merge [a,b] intervals and count how many minutes of [from,to] they don't cover. */
 export function uncovered(from, to, intervals) {
@@ -76,6 +84,8 @@ export function computeDay(c) {
   if (c.leave) return { ...d, status: "leave", leave: c.leave };
   if (c.holiday) return { ...d, status: any ? "holiday_worked" : "holiday" };
   if (c.rest) return { ...d, status: any ? "rest_worked" : "rest" };
+  // exempt from attendance: the punches are kept and shown, nothing is judged (no late, early, missing or absent)
+  if (c.exempt) return { ...d, after: 0, status: "exempt" };
   // today, before the shift has ended: not judged yet — "not yet" with no punch, "on duty" once arrived and not yet left
   const open = c.now !== null && c.now !== undefined && c.now < c.shift.end;
   if (!any) {
@@ -169,7 +179,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     const awayMin = gaps.reduce((a, [x, y]) => a + uncovered(x, y, covers), 0);
     const excusedAt = (sh) => approved.filter((r) => PERMISSION_TYPES.includes(r.type)).map((r) => permissionSpan(r.type, { time: r.early_time, endTime: r.end_time, dayStart: sh.start, dayEnd: sh.end }));
     const day = computeDay({
-      shift, shiftAt: shift.flex || shift.slide ? (inn) => shiftFor(db, emp, date, inn) : null, excusedAt, covered, grace, rest: isRestDay(date), holiday: holidays.has(date), leave: leaveReq ? leaveReq.type : null,
+      shift, shiftAt: shift.flex || shift.slide ? (inn) => shiftFor(db, emp, date, inn) : null, excusedAt, covered: covered || (!!shift.exempt && date <= today), exempt: !!shift.exempt, grace, rest: isRestDay(date), holiday: holidays.has(date), leave: leaveReq ? leaveReq.type : null,
       pending: on.some((r) => r.status === "pending" && r.type !== "comp_day") || waiting.has(date),
       waitingCheckin: waiting.has(date), rejected: rejected.get(date) || [], awayMin,
       now: date === today && !closed.has(date) ? nowMin : null, // today's time: the day isn't judged before its shift ends (unless closed at 23:59)
@@ -209,10 +219,11 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
 
 /** Totals over days (policy §18: approved leave and tasks are left out of the compliance rate). */
 export function summarize(days) {
-  const s = { corrPending: 0, corrApproved: 0, corrRejected: 0, autoClosed: 0, worked: 0, awayDays: 0, awayMin: 0, flagged: 0, unverified: 0, afterMin: 0, afterDays: 0, extraMin: 0, outside: 0, workDays: 0, present: 0, onTime: 0, late: 0, lateMin: 0, early: 0, earlyMin: 0, missing: 0, absent: 0, pending: 0, leave: 0, mission: 0, restWorked: 0, onSite: 0, onSiteDays: 0, compliance: null };
+  const s = { exempt: 0, corrPending: 0, corrApproved: 0, corrRejected: 0, autoClosed: 0, worked: 0, awayDays: 0, awayMin: 0, flagged: 0, unverified: 0, afterMin: 0, afterDays: 0, extraMin: 0, outside: 0, workDays: 0, present: 0, onTime: 0, late: 0, lateMin: 0, early: 0, earlyMin: 0, missing: 0, absent: 0, pending: 0, leave: 0, mission: 0, restWorked: 0, onSite: 0, onSiteDays: 0, compliance: null };
   for (const d of days) {
     if (["rest_worked", "holiday_worked"].includes(d.status)) s.restWorked++;
     if (d.status === "leave") s.leave++;
+    if (d.status === "exempt") s.exempt++;
     if (d.status === "mission") s.mission++;
     if (d.extra) s.extraMin += d.extra;
     if (d.after && d.status !== "leave") { s.afterMin += d.after; s.afterDays++; }
@@ -255,7 +266,7 @@ export function canSeeAttendance(db, sess, emp) {
 /** The people this session may see by name: everyone (HR/Admin), a manager's team, or nobody. */
 export function teamOf(db, sess) {
   const base = "SELECT e.*, d.name_ar dept_ar, d.name_en dept_en FROM employees e LEFT JOIN departments d ON d.id=e.department_id WHERE e.status IN ('active','on_leave')";
-  const ex = new Set(attendanceExempt(db));
+  const ex = new Set(topExempt(db));
   if (MANAGERS.includes(sess.user.role)) return db.prepare(`${base} ORDER BY e.name_ar`).all().filter((e) => !ex.has(e.id));
   if (!sess.employee) return [];
   const depts = approvedDepartments(db, sess.employee.id);
@@ -291,7 +302,7 @@ export function lastWeek(today) {
 
 /** Department totals (no names, §18) and, for HR or a manager, per person. */
 export function attendanceReport(db, sess, from, to, today, deptId = 0, source = "all", nowMin = null) {
-  const ex = new Set(attendanceExempt(db));
+  const ex = new Set(topExempt(db));
   const all = db.prepare("SELECT e.*, d.name_ar dept_ar, d.name_en dept_en FROM employees e LEFT JOIN departments d ON d.id=e.department_id WHERE e.status IN ('active','on_leave') ORDER BY e.name_ar").all()
     .filter((e) => (!deptId || e.department_id === deptId) && !ex.has(e.id));
   const named = new Set(teamOf(db, sess).map((e) => e.id));
@@ -302,13 +313,15 @@ export function attendanceReport(db, sess, from, to, today, deptId = 0, source =
     if (mineDepts && !mineDepts.includes(e.department_id) && !named.has(e.id)) continue; // a manager: their departments and the people who report to them
     const { days } = employeeDays(db, e, from, to, today, source, nowMin);
     const s = summarize(days);
-    if (!s.workDays && !s.leave && !s.mission && !s.restWorked) continue; // no data for this person in the period
+    if (!s.workDays && !s.leave && !s.mission && !s.restWorked && !s.exempt) continue; // no data for this person in the period
     const key = e.department_id || 0;
-    if (!depts.has(key)) depts.set(key, { id: key, name_ar: e.dept_ar || "", name_en: e.dept_en || "", staff: 0, ...summarize([]) });
+    if (!depts.has(key)) depts.set(key, { id: key, name_ar: e.dept_ar || "", name_en: e.dept_en || "", staff: 0, exemptStaff: 0, ...summarize([]) });
     const t = depts.get(key);
-    t.staff++;
+    // exempt from attendance for the whole period: counted apart, not in the compliance
+    s.exemptAll = !!s.exempt && !s.workDays;
+    if (s.exemptAll) t.exemptStaff++; else t.staff++;
     for (const k of Object.keys(s)) if (typeof s[k] === "number" && k !== "compliance") t[k] += s[k];
-    if (named.has(e.id)) people.push({ employee: { id: e.id, emp_no: e.emp_no, name_ar: e.name_ar, name_en: e.name_en, dept_ar: e.dept_ar, dept_en: e.dept_en, shift: e.shift }, ...s });
+    if (named.has(e.id)) people.push({ employee: { id: e.id, emp_no: e.emp_no, name_ar: e.name_ar, name_en: e.name_en, dept_ar: e.dept_ar, dept_en: e.dept_en, shift: e.shift }, ...s, exempt: s.exemptAll ? true : s.exempt });
   }
   const rows = [...depts.values()].map((t) => ({ ...t, compliance: t.workDays ? Math.round((t.onTime / t.workDays) * 1000) / 10 : null }));
   const total = rows.reduce((a, t) => { for (const k of Object.keys(t)) if (typeof t[k] === "number" && !["id", "compliance"].includes(k)) a[k] = (a[k] || 0) + t[k]; return a; }, {});
@@ -424,7 +437,7 @@ export function registerAttendance(api, ctx) {
       grace: Number(getSetting(db, "late_grace_min", 15)) || 0,
       flex: (() => { const f = flexRules(db); return f ? { from: f.from, to: f.to, hours: f.hours } : null; })(),
       month, from, to, source, days, summary: summarize(days), review, linked, dataFrom, dataTo, start: getSetting(db, "attendance_start", null),
-      own: !!(req.sess.employee && req.sess.employee.id === emp.id), exempt: attendanceExempt(db).includes(emp.id) });
+      own: !!(req.sess.employee && req.sess.employee.id === emp.id), exempt: attendanceExempt(db, ctx.today()).includes(emp.id) });
   });
   // the person confirms they reviewed the month, or notes what is wrong (HR is told)
   api.post("/api/attendance/employee/:id/review", async (req, res) => {
@@ -466,7 +479,8 @@ export function registerAttendance(api, ctx) {
     for (const e of list) {
       const { days } = employeeDays(db, e, from, to, today, source, nowMin);
       const summary = summarize(days);
-      if (scope !== "person" && !summary.workDays && !summary.leave && !summary.mission && !summary.restWorked) continue; // nothing this month
+      if (scope !== "person" && !summary.workDays && !summary.leave && !summary.mission && !summary.restWorked && !summary.exempt) continue; // nothing this month
+      summary.exemptAll = !!summary.exempt && !summary.workDays; // exempt from attendance: shown as "Exempt", not in the compliance
       people.push({ employee: { id: e.id, emp_no: e.emp_no, name_ar: e.name_ar, name_en: e.name_en, dept_ar: e.dept_ar || null, dept_en: e.dept_en || null, shift: e.shift, job: e.job_title || null },
         summary, days: days.map((x) => ({ date: x.date, status: x.status, leave: x.leave || null, missing: x.missing, in: x.in, out: x.out, inSrc: x.inSrc || null, outSrc: x.outSrc || null, expectedOut: x.expectedOut ?? null,
           requests: (x.requests || []).map((r) => ({ type: r.type, status: r.status })),
@@ -566,7 +580,7 @@ export function presenceNow(db, emp, today, nowMin) {
   try { return presence(db, emp, today, nowMin); } catch { return { code: "unknown" }; } // never nothing: the screen always has a word
 }
 function presence(db, emp, today, nowMin) {
-  if (attendanceExempt(db).includes(emp.id)) return { code: "exempt" };
+  if (attendanceExempt(db, today).includes(emp.id)) return { code: "exempt" };
   const d = employeeDays(db, emp, today, today, "all", nowMin).days[0];
   if (!d) return { code: "unknown" };
   // a weekend or an official holiday reads as one even when today has no attendance data yet (unless they came in)

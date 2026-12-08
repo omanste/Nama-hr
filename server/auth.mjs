@@ -1,5 +1,6 @@
 /* Sign-in: username + password now; designed so Microsoft (Entra ID) can be added as a second provider.
  * A provider turns credentials into a user row; sessions, roles and everything else stay the same. */
+import { attendanceExempt as exemptList } from "./attendance.mjs";
 import crypto from "node:crypto";
 import { rerouteFallbacks } from "./requests.mjs";
 import { voiceInboxCount } from "./voice.mjs";
@@ -208,7 +209,8 @@ export function registerAuth(api, ctx) {
     // top management: the Chairman has no leave here; neither he nor the CEO is under the fingerprint policy
     const top = [getSetting(db, "managers_approver_employee_id", null), getSetting(db, "chairman_employee_id", null)].filter(Boolean).map(Number);
     const noLeave = s.user.role === "chairman" || (!!s.employee && Number(getSetting(db, "chairman_employee_id", null)) === s.employee.id);
-    const attendanceExempt = !!s.employee && top.includes(s.employee.id);
+    // …and anyone whose Shift is "Exempt from attendance" (HR / Admin set it)
+    const attendanceExempt = !!s.employee && (top.includes(s.employee.id) || exemptList(db, today).includes(s.employee.id));
     send(req, res, 200, { user: publicUser(s.user), employee: s.employee, isApprover: s.isApprover, pendingApprovals: pendingApprovals + pendingCheckins, pendingCheckins, pendingCapReviews, pendingHr, pendingProfileChanges, hasTeam, voiceInbox: voiceInboxCount(db, s), env: ctx.appEnv, noLeave, attendanceExempt, orgChart: orgAccess(db, s) });
   });
 

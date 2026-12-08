@@ -9,7 +9,7 @@ import { srcIcon } from "./att-source.js";
 
 const loc = () => (getLang() === "ar" ? "ar-OM-u-nu-latn" : "en-GB");
 export const weekday = (iso) => new Intl.DateTimeFormat(loc(), { weekday: "short", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
-export const STATUS_CLASS = { present: "b-approved", missing: "b-pending", absent: "b-rejected", pending: "b-pending", leave: "b-on_leave", mission: "b-on_leave", holiday: "b-on_leave", rest: "", rest_worked: "", holiday_worked: "", no_data: "", today: "", on_duty: "b-approved" };
+export const STATUS_CLASS = { present: "b-approved", missing: "b-pending", absent: "b-rejected", pending: "b-pending", leave: "b-on_leave", mission: "b-on_leave", holiday: "b-on_leave", rest: "", rest_worked: "", holiday_worked: "", exempt: "", no_data: "", today: "", on_duty: "b-approved" };
 /** Days with nothing to time: one short row with the status only. */
 export const QUIET = ["rest", "holiday", "no_data", "today", "leave", "mission"];
 export const statusOf = (x) => (x.status === "leave" ? t("lt_" + x.leave) : x.status === "missing" ? t(x.missing === "in" ? "as_missing_in" : "as_missing_out") : t("as_" + x.status));

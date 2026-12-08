@@ -13,6 +13,7 @@ import { storeUpload } from "./files.mjs";
 import { blockedOverlap } from "./calendar.mjs";
 import { dayShift, isRestDay } from "./shifts.mjs";
 import { overtimeRates } from "./overtime.mjs";
+import { runLeaveReminders } from "./leave-remind.mjs";
 
 export const TYPE_NAMES = {
   annual: ["إجازة سنوية", "Annual leave"], early: ["مغادرة مبكرة", "Early leave"], late: ["تأخير في الحضور", "Late arrival"], break: ["استئذان خلال الدوام", "Personal break"], emergency: ["إجازة اضطرارية", "Emergency leave"],
@@ -557,6 +558,8 @@ export function registerRequests(api, ctx) {
     // tell the owner and the approver, except whoever just acted
     const to = [ownerUser(db, r.employee_id), r.approver_user_id, r.alt_approver_user_id].filter((id) => id && id !== sess.user.id); // with two approvers the other is told too
     notify(ctx, to, { title_ar: T[0], title_en: T[1], body_ar: d.ar + extra.ar, body_en: d.en + extra.en, link: `#/leave/${r.id}` });
+    // approved within the reminder window (or on the day): the manager and department head are reminded now
+    if (r.status === "approved") { try { runLeaveReminders(ctx, ctx.today(), r.id); } catch (e) { console.error("leave reminder failed", e.message); } }
     // the manager's decision is final: HR isn't notified (it shows in the requests log and the calendar)
     send(req, res, 200, { request: r });
   }
@@ -783,6 +786,7 @@ export function registerRequests(api, ctx) {
     const d = describe(out.r, out.emp);
     notify(ctx, [ownerUser(db, out.r.employee_id)].filter((id) => id && id !== sess.user.id),
       { title_ar: "تم تأجيل إجازتك والموافقة عليها", title_en: "Your leave was postponed and approved", body_ar: d.ar, body_en: d.en, link: `#/leave/${out.r.id}` });
+    try { runLeaveReminders(ctx, ctx.today(), out.r.id); } catch (e) { console.error("leave reminder failed", e.message); }
     send(req, res, 200, { request: out.r });
   });
 

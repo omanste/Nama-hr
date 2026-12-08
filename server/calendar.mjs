@@ -3,14 +3,21 @@
  * maternity, paternity, Hajj, exam, patient care, child care) and emergency leave can't be blocked. */
 import { nowIso, tx, getSetting, setSetting } from "./db.mjs";
 import { send, readJson, HttpError } from "./http.mjs";
-import { can, approvedDepartments } from "./perm.mjs";
+import { can } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { notify } from "./notify.mjs";
-import { isIsoDate, addDays, addMonths, PERMISSION_TYPES } from "./leave.mjs";
+import { isIsoDate, addDays, addMonths, daysBetweenInclusive, PERMISSION_TYPES } from "./leave.mjs";
+import { isRestDay } from "./shifts.mjs";
+import { LEAVE_KINDS } from "./leave-remind.mjs";
 import { omanOccasions, omanHolidays, NATIONAL } from "./oman-occasions.mjs";
 
 export const BLOCKABLE = ["annual", "unpaid", ...PERMISSION_TYPES];
 const editors = ["admin", "hr"];
+/** The departments whose leave a person sees on the calendar: those they approve for, and those they head. */
+export function teamDepartments(db, employeeId) {
+  if (!employeeId || employeeId < 0) return [];
+  return db.prepare("SELECT id FROM departments WHERE active=1 AND (approver_employee_id=? OR head_employee_id=?)").all(employeeId, employeeId).map((r) => r.id);
+}
 
 /** The first blocked period that overlaps start–end, or null. */
 export function blockedOverlap(db, type, start, end) {
@@ -63,19 +70,43 @@ export function registerCalendar(api, ctx) {
     const sess = req.sess;
     const month = req.query.get("month") || ctx.today().slice(0, 7);
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw bad("month", "month must be YYYY-MM");
-    const first = `${month}-01`, last = addDays(addMonths(first, 1), -1);
-    // who's off: everyone for HR/Accounts/CEO/Admin, a manager's departments, otherwise only me
-    const where = [], args = [];
-    if (!can(sess, "requests.viewAll")) {
-      const depts = approvedDepartments(db, sess.employee && sess.employee.id);
-      const mine = sess.employee ? sess.employee.id : -1;
-      if (depts.length) { where.push(`(e.department_id IN (${depts.map(() => "?").join(",")}) OR e.id=?)`); args.push(...depts, mine); }
-      else { where.push("e.id=?"); args.push(mine); }
+    let first = `${month}-01`, last = addDays(addMonths(first, 1), -1);
+    // a week (or any short span) instead of the month: ?from=…&to=… (at most 6 weeks)
+    const qf = req.query.get("from"), qt = req.query.get("to");
+    if (qf || qt) {
+      if (!isIsoDate(qf) || !isIsoDate(qt) || qt < qf || qt > addDays(qf, 41)) throw bad("from", "from and to must be dates, at most 6 weeks apart");
+      first = qf; last = qt;
     }
-    const items = db.prepare(`SELECT r.id, r.employee_id, r.type, r.status, r.start_date, r.end_date, r.early_time, r.end_time, r.minutes, e.name_ar, e.name_en, e.emp_no, e.department_id
-      FROM leave_requests r JOIN employees e ON e.id=r.employee_id
-      WHERE r.status IN ('pending','approved') AND r.type NOT IN ('comp_day','correction','mission') AND r.start_date<=? AND r.end_date>=? ${where.length ? "AND " + where.join(" AND ") : ""}
-      ORDER BY r.start_date, e.name_ar`).all(last, first, ...args);
+    // who's off: everyone for HR/Accounts/CEO/Admin; a manager or department head: their direct reports and the
+    // departments they approve for or head (and themselves); otherwise only me
+    const all = can(sess, "requests.viewAll");
+    const where = [], args = [];
+    const me = sess.employee ? sess.employee.id : -1;
+    const depts = all ? [] : teamDepartments(db, me);
+    const reports = all ? false : !!db.prepare("SELECT 1 FROM employees WHERE manager_employee_id=? AND status IN ('active','on_leave') LIMIT 1").get(me);
+    const team = all || reports || depts.length > 0;
+    if (!all) {
+      if (team) { where.push(`(e.id=? OR e.manager_employee_id=? ${depts.length ? `OR e.department_id IN (${depts.map(() => "?").join(",")})` : ""})`); args.push(me, me, ...depts); }
+      else { where.push("e.id=?"); args.push(me); }
+    }
+    const scope = where.length ? "AND " + where.join(" AND ") : "";
+    const items = db.prepare(`SELECT r.id, r.employee_id, r.type, r.status, r.start_date, r.end_date, r.early_time, r.end_time, r.minutes, e.name_ar, e.name_en, e.emp_no, e.department_id,
+        d.name_ar dept_ar, d.name_en dept_en
+      FROM leave_requests r JOIN employees e ON e.id=r.employee_id LEFT JOIN departments d ON d.id=e.department_id
+      WHERE r.status IN ('pending','approved') AND r.type NOT IN ('comp_day','correction','mission') AND r.start_date<=? AND r.end_date>=? ${scope}
+      ORDER BY r.start_date, e.name_ar`).all(last, first, ...args).map((r) => ({ ...r, days: daysBetweenInclusive(r.start_date, r.end_date) }));
+    // the team's "On leave now": approved whole-day leave covering today, with the day they are back at work
+    let now = null;
+    if (team) {
+      const today = ctx.today(), hol = new Set(getSetting(db, "official_holidays", []).map((x) => x.date));
+      const back = (end) => { let d = addDays(end, 1); for (let i = 0; i < 60 && (isRestDay(d) || hol.has(d)); i++) d = addDays(d, 1); return d; };
+      now = db.prepare(`SELECT r.id, r.employee_id, r.type, r.start_date, r.end_date, e.name_ar, e.name_en, e.emp_no, e.department_id, d.name_ar dept_ar, d.name_en dept_en
+        FROM leave_requests r JOIN employees e ON e.id=r.employee_id LEFT JOIN departments d ON d.id=e.department_id
+        WHERE r.status='approved' AND r.type IN (${LEAVE_KINDS.map((k) => `'${k}'`).join(",")}) AND r.start_date<=? AND r.end_date>=? ${scope}
+        ORDER BY r.end_date, e.name_ar`).all(today, today, ...args)
+        .filter((r) => r.employee_id !== me || all)
+        .map((r) => ({ ...r, days: daysBetweenInclusive(r.start_date, r.end_date), returns_on: back(r.end_date) }));
+    }
     const holidays = getSetting(db, "official_holidays", []).filter((x) => x.date >= first && x.date <= last);
     // everything shared with the company, plus my own personal events
     const events = db.prepare(`SELECT c.*, c.created_by=? mine, e.name_ar by_ar, e.name_en by_en FROM calendar_events c LEFT JOIN users u ON u.id=c.created_by LEFT JOIN employees e ON e.id=u.employee_id
@@ -84,13 +115,15 @@ export function registerCalendar(api, ctx) {
     // (HR/Admin may remove one for every year, or change one year's — stored as overrides)
     const hiddenMd = new Set(getSetting(db, "national_hidden", [])), hiddenDates = new Set(getSetting(db, "national_hidden_dates", []));
     for (const [md, name] of NATIONAL) {
-      const date = `${month.slice(0, 4)}-${md}`;
-      if (hiddenMd.has(md) || hiddenDates.has(date)) continue;
-      if (date >= first && date <= last && !events.some((e) => e.kind === "national" && e.start_date === date))
-        events.push({ id: null, kind: "national", start_date: date, end_date: date, name, visibility: "company", fixed: true });
+      for (const yr of new Set([first.slice(0, 4), last.slice(0, 4)])) {
+        const date = `${yr}-${md}`;
+        if (hiddenMd.has(md) || hiddenDates.has(date)) continue;
+        if (date >= first && date <= last && !events.some((e) => e.kind === "national" && e.start_date === date))
+          events.push({ id: null, kind: "national", start_date: date, end_date: date, name, visibility: "company", fixed: true });
+      }
     }
     events.sort((a, b) => (a.start_date < b.start_date ? -1 : a.start_date > b.start_date ? 1 : 0));
-    send(req, res, 200, { month, items, holidays, events, birthdays: birthdaysBetween(db, first, last), canEdit: editors.includes(sess.user.role), blockable: BLOCKABLE });
+    send(req, res, 200, { month, from: first, to: last, team, now, items, holidays, events, birthdays: birthdaysBetween(db, first, last), canEdit: editors.includes(sess.user.role), blockable: BLOCKABLE });
   });
 
   // add to the calendar: an official holiday (counts in leave), a blocked period, or a company occasion

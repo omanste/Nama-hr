@@ -63,9 +63,9 @@ export function missedCheckout(db, emp, today) {
 /** Today's open "I'm still working" request (no end yet), if any. */
 export const openExtra = (db, empId, date) => db.prepare("SELECT * FROM leave_requests WHERE employee_id=? AND type='overtime' AND start_date=? AND status='pending' AND end_time IS NULL ORDER BY id DESC LIMIT 1").get(empId, date);
 /** May this person check in online? Not the CEO/Chairman (outside the policy), not someone on the fingerprint machine only. */
-export function canCheckIn(db, emp) {
+export function canCheckIn(db, emp, today = null) {
   if (!emp) return { ok: false, why: "no_profile" };
-  if (attendanceExempt(db).includes(emp.id)) return { ok: false, why: "exempt" };
+  if (attendanceExempt(db, today).includes(emp.id)) return { ok: false, why: "exempt" };
   if ((emp.att_mode || "both") === "machine") return { ok: false, why: "machine_only" };
   return { ok: true };
 }
@@ -143,7 +143,7 @@ export function cleanReminders(b) {
 const once = (db, empId, date, kind) => db.prepare("INSERT OR IGNORE INTO att_reminders(employee_id,date,kind,sent_at) VALUES(?,?,?,?)").run(empId, date, kind, nowIso()).changes > 0;
 export function runReminders(ctx, today, now) {
   const { db } = ctx;
-  const exempt = new Set(attendanceExempt(db)), since = addDays(today, -14);
+  const exempt = new Set(attendanceExempt(db, today)), since = addDays(today, -14);
   const people = db.prepare(`SELECT e.*, u.id user_id FROM employees e JOIN users u ON u.employee_id=e.id AND u.active=1
     WHERE e.status='active' AND coalesce(e.att_mode,'both')<>'machine'`).all()
     .filter((e) => !exempt.has(e.id) && (e.att_mode === "online" || db.prepare("SELECT 1 FROM att_checkins WHERE employee_id=? AND at>=?").get(e.id, since)));
@@ -289,7 +289,7 @@ export function registerCheckin(api, ctx) {
   // the home page card: may I check in, have I accepted the notice, what did I record today
   api.get("/api/attendance/checkin/today", (req, res) => {
     const sess = req.sess;
-    const may = canCheckIn(db, sess.employee);
+    const may = canCheckIn(db, sess.employee, ctx.today());
     if (!may.ok) return send(req, res, 200, { enabled: false, why: may.why });
     const items = today(sess);
     const sites = sitesNow();
@@ -363,7 +363,7 @@ export function registerCheckin(api, ctx) {
 
   api.post("/api/attendance/checkin/consent", (req, res) => {
     const sess = req.sess;
-    if (!canCheckIn(db, sess.employee).ok) throw new HttpError(403, "forbidden", "Online check-in isn't on for you");
+    if (!canCheckIn(db, sess.employee, ctx.today()).ok) throw new HttpError(403, "forbidden", "Online check-in isn't on for you");
     db.prepare("UPDATE users SET checkin_consent_at=coalesce(checkin_consent_at, ?) WHERE id=?").run(nowIso(), sess.user.id);
     audit(db, sess.user.id, "checkin.consent", "user", sess.user.id, null, null);
     send(req, res, 200, { ok: true });
@@ -375,7 +375,7 @@ export function registerCheckin(api, ctx) {
     // the photo is read in full before any check: answering early while a phone is still sending it makes mobile
     // browsers drop the connection ("Load failed") instead of showing the answer (e.g. "you're outside — say why")
     const photoBody = await readBody(req, MAX_FILE);
-    const may = canCheckIn(db, emp);
+    const may = canCheckIn(db, emp, ctx.today());
     if (!may.ok) throw new HttpError(403, "forbidden", may.why === "exempt" ? "Top management isn't under the attendance policy" : "Online check-in isn't on for you");
     if (!sess.user.checkin_consent_at) throw new HttpError(409, "consent_required", "Please read and accept the notice first");
     const q = req.query;
@@ -464,7 +464,7 @@ export function registerCheckin(api, ctx) {
   // before taking the photo: is this place inside a work site, and is it a check-out after hours? (no photo is sent)
   api.get("/api/attendance/checkin/check", (req, res) => {
     const sess = req.sess, emp = sess.employee, q = req.query;
-    if (!canCheckIn(db, emp).ok) throw new HttpError(403, "forbidden", "Online check-in isn't on for you");
+    if (!canCheckIn(db, emp, ctx.today()).ok) throw new HttpError(403, "forbidden", "Online check-in isn't on for you");
     const kind = q.get("kind") === "out" ? "out" : "in", lat = Number(q.get("lat")), lng = Number(q.get("lng"));
     // no location (switched off for this person, or the phone couldn't give one): nothing to compare with the sites
     const hasLoc = verifyFor(db, emp).location && !!q.get("lat") && !!q.get("lng") && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
@@ -502,7 +502,7 @@ export function registerCheckin(api, ctx) {
   });
   api.post("/api/attendance/checkin/stay", async (req, res) => {
     const sess = req.sess, emp = sess.employee;
-    if (!canCheckIn(db, emp).ok) throw new HttpError(403, "forbidden", "Online check-in isn't on for you");
+    if (!canCheckIn(db, emp, ctx.today()).ok) throw new HttpError(403, "forbidden", "Online check-in isn't on for you");
     const reason = String((await readJson(req)).reason || "").trim().slice(0, 300);
     if (!reason) throw bad("reason", "Say why you're staying after your working hours");
     const today = ctx.today(), last = db.prepare("SELECT kind FROM att_checkins WHERE employee_id=? AND substr(at,1,10)=? ORDER BY at DESC, id DESC LIMIT 1").get(emp.id, today);

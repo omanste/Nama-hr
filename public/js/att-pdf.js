@@ -44,7 +44,7 @@ const STATUS_COLOR = { present: "#1f7a4d", on_duty: "#1f7a4d", absent: "#b3261e"
 /** The figures of a summary, in the order of the report (label, value). */
 export function figures(s) {
   return [
-    ["att_work_days", num(s.workDays)], ["att_compliance", pct(s.compliance)], ["att_late", pair(s.late, s.lateMin)], ["att_early", pair(s.early, s.earlyMin)],
+    ["att_work_days", num(s.workDays)], ["att_compliance", s.exemptAll ? t("as_exempt") : pct(s.compliance)], ["att_late", pair(s.late, s.lateMin)], ["att_early", pair(s.early, s.earlyMin)],
     ["att_missing", num(s.missing)], ["att_absent", num(s.absent)], ["att_pending_abs", num(s.pending)], ["att_leave_days", num(s.leave)],
     ["att_mission_days", num(s.mission)], ["ci_outside", num(s.outside || 0)], ["att_after", s.afterMin ? pair(s.afterDays, s.afterMin) : "—"],
     ["att_extra", hours(s.extraMin)], ["att_flagged", s.unverified ? `${num(s.flagged || 0)} · ${t("att_unverified")} ${num(s.unverified)}` : num(s.flagged || 0)], ["att_total_hours", hours(s.worked ?? s.onSite)],
@@ -154,7 +154,7 @@ function staffPages(D, logo) {
       h("h2", null, t("pdf_part2"), D.people.length > PER ? h("small", null, `${num(i + 1)}–${num(Math.min(i + PER, D.people.length))} / ${num(D.people.length)}`) : null),
       h("table", null, colgroup.cloneNode(true),
         h("thead", null, h("tr", null, h("th", { style: "text-align:start;padding-inline:6px" }, t("employee")), COLS.map((k) => h("th", null, t(k))))),
-        h("tbody", null, chunk.map((p) => h("tr", null, h("td", { class: "nm" }, nameOf(p.employee), h("small", null, `${p.employee.emp_no} · ${dept(p.employee) || t("shift_" + (p.employee.shift || 2))}`, offMark(p))), rowCells(p.summary).map((v) => h("td", null, v)))),
+        h("tbody", null, chunk.map((p) => h("tr", null, h("td", { class: "nm" }, nameOf(p.employee), h("small", null, `${p.employee.emp_no} · ${dept(p.employee) || t("shift_" + (p.employee.shift ?? 2))}`, offMark(p))), rowCells(p.summary).map((v) => h("td", null, v)))),
           last ? h("tr", { class: "tot" }, h("td", { class: "nm" }, t("pdf_totals")), rowCells(D.total).map((v) => h("td", null, v))) : null)),
     ]));
   }
@@ -191,7 +191,7 @@ function personPage(D, logo, p) {
   const widths = [9, 9.5, 8.5, 9.5, 7, 7, 7, 7, 13, 22.5];
   return page(D, logo, [
     h("div", { class: "who" }, h("b", null, nameOf(e)), h("span", null, `${t("emp_no_short")} ${e.emp_no}`), dept(e) ? h("span", null, dept(e)) : null,
-      h("span", null, t("shift_" + (e.shift || 2))), h("span", null, rulesText(D))),
+      h("span", null, t("shift_" + (e.shift ?? 2))), h("span", null, rulesText(D))),
     h("table", { class: "days" }, h("colgroup", null, widths.map((w) => h("col", { style: `width:${w}%` }))),
       h("thead", null, h("tr", null, heads.map((k, i) => h("th", { style: i >= 8 ? "text-align:start;padding-inline:6px" : null }, t(k))))),
       h("tbody", null, rows)),
@@ -286,7 +286,7 @@ export async function downloadXlsx(D) {
   const head = [t("emp_no_short"), t("employee"), t("f_department"), t("att_work_days"), t("att_compliance"), `${t("att_late")} (${t("pdf_times")})`, `${t("att_late")} (${t("pdf_hours_unit")})`,
     `${t("att_early")} (${t("pdf_times")})`, `${t("att_early")} (${t("pdf_hours_unit")})`, t("att_missing"), t("att_absent"), t("att_pending_abs"), t("att_leave_days"), t("att_mission_days"),
     t("ci_outside"), `${t("att_after")} (${t("pdf_hours_unit")})`, `${t("att_extra")} (${t("pdf_hours_unit")})`, t("att_flagged"), t("att_unverified"), `${t("att_total_hours")} (${t("pdf_hours_unit")})`, t("ver_checks_off")];
-  const line = (s) => [s.workDays, s.compliance === null ? "" : s.compliance, s.late, H2(s.lateMin), s.early, H2(s.earlyMin), s.missing, s.absent, s.pending, s.leave, s.mission, s.outside || 0, H2(s.afterMin), H2(s.extraMin), s.flagged || 0, s.unverified || 0, H2(s.worked ?? s.onSite)];
+  const line = (s) => [s.workDays, s.exemptAll ? t("as_exempt") : s.compliance === null ? "" : s.compliance, s.late, H2(s.lateMin), s.early, H2(s.earlyMin), s.missing, s.absent, s.pending, s.leave, s.mission, s.outside || 0, H2(s.afterMin), H2(s.extraMin), s.flagged || 0, s.unverified || 0, H2(s.worked ?? s.onSite)];
   const offText = (p) => (p.checksOff || []).map((k) => t("ver_" + k)).join(", ");
   const staff = [head, ...D.people.map((p) => [p.employee.emp_no, nameOf(p.employee), dept(p.employee), ...line(p.summary), offText(p)]), ["", t("pdf_totals"), "", ...line(T)]];
   const ws2 = X.utils.aoa_to_sheet(staff); ws2["!cols"] = [{ wch: 10 }, { wch: 32 }, { wch: 18 }, ...head.slice(3).map(() => ({ wch: 12 }))];

@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.13",
- "updated": "2026-12-07",
- "hash": "f57c60d94cecdbd8",
+ "version": "1.14",
+ "updated": "2026-12-08",
+ "hash": "055aab384b48e93a",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "تقويم إجازات الفريق و«في إجازة الآن» والتذكير قبل الإجازة",
+   "en": "Team leave calendar, On leave now and the reminder before leave"
+  },
   {
    "ar": "تقرير الحضور: الاسم يفتح الكشف للفترة نفسها",
    "en": "Attendance report: a name opens the sheet for the same period"
@@ -31,10 +35,6 @@
   {
    "ar": "تصحيح الحضور: قرارك نهائي؛ البصمات الناقصة المتكررة",
    "en": "Attendance corrections: your decision is final; repeated missing punches"
-  },
-  {
-   "ar": "البانتري أصبح الضيافة",
-   "en": "Pantry is now Hospitality · الضيافة"
   }
  ],
  "intro": [
@@ -414,6 +414,50 @@
         "en": "When you apply for your own annual leave you are asked to pick a deputy."
        },
        "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "تقويم إجازات فريقك",
+      "en": "Your team's leave calendar"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «التقويم» يرى المدير ورئيس القسم إجازات فريقه المعتمدة: المرؤوسين المباشرين وأقسامه. في الأعلى «في إجازة الآن»: الاسم والنوع والفترة و«يعود يوم …». كل إجازة تظهر بالاسم والنوع والتاريخ وعدد الأيام، والمعتمدة بالأخضر.",
+        "en": "In «Calendar» a manager or department head sees the team's approved leave: direct reports and their departments. At the top, «On leave now»: name, type, period and «returns on …». Each leave shows the name, type, dates and number of days; approved is green."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "شهر",
+         "أسبوع",
+         "قائمة"
+        ],
+        "en": [
+         "Month",
+         "Week",
+         "List"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "صفِّ حسب القسم أو الموظف أو نوع الإجازة. «المعتمدة فقط» هو الافتراضي؛ اختر «مع الطلبات المعلّقة» لترى الطلبات المنتظرة بإطار متقطع. اضغط على أي إجازة لفتح الطلب.",
+        "en": "Filter by department, employee or leave type. «Approved only» is the default; choose «Include pending» to see waiting requests with a dashed border. Tap a leave to open the request."
+       }
+      },
+      {
+       "type": "small",
+       "text": {
+        "ar": "تذكير: قبل بداية إجازة معتمدة بيومين (حسب الإعدادات) يصلك إشعار: «فلان سيبدأ إجازة … يوم … لمدة … أيام (حتى …)». إذا وُوفق عليها متأخرًا يصل فورًا.",
+        "en": "Reminder: 2 days (as set in Settings) before an approved leave starts you get «<name> starts <type> on <date> for <N> days (until <date>)». Approved later than that, it comes at once."
+       }
       }
      ]
     },

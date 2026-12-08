@@ -354,6 +354,9 @@ const MIGRATIONS = [
    CREATE INDEX dv_dep ON dependent_visas(dependent_id); CREATE INDEX dv_exp ON dependent_visas(expiry_date); CREATE INDEX dv_use ON dependent_visas(use_by_date);
    ALTER TABLE files ADD COLUMN dependent_id INTEGER REFERENCES dependents(id); CREATE INDEX files_dep ON files(dependent_id);
    ALTER TABLE profile_changes ADD COLUMN dependent_id INTEGER;`,
+  // 60: the manager's reminder before an approved leave starts: one per request and start date (a postponed leave is
+  // reminded again for its new dates)
+  "CREATE TABLE leave_reminders(request_id INTEGER NOT NULL, start_date TEXT NOT NULL, sent_at TEXT NOT NULL, PRIMARY KEY(request_id, start_date));",
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record
