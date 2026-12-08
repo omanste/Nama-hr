@@ -172,7 +172,7 @@ export async function render(el, params, { me, can, opts, query }) {
   const e = p.employee, L = p.leave;
   const own = me.employee && me.employee.id === e.id;
   const mayUpload = can.edit() || own;
-  const facts = (pairs) => h("dl", { class: "facts" }, pairs.map(([k, v]) => h("div", null, h("dt", null, t(k)), h("dd", { dir: "auto" }, v || "—"))));
+  const facts = (pairs, cls = "") => h("dl", { class: `facts ${cls}`.trim() }, pairs.map(([k, v, c]) => h("div", { class: c || null }, h("dt", null, t(k)), h("dd", { dir: "auto" }, v || "—"))));
 
   // photo: HR for anyone, staff for themselves — from the phone camera (front camera for a selfie) or a file
   const setPhoto = async (f) => {
@@ -244,9 +244,13 @@ export async function render(el, params, { me, can, opts, query }) {
           ["f_perm_wilayat", wilayatName(e.perm_wilayat)], ["f_current_area", areaName(e.current_area)], ["f_address", e.address]])),
         h("div", { class: "sub-box" }, h("h3", null, t("sec_emergency")), facts([
           ["emergency_person", e.emergency_name], ["f_emergency_relation", e.emergency_relation && relLabel(e.emergency_relation)], ["f_emergency_phone", e.emergency_phone && h("a", { href: `tel:${e.emergency_phone}`, dir: "ltr" }, phoneText(e.emergency_phone))]]))),
-      h("section", { class: "card wide-facts", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_job")), can.edit() ? editLink(e, "job", !!opts.me) : null), facts([
-        ["f_department_id", nm(p.department)], ["dept_head", p.deptHead ? nm(p.deptHead) : null], ["dept_manager", p.deptManager ? nm(p.deptManager) : null], ["f_job_title", tx(e.job_title)], ["f_manager_employee_id", h("span", null, p.manager ? nm(p.manager) : can.edit() ? h("span", { class: "muted" }, t("mgr_none")) : null, " ", can.edit() && !opts.me ? h("button", { class: "btn small mgr-btn", type: "button", onclick: () => managerDialog(e) }, p.manager ? t("shift_change") : t("mgr_assign")) : null, p.manager ? h("div", { class: "muted", style: { fontSize: ".85rem" } }, t("mgr_routes")) : null)], ["f_join_date", dmy(e.join_date)], ["f_status", t("st_" + e.status)],
-        ["f_shift", h("span", null, t(`shift_${[0, 1, 2, 3, 4, 5, 6, 7].includes(p.shiftToday ?? e.shift) ? p.shiftToday ?? e.shift : 5}_full`), p.shiftNext ? h("span", { class: "muted" }, ` · ${t("shift_next", { name: t("shift_" + p.shiftNext.shift), d: dmy(p.shiftNext.from) })}`) : null)]])),
+      h("section", { class: "card wide-facts", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_job")), can.edit() ? editLink(e, "job", !!opts.me) : null),
+        // short facts first, then the people (wider, so a full name stays on one line), then the shift across the card
+        facts([["f_department_id", nm(p.department)], ["f_job_title", tx(e.job_title)], ["f_status", t("st_" + e.status)], ["f_join_date", dmy(e.join_date)]], "job-facts"),
+        facts([
+          ["f_manager_employee_id", h("span", null, p.manager ? nm(p.manager) : can.edit() ? h("span", { class: "muted" }, t("mgr_none")) : null, " ", can.edit() && !opts.me ? h("button", { class: "btn small mgr-btn", type: "button", onclick: () => managerDialog(e) }, p.manager ? t("shift_change") : t("mgr_assign")) : null, p.manager ? h("div", { class: "muted fx-hint" }, t("mgr_routes")) : null)],
+          ["dept_manager", p.deptManager ? nm(p.deptManager) : null], ["dept_head", p.deptHead ? nm(p.deptHead) : null]], "job-facts job-people"),
+        facts([["f_shift", h("span", null, t(`shift_${[0, 1, 2, 3, 4, 5, 6, 7].includes(p.shiftToday ?? e.shift) ? p.shiftToday ?? e.shift : 5}_full`), p.shiftNext ? h("span", { class: "muted" }, ` · ${t("shift_next", { name: t("shift_" + p.shiftNext.shift), d: dmy(p.shiftNext.from) })}`) : null)]], "job-facts job-shift")),
       h("section", { class: "card", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_contract")), can.edit() ? editLink(e, "contract", !!opts.me) : null), facts([
         ["f_join_date", dmy(e.join_date)], ["probation_end", dmy(p.leave.probationEnd)], ["service_length", serviceLength(e.join_date)],
         ["f_contract_type", tx(e.contract_type)], ["f_contract_end", e.contract_end ? h("span", null, dmy(e.contract_end), " ", expiryBadge(e.contract_end)) : null]]),

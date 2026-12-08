@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-08
+- [Profiles · Improvement] The Job card is easier to read | بطاقة «الوظيفة» أوضح في القراءة
+  On the profile the Job card now has three rows: department, job title, status and join date; then the direct manager, manager and department head with room for full names on one line; then the shift across the card. On a phone the short facts sit two by two | في الملف أصبحت بطاقة «الوظيفة» في ثلاثة صفوف: القسم والمسمى الوظيفي والحالة وتاريخ التعيين؛ ثم المدير المباشر والمدير ورئيس القسم بمساحة تكفي الاسم كاملاً في سطر واحد؛ ثم الوردية بعرض البطاقة. وعلى الهاتف تظهر البيانات القصيرة كل اثنتين في صف
+  key: profile-job-card-layout
 - [General · Fix] User guides open again | دليل الاستخدام يفتح من جديد
   The Staff, Manager and HR guides stopped opening with an error after their latest notes were added; they open and download as PDF again | توقفت أدلة الموظف والمدير والموارد البشرية عن الفتح وظهر خطأ بعد إضافة ملاحظاتها الأخيرة؛ أصبحت تفتح وتُنزَّل PDF من جديد
   key: guides-open-fix
