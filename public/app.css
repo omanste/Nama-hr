@@ -831,6 +831,10 @@ input:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed
 @media (max-width:600px){.rl-acts .row{flex-wrap:wrap;justify-content:stretch}.rl-acts .btn{flex:1}.rl-table td,.rl-table th{white-space:normal}}
 .pt-tabs{margin:12px 0}
 .rq-history{display:grid;gap:10px}.rq-item{margin:0}.rq-item h3{margin:0;font-size:16px}
+/* the profile's Requests tab: each fact on one line, side by side; the reason on its own line */
+dl.facts.rq-facts{display:flex;flex-wrap:wrap;gap:12px 40px}dl.facts.rq-facts>div{flex:none}dl.facts.rq-facts dd{white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+dl.facts.rq-facts>.rq-reason{flex:1 1 100%}dl.facts.rq-facts>.rq-reason dd{white-space:normal;overflow-wrap:anywhere}
+@media (max-width:480px){ dl.facts.rq-facts>div{flex:1 1 100%} dl.facts.rq-facts dd{white-space:normal} }
 .rq-comments{margin:10px 0 0;padding-inline-start:18px;display:grid;gap:6px;font-size:14px}
 /* requests log tables: the name (and its staff number under it) and the dates wrap, so the waiting time and the buttons always show */
 .rl-table td{white-space:normal}

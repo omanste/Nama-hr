@@ -137,6 +137,17 @@ try {
   await sd.goto(`${t.base}/#/calendar?m=2026-12&d=${D}&v=week`);
   await sd.waitForSelector(".cal-grid.cal-week .cbd[data-g=leave]");
   assert.doesNotMatch(await sd.textContent(".cal-grid.cal-week"), /Tester/);
+  // the profile's Requests tab: each fact on one line (Arabic, desktop), the reason on its own line
+  const pr = await open("ar", { width: 1600, height: 1000 }, "e2", "Passw0rd!" + hr.emp.id, "dark");
+  await pr.goto(`${t.base}/#/staff/${s3.emp.id}?tab=requests`);
+  await pr.waitForSelector(".rq-item dl.rq-facts dd");
+  const lines = await pr.$$eval(".rq-item dl.rq-facts > div:not(.rq-reason) dd", (ds) => ds.map((d) => Math.round(d.getBoundingClientRect().height / parseFloat(getComputedStyle(d).lineHeight || "24"))));
+  assert.ok(lines.length >= 4 && lines.every((n) => n === 1), "one line per fact: " + lines);
+  const sameRow = await pr.$eval(".rq-item dl.rq-facts", (dl) => { const ds = [...dl.children].filter((x) => !x.classList.contains("rq-reason")); return new Set(ds.map((d) => Math.round(d.getBoundingClientRect().top))).size; });
+  assert.equal(sameRow, 1, "the facts side by side");
+  await shot(pr, "ar-desktop-8-profile-requests");
+  await pr.setViewportSize(phone); await pr.waitForTimeout(100);
+  assert.equal(await pr.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, "no sideways scroll on a phone");
   assert.deepEqual(pageErrors, []);
   console.log("e2e calendar: ok");
 } finally {

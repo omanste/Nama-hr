@@ -328,12 +328,12 @@ function requestTabs(el, e, start, me) {
       const by = (x) => nm({ name_ar: x.name_ar, name_en: x.name_en }) || x.username || "—";
       reqPanel.replaceChildren(H.items.length ? h("div", { class: "rq-history" }, H.items.map((r) => h("section", { class: "card rq-item" },
         h("div", { class: "card-head" }, h("h3", null, h("a", { href: `#/leave/${r.id}` }, t("lt_" + r.type))), h("span", { class: `badge b-${r.status}` }, t("rs_" + r.status))),
-        h("dl", { class: "facts" },
+        h("dl", { class: "facts rq-facts" },
           h("div", null, h("dt", null, t("rl_when")), h("dd", null, when(r))),
           h("div", null, h("dt", null, t("rl_submitted")), h("dd", null, dateTime(r.created_at))),
           r.first_approved_at && r.status !== "pending" ? h("div", null, h("dt", null, t("rl_first_approved")), h("dd", null, `${nm({ name_ar: r.first_ar, name_en: r.first_en }) || r.first_username || "—"} · ${dateTime(r.first_approved_at)}`)) : null,
           r.decided_at ? h("div", null, h("dt", null, t("rl_decided_by")), h("dd", null, `${nm({ name_ar: r.decided_ar, name_en: r.decided_en }) || r.decided_username || "—"} · ${dateTime(r.decided_at)}`)) : null,
-          r.reason ? h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("reason")), h("dd", null, r.reason)) : null),
+          r.reason ? h("div", { class: "rq-reason" }, h("dt", null, t("reason")), h("dd", null, r.reason)) : null),
         r.events.some((x) => x.comment && x.action !== "submitted") ? h("ul", { class: "rq-comments" }, r.events.filter((x) => x.comment && x.action !== "submitted").map((x) =>
           h("li", null, h("b", null, by(x)), " · ", t("ev_" + x.action), " · ", h("span", { class: "muted" }, dateTime(x.at)), h("div", null, x.comment)))) : null))) : empty(t("rl_no_requests")));
     } catch (er) { reqPanel.replaceChildren(empty(errText(er))); }
