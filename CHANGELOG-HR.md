@@ -22,6 +22,12 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-09
+- [Attendance · Improvement] The online check-in log shows every line in full | سجل الحضور الإلكتروني يعرض كل سطر كاملاً
+  The name, the department and the column headings stay on one line and are no longer cut; the date sits at the start of its cell (right in Arabic, left in English). Where the table can't fit, such as on an iPad, each day shows as a card instead | الاسم والقسم وعناوين الأعمدة على سطر واحد ولا تُقطع، والتاريخ في بداية خانته (يمين بالعربية ويسار بالإنجليزية). وحيث لا يتسع الجدول، كما في الآيباد، يظهر كل يوم في بطاقة
+  key: checkin-log-full-lines
+- [Leave · Fix] The Staff list shows the leave balance in whole days | قائمة الموظفين تعرض رصيد الإجازة بالأيام الكاملة
+  A balance such as 44.41 days now shows as 44 days (rounded down) in the Staff list | رصيد مثل 44.41 يوماً يظهر الآن 44 يوماً (مقرّباً للأقل) في قائمة الموظفين
+  key: staff-list-whole-days
 - [Attendance · Improvement] Approved permissions count as working time | الاستئذان المعتمد يُحسب وقت عمل
   A late arrival, early leave or personal break the manager approved is no longer counted as late or leaving early: the day shows "Late — with permission" or "Left early — with permission", compliance isn't reduced, and the approved minutes are added to the hours worked (up to the shift's hours). Arriving after the approved time or leaving before it still counts the extra minutes only. The attendance report and the monthly PDF and Excel show the approved permission hours, within and over the monthly allowance | التأخير أو الخروج المبكر أو الاستراحة الشخصية التي وافق عليها المدير لم تعد تُحسب تأخيراً أو خروجاً مبكراً: يظهر اليوم «متأخر بإذن» أو «خروج مبكر بإذن»، ولا تنقص نسبة الالتزام، وتُضاف الدقائق المعتمدة إلى ساعات العمل (حتى ساعات الدوام). والوصول بعد الوقت المعتمد أو الخروج قبله تُحسب منه الدقائق الزائدة فقط. ويعرض تقرير الحضور وملفا PDF وExcel الشهريان ساعات الاستئذان المعتمدة ضمن الحد الشهري وفوقه
   key: permissions-working-time

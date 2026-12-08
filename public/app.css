@@ -750,14 +750,16 @@ input:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed
 
 .q-exp{gap:16px}.q-exp input{width:90px}
 /* the online check-in log: one line per person per day */
-.ol-one{table-layout:fixed;width:100%}
-.ol-one th,.ol-one td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;height:44px;padding:4px 6px;font-size:13.5px}
-.ol-one th{height:auto;white-space:normal;line-height:1.2;font-size:12.5px}
+.ol-wrap{overflow-x:auto}
+.ol-one{table-layout:auto;width:100%}
+.ol-one th,.ol-one td{white-space:nowrap;vertical-align:middle;height:44px;padding:4px 8px;font-size:13.5px;text-align:start}
+.ol-one th{height:auto;line-height:1.2;font-size:12.5px}
 .ol-one .c{text-align:center;font-variant-numeric:tabular-nums}
-.ol-one td.nm{overflow:visible;text-overflow:clip;font-size:var(--ol-name,14px)}.ol-one td.nm a{display:inline-block;white-space:nowrap;font-weight:500}
-.ol-one td.tmc{overflow:visible}
+.ol-one td.dt{font-variant-numeric:tabular-nums}
+.ol-one td.nm a{white-space:nowrap;font-weight:500}
 .ol-cards{display:none}.ol-cname{white-space:nowrap;overflow:hidden;font-weight:700;font-size:15px}
 @media (max-width:699px){.ol-wrap{display:none}.ol-cards{display:block}}
+.ol-narrow .ol-wrap{display:none}.ol-narrow .ol-cards{display:block}
 .ol-n{margin-inline-start:4px;color:var(--muted);font-size:11px}
 /* the attendance report: one line per row */
 .att-grid table.att-one{table-layout:fixed;width:100%}
@@ -798,8 +800,6 @@ input:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed
    shows or changes size); if that ever can't be done, the name ends inside its own cell (full name in the tooltip) */
 .att-one td.name-col{overflow:hidden;text-overflow:ellipsis;text-align:start}
 .att-one td.name-col > *{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
-.ol-one td.nm{overflow:hidden;text-align:start}
-.ol-one td.nm a{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .sl-table td.sl-nm{overflow:hidden}
 .sl-table td.sl-nm a{max-width:100%;overflow:hidden}
 .att-one.att-wrapnames td.name-col{white-space:normal;line-height:1.35;height:auto}.att-one.att-wrapnames td.name-col > *{white-space:normal;display:inline}

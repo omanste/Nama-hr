@@ -100,7 +100,8 @@ async function logPdf(r, onStep) {
   return makePdf(pages, `nama-online-checkin-log-${r.from}-${r.to}.pdf`, onStep);
 }
 
-/** One line per person per day: Date | No. | Name (one line, never cut) | Department | In | Out | Hours | Location | Checks.
+/** One line per person per day: Date | No. | Name | Department | In | Out | Hours | Location — every cell and heading on one
+ * line and shown in full (the columns take the width of their content); where that doesn't fit, a card per row.
  * Each time has small icons (📷 photo, 🗺️ map, ⚠️ flag, ⏳ waiting); phones get a compact card per row. */
 function logRows(rows) {
   const L = document.documentElement.lang === "en" ? "en" : "ar";
@@ -116,15 +117,13 @@ function logRows(rows) {
   const more = (x) => (x.count > 2 ? ` · ${t("ol_count", { n: num(x.count) })}` : "");
   const hours = (x) => (x.minutes !== null ? durText(x.minutes) : "—");
   const table = h("div", { class: "table-wrap ol-wrap" }, h("table", { class: "ol-one" },
-    h("colgroup", null, h("col", { style: "width:104px" }), h("col", { style: "width:82px" }), h("col", { class: "ol-name" }), h("col", { style: "width:110px" }),
-      h("col", { style: "width:100px" }), h("col", { style: "width:100px" }), h("col", { style: "width:68px" }), h("col")),
     h("thead", null, h("tr", null, [t("date"), t("emp_no_short"), t("employee"), t("f_department"), t("att_in"), t("att_out"), t("pdf_hours"), t("ol_c_loc")]
-      .map((k, i) => h("th", { class: [0, 1, 4, 5, 6].includes(i) ? "c" : null }, k)))),
+      .map((k, i) => h("th", { class: [1, 4, 5, 6].includes(i) ? "c" : null }, k)))),
     h("tbody", null, rows.map((x) => h("tr", null,
-      h("td", { class: "c" }, h("b", null, dmy(x.date).slice(0, 5)), " ", h("span", { class: "muted" }, weekday(x.date))),
+      h("td", { class: "dt" }, h("b", null, dmy(x.date).slice(0, 5)), " ", h("span", { class: "muted" }, weekday(x.date))),
       h("td", { class: "c mono" }, x.employee.emp_no),
       h("td", { class: "nm" }, h("a", { href: `#/attendance?emp=${x.employee.id}&m=${x.date.slice(0, 7)}&source=online` }, nameOf(x.employee))),
-      h("td", { class: "cut", title: dept(x.employee) }, dept(x.employee)),
+      h("td", null, dept(x.employee)),
       h("td", { class: "c tmc" }, time(x.in)), h("td", { class: "c tmc" }, time(x.out), x.count > 2 ? h("small", { class: "ol-n", title: t("ol_count", { n: num(x.count) }) }, `×${num(x.count)}`) : null), h("td", { class: "c" }, hours(x)),
       h("td", { class: `cut${(x.in && x.in.outside) || (x.out && x.out.outside) ? " bad-text" : ""}`, title: whereFull(x) + more(x) }, where(x)))))));
   const cards = h("div", { class: "ol-cards" }, rows.map((x) => h("div", { class: "dd-card" },
@@ -133,17 +132,10 @@ function logRows(rows) {
     h("div", { class: "dd-times" }, h("span", null, h("small", null, t("att_in")), " ", time(x.in)), h("span", null, h("small", null, t("att_out")), " ", time(x.out)), h("span", null, h("small", null, t("pdf_hours")), " ", hours(x))),
     h("div", { class: "sub" }, `${x.employee.emp_no} · ${dept(x.employee)} · ${where(x)}${more(x)}`))));
   const box = h("div", null, table, cards);
-  // the name column as wide as the longest name as drawn, never cut (a little smaller font if the screen is tight)
-  const fit = () => {
-    const tb = box.querySelector(".ol-one"); if (!tb || !tb.offsetParent) return;
-    const cells = [...tb.querySelectorAll("td.nm")]; if (!cells.length) return;
-    const room = tb.parentElement.clientWidth - (104 + 82 + 110 + 100 + 100 + 68) - 130; // and 130 px at least for the location
-    let px = 14, need = 0;
-    for (;;) { tb.style.setProperty("--ol-name", `${px}px`); need = Math.ceil(Math.max(...cells.map((td) => td.firstChild.scrollWidth)) + 30); if (need <= room || px <= 11) break; px -= 0.5; }
-    tb.querySelector("col.ol-name").style.width = `${Math.max(120, need)}px`;
-  };
   const shrink = () => box.querySelectorAll(".ol-cname").forEach((n) => { if (!n.offsetParent) return; n.style.fontSize = ""; let px = parseFloat(getComputedStyle(n).fontSize); n.style.whiteSpace = ""; while (n.scrollWidth > n.clientWidth + 1 && px > 12) { px -= 0.5; n.style.fontSize = `${px}px`; } if (n.scrollWidth > n.clientWidth + 1) n.style.whiteSpace = "normal"; }); // never smaller than 12px: a very long name wraps
-  onResize(box, () => { fit(); shrink(); }); // whenever the log shows on screen or changes size
-  requestAnimationFrame(() => { fit(); shrink(); }); if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(() => { fit(); shrink(); }));
+  // the table only where every cell fits on one line in full; otherwise (an iPad, a laptop with the menu open) the cards
+  const pick = () => { const w = box.querySelector(".ol-wrap"); box.classList.remove("ol-narrow"); if (w.offsetParent && w.scrollWidth > w.clientWidth + 1) box.classList.add("ol-narrow"); shrink(); };
+  onResize(box, pick); // whenever the log shows on screen or changes size
+  requestAnimationFrame(pick); if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(pick));
   return box;
 }
