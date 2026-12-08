@@ -226,15 +226,17 @@ export async function render(el, params, { me, can, opts, query }) {
 
     h("div", { class: "grid cols2" },
       h("section", { class: "card wide-facts", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_personal")), badgeIfPending(p, "identity"), mayUpload ? h("button", { class: "btn small report-btn", type: "button", title: t("ri_hint"), onclick: () => reportDialog(e, p.files || []) }, "⚠ ", t("ri_button")) : null,
-          can.edit() ? editLink(e, "personal", !!opts.me) : mayUpload ? h("button", { class: "btn small", type: "button", onclick: () => identityDialog(e) }, t("edit_id_details")) : null), facts([
-        ["f_name_ar", e.name_ar], ["f_name_en", e.name_en], ["f_emp_no", e.emp_no], ["f_gender", e.gender ? t("g_" + e.gender) : ""], ["f_nationality", countryName(e.nationality, getLang())], ["f_dob", dmy(e.dob)], ["age", ageText(e.dob)],
+          can.edit() ? editLink(e, "personal", !!opts.me) : mayUpload ? h("button", { class: "btn small", type: "button", onclick: () => identityDialog(e) }, t("edit_id_details")) : null), // three rows: the names (room for a full name on one line), the person, then their documents
+        facts([["f_name_ar", e.name_ar], ["f_name_en", e.name_en]], "job-facts fx-cols2"),
+        facts([["f_emp_no", e.emp_no], ["f_gender", e.gender ? t("g_" + e.gender) : ""], ["f_nationality", countryName(e.nationality, getLang())], ["f_dob", dmy(e.dob)], ["age", ageText(e.dob)]], "job-facts fx-cols5"),
+        facts([
         ["f_civil_id", e.civil_id], ["f_civil_id_expiry", e.civil_id_expiry ? h("span", null, dmy(e.civil_id_expiry), " ", expiryBadge(e.civil_id_expiry)) : null],
         ["f_passport_no", e.passport_no && h("span", { dir: "ltr" }, e.passport_no)], ["f_passport_expiry", e.passport_expiry ? h("span", null, dmy(e.passport_expiry), " ", expiryBadge(e.passport_expiry)) : null],
         ["f_visa_no", e.visa_no && h("span", { dir: "ltr" }, e.visa_no)],
         ["f_visa_expiry", e.visa_expiry ? h("span", null, dmy(e.visa_expiry), " ", expiryBadge(e.visa_expiry)) : null],
         ["f_arrival_date", e.arrival_date && dmy(e.arrival_date)], ["f_work_permit_no", e.work_permit_no && h("span", { dir: "ltr" }, e.work_permit_no)],
         ["f_work_permit_expiry", e.work_permit_expiry ? h("span", null, dmy(e.work_permit_expiry), " ", expiryBadge(e.work_permit_expiry)) : null],
-        ["f_mol_occupation", tx(e.mol_occupation)]].filter(([k, v]) => v || !MOL_ONLY.includes(k)))),
+        ["f_mol_occupation", tx(e.mol_occupation)]].filter(([k, v]) => v || !MOL_ONLY.includes(k)), "job-facts")),
       h("section", { class: "card wide-facts", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_contact")), badgeIfPending(p, "contact"),
           mayUpload ? h("button", { class: "btn small", type: "button", onclick: () => contactDialog(e, can.edit()) }, t("edit")) : null),
         facts([

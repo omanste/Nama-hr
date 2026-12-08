@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-08
+- [Profiles · Improvement] The Personal data card is easier to read | بطاقة «البيانات الشخصية» أوضح في القراءة
+  On the profile the Personal data card now has three rows: the Arabic and English names with room for a full name on one line; then employee ID, gender, nationality, date of birth and age; then the civil ID, passport, visa and work-permit details with their expiry | في الملف أصبحت بطاقة «البيانات الشخصية» في ثلاثة صفوف: الاسم بالعربية والإنجليزية بمساحة تكفي الاسم كاملاً في سطر واحد؛ ثم الرقم الوظيفي والجنس والجنسية وتاريخ الميلاد والعمر؛ ثم بيانات البطاقة المدنية والجواز والتأشيرة وترخيص العمل مع تواريخ انتهائها
+  key: profile-personal-card-layout
 - [Profiles · Improvement] The Job card is easier to read | بطاقة «الوظيفة» أوضح في القراءة
   On the profile the Job card now has three rows: department, job title, status and join date; then the direct manager, manager and department head with room for full names on one line; then the shift across the card. On a phone the short facts sit two by two | في الملف أصبحت بطاقة «الوظيفة» في ثلاثة صفوف: القسم والمسمى الوظيفي والحالة وتاريخ التعيين؛ ثم المدير المباشر والمدير ورئيس القسم بمساحة تكفي الاسم كاملاً في سطر واحد؛ ثم الوردية بعرض البطاقة. وعلى الهاتف تظهر البيانات القصيرة كل اثنتين في صف
   key: profile-job-card-layout
