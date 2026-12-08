@@ -44,14 +44,14 @@ export const balText = (min) => t("days", { n: num(balDays(min)) });
 export const PERMISSIONS = ["early", "late", "break"];
 export const isPermission = (type) => PERMISSIONS.includes(type);
 /** Attendance requests: a fingerprint correction and an external work task (one day, with times). */
-export const ATTENDANCE_REQS = ["correction", "mission", "overtime"];
+export const ATTENDANCE_REQS = ["correction", "mission", "remote", "overtime"];
 export const isAttendanceReq = (type) => ATTENDANCE_REQS.includes(type);
 export const amountText = (r) => (r.type === "correction" ? "—" : r.type === "overtime" ? durText(r.minutes) : isPermission(r.type) || r.type === "mission" ? t("hours", { n: num(r.minutes / 60) }) : daysText(r.minutes));
 const permWhen = (r) => r.type === "late" ? t("arrive_at", { t: r.early_time }) : r.type === "break" || r.type === "mission" || r.type === "overtime" ? `${r.early_time}–${r.end_time || "…"}`
   : r.type === "correction" ? [r.early_time ? t("corr_in_at", { t: r.early_time }) : null, r.end_time ? t("corr_out_at", { t: r.end_time }) : null].filter(Boolean).join(" · ")
   : t("leave_at", { t: r.early_time });
 const span = (r) => (r.start_date === r.end_date ? dmy(r.start_date) : `${dmy(r.start_date)} – ${dmy(r.end_date)}`);
-export const when = (r) => (isPermission(r.type) || isAttendanceReq(r.type) ? `${span(r)} · ${permWhen(r)}` : span(r)); // a task may run over several days
+export const when = (r) => ((isPermission(r.type) || isAttendanceReq(r.type)) && r.type !== "remote" ? `${span(r)} · ${permWhen(r)}` : span(r)); // a task may run over several days
 /** Minutes after midnight → "HH:MM"; a duration in minutes → "1:05". */
 export const clockText = (m) => (m === null || m === undefined ? "—" : `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
 export const durText = (m) => (m ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}` : "—");

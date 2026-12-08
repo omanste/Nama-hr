@@ -23,6 +23,7 @@ export const TYPE_NAMES = {
   hajj: ["إجازة الحج", "Hajj leave"], umrah: ["إجازة لأداء العمرة", "Umrah leave"], exam: ["إجازة امتحانات", "Exam leave"], patient_care: ["إجازة مرافقة مريض", "Accompanying a patient"],
   childcare: ["إجازة رعاية طفل (بدون أجر)", "Child-care leave (unpaid)"], unpaid: ["إجازة خاصة بدون أجر", "Special unpaid leave"],
   correction: ["تصحيح حضور", "Attendance correction"], mission: ["مهمة عمل خارجية", "External work task"],
+  remote: ["عمل عن بعد", "Remote work"],
 };
 export const CLASS_NAMES = { statutory: ["حق نظامي مدفوع", "Statutory paid"], special: ["إذن خاص مدفوع", "Special paid permission"],
   unpaid: ["بدون أجر", "Unpaid"], leave: ["من الإجازة السنوية", "From annual leave"], confirmed: ["معتمد", "Confirmed"], refused: ["غير معتمد", "Not confirmed"] };
@@ -179,7 +180,8 @@ export function validateRequest(db, emp, body, today) {
   if (RETIRED.includes(type)) throw err(400, "retired", "This leave type is no longer offered — please request annual leave", "type");
   let start, end, time = null;
   if (TYPES[type].range) { start = body.start; end = body.end; }
-  else { start = end = body.date; if (type === "mission" && body.end_date) end = body.end_date; } // a task may run over several days
+  else if (type === "remote" && !body.date && body.start) { start = body.start; end = body.end || body.start; } // remote work edited as a date range
+  else { start = end = body.date; if (["mission", "remote"].includes(type) && body.end_date) end = body.end_date; } // a task or remote work may run over several days
   if (!isIsoDate(start)) throw err(400, "invalid", "A valid date is required", TYPES[type].range ? "start" : "date");
   if (!isIsoDate(end)) throw err(400, "invalid", "A valid end date is required", "end");
   let endTime = null;
@@ -248,6 +250,7 @@ export function validateRequest(db, emp, body, today) {
  * each day; outside Muscat and overnight stays decide its allowance (Settings). Times of any minute. */
 export const MISSION_MAX_DAYS = 14;
 export const CORRECTION_DAYS = 7;
+export const REMOTE_MAX_DAYS = 31;
 function validateAttendance(db, emp, type, date, body, today, endDate = date) {
   if (date > today && type === "correction") throw err(400, "invalid", "You can't correct a day that hasn't happened yet", "date");
   // staff correct up to 7 days back; older days only HR / Admin (their direct correction)
@@ -257,6 +260,18 @@ function validateAttendance(db, emp, type, date, body, today, endDate = date) {
   if (time !== null && clockMin(time) === null) throw err(400, "invalid", "Enter a valid time (HH:MM)", "time");
   if (endTime !== null && clockMin(endTime) === null) throw err(400, "invalid", "Enter a valid time (HH:MM)", "end_time");
   let minutes = 0, details = null;
+  if (type === "remote") {
+    // remote work: one day or several (whole working days), not over leave or another remote-work request
+    if (date < addDays(today, -30)) throw err(400, "invalid", "Remote work more than 30 days ago can't be added", "date");
+    if (endDate < date) throw err(400, "invalid", "The last day must be on or after the first", "end_date");
+    const days = daysBetweenInclusive(date, endDate);
+    if (days > REMOTE_MAX_DAYS) throw err(400, "invalid", `Remote work can cover at most ${REMOTE_MAX_DAYS} days at a time`, "end_date");
+    if (db.prepare(`SELECT 1 FROM leave_requests WHERE employee_id=? AND type='remote' AND status IN ${ACTIVE} AND start_date<=? AND end_date>=?`).get(emp.id, endDate, date))
+      throw err(409, "overlap", "There is already remote work on one of these days");
+    if (db.prepare(`SELECT 1 FROM leave_requests WHERE employee_id=? AND type<>'comp_day' AND type NOT IN ${PERM_SQL} AND type NOT IN ${ATT_SQL} AND status IN ${ACTIVE} AND start_date<=? AND end_date>=?`).get(emp.id, endDate, date))
+      throw err(409, "overlap", "You have leave on one of these days");
+    return { type, start_date: date, end_date: endDate, early_time: null, end_time: null, minutes: days * DAY, relation: null, event_date: null, comp_choice: null, details: null };
+  }
   if (type === "correction") {
     if (!time && !endTime) throw err(400, "invalid", "Enter the arrival time, the leaving time, or both", "time");
     if (time && endTime && clockMin(endTime) <= clockMin(time)) throw err(400, "invalid", "Leaving must be after arriving", "end_time");
@@ -322,7 +337,7 @@ const ownerUser = (db, empId) => (db.prepare("SELECT id FROM users WHERE employe
 function describe(r, emp) {
   const [ar, en] = TYPE_NAMES[r.type];
   const dates = r.start_date === r.end_date ? dmy(r.start_date) : `${dmy(r.start_date)} – ${dmy(r.end_date)}`;
-  const when = isPermission(r.type) || TYPES[r.type].attendance ? `${dates} ${r.early_time || "…"}${r.end_time ? "–" + r.end_time : ""}` : dates;
+  const when = (isPermission(r.type) || TYPES[r.type].attendance) && r.type !== "remote" ? `${dates} ${r.early_time || "…"}${r.end_time ? "–" + r.end_time : ""}` : dates;
   const amount = isPermission(r.type) || r.type === "mission" ? `${r.minutes / 60} h` : r.type === "correction" ? "—" : `${fmtDays(r.minutes)} d`;
   return { ar: `${emp.name_ar || emp.name_en}: ${ar} · ${when} · ${amount}`, en: `${emp.name_en || emp.name_ar}: ${en} · ${when} · ${amount}` };
 }

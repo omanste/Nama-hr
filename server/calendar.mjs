@@ -10,6 +10,7 @@ import { isIsoDate, addDays, addMonths, daysBetweenInclusive, PERMISSION_TYPES }
 import { isRestDay } from "./shifts.mjs";
 import { LEAVE_KINDS } from "./leave-remind.mjs";
 import { omanOccasions, omanHolidays, NATIONAL } from "./oman-occasions.mjs";
+import { employeeDays, attendanceExempt } from "./attendance.mjs";
 
 export const BLOCKABLE = ["annual", "unpaid", ...PERMISSION_TYPES];
 const editors = ["admin", "hr"];
@@ -90,11 +91,36 @@ export function registerCalendar(api, ctx) {
       else { where.push("e.id=?"); args.push(me); }
     }
     const scope = where.length ? "AND " + where.join(" AND ") : "";
-    const items = db.prepare(`SELECT r.id, r.employee_id, r.type, r.status, r.start_date, r.end_date, r.early_time, r.end_time, r.minutes, e.name_ar, e.name_en, e.emp_no, e.department_id,
-        d.name_ar dept_ar, d.name_en dept_en
+    // leave, remote work, late arrival / early leave / personal break, and external tasks (with who approved them)
+    const items = db.prepare(`SELECT r.id, r.employee_id, r.type, r.status, r.start_date, r.end_date, r.early_time, r.end_time, r.minutes, r.details, e.name_ar, e.name_en, e.emp_no, e.department_id,
+        d.name_ar dept_ar, d.name_en dept_en, ae.name_ar by_ar, ae.name_en by_en, au.username by_user
       FROM leave_requests r JOIN employees e ON e.id=r.employee_id LEFT JOIN departments d ON d.id=e.department_id
-      WHERE r.status IN ('pending','approved') AND r.type NOT IN ('comp_day','correction','mission') AND r.start_date<=? AND r.end_date>=? ${scope}
-      ORDER BY r.start_date, e.name_ar`).all(last, first, ...args).map((r) => ({ ...r, days: daysBetweenInclusive(r.start_date, r.end_date) }));
+        LEFT JOIN users au ON au.id=r.decided_by LEFT JOIN employees ae ON ae.id=au.employee_id
+      WHERE r.status IN ('pending','approved') AND r.type NOT IN ('comp_day','correction','overtime') AND r.start_date<=? AND r.end_date>=? ${scope}
+      ORDER BY r.start_date, e.name_ar`).all(last, first, ...args).map(({ details, by_ar, by_en, by_user, ...r }) => {
+        let place = null;
+        if (r.type === "mission") { try { place = JSON.parse(details || "{}").place || null; } catch { /* none */ } }
+        return { ...r, place, approved_by: r.status === "approved" && (by_ar || by_en || by_user) ? { name_ar: by_ar || by_user, name_en: by_en || by_user } : null, days: daysBetweenInclusive(r.start_date, r.end_date) };
+      });
+    // managers and HR: late check-ins without an approved late-arrival permission (days up to today)
+    const lateNoPerm = [];
+    const lateTo = last < ctx.today() ? last : ctx.today();
+    if (team && first <= lateTo) {
+      const exempt = new Set(attendanceExempt(db, lateTo));
+      const people = db.prepare(`SELECT e.*, d.name_ar dept_ar, d.name_en dept_en FROM employees e LEFT JOIN departments d ON d.id=e.department_id
+        WHERE e.status IN ('active','on_leave') ${scope}`).all(...args);
+      for (const e of people) {
+        if (exempt.has(e.id) || e.id === me) continue;
+        let days;
+        try { days = employeeDays(db, e, first, lateTo, ctx.today()).days; } catch { continue; }
+        for (const d of days) {
+          if (!d.late || !["present", "missing", "on_duty"].includes(d.status)) continue;
+          if ((d.requests || []).some((q) => q.type === "late" && q.status === "approved")) continue;
+          lateNoPerm.push({ employee_id: e.id, name_ar: e.name_ar, name_en: e.name_en, emp_no: e.emp_no, department_id: e.department_id, dept_ar: e.dept_ar, dept_en: e.dept_en,
+            date: d.date, minutes: d.late, in: d.in });
+        }
+      }
+    }
     // the team's "On leave now": approved whole-day leave covering today, with the day they are back at work
     let now = null;
     if (team) {
@@ -123,7 +149,7 @@ export function registerCalendar(api, ctx) {
       }
     }
     events.sort((a, b) => (a.start_date < b.start_date ? -1 : a.start_date > b.start_date ? 1 : 0));
-    send(req, res, 200, { month, from: first, to: last, team, now, items, holidays, events, birthdays: birthdaysBetween(db, first, last), canEdit: editors.includes(sess.user.role), blockable: BLOCKABLE });
+    send(req, res, 200, { month, from: first, to: last, team, now, items, lateNoPerm, holidays, events, birthdays: birthdaysBetween(db, first, last), canEdit: editors.includes(sess.user.role), blockable: BLOCKABLE });
   });
 
   // add to the calendar: an official holiday (counts in leave), a blocked period, or a company occasion

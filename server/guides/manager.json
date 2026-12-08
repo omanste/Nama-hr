@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.14",
+ "version": "1.15",
  "updated": "2026-12-08",
- "hash": "68eec36703e06dc6",
+ "hash": "c0bed016805a2c61",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "تقويم الفريق: أيقونة وعدد لكل نوع واضغط اليوم للقائمة الكاملة؛ والتأخير بدون استئذان",
+   "en": "Team calendar: an icon and count per type, tap a day for the full list; late without permission"
+  },
   {
    "ar": "تقويم إجازات الفريق و«في إجازة الآن» والتذكير قبل الإجازة",
    "en": "Team leave calendar, On leave now and the reminder before leave"
@@ -31,10 +35,6 @@
   {
    "ar": "الحضور: أسباب انخفاض نسبة التزام الموظف",
    "en": "Attendance: the reasons behind a person's compliance rate"
-  },
-  {
-   "ar": "تصحيح الحضور: قرارك نهائي؛ البصمات الناقصة المتكررة",
-   "en": "Attendance corrections: your decision is final; repeated missing punches"
   }
  ],
  "intro": [
@@ -419,15 +419,41 @@
     },
     {
      "title": {
-      "ar": "تقويم إجازات فريقك",
-      "en": "Your team's leave calendar"
+      "ar": "تقويم فريقك",
+      "en": "Your team's calendar"
      },
      "blocks": [
       {
        "type": "p",
        "text": {
-        "ar": "في «التقويم» يرى المدير ورئيس القسم إجازات فريقه المعتمدة: المرؤوسين المباشرين وأقسامه. في الأعلى «في إجازة الآن»: الاسم والنوع والفترة و«يعود يوم …». كل إجازة تظهر بالاسم والنوع والتاريخ وعدد الأيام، والمعتمدة بالأخضر.",
-        "en": "In «Calendar» a manager or department head sees the team's approved leave: direct reports and their departments. At the top, «On leave now»: name, type, period and «returns on …». Each leave shows the name, type, dates and number of days; approved is green."
+        "ar": "في «التقويم» يرى المدير ورئيس القسم فريقه: المرؤوسين المباشرين وأقسامه. المناسبات والعطل كما هي، وفي أسفل كل يوم أيقونة لكل نوع مع عدد الموظفين — بدون أسماء:",
+        "en": "In “Calendar” a manager or department head sees the team: direct reports and their departments. Occasions and holidays look as before; at the bottom of each day, an icon per type with the number of people — no names:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "✈ إجازة",
+         "🏠 عمل عن بعد",
+         "⏰ تأخير حضور",
+         "↩ استئذان",
+         "🚗 مهمة خارجية"
+        ],
+        "en": [
+         "✈ Leave",
+         "🏠 Remote work",
+         "⏰ Late arrival",
+         "↩ Permission",
+         "🚗 External task"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "اضغط على اليوم: تظهر القائمة بجانب التقويم (وعلى الهاتف من الأسفل) — المناسبات، ثم كل نوع ومن فيه: الاسم والرقم الوظيفي والقسم والتفاصيل والحالة ومن وافق ورابط الطلب. ⏰ يشمل أيضاً «تأخير بدون استئذان» لمن حضر متأخراً دون طلب.",
+        "en": "Tap a day: the list opens beside the calendar (from the bottom on a phone) — the occasions, then each type and who is in it: name, staff no., department, details, status, who approved and a link to the request. ⏰ also lists “Late without permission” for anyone who came in late without a request."
        }
       },
       {
@@ -448,9 +474,10 @@
       {
        "type": "p",
        "text": {
-        "ar": "صفِّ حسب القسم أو الموظف أو نوع الإجازة. «المعتمدة فقط» هو الافتراضي؛ اختر «مع الطلبات المعلّقة» لترى الطلبات المنتظرة بإطار متقطع. اضغط على أي إجازة لفتح الطلب.",
-        "en": "Filter by department, employee or leave type. «Approved only» is the default; choose «Include pending» to see waiting requests with a dashed border. Tap a leave to open the request."
-       }
+        "ar": "«المعتمدة فقط» هو الافتراضي؛ «مع الطلبات المعلّقة» يضيف أيقونة بإطار متقطع. اضغط نوعاً في دليل الألوان «الموظفون» لإخفائه أو إظهاره، ويُحفظ اختيارك. وفي الأعلى «في إجازة الآن».",
+        "en": "“Approved only” is the default; “Include pending” adds a dashed icon. Tap a type in the “Staff” colour key to hide or show it — your choice is kept. At the top, «On leave now»."
+       },
+       "small": true
       },
       {
        "type": "p",

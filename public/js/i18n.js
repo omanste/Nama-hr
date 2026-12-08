@@ -1272,6 +1272,15 @@ const D = {
   fam_member: ["فرد العائلة", "Family member"], fam_pc_added: ["أُضيف فرد عائلة جديد", "New family member added"], fam_pc_visa: ["تأشيرة جديدة", "New visa"], fam_pc_file: ["مستند جديد", "New document"],
   fam_src_add: ["العائلة: إضافة", "Family: added"], fam_src_edit: ["العائلة: تعديل", "Family: changed"], fam_src_visa: ["العائلة: تأشيرة", "Family: visa"], fam_src_doc: ["العائلة: مستند", "Family: document"],
   dt_family_visa: ["تأشيرة عائلة", "Family visa"], dt_family_passport: ["جواز سفر", "Passport"], dt_family_civil_id: ["البطاقة المدنية / الإقامة", "Civil ID / residence card"],
+  // calendar: staff items as icon + count; the day's grouped list
+  cal_staff: ["الموظفون", "Staff"], cal_s_leave: ["إجازة", "Leave"], cal_s_remote: ["عمل عن بعد", "Remote work"], cal_s_late: ["تأخير حضور", "Late arrival"],
+  cal_s_perm: ["استئذان", "Permission"], cal_s_mission: ["مهمة خارجية", "External task"],
+  cal_legend_toggle: ["اضغط للإظهار أو الإخفاء", "Tap to show or hide"], cal_approved_by: ["اعتمده: {name}", "Approved by {name}"],
+  cal_late_noperm: ["تأخير بدون استئذان", "Late without permission"], cal_late_min: ["تأخر {n} دقيقة (الحضور {t})", "{n} min late (arrived {t})"],
+  // remote work
+  lt_remote: ["عمل عن بعد", "Remote work"], new_remote: ["طلب عمل عن بعد", "Remote work request"], as_remote: ["عمل عن بعد", "Remote work"], now_remote: ["عمل عن بعد", "Remote work"],
+  rg_remote: ["عمل عن بعد", "Remote work"], remote_from: ["من تاريخ", "From"], remote_to: ["إلى تاريخ", "To"], remote_to_hint: ["يوم واحد: اتركه كما هو", "One day: leave it as it is"],
+  remote_hint: ["العمل عن بعد أيام كاملة؛ يقرره مديرك المباشر (قراره نهائي). اكتب السبب.", "Remote work is whole days; your direct manager decides (final). Give the reason."],
   // daily annual leave accrual
   lk_accrual: ["استحقاق يومي", "Accrual"], lk_accrual_month: ["استحقاق — {m}", "Accrual — {m}"],
   lk_accrual_reset: ["استرداد الرصيد السنوي المقدَّم (التحويل إلى الاستحقاق اليومي)", "Yearly credit given in advance — replaced by daily accrual"],

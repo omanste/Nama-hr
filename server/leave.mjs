@@ -35,6 +35,8 @@ export const TYPES = {
   // attendance requests (policy §5, §10): a forgotten fingerprint (manager verifies, HR confirms) and an external task (counts as work)
   correction: { effect: "record", attendance: true },
   mission: { effect: "record", attendance: true },
+  // remote work: whole days working from home (or elsewhere) — dates and a reason; the direct manager's decision is final
+  remote: { effect: "record", attendance: true },
   // staying after the shift (asked at check-out, or "I'm still working"): the manager approves or adjusts the end, HR confirms
   overtime: { effect: "record", attendance: true },
 };

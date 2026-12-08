@@ -173,7 +173,7 @@ function personPage(D, logo, p) {
   };
   const noteOf = (d) => [d.holiday ? tx(d.holiday) : "", ...(d.requests || []).filter((r) => r.type !== "comp_day" && r.status === "approved" && !["leave"].includes(r.type)).map((r) => t("lt_" + r.type)),
     d.away ? `⚠️ ${durText(d.away)}` : "", (d.flags || []).length ? (d.flags || []).map((f) => `⚠️ ${f.time} ${f.flags.map(flagLabel).join("، ")}`).join(" · ") : ""].filter(Boolean).join(" · ");
-  const QUIET = ["rest", "holiday", "no_data", "today", "leave", "mission"];
+  const QUIET = ["rest", "holiday", "no_data", "today", "leave", "mission", "remote"];
   const rows = p.days.map((d) => {
     const quiet = QUIET.includes(d.status), dash = quiet ? "" : "—";
     const mins = (v, cls) => (v ? h("span", { class: cls }, durText(v)) : dash);

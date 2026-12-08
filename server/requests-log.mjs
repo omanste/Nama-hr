@@ -17,7 +17,7 @@ const q = (xs) => `(${xs.map((x) => `'${x}'`).join(",")})`;
 export const GROUPS = {
   leave: ["annual", "emergency", "sick", "bereavement", "marriage", "paternity", "maternity", "hajj", "umrah", "exam", "patient_care", "childcare", "unpaid", "comp_day"],
   permission: PERMISSION_TYPES.filter((t) => t !== "break"), // early leave, late arrival
-  break: ["break"], mission: ["mission"], overtime: ["overtime"], other: ["correction"],
+  break: ["break"], mission: ["mission"], remote: ["remote"], overtime: ["overtime"], other: ["correction"],
 };
 export const LOG_STATUSES = ["pending", "approved", "rejected", "returned", "cancelled"];
 

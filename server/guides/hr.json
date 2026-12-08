@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.25",
+ "version": "1.26",
  "updated": "2026-12-08",
- "hash": "4b279d3e4de2d3bb",
+ "hash": "c22421e74b74e07f",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "التقويم: الموظفون كأيقونة وعدد، والقائمة الكاملة عند الضغط على اليوم",
+   "en": "Calendar: staff items as icon and count, the full list when a day is tapped"
+  },
   {
    "ar": "تأشيرات العائلات: القائمة كاملة في الصفحة",
    "en": "Family visas: the list fits the page"
@@ -31,10 +35,6 @@
   {
    "ar": "قراءة ملف بيانات العامل من وزارة العمل",
    "en": "Reading the Ministry of Labour worker-details PDF"
-  },
-  {
-   "ar": "تقرير الحضور: الاسم يفتح الكشف للفترة نفسها",
-   "en": "Attendance report: a name opens the sheet for the same period"
   }
  ],
  "intro": [
@@ -1055,8 +1055,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "ترى الموارد البشرية في التقويم إجازات الجميع مع «في إجازة الآن» وعروض شهر/أسبوع/قائمة والتصفية حسب القسم والموظف والنوع. عدد أيام تذكير المدير قبل الإجازة في الإعدادات › المؤسسة (الافتراضي 2).",
-        "en": "HR sees everyone's leave on the calendar, with «On leave now», Month / Week / List views and filters by department, employee and type. How many days before leave the manager is reminded is in Settings › Organization (default 2)."
+        "ar": "ترى الموارد البشرية الجميع: المناسبات كما هي، وفي أسفل كل يوم أيقونة لكل نوع (✈ إجازة، 🏠 عمل عن بعد، ⏰ تأخير، ↩ استئذان، 🚗 مهمة خارجية) مع العدد فقط. اضغط اليوم لترى القائمة الكاملة بالأسماء ومن وافق، ومنها «تأخير بدون استئذان». مع «في إجازة الآن» وعروض شهر/أسبوع/قائمة والتصفية حسب القسم والموظف والنوع. عدد أيام تذكير المدير قبل الإجازة في الإعدادات › المؤسسة (الافتراضي 2).",
+        "en": "HR sees everyone: occasions look as before, and at the bottom of each day an icon per type (✈ leave, 🏠 remote work, ⏰ late, ↩ permission, 🚗 external task) with the count only. Tap a day for the full list with names and who approved, including “Late without permission”. Also «On leave now», Month / Week / List views and filters by department, employee and type. How many days before leave the manager is reminded is in Settings › Organization (default 2)."
        }
       }
      ]

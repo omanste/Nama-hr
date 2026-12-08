@@ -14,7 +14,7 @@ import { pdfPreview } from "../pdf-preview.js";
 import { letterPage, logoData, makePdf } from "../att-pdf.js";
 
 const STATUS_TABS = ["pending", "approved", "rejected", "returned", "all"];
-const GROUPS = ["leave", "permission", "break", "mission", "overtime", "other"];
+const GROUPS = ["leave", "permission", "break", "mission", "remote", "overtime", "other"];
 const VIEWS = ["awaiting", "status", "employee"];
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 const iso = (d) => d.toISOString().slice(0, 10);

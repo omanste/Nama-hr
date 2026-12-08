@@ -9,7 +9,7 @@ const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDa
 const nextWorkDay = (iso) => { let d = addDays(iso, 1); while ([5, 6].includes(new Date(d + "T00:00:00Z").getUTCDay())) d = addDays(d, 1); return d; };
 
 export async function render(el, _p, { me, opts, query }) {
-  const kind = opts.kind; // correction | mission
+  const kind = opts.kind; // correction | mission | remote
   if (!me.employee) { el.append(h("div", { class: "empty" }, t("no_profile"))); return; }
   const today = todayIso();
   const back = query.get("from") === "permissions" ? "#/permissions" : "#/attendance";
@@ -33,6 +33,7 @@ export async function render(el, _p, { me, opts, query }) {
   function fill() {
     const d = dayOf(date.value);
     const sh = d ? d.shift : { start: 540, end: 1080 };
+    if (kind === "remote") { info.replaceChildren(t("remote_hint")); return; }
     if (kind === "mission") {
       if (!t1.value) t1.value = clockText(sh.start);
       if (!t2.value) t2.value = clockText(sh.end);
@@ -58,6 +59,7 @@ export async function render(el, _p, { me, opts, query }) {
     ev.preventDefault();
     if (!reason.value.trim()) { showFieldError(form, "reason", t("reason_required")); return; }
     const body = { type: kind, date: date.value, time: t1.value || null, end_time: t2.value || null, reason: reason.value.trim() };
+    if (kind === "remote") Object.assign(body, { time: null, end_time: null, end_date: endDate.value || date.value });
     if (kind === "mission") Object.assign(body, { place: place.value.trim(), end_date: endDate.value || date.value, outside_muscat: outside.checked, overnight: overnight.checked });
     submit.disabled = true;
     try {
@@ -73,16 +75,16 @@ export async function render(el, _p, { me, opts, query }) {
     }
   } },
     h("section", { class: "card" }, h("div", { class: "fields" },
-      field(t(kind === "mission" ? "mission_date_from" : "date"), date, { req: true }),
-      kind === "mission" ? field(t("mission_date_to"), endDate, { hint: t("mission_date_to_hint") }) : null,
-      field(t(kind === "mission" ? "mission_from" : "corr_in"), t1, { req: kind === "mission", hint: kind === "correction" ? t("corr_in_hint") : null }),
-      field(t(kind === "mission" ? "mission_to" : "corr_out"), t2, { req: kind === "mission", hint: kind === "correction" ? t("corr_out_hint") : null }),
+      field(t(kind === "mission" ? "mission_date_from" : kind === "remote" ? "remote_from" : "date"), date, { req: true }),
+      kind === "mission" ? field(t("mission_date_to"), endDate, { hint: t("mission_date_to_hint") }) : kind === "remote" ? field(t("remote_to"), endDate, { hint: t("remote_to_hint") }) : null,
+      kind === "remote" ? null : field(t(kind === "mission" ? "mission_from" : "corr_in"), t1, { req: kind === "mission", hint: kind === "correction" ? t("corr_in_hint") : null }),
+      kind === "remote" ? null : field(t(kind === "mission" ? "mission_to" : "corr_out"), t2, { req: kind === "mission", hint: kind === "correction" ? t("corr_out_hint") : null }),
       kind === "mission" ? field(t("mission_place"), place, { full: true, req: true, hint: t("mission_place_hint") }) : null,
       kind === "mission" ? h("div", { class: "field full" }, tick(outside, "mission_outside_muscat"), tick(overnight, "mission_overnight"), h("div", { class: "hint" }, t("mission_allow_hint"))) : null,
       field(t(kind === "mission" ? "mission_purpose" : "reason"), reason, { full: true, req: true }),
       proof ? field(t("corr_proof"), proof, { full: true, hint: t("corr_proof_hint") }) : null)),
     info,
     h("div", { class: "form-actions" }, h("a", { class: "btn", href: back }, t("cancel")), submit));
-  el.append(backLink(back), h("h1", null, t(kind === "mission" ? "new_mission" : "new_correction")), form);
+  el.append(backLink(back), h("h1", null, t(kind === "mission" ? "new_mission" : kind === "remote" ? "new_remote" : "new_correction")), form);
   fill();
 }

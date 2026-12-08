@@ -4,6 +4,12 @@ import { keepQuery, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm, getLang, tx } from "../i18n.js";
 import { h, field, select, pageHead, toast, errText, confirm, dmy, todayIso, isPermission, empty } from "../ui.js";
+
+// staff items on the calendar: one badge per type in the day cell (icon + number of people), the people in the day's list
+export const STAFF_TYPES = [["leave", "✈", "cal_s_leave"], ["remote", "🏠", "cal_s_remote"], ["late", "⏰", "cal_s_late"], ["perm", "↩", "cal_s_perm"], ["mission", "🚗", "cal_s_mission"]];
+export const staffGroup = (type) => (type === "remote" ? "remote" : type === "mission" ? "mission" : type === "late" ? "late" : type === "early" || type === "break" ? "perm" : "leave");
+const ICON = Object.fromEntries(STAFF_TYPES.map(([g, ic]) => [g, ic]));
+const hm = (m) => (m === null || m === undefined ? "—" : `${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
 import { render as rerender } from "../app.js";
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -16,7 +22,7 @@ const weekStart = (iso) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDat
 const plusDays = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const daysText = (n) => (n === 1 ? t("cal_day_1") : t("cal_days_n", { n }));
 
-export async function render(el, _p, { query }) {
+export async function render(el, _p, { query, me }) {
   const month = /^\d{4}-\d{2}$/.test(query.get("m") || "") ? query.get("m") : todayIso().slice(0, 7);
   const today = todayIso();
   let selected = query.get("d") && query.get("d").startsWith(month) ? query.get("d") : today.startsWith(month) ? today : `${month}-01`;
@@ -29,6 +35,10 @@ export async function render(el, _p, { query }) {
   const daysIn = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const firstDow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); // 0 = Sunday
   const holidays = new Map(data.holidays.map((x) => [x.date, x.name]));
+  // the staff types shown (a tap on the legend hides / shows one; remembered for this user on this device)
+  const hideKey = `hr_cal_hidden_${me && me.user ? me.user.id : 0}`;
+  let hidden = new Set();
+  try { hidden = new Set(JSON.parse(localStorage.getItem(hideKey) || "[]")); } catch { /* none */ }
 
   // another month: the same view (no new Back step)
   const go = (mm, d) => { const q = new URLSearchParams(location.hash.split("?")[1] || ""); q.set("m", mm); if (d) q.set("d", d); else q.delete("d"); history.replaceState(history.state, "", `#/calendar?${q}`); rerender(); };
@@ -45,8 +55,9 @@ export async function render(el, _p, { query }) {
   const empSel = select("emp", [["", t("cal_all_staff")], ...uniq(pool.map((r) => [String(r.employee_id), nm(r)]))], qget(query, "emp"), { "aria-label": t("cal_all_staff") });
   const typeSel = select("type", [["", t("cal_all_types")], ...uniq(pool.map((r) => [r.type, t("lt_" + r.type)]))], qget(query, "type"), { "aria-label": t("cal_all_types") });
   const pendSel = select("pend", [["approved", t("cal_approved_only")], ["all", t("cal_include_pending")]], qget(query, "pend", "approved"), { "aria-label": t("cal_include_pending") });
-  const match = (r, withStatus = true) => !team || ((!withStatus || pendSel.value === "all" || r.status === "approved")
-    && (!deptSel.value || String(r.department_id) === deptSel.value) && (!empSel.value || String(r.employee_id) === empSel.value) && (!typeSel.value || r.type === typeSel.value));
+  const match = (r, withStatus = true) => (!withStatus || pendSel.value === "all" || r.status === "approved")
+    && (!team || ((!deptSel.value || String(r.department_id) === deptSel.value) && (!empSel.value || String(r.employee_id) === empSel.value) && (!typeSel.value || r.type === typeSel.value)));
+  const lateRows = () => (data.lateNoPerm || []).filter((r) => (!deptSel.value || String(r.department_id) === deptSel.value) && (!empSel.value || String(r.employee_id) === empSel.value) && (!typeSel.value || typeSel.value === "late"));
   let items = data.items.filter((r) => match(r));
   const leaveMeta = (r) => `${t("lt_" + r.type)} · ${r.start_date === r.end_date ? dmy(r.start_date) : `${dmy(r.start_date)} – ${dmy(r.end_date)}`} · ${daysText(r.days)}`;
 
@@ -58,10 +69,23 @@ export async function render(el, _p, { query }) {
     religious: data.events.filter((e) => e.kind === "religious" && inRange(d, e.start_date, e.end_date)),
     birthdays: data.birthdays.filter((b) => b.date === d),
     off: items.filter((r) => inRange(d, r.start_date, r.end_date)),
+    late: lateRows().filter((r) => r.date === d),
   });
+  // per staff type: the approved (and late without permission) and the pending items of a day
+  const staffOf = (x) => STAFF_TYPES.filter(([g]) => !hidden.has(g)).map(([g, icon, label]) => {
+    const rows = x.off.filter((r) => staffGroup(r.type) === g);
+    const ok = rows.filter((r) => r.status === "approved"), pend = rows.filter((r) => r.status !== "approved");
+    const noPerm = g === "late" ? x.late : [];
+    const people = (list) => new Set(list.map((r) => r.employee_id)).size;
+    return { g, icon, label, ok, pend, noPerm, n: people([...ok, ...noPerm]), np: people(pend) };
+  }).filter((s) => s.n || s.np);
 
   const grid = h("div", { class: "cal-grid", role: "grid" });
-  const detail = h("section", { class: "card", "aria-live": "polite" });
+  // the day's full list: a side panel on a computer or iPad, a bottom sheet on a phone (opened by a tap on a day)
+  const detail = h("section", { class: "card cal-detail", "aria-live": "polite" });
+  const backdrop = h("div", { class: "cal-backdrop", onclick: () => closeSheet() });
+  function openSheet() { detail.classList.add("open"); backdrop.classList.add("open"); }
+  function closeSheet() { detail.classList.remove("open"); backdrop.classList.remove("open"); }
   function drawGrid() {
     // the day names, and a one-letter form for narrow phones (the full names don't fit 7 columns there)
     const dayName = (i, weekday) => new Intl.DateTimeFormat(loc(), { weekday, timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + i)));
@@ -72,10 +96,12 @@ export async function render(el, _p, { query }) {
     if (!week) for (let i = 0; i < firstDow; i++) cells.push(h("div", { class: "cal-cell empty", "aria-hidden": "true" }));
     for (const iso of dates) {
       const d = Number(iso.slice(8)), x = onDay(iso), dow = new Date(iso + "T00:00:00Z").getUTCDay();
-      const leaves = x.off.filter((r) => !isPermission(r.type)), perms = x.off.filter((r) => isPermission(r.type));
+      const st = staffOf(x);
+      const badges = st.flatMap((s) => [s.n ? { g: s.g, n: s.n, pend: false, label: s.label } : null, s.np ? { g: s.g, n: s.np, pend: true, label: s.label } : null]).filter(Boolean);
+      const top = new Set([...badges].sort((a, b) => b.n - a.n).slice(0, 2)); // a phone shows the 2 biggest and "+"
       cells.push(h("button", {
         type: "button", class: ["cal-cell", dow === 5 || dow === 6 ? "we" : "", x.holiday ? "hol" : "", x.blocked.length ? "blk" : "", iso === today ? "today" : "", iso === selected ? "sel" : ""].filter(Boolean).join(" "),
-        "aria-pressed": String(iso === selected), "aria-label": dmy(iso), onclick: () => { selected = iso; keepQuery({ d: iso }); drawGrid(); drawDetail(); },
+        "aria-pressed": String(iso === selected), "aria-label": dmy(iso), onclick: () => { selected = iso; keepQuery({ d: iso }); drawGrid(); drawDetail(); openSheet(); },
       },
         h("span", { class: "dnum" }, week ? h("span", { class: "wk-day" }, new Intl.DateTimeFormat(loc(), { weekday: "long", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z")), " ") : null, String(d)),
         x.holiday ? h("span", { class: "tag hol" }, tx(x.holiday)) : null,
@@ -84,14 +110,14 @@ export async function render(el, _p, { query }) {
         x.religious.map((e) => h("span", { class: "tag rel" }, tx(e.name))),
         x.events.map((e) => h("span", { class: `tag ev${e.visibility === "personal" ? " mine" : ""}` }, e.visibility === "personal" ? "🔒 " : "★ ", tx(e.name))),
         x.birthdays.map((b) => h("span", { class: "tag bd" }, "🎂 ", nm(b))),
-        (week ? leaves : leaves.slice(0, 3)).map((r) => h("span", { class: `tag lv ${r.status}`, title: team ? `${nm(r)} · ${leaveMeta(r)}` : null }, nm(r), week ? h("small", null, ` · ${t("lt_" + r.type)}`) : null)),
-        !week && leaves.length > 3 ? h("span", { class: "tag more" }, `+${leaves.length - 3}`) : null,
-        perms.length ? h("span", { class: "tag pm" }, "⏱ ", String(perms.length)) : null,
+        badges.length ? h("span", { class: "cal-badges" },
+          badges.map((b) => h("span", { class: `cbd cbd-${b.g}${b.pend ? " pend" : ""}${top.has(b) ? "" : " x"}`, "data-g": b.g, title: `${t(b.label)}${b.pend ? ` · ${t("rs_pending")}` : ""}: ${b.n}` }, h("span", { "aria-hidden": "true" }, ICON[b.g]), String(b.n))),
+          badges.length > 2 ? h("span", { class: "cbd-more", "aria-hidden": "true" }, "+") : null) : null,
         // phones: dots instead of words
         h("span", { class: "dots", "aria-hidden": "true" },
           x.holiday ? h("i", { class: "hol" }) : null, x.blocked.length ? h("i", { class: "blk" }) : null, x.national.length ? h("i", { class: "nat" }) : null,
           x.religious.length ? h("i", { class: "rel" }) : null, x.events.length ? h("i", { class: "ev" }) : null,
-          x.birthdays.length ? h("i", { class: "bd" }) : null, leaves.length ? h("i", { class: "lv" }) : null, perms.length ? h("i", { class: "pm" }) : null)));
+          x.birthdays.length ? h("i", { class: "bd" }) : null)));
     }
     grid.className = week ? "cal-grid cal-week" : "cal-grid";
     grid.replaceChildren(...(week ? [] : wk.map(([w, n]) => h("div", { class: "cal-wk", role: "columnheader", title: w }, h("span", { class: "wk-long" }, w), h("span", { class: "wk-short", "aria-hidden": "true" }, n)))), ...cells);
@@ -119,11 +145,25 @@ export async function render(el, _p, { query }) {
           e.visibility === "company" && e.by_ar !== null && !e.mine ? ` · ${t("cal_added_by", { name: nm({ name_ar: e.by_ar, name_en: e.by_en }) })}` : "")),
         edit(e, e.mine || data.canEdit), (e.mine || data.canEdit) && h("button", { class: "btn small danger", type: "button", onclick: async () => { if (await confirm(t("delete_q"), { danger: true })) { try { await api.del(`/api/calendar/entries/${e.id}`); toast(t("saved")); rerender(); } catch (er) { toast(errText(er), "bad"); } } } }, t("delete")))),
       ...x.birthdays.map((b) => h("div", { class: "item" }, h("span", { class: "badge" }, "🎂"), h("div", { class: "grow" }, t("cal_birthday_of", { name: nm(b) })))),
-      ...x.off.map((r) => h("a", { class: "item", href: `#/leave/${r.id}` }, h("span", { class: `badge ${r.status === "approved" ? "b-approved" : "b-pending"}` }, t("rs_" + r.status)),
-        h("div", { class: "grow" }, h("div", { class: "title" }, nm(r)), team && !isPermission(r.type) ? h("div", { class: "meta" }, leaveMeta(r)) : h("div", { class: "meta" }, t("lt_" + r.type), isPermission(r.type) ? ` · ${r.early_time}${r.end_time ? "–" + r.end_time : ""}` : r.start_date === r.end_date ? "" : ` · ${dmy(r.start_date)} – ${dmy(r.end_date)}`)))),
     ].filter(Boolean);
-    detail.replaceChildren(h("h2", null, new Intl.DateTimeFormat(loc(), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(selected + "T00:00:00Z"))),
-      rows.length ? h("div", { class: "list" }, rows) : empty(t("cal_nothing_day")));
+    const period = (r) => `${r.start_date === r.end_date ? dmy(r.start_date) : `${dmy(r.start_date)} – ${dmy(r.end_date)}`} · ${daysText(r.days)}`;
+    const detailOf = (r) => r.type === "late" ? t("arrive_at", { t: r.early_time })
+      : r.type === "early" ? `${t("lt_early")} · ${t("leave_at", { t: r.early_time })}`
+      : r.type === "break" ? `${t("lt_break")} · ${r.early_time}–${r.end_time || "…"}`
+      : r.type === "mission" ? [r.place, `${r.early_time}–${r.end_time || "…"}`, r.start_date === r.end_date ? null : period(r)].filter(Boolean).join(" · ")
+      : r.type === "remote" ? `${t("lt_remote")} · ${period(r)}` : `${t("lt_" + r.type)} · ${period(r)}`;
+    const person = (r) => [h("div", { class: "title" }, nm(r), h("span", { class: "sub" }, ` · ${r.emp_no || ""}`)), r.dept_ar || r.dept_en ? h("div", { class: "meta" }, nm({ name_ar: r.dept_ar, name_en: r.dept_en })) : null];
+    const groups = staffOf(x).map((s) => h("div", { class: `cal-grp g-${s.g}`, "data-g": s.g },
+      h("h3", { class: `cal-grp-head cbd-${s.g}` }, h("span", { "aria-hidden": "true" }, s.icon), " ", t(s.label), h("span", { class: "cal-grp-n" }, String(s.n + s.np))),
+      h("div", { class: "list" },
+        ...[...s.ok, ...s.pend].map((r) => h("a", { class: `item cal-pi ${r.status}`, href: `#/leave/${r.id}` },
+          h("span", { class: `badge ${r.status === "approved" ? "b-approved" : "b-pending"}` }, t("rs_" + r.status)),
+          h("div", { class: "grow" }, ...person(r), h("div", { class: "meta" }, detailOf(r)),
+            r.approved_by ? h("div", { class: "meta" }, t("cal_approved_by", { name: nm(r.approved_by) })) : null))),
+        ...s.noPerm.map((r) => h("div", { class: "item cal-pi noperm" }, h("span", { class: "badge b-rejected" }, t("cal_late_noperm")),
+          h("div", { class: "grow" }, ...person(r), h("div", { class: "meta" }, t("cal_late_min", { n: r.minutes, t: hm(r.in) }))))))));
+    detail.replaceChildren(h("button", { class: "btn small cal-sheet-x", type: "button", "aria-label": t("close"), onclick: closeSheet }, "✕"), h("h2", null, new Intl.DateTimeFormat(loc(), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(selected + "T00:00:00Z"))),
+      ...(rows.length || groups.length ? [rows.length ? h("div", { class: "list cal-occ" }, rows) : null, ...groups].filter(Boolean) : [empty(t("cal_nothing_day"))]));
   }
   // list view: every leave in the month, in date order
   const listBox = h("section", { class: "card cal-list" });
@@ -146,12 +186,23 @@ export async function render(el, _p, { query }) {
   const draw = () => { if (mode === "list") drawList(); else { drawGrid(); drawDetail(); } if (team) drawNow(); };
   draw();
   if (team) {
-    for (const s of [deptSel, empSel, typeSel, pendSel]) s.addEventListener("change", () => { items = data.items.filter((r) => match(r)); draw(); });
-    keepFilters([[deptSel, "dept"], [empSel, "emp"], [typeSel, "type"], [pendSel, "pend", "approved"]]);
+    for (const s of [deptSel, empSel, typeSel]) s.addEventListener("change", () => { items = data.items.filter((r) => match(r)); draw(); });
+    keepFilters([[deptSel, "dept"], [empSel, "emp"], [typeSel, "type"]]);
   }
+  pendSel.addEventListener("change", () => { items = data.items.filter((r) => match(r)); draw(); });
+  keepFilters([[pendSel, "pend", "approved"]]);
 
-  const legend = h("div", { class: "row sub cal-legend" },
-    [["hol", "holiday"], ["nat", "cal_national"], ["rel", "cal_religious"], ["blk", "cal_blocked"], ["ev", "cal_event"], ["bd", "cal_birthday"], ["lv", "cal_leave"], ...(team ? [["lvp", "cal_pending_key"]] : []), ["pm", "nav_permissions"]].map(([c, k]) => h("span", null, h("i", { class: `key ${c}` }), t(k))));
+  // the legend: the occasions (as before), then the staff types — a tap hides or shows a type
+  const staffLegend = h("div", { class: "row cal-legend-staff", role: "group", "aria-label": t("cal_staff") });
+  const drawLegend = () => staffLegend.replaceChildren(h("b", { class: "sub" }, t("cal_staff")),
+    ...STAFF_TYPES.map(([g, icon, k]) => h("button", { type: "button", class: `cbd cbd-${g} leg${hidden.has(g) ? " off" : ""}`, "data-g": g, "aria-pressed": String(!hidden.has(g)), title: t("cal_legend_toggle"),
+      onclick: () => { if (hidden.has(g)) hidden.delete(g); else hidden.add(g); try { localStorage.setItem(hideKey, JSON.stringify([...hidden])); } catch { /* not kept */ } drawLegend(); draw(); } },
+      h("span", { "aria-hidden": "true" }, icon), t(k))),
+    h("span", { class: "cbd cbd-leave pend leg-key", "aria-hidden": "true" }, "✈", "2"), h("span", { class: "sub" }, t("cal_pending_key")));
+  drawLegend();
+  const legend = h("div", { class: "cal-legend" },
+    h("div", { class: "row sub cal-legend-occ" }, [["hol", "holiday"], ["nat", "cal_national"], ["rel", "cal_religious"], ["blk", "cal_blocked"], ["ev", "cal_event"], ["bd", "cal_birthday"]].map(([c, k]) => h("span", null, h("i", { class: `key ${c}` }), t(k)))),
+    staffLegend);
   const setView = (v) => { keepQuery({ v: v === "month" ? null : v }); rerender(); };
   const viewTabs = team ? h("div", { class: "seg cal-views", role: "group", "aria-label": t("cal_view") }, VIEWS.map((v) =>
     h("button", { type: "button", "aria-pressed": String(v === mode), "data-view": v, onclick: () => setView(v) }, t("cal_view_" + v)))) : null;
@@ -170,9 +221,9 @@ export async function render(el, _p, { query }) {
       data.canEdit ? h("button", { class: "btn", type: "button", onclick: () => importDialog(y) }, "⬇ ", t("cal_import_oman")) : null,
       h("button", { class: "btn primary", type: "button", onclick: () => addDialog(selected, data.canEdit) }, "+ ", t(data.canEdit ? "cal_add" : "cal_add_event"))),
     team ? nowBox : null,
-    team ? h("div", { class: "filters row cal-filters" }, viewTabs, deptSel, empSel, typeSel, pendSel) : null,
+    h("div", { class: "filters row cal-filters" }, viewTabs, team ? deptSel : null, team ? empSel : null, team ? typeSel : null, pendSel),
     nav,
-    mode === "list" ? listBox : [h("section", { class: "card cal-card" }, grid, legend), detail]);
+    mode === "list" ? listBox : h("div", { class: "cal-layout" }, h("section", { class: "card cal-card" }, grid, legend), detail, backdrop));
 }
 
 /** HR/Admin add any kind; everyone else adds an event — personal (only they see it) or shared with all staff. */

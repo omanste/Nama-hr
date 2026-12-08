@@ -70,7 +70,9 @@ try {
   // staff calendar: as before (no team section, no filters)
   await st.goto(`${t.base}/#/calendar?m=2026-12&d=2026-12-08`);
   await st.waitForSelector(".cal-grid");
-  assert.equal(await st.locator(".cal-now").count(), 0); assert.equal(await st.locator(".cal-filters").count(), 0);
+  assert.equal(await st.locator(".cal-now").count(), 0);
+  assert.equal(await st.locator(".cal-filters select").count(), 1, "only the approved / pending filter");
+  assert.equal(await st.locator(".cal-filters select[name=dept], .cal-views").count(), 0);
 
   // the manager, Arabic, phone: On leave now, the list view, pending dashed
   const m = await open("ar", phone, "e3", "Passw0rd!" + mgr.emp.id);
@@ -87,23 +89,24 @@ try {
   assert.equal(await m.locator(".cal-list .item").count(), 2, "with pending");
   await shot(m, "ar-phone-5-calendar-list");
   await m.click(".cal-views button[data-view=week]");
-  await m.waitForSelector(".cal-grid.cal-week .tag.lv");
+  await m.waitForSelector(".cal-grid.cal-week .cbd[data-g=leave]");
   await shot(m, "ar-phone-6-calendar-week");
   await m.click(".cal-list .item, .cal-grid.cal-week .cal-cell.sel").catch(() => {});
 
   // the manager, English, iPad: the week view and a tap on a leave opens the request
   const mi = await open("en", ipad, "e3", "Passw0rd!" + mgr.emp.id);
   await mi.goto(`${t.base}/#/calendar?m=2026-12&d=2026-12-08&v=week`);
-  await mi.waitForSelector(".cal-grid.cal-week .tag.lv");
-  assert.match(await mi.textContent(".cal-grid.cal-week"), /Away Tester · Annual leave/);
+  await mi.waitForSelector(".cal-grid.cal-week .cbd[data-g=leave]");
+  assert.doesNotMatch(await mi.textContent(".cal-grid.cal-week"), /Away Tester/, "icon + count only in the cells");
+  assert.match(await mi.textContent(".cal-detail"), /Away Tester · E4/);
   assert.match(await mi.textContent(".cal-now"), /returns on 13\/12\/2026/);
   await shot(mi, "en-ipad-7-calendar-week");
   await mi.click(".cal-now a.item");
   await mi.waitForFunction((id) => location.hash === `#/leave/${id}`, r1.id);
   await mi.goto(`${t.base}/#/calendar?m=2026-12&d=2026-12-08`);
-  await mi.waitForSelector(".cal-grid .tag.lv");
+  await mi.waitForSelector(".cal-grid .cbd[data-g=leave]");
   await mi.selectOption(".cal-filters select[name=pend]", "all");
-  await mi.waitForSelector(".cal-grid .tag.lv.pending");
+  await mi.waitForSelector(".cal-grid .cbd.pend[data-g=leave]");
   await shot(mi, "en-ipad-8-calendar-month");
   void r2;
 

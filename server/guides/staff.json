@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.19",
+ "version": "1.20",
  "updated": "2026-12-08",
- "hash": "5e205896b9e5f4e9",
+ "hash": "eb40b1943ce6c789",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "التقويم: طلباتك كأيقونات ملونة واضغط اليوم للتفاصيل؛ وطلب جديد «عمل عن بعد»",
+   "en": "Calendar: your requests as coloured icons, tap a day for details; new Remote work request"
+  },
   {
    "ar": "الإجازة تُستحق يوماً بيوم: نحو 2.5 يوم شهرياً حتى 60",
    "en": "Leave earned day by day: about 2.5 days a month, up to 60"
@@ -31,10 +35,6 @@
   {
    "ar": "الحضور: «لماذا نسبة التزامي؟» تُفتح من مربع نسبة الالتزام",
    "en": "Attendance: «Why is my compliance?» opens from the compliance tile"
-  },
-  {
-   "ar": "الحضور: لماذا انخفضت نسبة الالتزام وماذا تفعل",
-   "en": "Attendance: why the compliance rate is low, and what to do"
   }
  ],
  "intro": [],
@@ -468,6 +468,48 @@
     },
     {
      "title": {
+      "ar": "التقويم",
+      "en": "Calendar"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "المناسبات والعطل وأعياد الميلاد تظهر كأشرطة ملونة كما هي. وطلباتك المعتمدة تظهر في أسفل اليوم كأيقونة صغيرة ملونة مع العدد:",
+        "en": "Holidays, occasions and birthdays show as coloured bars as before. Your own approved requests show at the bottom of the day as a small coloured icon with a number:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "✈ إجازة",
+         "🏠 عمل عن بعد",
+         "⏰ تأخير حضور",
+         "↩ استئذان",
+         "🚗 مهمة خارجية"
+        ],
+        "en": [
+         "✈ Leave",
+         "🏠 Remote work",
+         "⏰ Late arrival",
+         "↩ Permission",
+         "🚗 External task"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "اضغط على اليوم لترى التفاصيل: المناسبات أولاً، ثم طلباتك مع الحالة ومن وافق عليها ورابط الطلب. اختر «مع الطلبات المعلّقة» لترى طلباتك المنتظرة بإطار متقطع، واضغط أي نوع في دليل الألوان لإخفائه أو إظهاره.",
+        "en": "Tap a day for the details: the occasions first, then your requests with the status, who approved them and a link to the request. Choose “Include pending” to see your waiting requests with a dashed outline, and tap a type in the colour key to hide or show it."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
       "ar": "أضف مناسباتك للتقويم",
       "en": "Add your own events"
      },
@@ -675,6 +717,43 @@
        "text": {
         "ar": "تُسجَّل الدقائق التي أخذتها فعلاً. والخروج والعودة دون استئذان أو استراحة معتمدة يُعلَّم ⚠️ كغياب أثناء الدوام.",
         "en": "The minutes you actually took are recorded. Leaving and coming back without an approved permission or break is flagged ⚠️ as time away."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "العمل عن بعد",
+      "en": "Remote work"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تحتاج أن تعمل من خارج المكتب يوماً أو أكثر؟ من «الاستئذانات» اختر «عمل عن بعد»، وحدد من تاريخ وإلى تاريخ واكتب السبب.",
+        "en": "Need to work away from the office for a day or more? In “Permissions” choose “Remote work”, pick the From and To dates and give the reason."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "طلب عمل عن بعد",
+         "موافقة المدير"
+        ],
+        "en": [
+         "Remote work request",
+         "Manager approves"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "قرار مديرك المباشر نهائي. اليوم المعتمد يُحسب يوم عمل في «حضوري» ولا يُعدّ غياباً. لا يمكن طلبه في أيام إجازتك.",
+        "en": "Your direct manager's decision is final. An approved day counts as a working day in “My attendance”, not an absence. It can't be asked for on your leave days."
        },
        "small": true
       }

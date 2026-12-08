@@ -72,7 +72,7 @@ export async function render(el, _p, { can, query }) {
   const setSort = (key) => { sort = { key, dir: sort.key === key ? -sort.dir : 1 }; saveSort(sort); keepQuery({ sort: `${sort.dir < 0 ? "-" : ""}${sort.key}` }); draw(); };
   // the text of each cell, the same for the screen and the files
   // the live status: where a current person is right now (from today's attendance); others keep their employment status
-  const NOW_CLASS = { on_duty: "b-approved", checked_out: "b-disabled", on_break: "b-pending", excused: "b-on_leave", on_leave: "b-on_leave", mission: "b-mission",
+  const NOW_CLASS = { on_duty: "b-approved", checked_out: "b-disabled", on_break: "b-pending", excused: "b-on_leave", on_leave: "b-on_leave", mission: "b-mission", remote: "b-mission",
     holiday: "b-disabled", rest: "b-disabled", not_in: "b-pending", absent: "b-rejected", pending: "b-pending",
     missing_in: "b-pending", no_record: "b-disabled", exempt: "b-disabled", unknown: "b-disabled", no_checkout: "b-pending" };
   const live = (e) => (["active", "on_leave"].includes(e.status) && e.now && NOW_CLASS[e.now.code] ? e.now : null);

@@ -11,7 +11,7 @@
     "start": "node --disable-warning=ExperimentalWarning server/index.mjs",
     "dev": "APP_ENV=dev DATA_DIR=./data ADMIN_USERNAME=admin ADMIN_PASSWORD=Admin#2026 node --disable-warning=ExperimentalWarning server/index.mjs",
     "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 tests/*.test.mjs",
-    "test:e2e": "node --disable-warning=ExperimentalWarning tests/e2e.smoke.mjs && node --disable-warning=ExperimentalWarning tests/e2e.family.mjs && node --disable-warning=ExperimentalWarning tests/e2e.exempt-cal.mjs && node --disable-warning=ExperimentalWarning tests/e2e.accrual.mjs",
+    "test:e2e": "node --disable-warning=ExperimentalWarning tests/e2e.smoke.mjs && node --disable-warning=ExperimentalWarning tests/e2e.family.mjs && node --disable-warning=ExperimentalWarning tests/e2e.exempt-cal.mjs && node --disable-warning=ExperimentalWarning tests/e2e.accrual.mjs && node --disable-warning=ExperimentalWarning tests/e2e.calendar.mjs",
     "guide:bump": "node tools/guide-bump.mjs"
   },
   "dependencies": {

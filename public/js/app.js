@@ -42,6 +42,7 @@ const ROUTES = [
   ["/attendance/why", "att-why-page"],
   ["/attendance/correction", "att-request", { kind: "correction" }],
   ["/attendance/mission", "att-request", { kind: "mission" }],
+  ["/attendance/remote", "att-request", { kind: "remote" }],
   ["/attendance/report", "att-report"],
   ["/attendance/online", "att-online"],
   ["/attendance/allowances", "att-allow"],

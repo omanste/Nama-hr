@@ -89,13 +89,14 @@ export function computeDay(c) {
   // today, before the shift has ended: not judged yet — "not yet" with no punch, "on duty" once arrived and not yet left
   const open = c.now !== null && c.now !== undefined && c.now < c.shift.end;
   if (!any) {
+    if (c.remote) return { ...d, status: "remote" }; // approved remote work: a working day without punches
     if (c.missions.length) return { ...d, status: "mission" };
     // the day's check-ins were rejected by the manager: a missing punch (asked to be corrected), not an absence
     if (c.rejected && c.rejected.length && !(open && !c.pending)) return { ...d, status: "missing", missing: c.rejected.includes("in") ? "in" : "out" };
     if (open && !c.pending) return { ...d, status: "today" };
     return { ...d, status: c.pending ? "pending" : "absent" };
   }
-  const ok = [...c.excused, ...c.missions];
+  const ok = [...c.excused, ...c.missions, ...(c.remote ? [[c.shift.start, c.shift.end]] : [])];
   // arriving within the grace minutes isn't late; after them, lateness counts from the shift start (09:20 → 20 minutes)
   if (inn !== null) d.late = inn <= c.shift.start + (c.shift.grace ?? (c.grace || 0)) ? 0 : uncovered(c.shift.start, Math.min(inn, c.shift.end), ok);
   if (out !== null) d.early = uncovered(Math.max(out, c.shift.start), c.shift.end, ok);
@@ -170,7 +171,8 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     const machine = useMachine && !!(dataFrom && dataTo && date >= dataFrom && date <= dataTo);
     const viaPortal = useOnline && !!(firstOnline && (emp.att_mode || "both") !== "machine" && date >= firstOnline);
     // an approved correction makes the day count even before the person's first check-in or fingerprint file
-    const covered = (machine || viaPortal || !!corr) && date <= today && (!emp.join_date || date >= emp.join_date);
+    const remoteDay = approved.some((r) => r.type === "remote"); // approved remote work counts the day even with no punches
+    const covered = (machine || viaPortal || !!corr || remoteDay) && date <= today && (!emp.join_date || date >= emp.join_date);
     // time away: a check-out and a check-in again the same day, not covered by an approved permission, break or task
     const steps = seq.get(date) || [], gaps = [];
     for (let i = 0; i + 1 < steps.length; i++) if (steps[i].kind === "out" && steps[i + 1].kind === "in" && steps[i + 1].m > steps[i].m) gaps.push([steps[i].m, steps[i + 1].m]);
@@ -187,6 +189,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
       onlineIn: labelled.has(date) ? labelled.get(date).in : null, onlineOut: labelled.has(date) ? labelled.get(date).out : null,
       excused: excusedAt(shift),
       missions: approved.filter((r) => r.type === "mission").map((r) => [clockMin(r.early_time), clockMin(r.end_time)]),
+      remote: remoteDay,
       correction: corr ? { in: clockMin(corr.early_time), out: clockMin(corr.end_time) } : null,
     });
     day.date = date;
@@ -219,12 +222,13 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
 
 /** Totals over days (policy §18: approved leave and tasks are left out of the compliance rate). */
 export function summarize(days) {
-  const s = { exempt: 0, corrPending: 0, corrApproved: 0, corrRejected: 0, autoClosed: 0, worked: 0, awayDays: 0, awayMin: 0, flagged: 0, unverified: 0, afterMin: 0, afterDays: 0, extraMin: 0, outside: 0, workDays: 0, present: 0, onTime: 0, late: 0, lateMin: 0, early: 0, earlyMin: 0, missing: 0, absent: 0, pending: 0, leave: 0, mission: 0, restWorked: 0, onSite: 0, onSiteDays: 0, compliance: null };
+  const s = { exempt: 0, corrPending: 0, corrApproved: 0, corrRejected: 0, autoClosed: 0, worked: 0, awayDays: 0, awayMin: 0, flagged: 0, unverified: 0, afterMin: 0, afterDays: 0, extraMin: 0, outside: 0, workDays: 0, present: 0, onTime: 0, late: 0, lateMin: 0, early: 0, earlyMin: 0, missing: 0, absent: 0, pending: 0, leave: 0, mission: 0, remote: 0, restWorked: 0, onSite: 0, onSiteDays: 0, compliance: null };
   for (const d of days) {
     if (["rest_worked", "holiday_worked"].includes(d.status)) s.restWorked++;
     if (d.status === "leave") s.leave++;
     if (d.status === "exempt") s.exempt++;
     if (d.status === "mission") s.mission++;
+    if (d.status === "remote") s.remote++;
     if (d.extra) s.extraMin += d.extra;
     if (d.after && d.status !== "leave") { s.afterMin += d.after; s.afterDays++; }
     if (d.status === "on_duty" && d.late) { s.late++; s.lateMin += d.late; } // today's lateness shows already; the day counts once over
@@ -593,6 +597,7 @@ function presence(db, emp, today, nowMin) {
   const brk = reqs.find((r) => r.type === "break");
   if (brk) { let dt = {}; try { dt = JSON.parse(brk.details || "{}"); } catch {} if (dt.actual_start && !dt.actual_end) return { code: "on_break", since: dt.actual_start }; }
   if (d.status === "leave") return { code: "on_leave", leave: d.leave };
+  if (d.status === "remote" || reqs.some((r) => r.type === "remote")) return { code: "remote" };
   if (reqs.some((r) => r.type === "mission" && (!r.early_time || within(clockMin(r.early_time), clockMin(r.end_time)))) || d.status === "mission") return { code: "mission" };
   const excused = reqs.some((r) => PERMISSION_TYPES.includes(r.type) && r.type !== "break" && (() => { try { const [a, b] = permissionSpan(r.type, { time: r.early_time, endTime: r.end_time, dayStart: sh.start, dayEnd: sh.end }); return within(a, b); } catch { return false; } })());
   if (d.in !== null && d.out !== null) return { code: "checked_out", in: d.in, out: d.out };
