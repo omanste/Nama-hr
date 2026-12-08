@@ -37,7 +37,7 @@ export async function startServer({ dataDir, port = 3000, env = process.env } = 
   // the time of day in Muscat, "HH:MM" (tests may pin it through ctx.fakeClock)
   ctx.clock = () => ctx.fakeClock || new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Muscat", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
   const api = router();
-  api.get("/api/health", (req, res) => send(req, res, 200, { ok: true, env: ctx.appEnv }));
+  api.get("/api/health", (req, res) => send(req, res, 200, { ok: true, env: ctx.appEnv, version: ctx.appVersion ? ctx.appVersion() : null }));
   await registerModules(api, ctx);
   // once: phone numbers to the full international format, relationships to the list (after a full HR backup)
   try {
@@ -62,11 +62,13 @@ export async function startServer({ dataDir, port = 3000, env = process.env } = 
     if (r.added || r.stamped) console.log(`HR updates: ${r.added} new, ${r.stamped} recorded for ${r.env} (${r.version})`);
   } catch (e) { console.error(`HR updates: ${e.message}`); }
   const serveStatic = makeStatic(path.join(ROOT, "public"), { watch: (env.APP_ENV || "") === "test" || !!env.STATIC_WATCH });
+  ctx.appVersion = serveStatic.version;
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://x");
     try {
       if (url.pathname.startsWith("/api/")) {
+        res.setHeader("X-App-Version", serveStatic.version()); // an open page sees a new deploy and moves to it (public/js/api.js)
         if (req.method !== "GET" && req.method !== "HEAD" && req.headers.origin) {
           let host = ""; try { host = new URL(req.headers.origin).host; } catch {}
           if (host !== req.headers.host) return fail(req, res, 403, "bad_origin", "Cross-site request refused");

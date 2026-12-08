@@ -82,7 +82,7 @@ export function makeStatic(publicDir, { watch = false } = {}) {
   }
   const newest = () => walk(root).reduce((m, f) => Math.max(m, fs.statSync(f).mtimeMs), 0);
   load();
-  return async function serveStatic(req, res) {
+  async function serveStatic(req, res) {
     let rel, url;
     try { url = new URL(req.url, "http://x"); rel = path.posix.normalize(decodeURIComponent(url.pathname)); } catch { return fail(req, res, 400, "bad_path"); }
     if (rel === "/" || rel === "") rel = "/index.html";
@@ -99,7 +99,10 @@ export function makeStatic(publicDir, { watch = false } = {}) {
     h["Content-Length"] = buf.length;
     res.writeHead(200, h);
     res.end(req.method === "HEAD" ? undefined : buf);
-  };
+  }
+  // the build version the pages carry as ?v=… (an open page compares it with the server's to move to a new deploy)
+  serveStatic.version = () => version;
+  return serveStatic;
 }
 
 /** Pattern router: "/api/employees/:id" → req.params.id */

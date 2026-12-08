@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-09
+- [General · Improvement] The portal moves to the new version by itself | البوابة تنتقل إلى النسخة الجديدة تلقائياً
+  A page left open on a phone, iPad or computer no longer keeps running an old version after an update: it reloads once when you move to another page (landing on the page you tapped), or when you come back to the app after a while if nothing was being typed — no need to close and reopen it | الصفحة المفتوحة على الجوال أو الآيباد أو الكمبيوتر لم تعد تبقى على نسخة قديمة بعد التحديث: تُعيد التحميل مرة واحدة عند الانتقال إلى صفحة أخرى (وتفتح الصفحة التي ضغطت عليها)، أو عند الرجوع إلى البوابة بعد مدة إن لم يكن هناك ما يُكتب — دون الحاجة إلى إغلاقها وفتحها
+  key: auto-reload-new-version
 - [Attendance · Improvement] The online check-in log shows every line in full | سجل الحضور الإلكتروني يعرض كل سطر كاملاً
   The name, the department and the column headings stay on one line and are no longer cut; the date sits at the start of its cell (right in Arabic, left in English). Where the table can't fit, such as on an iPad, each day shows as a card instead | الاسم والقسم وعناوين الأعمدة على سطر واحد ولا تُقطع، والتاريخ في بداية خانته (يمين بالعربية ويسار بالإنجليزية). وحيث لا يتسع الجدول، كما في الآيباد، يظهر كل يوم في بطاقة
   key: checkin-log-full-lines

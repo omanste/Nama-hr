@@ -1,7 +1,7 @@
 // App shell: session, layout (header, sidebar / bottom bar), hash router.
 import { outChip } from "./checkin.js";
 import { watchPhones } from "./phone.js";
-import { api } from "./api.js";
+import { api, staleVersion, checkVersion } from "./api.js";
 import { t, setLang, getLang, nm, has } from "./i18n.js";
 import { h, clear, errText, empty } from "./ui.js";
 import { refreshPush, maybeAskForPush } from "./push.js";
@@ -283,7 +283,26 @@ export async function refreshMe() { try { await loadMe(); } catch {} }
 let initialLang = "ar";
 try { initialLang = localStorage.getItem("hr_lang") || "ar"; } catch {}
 setLang(initialLang);
-window.addEventListener("hashchange", () => { leaveEntry(); render(); });
+/* A new version was deployed while this page was open: reload once, at a safe moment — when the person moves to another
+ * page (the hash stays, so they land on the page they tapped), or when the app comes back to the screen after a while
+ * with nothing typed on the page and no window open. Never twice for the same version (no loop). */
+let dirty = false;
+document.addEventListener("input", (e) => { if (e.target.closest && e.target.closest("#main, dialog")) dirty = true; }, true);
+document.addEventListener("change", (e) => { if (e.target.closest && e.target.closest("#main, dialog")) dirty = true; }, true);
+function reloadIfStale() {
+  const v = staleVersion(); if (!v) return false;
+  try { if (sessionStorage.getItem("hr_reload_to") === v) return false; sessionStorage.setItem("hr_reload_to", v); } catch { return false; }
+  leaveEntry(); location.reload(); return true;
+}
+window.addEventListener("hashchange", () => { if (reloadIfStale()) return; dirty = false; leaveEntry(); render(); });
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
+  if (!hiddenAt || Date.now() - hiddenAt < (window.__hrStaleAfter ?? 5 * 60e3)) return;
+  hiddenAt = 0;
+  if (!(await checkVersion())) return;
+  if (!dirty && !document.querySelector("dialog[open]")) reloadIfStale(); // otherwise: at the next page change
+});
 // the scroll position is also noted as it changes (a phone may drop the page before "hashchange")
 let scrollT = null;
 // (on a computer the content area scrolls, not the window: a scroll doesn't bubble, so it is caught on the way down)
