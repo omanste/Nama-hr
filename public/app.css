@@ -1123,3 +1123,11 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
 .acc-table .muted{font-size:.8rem}
 .acc-table tr.acc-reach td,.lb-table tr.lb-cap td{background:var(--bad-soft)}
 .lb-table tr.lb-warn td{background:var(--warn-soft,#fff6e5)}
+/* Family visas: the whole list fits the page — related facts share a cell and long text wraps (no sideways scroll) */
+.fam-table table{table-layout:auto;font-size:13px}
+.fam-table th,.fam-table td{padding:8px 8px;white-space:normal;overflow-wrap:break-word}
+.fam-table th .th-sort{white-space:normal}
+.fam-table td.fam-date{white-space:nowrap;width:1%}
+.fam-table .fam-sub{color:var(--muted);font-size:12px;margin-top:2px}
+.fam-table .fam-state{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.fam-table .fam-state .badge{white-space:nowrap}

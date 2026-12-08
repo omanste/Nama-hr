@@ -73,6 +73,14 @@ try {
   await h.waitForTimeout(600);
   assert.equal(await h.locator(".fam-table tbody tr").count(), 1, "the search finds the full passport number");
   await shot(h, "en-ipad-5-hr-list");
+  // the whole list fits the page: no sideways scroll on an iPad (English) or a laptop (Arabic)
+  const fits = async (p) => p.$eval(".fam-table", (el) => el.scrollWidth <= el.clientWidth + 1);
+  assert.ok(await fits(h), "iPad: the list fits without scrolling sideways");
+  const ha = await open("ar", { width: 1366, height: 900 }, "e2", "Passw0rd!" + hr.emp.id);
+  await ha.goto(`${t.base}/#/family-visas`);
+  await ha.waitForSelector(".fam-table tbody tr");
+  assert.ok(await fits(ha), "laptop, Arabic: the list fits without scrolling sideways");
+  await shot(ha, "ar-laptop-5b-hr-list");
   await h.goto(`${t.base}/#/`);
   await h.waitForSelector(".tile[data-key=fam_unused]");
   assert.equal((await h.textContent(".tile[data-key=fam_unused] .n")).trim(), "1");

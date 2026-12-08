@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.24",
+ "version": "1.25",
  "updated": "2026-12-08",
- "hash": "9955c0785d60533d",
+ "hash": "4b279d3e4de2d3bb",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "تأشيرات العائلات: القائمة كاملة في الصفحة",
+   "en": "Family visas: the list fits the page"
+  },
   {
    "ar": "أرصدة الإجازات والاستحقاق اليومي والتحويل؛ مراجعة الأرصدة: الصرف النقدي",
    "en": "Leave balances, daily accrual and the switch-over; balance reviews: pay in cash"
@@ -31,10 +35,6 @@
   {
    "ar": "تقرير الحضور: الاسم يفتح الكشف للفترة نفسها",
    "en": "Attendance report: a name opens the sheet for the same period"
-  },
-  {
-   "ar": "الحضور: نسبة الالتزام في التقرير تفتح أسبابها للفترة نفسها",
-   "en": "Attendance: the report's compliance % opens its reasons for the same period"
   }
  ],
  "intro": [
@@ -247,8 +247,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "القائمة «تأشيرات العائلات» تعرض كل فرد من عائلات الموظفين وتأشيرته الحالية: الموظف، فرد العائلة، صلة القرابة، الجنسية، نوع التأشيرة ورقمها، تاريخ الاستخدام، انتهاء التأشيرة والإقامة والجواز، الحالة والأيام المتبقية (الأحمر ≤ 7، البرتقالي ≤ 30).",
-        "en": "“Family visas” lists every staff family member and their current visa: the employee, the family member, relationship, nationality, visa type and number, use-by date, visa, residence and passport expiry, status and days left (red ≤ 7, orange ≤ 30)."
+        "ar": "القائمة «تأشيرات العائلات» تعرض كل فرد من عائلات الموظفين وتأشيرته الحالية: الموظف، فرد العائلة، صلة القرابة، الجنسية، نوع التأشيرة ورقمها، تاريخ الاستخدام، انتهاء التأشيرة والإقامة والجواز، الحالة والأيام المتبقية (الأحمر ≤ 7، البرتقالي ≤ 30). تظهر القائمة كاملة في الصفحة دون تمرير جانبي: صلة القرابة والجنسية تحت اسم فرد العائلة، ورقم التأشيرة تحت نوعها؛ وملف Excel وPDF فيهما كل الأعمدة.",
+        "en": "“Family visas” lists every staff family member and their current visa: the employee, the family member, relationship, nationality, visa type and number, use-by date, visa, residence and passport expiry, status and days left (red ≤ 7, orange ≤ 30). The whole list fits the page with no sideways scrolling: relationship and nationality sit under the family member's name, the visa number under its type; the Excel and PDF files keep every column."
        }
       },
       {

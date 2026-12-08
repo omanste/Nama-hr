@@ -1260,7 +1260,7 @@ const D = {
   fam_all_depts: ["كل الأقسام", "All departments"], fam_all_nats: ["كل الجنسيات", "All nationalities"], fam_all_rel: ["كل صلات القرابة", "All relationships"], fam_rel_other: ["أخرى", "Other"],
   fam_show_off: ["إظهار من غادر / الملغين", "Show left / cancelled"], fam_count: ["{n} فرد", "{n} people"],
   fam_list_hint: ["التاريخ القادم: تاريخ الاستخدام للتأشيرة غير المستخدمة، وإلا انتهاء الإقامة أو التأشيرة. الأحمر ≤ 7 أيام، البرتقالي ≤ 30.", "The next date: the use-by date of a visa not used yet, otherwise the residence or visa expiry. Red ≤ 7 days, orange ≤ 30."],
-  fam_c_employee: ["الموظف", "Employee"], fam_c_member: ["فرد العائلة", "Family member"], fam_c_type: ["نوع التأشيرة", "Visa type"], fam_c_status: ["الحالة", "Status"], fam_c_days: ["الأيام المتبقية", "Days left"],
+  fam_c_employee: ["الموظف", "Employee"], fam_c_member: ["فرد العائلة", "Family member"], fam_c_type: ["نوع التأشيرة", "Visa type"], fam_c_visa: ["التأشيرة", "Visa"], fam_c_status: ["الحالة", "Status"], fam_c_days: ["الأيام المتبقية", "Days left"],
   fam_tile_unused: ["تأشيرات عائلات لم تُستخدم", "Family visas not used yet"], fam_tile_soon: ["تأشيرات / إقامات عائلات تنتهي خلال 30 يوماً", "Family visas / residences expiring in 30 days"],
   fam_rel_list: ["صلة قرابة أفراد العائلة", "Family member relationship"], fam_rel_list_hint: ["لتأشيرات العائلات. سطر لكل صلة: الإنجليزي | العربي؛ «فرد آخر من العائلة» يبقى في آخر القائمة.", "For family visas. One per line: English | Arabic; “Other family member” stays last."],
   fam_alerts_title: ["تنبيهات تأشيرات العائلات", "Family visa reminders"],

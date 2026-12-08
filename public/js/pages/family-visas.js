@@ -69,20 +69,22 @@ export async function render(el, params, { me, can, query }) {
     const rows = filtered();
     count.textContent = t("fam_count", { n: num(rows.length) });
     if (!rows.length) { tableBox.replaceChildren(empty()); return; }
+    // on screen: 8 columns that fit the page (related facts share a cell; long text wraps); the exports keep all 12
+    const sortTh = (k, label, cls) => h("th", { class: cls || null, "aria-sort": sortKey === k ? (sortDir > 0 ? "ascending" : "descending") : null },
+      h("button", { type: "button", class: "th-sort", onclick: () => { if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = 1; } draw(); } },
+        label, sortKey === k ? (sortDir > 0 ? " ▲" : " ▼") : ""));
+    const sub = (...parts) => h("div", { class: "fam-sub" }, parts.filter(Boolean).join(" · "));
     tableBox.replaceChildren(h("table", null,
-      h("thead", null, h("tr", null, COLS.map(([k, label]) => h("th", { "aria-sort": sortKey === k ? (sortDir > 0 ? "ascending" : "descending") : null },
-        h("button", { type: "button", class: "th-sort", onclick: () => { if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = 1; } draw(); } },
-          t(label), sortKey === k ? (sortDir > 0 ? " ▲" : " ▼") : ""))))),
+      h("thead", null, h("tr", null,
+        sortTh("emp", t("fam_c_employee")), sortTh("dep", t("fam_c_member")), sortTh("type", t("fam_c_visa"), "fam-visa"),
+        ...DATE_COLS.map((k) => sortTh(k, t(COLS.find((c) => c[0] === k)[1]), "fam-date")),
+        sortTh("days", `${t("fam_c_status")} · ${t("fam_c_days")}`))),
       h("tbody", null, rows.map((x) => h("tr", { class: x.status !== "active" ? "fam-off" : null },
-        h("td", null, h("a", { href: `#/staff/${x.employee_id}?tab=family` }, h("span", { class: "num" }, x.emp_no || ""), " ", nm({ name_ar: x.emp_name_ar, name_en: x.emp_name_en }))),
-        h("td", null, h("a", { href: `#/family/${x.id}`, dir: "auto" }, depName(x))),
-        h("td", null, relationText(x.relation, rel)),
-        h("td", null, countryName(x.nationality, getLang()) || "—"),
-        h("td", null, visaType(x.visa) || "—"),
-        h("td", { dir: "ltr", class: "num" }, (x.visa && x.visa.visa_no) || "—"),
-        ...DATE_COLS.map((k) => { const v = COLS.find((c) => c[0] === k)[2](x); return h("td", { class: "num" }, v ? dmy(v) : "—"); }),
-        h("td", null, statePill(stateOf(x)), x.status !== "active" ? h("span", { class: "badge", style: { marginInlineStart: "4px" } }, t("fam_st_" + x.status)) : null),
-        h("td", null, daysPill(x.days_left)))))));
+        h("td", null, h("a", { href: `#/staff/${x.employee_id}?tab=family` }, nm({ name_ar: x.emp_name_ar, name_en: x.emp_name_en })), sub(x.emp_no)),
+        h("td", null, h("a", { href: `#/family/${x.id}`, dir: "auto" }, depName(x)), sub(relationText(x.relation, rel), countryName(x.nationality, getLang()))),
+        h("td", { class: "fam-visa" }, visaType(x.visa) || "—", x.visa && x.visa.visa_no ? h("div", { class: "fam-sub num", dir: "ltr" }, x.visa.visa_no) : null),
+        ...DATE_COLS.map((k) => { const v = COLS.find((c) => c[0] === k)[2](x); return h("td", { class: "num fam-date" }, v ? dmy(v) : "—"); }),
+        h("td", null, h("div", { class: "fam-state" }, statePill(stateOf(x)), x.status !== "active" ? h("span", { class: "badge" }, t("fam_st_" + x.status)) : null, daysPill(x.days_left))))))));
   };
   // the search looks at the full passport, civil and visa numbers on the server
   let qt = null;
