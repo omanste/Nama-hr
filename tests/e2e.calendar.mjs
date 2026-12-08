@@ -146,6 +146,12 @@ try {
   const sameRow = await pr.$eval(".rq-item dl.rq-facts", (dl) => { const ds = [...dl.children].filter((x) => !x.classList.contains("rq-reason")); return new Set(ds.map((d) => Math.round(d.getBoundingClientRect().top))).size; });
   assert.equal(sameRow, 1, "the facts side by side");
   await shot(pr, "ar-desktop-8-profile-requests");
+  // a wide computer screen: the day's events under the month too, never beside it
+  await pr.goto(`${t.base}/#/calendar?m=2026-12&d=2026-12-01`);
+  await pr.waitForSelector(`${CELL} .cal-badges`);
+  await pr.click(CELL); await pr.waitForSelector(".cal-detail .cal-grp");
+  const [cg, cd] = await pr.$$eval(".cal-card, .cal-detail", (es) => es.map((e) => e.getBoundingClientRect().toJSON()));
+  assert.ok(cd.top >= cg.bottom - 1 && Math.abs(cd.width - cg.width) < 3, "desktop: the day's events under the month, as wide as it");
   await pr.setViewportSize(phone); await pr.waitForTimeout(100);
   assert.equal(await pr.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, "no sideways scroll on a phone");
   assert.deepEqual(pageErrors, []);

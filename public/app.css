@@ -1182,7 +1182,6 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
 .cal-detail .cal-occ .item > .btn{flex:none}
 .cal-detail h2{font-size:17px}
 .cal-cell .cal-badges .cbd{padding:1px 3px;font-size:10.5px}
-@media (min-width:1100px){.cal-layout{grid-template-columns:minmax(0,1fr) 360px}}
 /* the monthly permission allowance: the month's figures, the warning when a request goes over */
 .pa-usage{display:grid;gap:8px;margin-top:10px}.pa-usage .pa-line{margin:0;font-weight:600}.pa-usage .sub{margin:0}
 .pa-card .pa-usage{margin-top:4px}
