@@ -760,6 +760,8 @@ input:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed
 .ol-cards{display:none}.ol-cname{white-space:nowrap;overflow:hidden;font-weight:700;font-size:15px}
 @media (max-width:699px){.ol-wrap{display:none}.ol-cards{display:block}}
 .ol-narrow .ol-wrap{display:none}.ol-narrow .ol-cards{display:block}
+.ol-one.ol-tight th,.ol-one.ol-tight td{padding:4px 5px;font-size:12.5px}.ol-one.ol-tight th{font-size:12px}
+.ol-one td.loc > span{display:block;max-width:var(--ol-loc,none);overflow:hidden;text-overflow:ellipsis}
 .ol-n{margin-inline-start:4px;color:var(--muted);font-size:11px}
 /* the attendance report: one line per row */
 .att-grid table.att-one{table-layout:fixed;width:100%}

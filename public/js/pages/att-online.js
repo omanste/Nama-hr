@@ -125,7 +125,7 @@ function logRows(rows) {
       h("td", { class: "nm" }, h("a", { href: `#/attendance?emp=${x.employee.id}&m=${x.date.slice(0, 7)}&source=online` }, nameOf(x.employee))),
       h("td", null, dept(x.employee)),
       h("td", { class: "c tmc" }, time(x.in)), h("td", { class: "c tmc" }, time(x.out), x.count > 2 ? h("small", { class: "ol-n", title: t("ol_count", { n: num(x.count) }) }, `×${num(x.count)}`) : null), h("td", { class: "c" }, hours(x)),
-      h("td", { class: `cut${(x.in && x.in.outside) || (x.out && x.out.outside) ? " bad-text" : ""}`, title: whereFull(x) + more(x) }, where(x)))))));
+      h("td", { class: `loc${(x.in && x.in.outside) || (x.out && x.out.outside) ? " bad-text" : ""}`, title: whereFull(x) + more(x) }, h("span", null, where(x))))))));
   const cards = h("div", { class: "ol-cards" }, rows.map((x) => h("div", { class: "dd-card" },
     // the name on its own line (the whole width; a slightly smaller font if long — never cut), the date under it
     h("div", { class: "ol-cname" }, nameOf(x.employee)), h("div", { class: "muted" }, `${dmy(x.date).slice(0, 5)} ${weekday(x.date)}`),
@@ -133,8 +133,21 @@ function logRows(rows) {
     h("div", { class: "sub" }, `${x.employee.emp_no} · ${dept(x.employee)} · ${where(x)}${more(x)}`))));
   const box = h("div", null, table, cards);
   const shrink = () => box.querySelectorAll(".ol-cname").forEach((n) => { if (!n.offsetParent) return; n.style.fontSize = ""; let px = parseFloat(getComputedStyle(n).fontSize); n.style.whiteSpace = ""; while (n.scrollWidth > n.clientWidth + 1 && px > 12) { px -= 0.5; n.style.fontSize = `${px}px`; } if (n.scrollWidth > n.clientWidth + 1) n.style.whiteSpace = "normal"; }); // never smaller than 12px: a very long name wraps
-  // the table only where every cell fits on one line in full; otherwise (an iPad, a laptop with the menu open) the cards
-  const pick = () => { const w = box.querySelector(".ol-wrap"); box.classList.remove("ol-narrow"); if (w.offsetParent && w.scrollWidth > w.clientWidth + 1) box.classList.add("ol-narrow"); shrink(); };
+  // the table, every cell on one line; names and departments always in full. Too wide: first a little tighter, then a
+  // long location ends with "…" (the full text in its tooltip); only if even that can't fit (an iPad) the cards.
+  const pick = () => {
+    const w = box.querySelector(".ol-wrap"), tb = w.querySelector(".ol-one");
+    const over = () => w.scrollWidth > w.clientWidth + 1;
+    box.classList.remove("ol-narrow"); tb.classList.remove("ol-tight"); tb.style.removeProperty("--ol-loc");
+    if (w.offsetParent && over()) tb.classList.add("ol-tight");
+    if (w.offsetParent && over()) {
+      const widest = Math.max(0, ...[...tb.querySelectorAll("td.loc > span")].map((s) => s.scrollWidth));
+      const room = widest - (w.scrollWidth - w.clientWidth) - 4;
+      if (room >= 110) tb.style.setProperty("--ol-loc", `${room}px`);
+      if (room < 110 || over()) box.classList.add("ol-narrow");
+    }
+    shrink();
+  };
   onResize(box, pick); // whenever the log shows on screen or changes size
   requestAnimationFrame(pick); if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(pick));
   return box;

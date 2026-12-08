@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-09
+- [Attendance · Improvement] The online check-in log shows the same table for all staff as for one person | سجل الحضور الإلكتروني يعرض الجدول نفسه لكل الموظفين كما لموظف واحد
+  With "All" chosen, the log is the one-line table instead of cards: names and departments stay in full, and a very long location ends with "…" (the full text shows when you point at it). Cards appear only where the table can't fit, such as on an iPad | عند اختيار «الكل» يظهر السجل جدولاً بسطر واحد لكل يوم بدلاً من البطاقات: الأسماء والأقسام كاملة، والموقع الطويل جداً ينتهي بـ«…» (يظهر النص كاملاً عند الإشارة إليه). البطاقات تظهر فقط حيث لا يتسع الجدول، كما في الآيباد
+  key: checkin-log-all-staff-table
 - [General · Improvement] The portal moves to the new version by itself | البوابة تنتقل إلى النسخة الجديدة تلقائياً
   A page left open on a phone, iPad or computer no longer keeps running an old version after an update: it reloads once when you move to another page (landing on the page you tapped), or when you come back to the app after a while if nothing was being typed — no need to close and reopen it | الصفحة المفتوحة على الجوال أو الآيباد أو الكمبيوتر لم تعد تبقى على نسخة قديمة بعد التحديث: تُعيد التحميل مرة واحدة عند الانتقال إلى صفحة أخرى (وتفتح الصفحة التي ضغطت عليها)، أو عند الرجوع إلى البوابة بعد مدة إن لم يكن هناك ما يُكتب — دون الحاجة إلى إغلاقها وفتحها
   key: auto-reload-new-version

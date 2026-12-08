@@ -1,6 +1,7 @@
-// End-to-end (Playwright): the online check-in log keeps every cell and heading on one line, in full (a long name and a
-// long department), the date at the start of its cell (right in Arabic, left in English); where the table can't fit
-// (an iPad) it shows a card per row instead; no sideways scrolling. The Staff list shows the leave balance in whole
+// End-to-end (Playwright): the online check-in log, for all staff, keeps every cell and heading on one line, names and
+// departments in full (a long location ends with "…", full text in the tooltip), the date at the start of its cell
+// (right in Arabic, left in English); a computer always gets the table, and only where it can't fit (an iPad) a card
+// per row instead; no sideways scrolling. The Staff list shows the leave balance in whole
 // days (44.41 → 44). Made-up people only.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -17,6 +18,16 @@ try {
   const s = await makePerson(t.base, admin, { emp_no: "NAMA-906", name_ar: "موظفة تجريبية باسم طويل جداً للاختبار", name_en: "A Made Up Person With A Long Name", join_date: "2020-01-01", department_id: d.id, att_mode: "online", opening_days: 44.41 }, "staff");
   const ins = t.db.prepare("INSERT INTO att_checkins(employee_id,kind,at,lat,lng,outside,created_at,source) VALUES(?,?,?,0,0,0,?,'online')");
   for (const day of ["01", "02", "03"]) { ins.run(s.emp.id, "in", `2026-12-${day} 09:10`, `2026-12-${day}T05:10:00Z`); ins.run(s.emp.id, "out", `2026-12-${day} 17:20`, `2026-12-${day}T13:20:00Z`); }
+  // "All staff": more people, one of them checked in and out far outside the work sites (a long location text)
+  for (let i = 1; i <= 6; i++) {
+    const o = await makePerson(t.base, admin, { emp_no: `NAMA-91${i}`, name_ar: `موظف تجريبي رقم ${i} بن عبدالله بن محمد`, name_en: `Test Person ${i} Abdullah Mohammed`, join_date: "2020-01-01", department_id: d.id, att_mode: "online" }, "staff");
+    ins.run(o.emp.id, "in", "2026-12-03 08:50", "2026-12-03T04:50:00Z"); ins.run(o.emp.id, "out", "2026-12-03 17:55", "2026-12-03T13:55:00Z");
+    if (i === 1) {
+      const far = t.db.prepare("INSERT INTO att_checkins(employee_id,kind,at,lat,lng,outside,created_at,source,flags) VALUES(?,?,?,23.9,57.9,1,?,'online',?)");
+      far.run(o.emp.id, "in", "2026-12-04 09:10", "2026-12-04T05:10:00Z", JSON.stringify([{ code: "outside", km: 121.8 }]));
+      far.run(o.emp.id, "out", "2026-12-04 18:32", "2026-12-04T14:32:00Z", JSON.stringify([{ code: "outside", km: 117.2 }]));
+    }
+  }
 
   for (const [lang, vp, table] of [["ar", { width: 1440, height: 900 }, true], ["en", { width: 1440, height: 900 }, true], ["ar", { width: 820, height: 1180 }, false], ["en", { width: 390, height: 844 }, false]]) {
     const ctx = await browser.newContext({ viewport: vp });
@@ -34,7 +45,9 @@ try {
       const cells = [...document.querySelectorAll(".ol-one td, .ol-one th")];
       return {
         table: vis(document.querySelector(".ol-one")), cards: vis(document.querySelector(".ol-cards .dd-card")),
-        cut: cells.filter((c) => vis(c) && (c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().height > 50)).map((c) => c.textContent),
+        cut: cells.filter((c) => vis(c) && !c.matches("td.loc") && (c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().height > 50)).map((c) => c.textContent),
+        names: [...document.querySelectorAll(".ol-one td.nm a")].filter(vis).every((a) => a.scrollWidth <= a.clientWidth + 1),
+        tall: [...document.querySelectorAll(".ol-one tbody tr")].filter(vis).some((r) => r.getBoundingClientRect().height > 50),
         dateAlign: vis(document.querySelector(".ol-one td.dt")) ? getComputedStyle(document.querySelector(".ol-one td.dt")).textAlign : null,
         dateSide: (() => { const td = document.querySelector(".ol-one td.dt"); if (!vis(td)) return null; const a = td.getBoundingClientRect(), b = td.firstChild.getBoundingClientRect(); return document.dir === "rtl" || document.documentElement.dir === "rtl" ? Math.round(a.right - b.right) : Math.round(b.left - a.left); })(),
         sideways: document.documentElement.scrollWidth > innerWidth + 1,
@@ -42,10 +55,12 @@ try {
       };
     });
     const label = `${lang} ${vp.width}`;
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/ol-${lang}-${vp.width}.png` });
     assert.equal(r.table, table, `${label}: table shown`); assert.equal(r.cards, !table, `${label}: cards shown`);
     assert.equal(r.sideways, false, `${label}: no sideways scroll`);
     if (table) {
-      assert.deepEqual(r.cut, [], `${label}: every cell on one line, in full`);
+      assert.deepEqual(r.cut, [], `${label}: every cell on one line, in full (the location may end with …)`);
+      assert.ok(r.names && !r.tall, `${label}: names in full, one line per row`);
       assert.equal(r.dateAlign, "start", `${label}: date at the start`);
       assert.ok(r.dateSide <= 12, `${label}: date near the start edge (${r.dateSide}px)`);
       assert.ok(r.text.includes(lang === "en" ? "Office of the Chairman and Executive Affairs" : "مكتب رئيس مجلس الإدارة والشؤون التنفيذية"), `${label}: full department`);
