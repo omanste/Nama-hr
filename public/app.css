@@ -1117,3 +1117,9 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
   .fam-list{grid-template-columns:1fr}
   .fam-filters{grid-template-columns:1fr 1fr}
 }
+/* daily leave accrual: the hero note, the switch preview and the leave balances report */
+.hero .acc-note{margin-top:6px;opacity:.9}
+.acc-table td,.lb-table td{vertical-align:top}
+.acc-table .muted{font-size:.8rem}
+.acc-table tr.acc-reach td,.lb-table tr.lb-cap td{background:var(--bad-soft)}
+.lb-table tr.lb-warn td{background:var(--warn-soft,#fff6e5)}

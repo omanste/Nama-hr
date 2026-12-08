@@ -13,8 +13,18 @@ export const balanceHero = (leave, { apply = true } = {}) => h("section", { clas
     fact("bal_remaining", leave.remaining), fact("bal_entitlement", leave.entitlement), fact("bal_carried", leave.carried),
     fact("bal_used", leave.used), fact("bal_pending", leave.pending), leave.extra ? fact("bal_extra", leave.extra) : null,
     leave.adjustments ? fact("bal_adjustments", leave.adjustments) : null,
-    leave.encashed ? fact("bal_encashed", leave.encashed) : null),
+    leave.encashed ? fact("bal_encashed", leave.encashed) : null,
+    leave.accrual?.mode === "daily" ? fact("bal_accrued_year", leave.accrual.accruedThisYear) : null),
+  leave.accrual?.mode === "daily" ? accrualNote(leave) : null,
   apply ? h("div", { class: "row hero-actions" }, h("a", { class: "btn gold", href: "#/leave/new" }, t("apply_leave")), h("a", { class: "btn ghost-light", href: "#/permissions/new" }, t("apply_permission")), h("a", { class: "btn ghost-light", href: "#/attendance/mission" }, t("lt_mission"))) : null);
+// daily accrual: how it is earned, when earning starts, and the cap warning
+const accrualNote = (leave) => {
+  const a = leave.accrual, today = todayIso();
+  const lines = [a.from && a.from > today ? t("acc_starts", { d: dmy(a.from) }) : a.from ? t("acc_per_month", { n: num(balDays(a.perMonth)) }) : t("acc_no_join")];
+  if (leave.available >= a.cap - 1e-6) lines.push(t("acc_at_cap", { n: num(balDays(a.cap)) }));
+  else if (leave.available >= a.warn - 1e-6) lines.push(t("acc_near_cap", { n: num(balDays(a.cap)) }));
+  return h("div", { class: "lbl acc-note" }, lines.join(" · "));
+};
 const fact = (key, min) => h("div", null, h("b", null, num(balDays(min))), h("span", null, t(key)));
 
 export const requestItem = (r, showName = false) => h("a", { class: "item", href: `#/leave/${r.id}` },

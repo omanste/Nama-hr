@@ -36,6 +36,7 @@ const ROUTES = [
   ["/users", "users"],
   ["/audit", "audit"],
   ["/cap-reviews", "cap-reviews"],
+  ["/leave-balances", "leave-balances"],
   ["/calendar", "calendar"],
   ["/attendance", "attendance"],
   ["/attendance/why", "att-why-page"],
@@ -95,7 +96,7 @@ function navItems() {
   if (can.viewAll() || me.isApprover || me.hasTeam) items.push(["#/reports", "nav_reports", "chart"]); // the Permissions report (and Staff Voice figures)
   if (["hr", "admin", "ceo", "chairman", "consultant", "accounts"].includes(me.user.role) || me.isApprover) items.push(["#/attendance/report", "nav_att_report", "chart", me.pendingHr]);
   if (["hr", "admin", "ceo", "chairman", "consultant", "accounts"].includes(me.user.role) || me.isApprover || me.hasTeam) items.push(["#/attendance/online", "nav_att_online", "finger"]);
-  if (["hr", "admin", "accounts", "ceo", "chairman"].includes(me.user.role)) items.push(["#/attendance/allowances", "nav_allowances", "list"], ["#/attendance/overtime", "nav_overtime", "clock"]);
+  if (["hr", "admin", "accounts", "ceo", "chairman"].includes(me.user.role)) items.push(["#/attendance/allowances", "nav_allowances", "list"], ["#/attendance/overtime", "nav_overtime", "clock"], ["#/leave-balances", "lb_title", "leave"]);
   if (can.edit()) items.push(["#/profile-changes", "nav_profile_changes", "check", me.pendingProfileChanges], ["#/cap-reviews", "nav_cap_reviews", "clock", me.pendingCapReviews], ["#/import", "nav_import", "upload"]);
   // HR system updates: the updates log (HR and Admin) and the user guides (everyone — each sees their role's guides)
   items.push(can.edit() ? ["#/hr-updates", "nav_hr_updates", "book"] : ["#/hr-updates/guides", "gd_title", "book"]);

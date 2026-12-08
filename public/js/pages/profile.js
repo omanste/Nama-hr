@@ -14,6 +14,8 @@ import { balanceHero, requestItem } from "./home.js";
 import { render as rerender, refreshMe } from "../app.js";
 import { registerWithHelp, faceIdSupported, faceIdError } from "../checkin.js";
 import { degreesView, coursesView, listEditor, languagesEditor, highestDegree, parseList } from "../quals.js";
+// "2026-12" → "December 2026" / "ديسمبر 2026"
+const monthYear = (ym) => new Intl.DateTimeFormat(getLang() === "ar" ? "ar-OM-u-nu-latn" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(ym + "-01T00:00:00Z"));
 
 const DOC_TYPES = ["civil_id", "passport", "visa", "mol_worker", "resume", "certificate", "course", "contract", "medical", "consent", "other"]; // also the order the categories are listed in
 // staff may add their own papers (a copy of their contract too); payout consents stay with HR (server enforces the same)
@@ -220,9 +222,9 @@ export async function render(el, params, { me, can, opts, query }) {
       h("div", { class: "table-wrap" }, h("table", null,
         h("thead", null, h("tr", null, h("th", null, t("date")), h("th", null, t("action")), h("th", { class: "num" }, t("amount")), h("th", null, t("details")))),
         h("tbody", null, p.ledger.slice().reverse().map((l) => h("tr", null,
-          h("td", { class: "num" }, dmy(l.effective_date)), h("td", null, t("lk_" + l.kind)),
+          h("td", { class: "num" }, dmy(l.effective_date)), h("td", null, l.kind === "accrual" && /^\d{4}-\d{2}$/.test(l.note || "") ? t("lk_accrual_month", { m: monthYear(l.note) }) : t("lk_" + l.kind)),
           h("td", { class: "num", style: { color: l.minutes < 0 ? "var(--bad)" : "var(--ok)" } }, (l.minutes > 0 ? "+" : "") + num(daysOf(l.minutes))),
-          h("td", { class: "muted" }, l.request_id ? h("a", { href: `#/leave/${l.request_id}` }, `#${l.request_id}`) : null, " ", l.kind === "adjustment" ? l.note : ""))))))) : null,
+          h("td", { class: "muted" }, l.request_id ? h("a", { href: `#/leave/${l.request_id}` }, `#${l.request_id}`) : null, " ", ["adjustment", "cap_exception"].includes(l.kind) ? l.note : ""))))))) : null,
 
     h("div", { class: "grid cols2" },
       h("section", { class: "card wide-facts", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_personal")), badgeIfPending(p, "identity"), mayUpload ? h("button", { class: "btn small report-btn", type: "button", title: t("ri_hint"), onclick: () => reportDialog(e, p.files || []) }, "⚠ ", t("ri_button")) : null,

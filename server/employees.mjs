@@ -7,6 +7,7 @@ import { can, canViewEmployee, approvedDepartments } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { isIsoDate, ANNUAL, DAY, fmtDays, addDays, TYPES, clockMin } from "./leave.mjs";
 import { postLedger, leaveSummary, ledgerRows, yearStartFor, balanceOf, pendingMinutes } from "./ledger.mjs";
+import { isDaily, startEarning, accrualInfo, usable, projectBalance, availableFor } from "./accrual.mjs";
 import { tempPassword, hashPassword } from "./auth.mjs";
 import { toCountryCode } from "../public/js/countries.js";
 import { permissionSummary } from "./permissions.mjs";
@@ -210,7 +211,9 @@ export function profile(db, sess, emp, today) {
     shiftSelf: !!(sess.employee && sess.employee.id === emp.id) && maySelfShift(db, emp),
     // the shift today, and a change waiting for a coming day
     shiftToday: shiftOn(db, emp, today), shiftNext: db.prepare("SELECT shift, from_date \"from\" FROM shift_history WHERE employee_id=? AND from_date>? ORDER BY from_date, id DESC LIMIT 1").get(emp.id, today) || null, login: can(sess, "employee.viewAll") ? user : undefined };
-  if (can(sess, "ledger.adjust")) out.ledger = ledgerRows(db, emp.id);
+  out.leave.accrual = accrualInfo(db, emp, today); // daily accrual: earned this year, about 2.5 a month, the cap
+  out.leave.usable = usable(db, out.leave.available);
+  if (can(sess, "ledger.adjust")) out.ledger = ledgerRows(db, emp.id); // the balance history: HR Manager and Admin only
   return out;
 }
 
@@ -295,6 +298,14 @@ export function registerEmployees(api, ctx) {
   });
 
   api.get("/api/employees/:id", (req, res) => send(req, res, 200, profile(db, req.sess, load(req.sess, req.params.id), ctx.today())));
+  // the balance on a date (daily accrual adds what will be earned until then): the request form and "balance as of"
+  api.get("/api/employees/:id/balance", (req, res) => {
+    const emp = load(req.sess, req.params.id), today = ctx.today();
+    const date = isIsoDate(req.query.get("date")) ? req.query.get("date") : today;
+    const exclude = Number(req.query.get("exclude") || 0);
+    const balance = projectBalance(db, emp, date, today), pending = pendingMinutes(db, emp.id, exclude);
+    send(req, res, 200, { date, balance, pending, available: balance - pending, usable: availableFor(db, emp, date, today, exclude) });
+  });
 
   api.post("/api/employees", async (req, res) => {
     need(req.sess, "employee.edit");
@@ -308,7 +319,9 @@ export function registerEmployees(api, ctx) {
       const e = insertEmployee(db, cleanEmployee(db, body, null, { today: ctx.today(), form: true }), req.sess.user.id);
       const today = ctx.today();
       if (opening !== null) postLedger(db, e, { kind: "opening", minutes: Math.round(opening * DAY), date: today, note: "Opening balance", by: req.sess.user.id });
-      else if (e.join_date) postLedger(db, e, { kind: "annual_credit", minutes: ANNUAL, date: today, yearStart: yearStartFor(e, today), note: "Yearly entitlement", by: req.sess.user.id });
+      // daily accrual: a new person earns from their join date (or, with an opening balance, from tomorrow) — no yearly credit
+      if (isDaily(db)) startEarning(db, e, today, { opening: opening !== null });
+      else if (opening === null && e.join_date) postLedger(db, e, { kind: "annual_credit", minutes: ANNUAL, date: today, yearStart: yearStartFor(e, today), note: "Yearly entitlement", by: req.sess.user.id });
       audit(db, req.sess.user.id, "employee.create", "employee", e.id, null, e);
       return e;
     });
@@ -385,8 +398,10 @@ export function registerEmployees(api, ctx) {
       }
       const e = getEmployee(db, cur.id);
       deactivateIfLeft(db, e);
-      const hasStart = db.prepare("SELECT 1 FROM leave_ledger WHERE employee_id=? AND kind IN ('annual_credit','opening')").get(e.id);
-      if (e.join_date && !hasStart) {
+      const hasStart = db.prepare("SELECT 1 FROM leave_ledger WHERE employee_id=? AND kind IN ('annual_credit','opening','accrual','accrual_reset')").get(e.id);
+      // daily accrual: a join date entered now for an existing person starts the earning from tomorrow
+      if (isDaily(db)) startEarning(db, e, ctx.today(), { opening: true });
+      else if (e.join_date && !hasStart) {
         const today = ctx.today();
         postLedger(db, e, { kind: "annual_credit", minutes: ANNUAL, date: today, yearStart: yearStartFor(e, today), note: "Yearly entitlement", by: req.sess.user.id });
       }
@@ -493,6 +508,7 @@ export function registerEmployees(api, ctx) {
       db.prepare("UPDATE departments SET head_employee_id=NULL WHERE head_employee_id=?").run(cur.id);
       db.prepare("DELETE FROM leave_ledger WHERE employee_id=?").run(cur.id);
       db.prepare("DELETE FROM cap_reviews WHERE employee_id=?").run(cur.id);
+      db.prepare("DELETE FROM leave_accrual WHERE employee_id=?").run(cur.id); db.prepare("DELETE FROM accrual_switch WHERE employee_id=?").run(cur.id);
       // the family (added by mistake with the record): their visas, their papers, then them (each points at the other)
       db.prepare("UPDATE dependents SET photo_file_id=NULL WHERE employee_id=?").run(cur.id);
       db.prepare("DELETE FROM dependent_visas WHERE dependent_id IN (SELECT id FROM dependents WHERE employee_id=?)").run(cur.id);

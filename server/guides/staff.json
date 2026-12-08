@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.18",
+ "version": "1.19",
  "updated": "2026-12-08",
- "hash": "650f78ce2dad55fb",
+ "hash": "5e205896b9e5f4e9",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الإجازة تُستحق يوماً بيوم: نحو 2.5 يوم شهرياً حتى 60",
+   "en": "Leave earned day by day: about 2.5 days a month, up to 60"
+  },
   {
    "ar": "عائلتك وتأشيراتهم: إضافة أفراد العائلة ورفع تأشيراتهم",
    "en": "Your family and their visas: add family members and upload their visas"
@@ -31,10 +35,6 @@
   {
    "ar": "الحضور: لماذا انخفضت نسبة الالتزام وماذا تفعل",
    "en": "Attendance: why the compliance rate is low, and what to do"
-  },
-  {
-   "ar": "شاشة «اضغط السماح» قبل سؤال الهاتف عن الموقع",
-   "en": "Press Allow screen before the phone asks for location"
   }
  ],
  "intro": [],
@@ -513,6 +513,14 @@
        "text": {
         "ar": "من «الرئيسية» اضغط «طلب إجازة»، واختر النوع والتاريخ واكتب السبب ثم أرسل. يقرر طلبك مديرك المباشر (بعد رئيس القسم إن وُجد)، وقراره نهائي:",
         "en": "On “Home” press “Apply for leave”, choose the type and dates, write the reason and send. Your direct manager decides (after your department head, if there is one), and the decision is final:"
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "رصيدك يُستحق يوماً بيوم: نحو 2.5 يوم شهرياً (30 يوماً في السنة) حتى 60 يوماً. ترى في «الرئيسية» المتاح للطلب بخانتين عشريتين و«المستحق هذا العام». عند الطلب يُحسب رصيدك في يوم بداية الإجازة، بما فيه ما ستستحقه حتى ذلك اليوم، بأيام كاملة.",
+        "en": "Your leave is earned day by day: about 2.5 days a month (30 a year), up to 60 days. “Home” shows what you can request, with 2 decimals, and “Accrued this year”. A request uses your balance on the leave's first day, including what you'll have earned by then, in whole days."
        }
       },
       {

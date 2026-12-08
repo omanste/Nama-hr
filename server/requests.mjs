@@ -14,6 +14,7 @@ import { blockedOverlap } from "./calendar.mjs";
 import { dayShift, isRestDay } from "./shifts.mjs";
 import { overtimeRates } from "./overtime.mjs";
 import { runLeaveReminders } from "./leave-remind.mjs";
+import { availableFor } from "./accrual.mjs";
 
 export const TYPE_NAMES = {
   annual: ["إجازة سنوية", "Annual leave"], early: ["مغادرة مبكرة", "Early leave"], late: ["تأخير في الحضور", "Late arrival"], break: ["استئذان خلال الدوام", "Personal break"], emergency: ["إجازة اضطرارية", "Emergency leave"],
@@ -236,7 +237,8 @@ export function validateRequest(db, emp, body, today) {
   if (TYPES[type].effect === "deduct") {
     const from = eligibleFrom(emp.join_date);
     if (from && start < from) throw err(409, "not_eligible_yet", `Leave is available from ${dmy(from)} (${from})`);
-    const available = balanceOf(db, emp.id) - pendingMinutes(db, emp.id);
+    // the balance on the first day of the leave (daily accrual adds what is earned until then), less pending requests
+    const available = availableFor(db, emp, start, today);
     if (minutes > available) throw err(409, "insufficient_balance", `This exceeds your available balance (${fmtDays(available)} days)`);
   }
   return { type, start_date: start, end_date: end, early_time: time, end_time: endTime, minutes, relation, event_date: TYPES[type].event ? eventDate : null, comp_choice: compChoice };
@@ -457,7 +459,7 @@ export function registerRequests(api, ctx) {
           const final = ["admin", ...TOP].includes(sess.user.role); // Admin, the CEO and the Chairman decide for good
           // the balance is checked at every step, so a manager isn't asked to pass on what can't be granted
           if (TYPES[r.type].effect === "deduct") {
-            const available = balanceOf(db, emp.id) - pendingMinutes(db, emp.id, r.id);
+            const available = availableFor(db, emp, r.start_date, ctx.today(), r.id);
             if (r.minutes > available) throw err(409, "insufficient_balance", `The balance is no longer enough (${fmtDays(available)} days available)`);
           }
           // the department head approved first: now the department's manager (the usual approver) decides
@@ -504,7 +506,7 @@ export function registerRequests(api, ctx) {
           }
           const effect = TYPES[r.type].effect;
           if (effect === "deduct") {
-            const available = balanceOf(db, emp.id) - pendingMinutes(db, emp.id, r.id);
+            const available = availableFor(db, emp, r.start_date, ctx.today(), r.id);
             if (r.minutes > available) throw err(409, "insufficient_balance", `The balance is no longer enough (${fmtDays(available)} days available)`);
             postLedger(db, emp, { kind: r.type === "emergency" ? "emergency_leave" : "annual_leave", minutes: -r.minutes, date: r.start_date, requestId: r.id, by: sess.user.id });
           } else if (effect === "credit" && r.comp_choice !== "pay") {
@@ -712,7 +714,7 @@ export function registerRequests(api, ctx) {
       else {
         const effect = TYPES[r.type].effect;
         if (effect === "deduct") {
-          const available = balanceOf(db, emp.id) - pendingMinutes(db, emp.id, r.id);
+          const available = availableFor(db, emp, r.start_date, ctx.today(), r.id);
           if (r.minutes > available) throw err(409, "insufficient_balance", `The balance is not enough (${fmtDays(available)} days available)`);
           postLedger(db, emp, { kind: r.type === "emergency" ? "emergency_leave" : "annual_leave", minutes: -r.minutes, date: r.start_date, requestId: r.id, note: `Corrected by Admin: ${reason}`, by: sess.user.id });
         } else if (effect === "credit" && r.comp_choice !== "pay") postLedger(db, emp, { kind: "comp_credit", minutes: DAY, date: r.start_date, requestId: r.id, note: `Corrected by Admin: ${reason}`, by: sess.user.id });
@@ -772,7 +774,7 @@ export function registerRequests(api, ctx) {
       if (db.prepare(`SELECT 1 FROM leave_requests WHERE employee_id=? AND id<>? AND type<>'comp_day' AND status IN ${ACTIVE} AND start_date<=? AND end_date>=?`).get(r.employee_id, r.id, end, start))
         throw err(409, "overlap", "The new dates overlap another request");
       const emp = getEmployee(db, r.employee_id);
-      const available = balanceOf(db, emp.id) - pendingMinutes(db, emp.id, r.id);
+      const available = availableFor(db, emp, start, ctx.today(), r.id); // on the new first day
       if (r.minutes > available) throw err(409, "insufficient_balance", `The balance is no longer enough (${fmtDays(available)} days available)`);
       postLedger(db, emp, { kind: "annual_leave", minutes: -r.minutes, date: start, requestId: r.id, by: sess.user.id });
       db.prepare("UPDATE leave_requests SET start_date=?, end_date=?, minutes=?, status='approved', decided_by=?, decided_at=?, decision_comment=? WHERE id=?")

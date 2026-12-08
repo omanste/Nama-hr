@@ -240,7 +240,7 @@ export function summarize(rows, pendingMinutes, yearStart) {
   const remaining = sum(rows);
   return {
     carried: sum(before) + sum(of("cap_forfeit")),
-    entitlement: sum(of("annual_credit", "opening")),
+    entitlement: sum(of("annual_credit", "opening", "accrual", "accrual_reset", "cap_exception")),
     extra: sum(of("comp_credit")),
     used: -sum(of("annual_leave", "emergency_leave", "early_leave", "reversal").filter((r) => r.kind !== "reversal" || r.minutes > 0)),
     adjustments: sum(of("adjustment")),

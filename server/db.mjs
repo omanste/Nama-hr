@@ -357,6 +357,15 @@ const MIGRATIONS = [
   // 60: the manager's reminder before an approved leave starts: one per request and start date (a postponed leave is
   // reminded again for its new dates)
   "CREATE TABLE leave_reminders(request_id INTEGER NOT NULL, start_date TEXT NOT NULL, sent_at TEXT NOT NULL, PRIMARY KEY(request_id, start_date));",
+  // 61: annual leave earned every day: the first day each person earns, one row per person and day counted (the key that
+  // keeps a day from being counted twice), HR's confirmation of each person before the switch from the yearly credit
+  `ALTER TABLE employees ADD COLUMN accrual_from TEXT;
+   CREATE TABLE leave_accrual(employee_id INTEGER NOT NULL REFERENCES employees(id), date TEXT NOT NULL, days REAL NOT NULL DEFAULT 0,
+     over REAL NOT NULL DEFAULT 0, skip TEXT, PRIMARY KEY(employee_id, date));
+   CREATE TABLE accrual_switch(employee_id INTEGER PRIMARY KEY REFERENCES employees(id), confirmed_by INTEGER, confirmed_at TEXT NOT NULL, note TEXT);
+   ALTER TABLE cap_reviews ADD COLUMN source TEXT NOT NULL DEFAULT 'credit';`,
+  // 62: a balance review can also end with the days paid in cash
+  (db) => rebuildWithCheck(db, "cap_reviews", "CHECK(status IN ('pending','forfeited','kept'))", "CHECK(status IN ('pending','forfeited','kept','paid'))"),
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

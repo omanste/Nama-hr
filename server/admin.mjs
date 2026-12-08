@@ -1,4 +1,5 @@
 /* Admin: departments (with approvers), settings, user accounts. */
+import { accrualSettings } from "./accrual.mjs";
 import { attReminders, cleanReminders } from "./checkin.mjs";
 import { tx, getSetting, setSetting } from "./db.mjs";
 import { send, readJson, HttpError } from "./http.mjs";
@@ -72,6 +73,8 @@ export function readSettings(db) {
     shifts: shiftDefs(db), emergency_relations: relationList(db), dependent_relations: dependentRelationList(db), family_alerts: familyAlerts(db), remind_before_out_min: getSetting(db, "remind_before_out_min", 10),
     // days before an approved leave starts that the manager and department head are reminded
     leave_remind_days: getSetting(db, "leave_remind_days", 2),
+    // annual leave earned daily: days a year, the cap, the warning, unpaid days, whole / half days (the mode changes only by the switch)
+    leave_accrual: accrualSettings(db),
     // Face ID / fingerprint at check-in: required (default), optional, or off — HR can exempt a person on their profile
     faceid_mode: faceidMode(db),
     // check-in verification for everyone (each person can be set apart on their profile): photo, Face ID, location
@@ -204,7 +207,7 @@ export function registerAdmin(api, ctx) {
   api.put("/api/settings", async (req, res) => {
     need(req.sess, "settings.edit");
     const b = await readJson(req);
-    const allowed = ["dependent_relations", "family_alerts", "managers_approver_employee_id", "managers_approver_title", "chairman_employee_id", "ceo_final_types", "att_sites", "late_grace_min", "remind_checkin_min", "remind_checkout_min", "remind_before_out_min", "leave_remind_days", "att_reminders", "shifts", "emergency_relations", "faceid_mode", "verify", "verify_photo", "verify_faceid", "verify_location", "contract_types", "shift_1_start", "shift_1_end", "shift_2_start", "shift_2_end", "shift_3_start", "shift_3_end", "shift_4_start", "shift_4_end", "ramadan_start", "ramadan_end", "ramadan_hours", "attendance_start", "shift_self_select", "official_holidays", "org_chart_staff", "pantry_daily_email"];
+    const allowed = ["dependent_relations", "family_alerts", "managers_approver_employee_id", "managers_approver_title", "chairman_employee_id", "ceo_final_types", "att_sites", "late_grace_min", "remind_checkin_min", "remind_checkout_min", "remind_before_out_min", "leave_remind_days", "leave_accrual", "att_reminders", "shifts", "emergency_relations", "faceid_mode", "verify", "verify_photo", "verify_faceid", "verify_location", "contract_types", "shift_1_start", "shift_1_end", "shift_2_start", "shift_2_end", "shift_3_start", "shift_3_end", "shift_4_start", "shift_4_end", "ramadan_start", "ramadan_end", "ramadan_hours", "attendance_start", "shift_self_select", "official_holidays", "org_chart_staff", "pantry_daily_email"];
     if ("official_holidays" in b) {
       if (!Array.isArray(b.official_holidays) || !b.official_holidays.every((x) => x && isIsoDate(x.date))) throw invalid("official_holidays", "each holiday needs a valid date");
       b.official_holidays = b.official_holidays.map((x) => ({ date: x.date, name: String(x.name || "").trim().slice(0, 80) })).sort((x, y) => (x.date < y.date ? -1 : 1));
@@ -231,6 +234,19 @@ export function registerAdmin(api, ctx) {
     if ("managers_approver_title" in b && !["ceo", "chairman"].includes(b.managers_approver_title)) throw invalid("managers_approver_title", "title must be ceo or chairman");
     if ("chairman_employee_id" in b && b.chairman_employee_id !== null && !getEmployee(db, b.chairman_employee_id)) throw invalid("chairman_employee_id", "unknown employee");
     if ("late_grace_min" in b && !(Number.isInteger(b.late_grace_min) && b.late_grace_min >= 0 && b.late_grace_min <= 60)) throw invalid("late_grace_min", "grace must be 0–60 minutes");
+    if ("leave_accrual" in b) {
+      const a = b.leave_accrual, cur = accrualSettings(db);
+      if (!a || typeof a !== "object") throw invalid("leave_accrual", "leave accrual settings expected");
+      const KEYS = ["days_per_year", "cap_days", "warn_days", "skip_unpaid", "request_step"];
+      for (const k of Object.keys(a)) if (!KEYS.includes(k)) throw invalid("leave_accrual", `${k} can't be changed here`);
+      const n = { ...cur, ...a };
+      if (!(Number.isFinite(n.days_per_year) && n.days_per_year > 0 && n.days_per_year <= 60)) throw invalid("days_per_year", "Days a year: 1–60");
+      if (!(Number.isFinite(n.cap_days) && n.cap_days >= n.days_per_year && n.cap_days <= 365)) throw invalid("cap_days", "The cap must be at least the days a year, at most 365");
+      if (!(Number.isFinite(n.warn_days) && n.warn_days > 0 && n.warn_days < n.cap_days)) throw invalid("warn_days", "The warning must be below the cap");
+      if (typeof n.skip_unpaid !== "boolean") throw invalid("skip_unpaid", "true or false");
+      if (!["whole", "half"].includes(n.request_step)) throw invalid("request_step", "whole or half");
+      b.leave_accrual = n;
+    }
     if ("leave_remind_days" in b && !(Number.isInteger(b.leave_remind_days) && b.leave_remind_days >= 0 && b.leave_remind_days <= 30)) throw invalid("leave_remind_days", "0–30 days");
     if ("faceid_mode" in b && !FACEID_MODES.includes(b.faceid_mode)) throw invalid("faceid_mode", "required, optional or off");
     if ("verify" in b) {

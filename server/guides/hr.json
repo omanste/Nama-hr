@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.23",
+ "version": "1.24",
  "updated": "2026-12-08",
- "hash": "79bcb54dc90641aa",
+ "hash": "9955c0785d60533d",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "أرصدة الإجازات والاستحقاق اليومي والتحويل؛ مراجعة الأرصدة: الصرف النقدي",
+   "en": "Leave balances, daily accrual and the switch-over; balance reviews: pay in cash"
+  },
   {
    "ar": "فترة «معفي من الحضور» وتقويم إجازات الفريق",
    "en": "Exempt from attendance shift and the team leave calendar"
@@ -31,10 +35,6 @@
   {
    "ar": "الحضور: نسبة الالتزام في التقرير تفتح أسبابها للفترة نفسها",
    "en": "Attendance: the report's compliance % opens its reasons for the same period"
-  },
-  {
-   "ar": "قائمة طلبات الضيافة: سطر لكل طلب مع الأوقات والمدة",
-   "en": "Hospitality order list: one line per order with times and duration"
   }
  ],
  "intro": [
@@ -305,8 +305,99 @@
       {
        "type": "p",
        "text": {
-        "ar": "من تجاوز رصيده 60 يوماً عند تاريخ تعيينه يظهر في «مراجعة الأرصدة» لتقرر الإبقاء على الزيادة لحاجة العمل أو غير ذلك. لا يُحذف شيء تلقائياً.",
-        "en": "Anyone over 60 days at their join anniversary shows in “Balance reviews”, so you decide whether to keep the excess for work needs. Nothing is removed automatically."
+        "ar": "من تجاوز رصيده 60 يوماً يظهر في «مراجعة الأرصدة». لا يُحذف شيء تلقائياً. القرار لك مع ذكر السبب:",
+        "en": "Anyone over the 60-day cap shows in “Balance reviews”. Nothing is removed automatically. You decide, with a reason:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "احتفاظ — لمصلحة العمل",
+         "صرف نقدي",
+         "إسقاط"
+        ],
+        "en": [
+         "Keep — work needs",
+         "Pay in cash",
+         "Forfeit"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "مع الاستحقاق اليومي: يتوقف الرصيد عند 60 يوماً، وما يُستحق فوقها يُجمع في مراجعة واحدة للشخص. «احتفاظ» يضيفه إلى الرصيد استثناءً، و«صرف نقدي» و«إسقاط» يسجّلان القرار دون تغيير الرصيد.",
+        "en": "With daily accrual: the balance stops at 60 days and what is earned above it is gathered in one review per person. “Keep” adds it to the balance as an exception; “Pay in cash” and “Forfeit” record the decision without changing the balance."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "أرصدة الإجازات والاستحقاق اليومي",
+      "en": "Leave balances and daily accrual"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "القائمة › «أرصدة الإجازات»: لكل موظف المستحق هذا العام والمأخوذ وقيد الموافقة والرصيد والمتاح للطلب وما فوق الحد. اختر «الرصيد في» تاريخاً لاحقاً لترى الرصيد بما سيُستحق حتى ذلك اليوم، وصفِّ حسب القسم، ثم صدّر Excel أو PDF.",
+        "en": "Menu › “Leave balances”: for each person the leave accrued this year, taken, pending, the balance, available to request and over the cap. Pick a later “Balance as of” date to see the balance with what will be earned by then, filter by department, and export to Excel or PDF."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الاستحقاق اليومي: 30 يوماً في السنة تُستحق يوماً بيوم (نحو 2.5 يوم شهرياً) من تاريخ التعيين، حتى 60 يوماً، مع تنبيه للموظف والموارد البشرية عند 55. أيام الإجازة غير المدفوعة لا تُستحق عنها إجازة، ويتوقف الاستحقاق عند آخر يوم عمل لمن ترك العمل.",
+        "en": "Daily accrual: 30 days a year earned day by day (about 2.5 days a month) from the join date, up to 60 days, with a warning to the person and HR at 55. Unpaid leave days earn nothing, and earning stops on a leaver's last working day."
+       }
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "عُيّن هذا العام: يُعاد حساب رصيده من تاريخ تعيينه (يُسترد الرصيد السنوي المقدَّم ويُضاف ما استحقه فعلاً، وتبقى الإجازات المأخوذة مخصومة)",
+         "عُيّن قبل ذلك: يبقى رصيده كما هو، ويبدأ استحقاقه اليومي في ذكرى تعيينه القادمة",
+         "بلا تاريخ تعيين: لا يبدأ الاستحقاق حتى تُدخل التاريخ"
+        ],
+        "en": [
+         "Joined this year: recalculated from the join date (the yearly credit given in advance is taken back and what was really earned is added; leave already taken stays deducted)",
+         "Joined before: the balance stays exactly as it is; daily earning starts at the next join anniversary",
+         "No join date: earning doesn't start until you enter it"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "التحويل (مرة واحدة): في أسفل «أرصدة الإجازات» بطاقة «التحويل إلى الاستحقاق اليومي» تعرض كل موظف قبل أي تغيير. راجع أرصدة من عُيّن قبل هذا العام: «تأكيد الرصيد» أو «تعديل الرصيد» مع ذكر السبب (يُسجَّل). بعد تأكيد الجميع يطبّق مدير النظام التحويل من «الإعدادات › الإجازات»، وتُؤخذ نسخة احتياطية أولاً.",
+        "en": "The switch (once): at the bottom of “Leave balances” the “Switch to daily accrual” card shows every person before anything changes. Check the balances of staff who joined before this year: “Confirm balance”, or “Adjust balance” with a reason (logged). Once all are confirmed, Admin applies the switch from “Settings › Leave”; a backup is taken first."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "تأكيد الرصيد",
+         "تأكيد المحدَّدين",
+         "تطبيق التحويل"
+        ],
+        "en": [
+         "Confirm balance",
+         "Confirm selected",
+         "Apply the switch"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "حركة الرصيد (ومنها سطر «استحقاق — <الشهر>» لكل شهر) تظهر لمدير الموارد البشرية ومدير النظام فقط في ملف الموظف؛ الموظف ومديره يرون الأرقام فقط.",
+        "en": "The balance history (with one “Accrual — <month>” line a month) shows only to the HR Manager and Admin on the profile; the person and their manager see only the figures."
        }
       }
      ]

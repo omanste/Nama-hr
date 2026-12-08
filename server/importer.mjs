@@ -1,5 +1,6 @@
 /* Excel import: the browser parses the sheet and sends rows (arrays of cells) plus a column mapping
  * {field: columnIndex}. The server normalises, validates and, on commit, creates everything in one transaction. */
+import { startEarning } from "./accrual.mjs";
 import { tx, getSetting, setSetting } from "./db.mjs";
 import { send, readJson, HttpError } from "./http.mjs";
 import { can } from "./perm.mjs";
@@ -241,6 +242,7 @@ export function registerImport(api, ctx) {
         if (manager) managerOf.push([emp.id, manager]);
         // booked on the import date so the first yearly credit is the next anniversary after the import (spec §6)
         postLedger(db, emp, { kind: "opening", minutes: Math.round((opening_days || 0) * DAY), date: ctx.today(), note: `Imported balance as of ${b.asOf}`, by });
+        startEarning(db, emp, ctx.today(), { opening: true }); // daily accrual (after the switch): from tomorrow
         created++;
         if (b.createLogins) {
           const username = emp.emp_no.toLowerCase().replace(/[^a-z0-9._-]/g, "");

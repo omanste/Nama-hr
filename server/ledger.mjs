@@ -32,3 +32,7 @@ export function leaveSummary(db, emp, today) {
   for (const k of Object.keys(byType)) if (!byType[k] && !appliesTo(emp, k)) delete byType[k];
   return { ...s, yearStart, eligibleFrom: eligibleFrom(emp.join_date), probationEnd: probationEnd(emp.join_date), byType };
 }
+
+/** Days earned by working on a holiday (and their reversals): compensatory rest, kept outside the 60-day cap. */
+export const compMinutes = (db, empId) => db.prepare(`SELECT coalesce(sum(minutes),0) n FROM leave_ledger WHERE employee_id=? AND (kind='comp_credit'
+    OR (kind='reversal' AND request_id IN (SELECT id FROM leave_requests WHERE type='comp_day')))`).get(empId).n;

@@ -28,6 +28,15 @@ export async function render(el, _p, { me, query }) {
     ? select("deputy_user_id", [["", "—"], ...cover.candidates.map((u) => [u.id, nm(u) || u.username])], "") : null;
   const L = prof.leave, emp = prof.employee;
   const today = todayIso();
+  // daily accrual: what can be used is the balance on the request's start date (days still to be earned count), in the
+  // whole / half-day steps set by HR
+  const daily = L.accrual && L.accrual.mode === "daily";
+  let avail = L.usable ?? L.available, availFor = today;
+  const refreshAvail = async () => {
+    if (!daily || !start.value || start.value === availFor) return;
+    const d = start.value;
+    try { const b = await api.get(`/api/employees/${emp.id}/balance?date=${d}`); if (start.value === d) { avail = b.usable; availFor = d; update(); } } catch { /* keep the last figure */ }
+  };
   const notYet = L.eligibleFrom && L.eligibleFrom > today;
   const allowed = (k) => appliesTo(emp, k);
   let type = RULES[query.get("type")] && allowed(query.get("type")) ? query.get("type") : notYet ? "sick" : "annual";
@@ -66,14 +75,14 @@ export async function render(el, _p, { me, query }) {
   function update() {
     const R = RULES[type], m = minutes(), d = dayCount(start.value, end.value);
     const max = R.relation === "list" ? BEREAVEMENT[relList.value] : R.max;
-    const over = R.deduct && m > L.available;
+    const over = R.deduct && m > avail;
     const blocked = R.deduct && L.eligibleFrom && start.value < L.eligibleFrom;
     const bad = R.range && (d < 1 || (max && d > max));
     calc.replaceChildren(...[
       h("dl", { class: "facts" },
         h("div", null, h("dt", null, t("this_request")), h("dd", { class: "num" }, R.hours ? t("hours", { n: num(m / 60) }) : daysText(m))),
-        R.deduct ? h("div", null, h("dt", null, t("bal_available")), h("dd", { class: "num" }, balText(L.available))) : null,
-        R.deduct ? h("div", null, h("dt", null, t("available_after")), h("dd", { class: "num", style: { color: over ? "var(--bad)" : null } }, balText(L.available - m))) : null,
+        R.deduct ? h("div", null, h("dt", null, daily && availFor !== today ? t("bal_on_date", { d: dmy(availFor) }) : t("bal_available")), h("dd", { class: "num" }, balText(avail))) : null,
+        R.deduct ? h("div", null, h("dt", null, t("available_after")), h("dd", { class: "num", style: { color: over ? "var(--bad)" : null } }, balText(avail - m))) : null,
         max ? h("div", null, h("dt", null, t("max_allowed")), h("dd", { class: "num" }, t("up_to", { n: t("days", { n: max }) }))) : null),
       h("p", { class: "sub", style: { margin: "10px 0 0" } }, t("rule_" + type, { n: num(settings.early_free_hours_month ?? 4) }), R.unpaid ? ` · ${t("unpaid_note")}` : ""),
       R.deduct && d > 0 && workDays(start.value, end.value) < d ? h("p", { class: "sub", style: { margin: "4px 0 0" } }, t("holidays_excluded")) : null,
@@ -107,6 +116,7 @@ export async function render(el, _p, { me, query }) {
     if (i === start && end.value < start.value) end.value = start.value;
     if (i === date && type === "early") fillTimes();
     end.min = start.value; update();
+    if (i === start) refreshAvail();
   });
 
   const form = h("form", { class: "form", novalidate: true, onsubmit: async (ev) => {

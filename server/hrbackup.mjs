@@ -89,6 +89,9 @@ export function buildBackup(ctx, { type = "full", photos = false, by = null } = 
     ledger: all("SELECT * FROM leave_ledger ORDER BY id").map((l) => ({ ...without(l, "id", "employee_id", "request_id", "created_by", "file_id"),
       employee: E(l.employee_id), request: R(l.request_id), created_by: U(l.created_by), file: F(l.file_id) })),
     cap_reviews: all("SELECT * FROM cap_reviews ORDER BY id").map((c) => ({ ...without(c, "id", "employee_id", "decided_by"), employee: E(c.employee_id), decided_by: U(c.decided_by) })),
+    // the days counted for the daily leave accrual (the key that keeps a day from being counted twice) and HR's switch checks
+    accrual: all("SELECT * FROM leave_accrual ORDER BY employee_id, date").map((a) => ({ ...without(a, "employee_id"), employee: E(a.employee_id) })),
+    accrual_switch: all("SELECT * FROM accrual_switch").map((a) => ({ ...without(a, "employee_id", "confirmed_by"), employee: E(a.employee_id), confirmed_by: U(a.confirmed_by) })),
   };
   sections.calendar = {
     events: all("SELECT * FROM calendar_events ORDER BY id").map((c) => ({ ...without(c, "id", "created_by"), created_by: U(c.created_by) })),
@@ -355,7 +358,9 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
       }
       for (const l of S.requests.ledger || []) {
         const emp = empId(l.employee); if (!emp) continue;
-        const ex = one("SELECT * FROM leave_ledger WHERE employee_id=? AND kind=? AND effective_date IS ? AND minutes=? AND created_at=?", emp, l.kind, l.effective_date, l.minutes, l.created_at);
+        // a month's accrual line is updated every day: it is the same line whatever its amount
+        const ex = l.kind === "accrual" ? one("SELECT * FROM leave_ledger WHERE employee_id=? AND kind='accrual' AND note=?", emp, l.note)
+          : one("SELECT * FROM leave_ledger WHERE employee_id=? AND kind=? AND effective_date IS ? AND minutes=? AND created_at=?", emp, l.kind, l.effective_date, l.minutes, l.created_at);
         const { employee, request, created_by, file, ...row } = l;
         upsert("requests", "leave_ledger", ex, { ...row, employee_id: emp, request_id: reqId(request), created_by: userId(created_by), file_id: fileId(file) });
       }
@@ -364,6 +369,15 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
         const ex = one("SELECT * FROM cap_reviews WHERE employee_id=? AND year_start=?", emp, c.year_start);
         const { employee, decided_by, ...row } = c;
         upsert("requests", "cap_reviews", ex, { ...row, employee_id: emp, decided_by: userId(decided_by) });
+      }
+      for (const a of S.requests.accrual || []) {
+        const emp = empId(a.employee); if (!emp) continue;
+        db.prepare("INSERT INTO leave_accrual(employee_id,date,days,over,skip) VALUES(?,?,?,?,?) ON CONFLICT(employee_id,date) DO UPDATE SET days=excluded.days, over=excluded.over, skip=excluded.skip")
+          .run(emp, a.date, a.days, a.over || 0, a.skip || null);
+      }
+      for (const a of S.requests.accrual_switch || []) {
+        const emp = empId(a.employee); if (!emp) continue;
+        db.prepare("INSERT OR REPLACE INTO accrual_switch(employee_id,confirmed_by,confirmed_at,note) VALUES(?,?,?,?)").run(emp, userId(a.confirmed_by), a.confirmed_at, a.note || null);
       }
       // request attachments point at their request
       if (pick.has("documents")) for (const f of S.documents.files || []) if (f.request && fileMap.has(f.key) && reqId(f.request)) db.prepare("UPDATE files SET request_id=? WHERE id=?").run(reqId(f.request), fileMap.get(f.key));

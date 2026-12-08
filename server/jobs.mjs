@@ -6,7 +6,7 @@ import { sendRaw, send, readJson, HttpError } from "./http.mjs";
 import { can } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { ANNUAL, DAY, dueCredits, capForfeit, probationEnd, addDays, fmtDays, todayMuscat } from "./leave.mjs";
-import { postLedger, balanceOf } from "./ledger.mjs";
+import { postLedger, balanceOf, compMinutes } from "./ledger.mjs";
 import { notify, hrTeam, cleanNotifications } from "./notify.mjs";
 import { runBirthdayAlerts } from "./calendar.mjs";
 import { runWeeklyAttendance } from "./attendance.mjs";
@@ -15,6 +15,7 @@ import { clockMin } from "./leave.mjs";
 import { syncLeaveStatus } from "./employees.mjs";
 import { runFamilyCheck } from "./family.mjs";
 import { runLeaveReminders } from "./leave-remind.mjs";
+import { runLeaveAccrual, isDaily } from "./accrual.mjs";
 
 const dmy = (iso) => iso.split("-").reverse().join("/");
 
@@ -96,9 +97,7 @@ export function runAnniversaries(ctx, today) {
 
 /** Days above the 60-day cap, not counting days earned by working on holidays (compensatory rest stays outside the cap). */
 export function cappedExcess(db, empId) {
-  const comp = db.prepare(`SELECT coalesce(sum(minutes),0) n FROM leave_ledger WHERE employee_id=? AND (kind='comp_credit'
-    OR (kind='reversal' AND request_id IN (SELECT id FROM leave_requests WHERE type='comp_day')))`).get(empId).n;
-  return capForfeit(balanceOf(db, empId) - comp);
+  return capForfeit(balanceOf(db, empId) - compMinutes(db, empId));
 }
 
 export function registerCapReviews(api, ctx) {
@@ -119,7 +118,7 @@ export function registerCapReviews(api, ctx) {
   api.post("/api/cap-reviews/:id", async (req, res) => {
     if (!can(req.sess, "ledger.adjust")) throw new HttpError(403, "forbidden", "You do not have permission for this");
     const { decision, reason } = await readJson(req);
-    if (!["keep", "forfeit"].includes(decision)) throw Object.assign(new HttpError(400, "invalid", "decision must be keep or forfeit"), { field: "decision" });
+    if (!["keep", "forfeit", "pay"].includes(decision)) throw Object.assign(new HttpError(400, "invalid", "decision must be keep, forfeit or pay"), { field: "decision" });
     if (!String(reason || "").trim()) throw Object.assign(new HttpError(400, "invalid", "A reason is required"), { field: "reason" });
     const out = tx(db, () => {
       const r = db.prepare("SELECT * FROM cap_reviews WHERE id=?").get(Number(req.params.id));
@@ -128,18 +127,25 @@ export function registerCapReviews(api, ctx) {
       const emp = db.prepare("SELECT * FROM employees WHERE id=?").get(r.employee_id);
       if (req.sess.employee && req.sess.employee.id === emp.id) throw new HttpError(403, "forbidden", "You can't decide your own balance review");
       let minutes = 0;
-      if (decision === "forfeit") {
+      const note = String(reason).trim().slice(0, 500);
+      if (r.source === "accrual") {
+        // days earned over the cap were never added: forfeit / pay records the decision; an exception adds them
+        minutes = r.excess;
+        if (decision === "keep") postLedger(db, emp, { kind: "cap_exception", minutes: r.excess, date: ctx.today(), note, by: req.sess.user.id });
+      } else if (decision === "forfeit" || decision === "pay") {
         minutes = Math.min(r.excess, cappedExcess(db, emp.id)); // never more than is over the cap today
-        if (minutes > 0) postLedger(db, emp, { kind: "cap_forfeit", minutes: -minutes, date: ctx.today(), yearStart: r.year_start, note: String(reason).trim().slice(0, 500), by: req.sess.user.id });
+        if (minutes > 0) postLedger(db, emp, { kind: decision === "pay" ? "encashment" : "cap_forfeit", minutes: -minutes, date: ctx.today(), yearStart: r.year_start, note, by: req.sess.user.id });
       }
-      db.prepare("UPDATE cap_reviews SET status=?, reason=?, decided_by=?, decided_at=? WHERE id=?").run(decision === "keep" ? "kept" : "forfeited", String(reason).trim().slice(0, 500), req.sess.user.id, new Date().toISOString(), r.id);
+      db.prepare("UPDATE cap_reviews SET status=?, reason=?, decided_by=?, decided_at=? WHERE id=?").run({ keep: "kept", forfeit: "forfeited", pay: "paid" }[decision], note, req.sess.user.id, new Date().toISOString(), r.id);
       audit(db, req.sess.user.id, `cap_review.${decision}`, "employee", emp.id, r, { decision, reason, minutes });
       return { emp, minutes };
     });
     const user = db.prepare("SELECT id FROM users WHERE employee_id=? AND active=1").get(out.emp.id);
     if (user) notify(ctx, [user.id], decision === "keep"
       ? { title_ar: "تم الاحتفاظ برصيدك الزائد", title_en: "Your extra leave balance was kept", body_ar: String(reason), body_en: String(reason), link: "#/me" }
-      : { title_ar: "سقط جزء من رصيد الإجازة", title_en: "Part of your leave balance was forfeited", body_ar: `${fmtDays(out.minutes)} يوم — ${reason}`, body_en: `${fmtDays(out.minutes)} days — ${reason}`, link: "#/me" });
+      : decision === "pay"
+        ? { title_ar: "ستُصرف أيام الإجازة الزائدة نقداً", title_en: "Your extra leave days will be paid", body_ar: `${fmtDays(out.minutes)} يوم — ${reason}`, body_en: `${fmtDays(out.minutes)} days — ${reason}`, link: "#/me" }
+        : { title_ar: "سقط جزء من رصيد الإجازة", title_en: "Part of your leave balance was forfeited", body_ar: `${fmtDays(out.minutes)} يوم — ${reason}`, body_en: `${fmtDays(out.minutes)} days — ${reason}`, link: "#/me" });
     send(req, res, 200, { ok: true, forfeited: out.minutes });
   });
 }
@@ -230,11 +236,13 @@ const muscatTime = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Musc
 export function registerJobs(api, ctx) {
   const { env } = ctx;
   if (env.NO_JOBS === "1") return;
-  const state = { daily: null, backup: null };
+  const state = { daily: null, backup: null, accrual: null };
   const tick = () => {
     try {
       const today = todayMuscat();
-      if (state.daily !== today) { state.daily = today; const r = runAnniversaries(ctx, today); runExpiryCheck(ctx, today); try { runFamilyCheck(ctx, today); } catch (e) { console.error("family visa check failed", e.message); } runBirthdayAlerts(ctx, today); runWeeklyAttendance(ctx, today); runMonthlySummary(ctx, today); runCheckinRetention(ctx, today); try { cleanNotifications(ctx.db); } catch (e) { console.error("notifications clean-up failed", e.message); } syncLeaveStatus(ctx.db, today); try { runLeaveReminders(ctx, today); } catch (e) { console.error("leave reminders failed", e.message); } if (r.credits) console.log(`Leave credits posted: ${r.credits}, balances over the cap for review: ${r.reviews}`); }
+      if (state.daily !== today) { state.daily = today; const r = isDaily(ctx.db) ? { credits: 0 } : runAnniversaries(ctx, today); runExpiryCheck(ctx, today); try { runFamilyCheck(ctx, today); } catch (e) { console.error("family visa check failed", e.message); } runBirthdayAlerts(ctx, today); runWeeklyAttendance(ctx, today); runMonthlySummary(ctx, today); runCheckinRetention(ctx, today); try { cleanNotifications(ctx.db); } catch (e) { console.error("notifications clean-up failed", e.message); } syncLeaveStatus(ctx.db, today); try { runLeaveReminders(ctx, today); } catch (e) { console.error("leave reminders failed", e.message); } if (r.credits) console.log(`Leave credits posted: ${r.credits}, balances over the cap for review: ${r.reviews}`); }
+      // daily leave accrual: yesterday's days (and any missed), once a day from 00:05 Muscat
+      if (state.accrual !== today && muscatTime() >= "00:05") { state.accrual = today; try { const a = runLeaveAccrual(ctx, today); if (a.days) console.log(`Leave accrual: ${a.days} day(s) for ${a.people} people`); } catch (e) { console.error("leave accrual failed", e.message); } }
       if (state.backup !== today && muscatTime() >= (env.BACKUP_TIME || "02:00")) { state.backup = today; backup(ctx, today, Number(env.BACKUP_KEEP_DAYS || 14)); }
     } catch (e) { console.error("scheduled job failed:", e); }
   };
