@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-08
+- [General · Fix] User guides open again | دليل الاستخدام يفتح من جديد
+  The Staff, Manager and HR guides stopped opening with an error after their latest notes were added; they open and download as PDF again | توقفت أدلة الموظف والمدير والموارد البشرية عن الفتح وظهر خطأ بعد إضافة ملاحظاتها الأخيرة؛ أصبحت تفتح وتُنزَّل PDF من جديد
+  key: guides-open-fix
 - [Shifts · New feature] Exempt from attendance | معفي من نظام الحضور والانصراف
   A new last Shift choice on the profile that only the HR Manager or Admin can set or remove: the person has no check-in button, no reminders, no "has not checked in" alert to the manager, no automatic closing of the day and no late, early, missing or absent days. Reports, the monthly PDF and Excel and "Where is everyone now" show "Exempt", counted apart and outside the compliance %; fingerprint punches are still kept and shown. It applies from today; going back to a shift applies from the next day, and the shift history keeps each change | خيار جديد في آخر قائمة «الفترة» في الملف لا يضبطه أو يلغيه إلا مدير الموارد البشرية أو مدير النظام: لا يظهر للموظف زر تسجيل الحضور، ولا تصله تذكيرات، ولا يُنبَّه مديره بعدم الحضور، ولا يُغلق يومه تلقائياً، ولا يُحسب عليه تأخير أو خروج مبكر أو نقص أو غياب. تظهر كلمة «معفي» في التقارير وملف PDF وExcel الشهري و«أين الجميع الآن» ويُعدّ منفصلاً خارج نسبة الالتزام، وتبقى بصمات الجهاز محفوظة وظاهرة. يسري من اليوم، والعودة إلى فترة تسري من اليوم التالي، ويحفظ سجل الفترات كل تغيير
   key: shift-exempt-attendance

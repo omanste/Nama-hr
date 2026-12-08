@@ -2,7 +2,7 @@
  "id": "hr",
  "version": "1.23",
  "updated": "2026-12-08",
- "hash": "b8e9978b3050f98c",
+ "hash": "79bcb54dc90641aa",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -287,7 +287,8 @@
        }
       },
       {
-       "type": "small",
+       "type": "p",
+       "small": true,
        "text": {
         "ar": "لا يرى العائلة إلا الموظف والموارد البشرية ومدير النظام — لا المدير المباشر ولا الإدارة. أرقام الجواز والبطاقة المدنية مخفية جزئياً في القوائم.",
         "en": "Only the employee, HR and Admin see a family — not the manager or management. Passport and civil numbers are partly hidden in lists."

@@ -57,6 +57,10 @@ test("every guide is complete in both languages, and its hash matches (else: npm
     for (const s of [...g.intro, ...g.parts.flatMap((p) => p.steps)]) {
       both(s.title, "a step title");
       for (const b of s.blocks) {
+        // the guide screen and its PDF know these four kinds only (a grey note is a "p" with small: true)
+        assert.ok(["p", "code", "list", "chips"].includes(b.type), `${g.id} / ${s.title.en}: unknown block type "${b.type}" (a note is {"type": "p", "small": true})`);
+        if (b.type === "p" || b.type === "code") both(b.text, `${s.title.en}: text`);
+        else assert.ok(b.items && Array.isArray(b.items.ar) && Array.isArray(b.items.en), `${g.id} / ${s.title.en}: ${b.type} needs items.ar and items.en lists`);
         if (b.text) both(b.text, `${s.title.en}: text`);
         if (b.items) assert.equal(b.items.ar.length, b.items.en.length, `${g.id} / ${s.title.en}: the same number of buttons in both languages`);
       }

@@ -2,7 +2,7 @@
  "id": "staff",
  "version": "1.18",
  "updated": "2026-12-08",
- "hash": "cdae20bd3d608c78",
+ "hash": "650f78ce2dad55fb",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -423,7 +423,8 @@
        }
       },
       {
-       "type": "small",
+       "type": "p",
+       "small": true,
        "text": {
         "ar": "لا يرى بيانات عائلتك إلا أنت والموارد البشرية ومدير النظام. تصلك تنبيهات قبل انتهاء مهلة استخدام التأشيرة وقبل انتهاء الإقامة والجواز. تراجع الموارد البشرية ما تضيفه.",
         "en": "Only you, HR and Admin see your family's details. You are reminded before a visa's use-by date and before a residence or passport expires. HR checks what you add."

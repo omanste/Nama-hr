@@ -106,6 +106,20 @@ try {
   await mi.waitForSelector(".cal-grid .tag.lv.pending");
   await shot(mi, "en-ipad-8-calendar-month");
   void r2;
+
+  // the user guides open (with their grey notes) in both languages, and as PDF
+  for (const [lang, vp] of [["en", ipad], ["ar", phone]]) {
+    const g = lang === "en" ? h : await open("ar", vp, "e2", "Passw0rd!" + hr.emp.id);
+    for (const id of ["staff", "manager", "hr"]) {
+      await g.goto(`${t.base}/#/hr-updates/guides/${id}`);
+      await g.waitForSelector(".gd-step");
+      assert.ok(await g.locator(".gd-step .gd-note").count() >= 1, `${id} (${lang}): its notes are shown`);
+    }
+    await g.click("button >> text=" + (lang === "en" ? "PDF — Mobile" : "PDF للهاتف"));
+    await g.waitForSelector("dialog.pdfv img.pdfv-page", { timeout: 60000 });
+    await shot(g, `${lang}-guide-pdf`);
+    await g.click("dialog.pdfv .pdfv-tools .btn:last-child");
+  }
   assert.deepEqual(pageErrors, []);
   console.log("e2e exempt + calendar: ok");
 } finally {

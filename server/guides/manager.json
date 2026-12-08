@@ -2,7 +2,7 @@
  "id": "manager",
  "version": "1.14",
  "updated": "2026-12-08",
- "hash": "055aab384b48e93a",
+ "hash": "68eec36703e06dc6",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -453,7 +453,8 @@
        }
       },
       {
-       "type": "small",
+       "type": "p",
+       "small": true,
        "text": {
         "ar": "تذكير: قبل بداية إجازة معتمدة بيومين (حسب الإعدادات) يصلك إشعار: «فلان سيبدأ إجازة … يوم … لمدة … أيام (حتى …)». إذا وُوفق عليها متأخرًا يصل فورًا.",
         "en": "Reminder: 2 days (as set in Settings) before an approved leave starts you get «<name> starts <type> on <date> for <N> days (until <date>)». Approved later than that, it comes at once."
