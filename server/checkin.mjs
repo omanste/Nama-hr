@@ -2,6 +2,7 @@
  * where the person was (the device's location and its accuracy; the nearest work site from Settings) and who it was
  * (a photo taken live with the camera). Outside every site it's still allowed, with a reason, and the manager is told.
  * The check-ins are punches for the same attendance engine as the fingerprint machine (see employeeDays). */
+import { reallocate } from "./perm-allowance.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { tx, nowIso, getSetting } from "./db.mjs";
@@ -85,6 +86,7 @@ export function useEarlyLeave(db, emp, day, out, end) {
   const unapproved = notUsed || out >= approved ? 0 : approved - out;
   Object.assign(d, { actual_out: pad2(out), used_min: used, unapproved_min: unapproved, not_used: notUsed });
   db.prepare("UPDATE leave_requests SET details=?, minutes=? WHERE id=?").run(JSON.stringify(d), used, r.id);
+  reallocate(db, emp, day); // the monthly permission allowance follows the time really used
   return { id: r.id, planned: r.early_time, actual: pad2(out), used, unapproved, not_used: notUsed };
 }
 
@@ -336,7 +338,7 @@ export function registerCheckin(api, ctx) {
       d.actual_end = pad2(now); d.actual_minutes = Math.max(0, now - clockMin(d.actual_start));
     }
     db.prepare("UPDATE leave_requests SET details=? WHERE id=?").run(JSON.stringify(d), r.id);
-    if (step === "end") db.prepare("UPDATE leave_requests SET minutes=? WHERE id=?").run(d.actual_minutes, r.id); // the time it really took
+    if (step === "end") { db.prepare("UPDATE leave_requests SET minutes=? WHERE id=?").run(d.actual_minutes, r.id); reallocate(db, emp, day); } // the time it really took
     audit(db, req.sess.user.id, `break.${step}`, "employee", emp.id, null, { request: r.id, at: pad2(now), minutes: d.actual_minutes ?? null });
     send(req, res, 200, { personal_break: todaysBreak(emp.id, day) });
   });

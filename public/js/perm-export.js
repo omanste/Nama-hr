@@ -10,15 +10,24 @@ import { letterPage, logoData, makePdf, saveBlob, loadScript } from "./att-pdf.j
 const earlySpan = (d) => (d.early && d.early.actual ? `${d.early.planned} → ${d.early.actual}` : "");
 const earlyNote = (d) => (!d.early || !d.early.actual ? "" : d.early.notUsed ? t("el_not_used") : d.early.unapproved ? `⚠️ ${t("el_unapproved")}: ${d.early.unapproved}′` : "");
 
+/** How a permission is paid: "Within monthly allowance 2" and / or HR's class (or waiting for HR) for the hours over it. */
+function classText(d, H = (m) => num(HOURS(m))) {
+  if (d.allow_min === null || d.allow_min === undefined) return d.hr_class ? t("pc_" + d.hr_class) : "";
+  return [d.allow_min ? `${t("pc_allowance")} ${H(d.allow_min)}` : "", d.over_min ? `${d.hr_class && d.hr_class !== "allowance" ? t("pc_" + d.hr_class) : t("att_awaiting_hr")} ${H(d.over_min)}` : ""].filter(Boolean).join(" · ");
+}
 const HOURS = (m) => Math.round((m || 0) / 6) / 10; // 210 → 3.5
 export const pairText = (n, m) => (n ? t("times_hours", { n: num(n), h: num(HOURS(m)) }) : "—");
 const nameOf = (e) => (getLang() === "en" ? e.name_en || e.name_ar : e.name_ar || e.name_en) || "";
 
 /** The report's columns: [label key, value(row) → text] in the order of the screen. */
-export function columns(types, classes) {
+const hrs = (m) => (m ? t("hours", { n: num(HOURS(m)) }) : "—");
+export function columns(types, classes, allowance = null) {
   return [
     ...types.map((k) => [`lt_${k}`, (r) => pairText(r[k].count, r[k].minutes)]),
     ["total", (r) => pairText(r.total.count, r.total.minutes)],
+    // the monthly allowance: within it, over it, and what is left of the current month
+    ["pa_c_within", (r) => hrs(r.within)], ["pa_c_over", (r) => hrs(r.over)],
+    ...(allowance ? [["pa_c_remaining", (r) => (r.remaining === null || r.remaining === undefined ? "—" : r.remaining ? hrs(r.remaining) : "0")]] : []),
     ...classes.map((c) => [`pc_${c}`, (r) => pairText(r.classCounts ? r.classCounts[c] : 0, r.classes[c])]),
     ["att_awaiting_hr", (r) => pairText(r.classCounts ? r.classCounts.unclassified : 0, r.classes.unclassified)],
   ];
@@ -26,10 +35,12 @@ export function columns(types, classes) {
 /** The totals over every row, in the same shape as a row. */
 export function totals(items, types, classes) {
   const z = () => ({ count: 0, minutes: 0 });
-  const T = { ...Object.fromEntries([...types, "total"].map((k) => [k, z()])), classes: {}, classCounts: {} };
+  const T = { ...Object.fromEntries([...types, "total"].map((k) => [k, z()])), classes: {}, classCounts: {}, within: 0, over: 0, remaining: null };
   for (const c of [...classes, "unclassified"]) { T.classes[c] = 0; T.classCounts[c] = 0; }
   for (const r of items) {
     for (const k of [...types, "total"]) { T[k].count += r[k].count; T[k].minutes += r[k].minutes; }
+    T.within += r.within || 0; T.over += r.over || 0;
+    if (r.remaining !== null && r.remaining !== undefined) T.remaining = (T.remaining || 0) + r.remaining;
     for (const c of [...classes, "unclassified"]) { T.classes[c] += r.classes[c] || 0; T.classCounts[c] += (r.classCounts && r.classCounts[c]) || 0; }
   }
   return T;
@@ -54,7 +65,7 @@ export async function permissionsPdf(qs, { details = false, onStep } = {}) {
   const logo = await logoData();
   const head = { title: `${t("report_permissions")} · ${getLang() === "ar" ? "Permissions report" : "تقرير الاستئذانات"}`, period: periodText(R.from, R.to),
     range: `${dmy(R.from)} – ${dmy(R.to)}`, generated: R.generated_at, by: nm(R.by), note: t("pdf_confidential") };
-  const cols = columns(R.types, R.classes), T = totals(R.items, R.types, R.classes);
+  const cols = columns(R.types, R.classes, R.allowance), T = totals(R.items, R.types, R.classes);
   const pages = [], PER = 17;
   const colgroup = () => h("colgroup", null, h("col", { style: "width:22%" }), cols.map(() => h("col", null)));
   for (let i = 0; i < Math.max(1, R.items.length); i += PER) {
@@ -84,7 +95,7 @@ export async function permissionsPdf(qs, { details = false, onStep } = {}) {
             h("thead", null, h("tr", null, ["date", "permission_type", "perm_from_to", "pdf_hours", "perm_paid", "status", "perm_approved_by", "comment"].map((k) => h("th", null, t(k))))),
             h("tbody", null, part.map((d) => h("tr", null, h("td", null, dmy(d.date)), h("td", { class: "st" }, t("lt_" + d.type)),
               h("td", null, h("span", { dir: "ltr" }, d.taken ? `${d.taken.from}–${d.taken.to || "…"}` : earlySpan(d) || `${d.from || ""}–${d.to || ""}`)), h("td", null, num(HOURS(d.minutes))),
-              h("td", null, d.hr_class ? t("pc_" + d.hr_class) : "—"), h("td", null, t("rs_" + d.status)),
+              h("td", null, classText(d) || "—"), h("td", null, t("rs_" + d.status)),
               h("td", { class: "st" }, d.decided_by ? nm(d.decided_by) : "—"), h("td", { class: "st" }, [earlyNote(d), d.comment].filter(Boolean).join(" · ")))))));
         used += part.length + 3;
       }
@@ -103,8 +114,9 @@ export async function permissionsXlsx(qs) {
   const cls = [...R.classes, "unclassified"], label = (c) => t(c === "unclassified" ? "att_awaiting_hr" : `pc_${c}`);
   const head = [t("emp_no_short"), t("employee"), t("f_department"),
     ...[...R.types, "total"].flatMap((k) => [`${t(k === "total" ? "total" : `lt_${k}`)} (${t("pdf_times")})`, `${t(k === "total" ? "total" : `lt_${k}`)} (${t("pdf_hours_unit")})`]),
+    `${t("pa_c_within")} (${t("pdf_hours_unit")})`, `${t("pa_c_over")} (${t("pdf_hours_unit")})`, ...(R.allowance ? [`${t("pa_c_remaining")} (${t("pdf_hours_unit")})`] : []),
     ...cls.flatMap((c) => [`${label(c)} (${t("pdf_times")})`, `${label(c)} (${t("pdf_hours_unit")})`])];
-  const line = (r) => [...[...R.types, "total"].flatMap((k) => [r[k].count, H(r[k].minutes)]), ...cls.flatMap((c) => [(r.classCounts && r.classCounts[c]) || 0, H(r.classes[c])])];
+  const line = (r) => [...[...R.types, "total"].flatMap((k) => [r[k].count, H(r[k].minutes)]), H(r.within), H(r.over), ...(R.allowance ? [r.remaining === null ? "" : H(r.remaining)] : []), ...cls.flatMap((c) => [(r.classCounts && r.classCounts[c]) || 0, H(r.classes[c])])];
   const T = totals(R.items, R.types, R.classes);
   const sum = [head, ...R.items.map((r) => [r.employee.emp_no, nameOf(r.employee), (getLang() === "en" ? r.employee.dept_en || r.employee.dept_ar : r.employee.dept_ar || r.employee.dept_en) || "", ...line(r)]),
     ["", t("pdf_totals"), "", ...line(T)]];
@@ -113,7 +125,7 @@ export async function permissionsXlsx(qs) {
   ws1["!autofilter"] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(1, sum.length - 2), c: head.length - 1 } }) };
   const dh = [t("emp_no_short"), t("employee"), t("date"), t("permission_type"), t("perm_from"), t("perm_to"), `${t("pdf_hours")}`, t("perm_paid"), t("status"), t("perm_approved_by"), t("comment")];
   const rows = (R.details || []).map((d) => [d.employee.emp_no, nameOf(d.employee), d.date, t("lt_" + d.type), d.taken ? d.taken.from : d.early ? d.early.planned || "" : d.from || "", d.taken ? d.taken.to || "" : d.early ? d.early.actual || "" : d.to || "", H(d.minutes),
-    d.hr_class ? t("pc_" + d.hr_class) : "", t("rs_" + d.status), d.decided_by ? nm(d.decided_by) : "", [earlyNote(d), d.comment].filter(Boolean).join(" · ")]);
+    classText(d, H) || "", t("rs_" + d.status), d.decided_by ? nm(d.decided_by) : "", [earlyNote(d), d.comment].filter(Boolean).join(" · ")]);
   const ws2 = X.utils.aoa_to_sheet([dh, ...rows]);
   ws2["!cols"] = [{ wch: 11 }, { wch: Math.max(24, ...rows.map((r) => String(r[1]).length + 2)) }, { wch: 11 }, { wch: 16 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 18 }, { wch: 12 }, { wch: 24 }, { wch: 40 }];
   ws2["!autofilter"] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(1, rows.length), c: dh.length - 1 } }) };

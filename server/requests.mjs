@@ -15,6 +15,8 @@ import { dayShift, isRestDay } from "./shifts.mjs";
 import { overtimeRates } from "./overtime.mjs";
 import { runLeaveReminders } from "./leave-remind.mjs";
 import { availableFor } from "./accrual.mjs";
+import { paSettings, ruleOn, monthUsage, reallocate, ledgerMinutes } from "./perm-allowance.mjs";
+const fmtHm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 
 export const TYPE_NAMES = {
   annual: ["إجازة سنوية", "Annual leave"], early: ["مغادرة مبكرة", "Early leave"], late: ["تأخير في الحضور", "Late arrival"], break: ["استئذان خلال الدوام", "Personal break"], emergency: ["إجازة اضطرارية", "Emergency leave"],
@@ -198,6 +200,11 @@ export function validateRequest(db, emp, body, today) {
   if (isPermission(type) && isRestDay(start)) throw err(400, "invalid", "This day is a weekly rest day", "date");
   try { minutes = requestMinutes(type, { start, end, time, endTime, dayStart, dayEnd }); }
   catch (e) { throw err(400, "invalid", e.message, isPermission(type) ? (type === "break" && /end|after/.test(e.message) ? "end_time" : "time") : "end"); }
+  // the monthly permission rule: one permission is at most 2 hours (Settings); longer → annual leave instead
+  if (isPermission(type) && ruleOn(db, start)) {
+    const pa = paSettings(db);
+    if (minutes > pa.max_min) throw err(400, "perm_too_long", `A single permission can be at most ${fmtHm(pa.max_min)} hours — for longer, ask for leave instead`, type === "break" ? "end_time" : "time");
+  }
   // official holidays inside leave taken from the annual balance are not deducted
   if (TYPES[type].effect === "deduct") {
     const days = daysExcludingHolidays(start, end, holidaySet(db));
@@ -418,6 +425,13 @@ export function registerRequests(api, ctx) {
     else if (kind === "attendance") where.push(`r.type IN ${ATT_SQL}`);
     else if (kind === "leave") where.push(`r.type NOT IN ${PERM_SQL} AND r.type NOT IN ${ATT_SQL}`);
     const items = db.prepare(`${withNames} ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY r.created_at DESC, r.id DESC LIMIT 500`).all(...args);
+    // a permission waiting for the manager: the person's monthly allowance, so the approver sees the same figures
+    const pa = paSettings(db), memo = new Map();
+    for (const it of items) if (it.status === "pending" && isPermission(it.type) && ruleOn(db, it.start_date, pa)) {
+      const k = `${it.employee_id}|${it.start_date.slice(0, 7)}`;
+      if (!memo.has(k)) memo.set(k, monthUsage(db, it.employee_id, it.start_date.slice(0, 7), pa));
+      it.usage = memo.get(k);
+    }
     send(req, res, 200, { items });
   });
 
@@ -437,8 +451,11 @@ export function registerRequests(api, ctx) {
       sickPay = sickPayBands(prior, daysBetweenInclusive(r.start_date, r.end_date));
     }
     const deducted = -db.prepare("SELECT coalesce(sum(minutes),0) n FROM leave_ledger WHERE request_id=?").get(r.id).n;
-    const classes = isPermission(r.type) ? PERM_CLASSES : null; // HR's optional payroll tag on permissions (not an approval)
-    send(req, res, 200, { request: r, events, approver, altApprover, decider, files, sickPay, deducted, classes, canClassify: !!classes && r.status === "approved" && can(req.sess, "employee.edit") && !(req.sess.employee && req.sess.employee.id === r.employee_id), needsProof: !!TYPES[r.type].proof && !files.length,
+    // HR's payroll tag on permissions (not an approval); under the monthly allowance only the minutes over it are classified
+    const ruled = isPermission(r.type) && r.allow_min !== null && r.allow_min !== undefined;
+    const classes = isPermission(r.type) && (!ruled || r.over_min > 0) ? PERM_CLASSES : null;
+    const usage = isPermission(r.type) && ruleOn(db, r.start_date) ? monthUsage(db, r.employee_id, r.start_date.slice(0, 7)) : null;
+    send(req, res, 200, { request: r, events, usage, suggestion: ruled && r.over_min > 0 && !r.hr_class ? "leave" : null, approver, altApprover, decider, files, sickPay, deducted, classes, canClassify: !!classes && r.status === "approved" && can(req.sess, "employee.edit") && !(req.sess.employee && req.sess.employee.id === r.employee_id), needsProof: !!TYPES[r.type].proof && !files.length,
       canDecide: r.status === "pending" && mayDecide(db, req.sess, r, ctx.today()), canPostpone: r.status === "pending" && r.type === "annual" && mayDecide(db, req.sess, r, ctx.today()) });
   });
 
@@ -545,6 +562,8 @@ export function registerRequests(api, ctx) {
         if (!d.days) d.days = daysBetweenInclusive(r.start_date, r.end_date);
         db.prepare("UPDATE leave_requests SET details=? WHERE id=?").run(JSON.stringify(d), r.id);
       }
+      // the monthly permission allowance: within / over for the month again (approved, or an approved one cancelled)
+      if (isPermission(r.type) && (status === "approved" || r.status === "approved")) reallocate(db, emp, r.start_date, { by: sess.user.id, today: ctx.today() });
       event(db, r.id, status, sess.user.id, comment);
       const after = getReq(db, r.id);
       audit(db, sess.user.id, `request.${action}`, "request", r.id, r, after);
@@ -656,11 +675,15 @@ export function registerRequests(api, ctx) {
       if (r.status !== "approved") throw err(409, "not_approved", "The manager must approve it first");
       if (!classes.includes(b.class)) throw err(400, "invalid", "Choose a classification", "class");
       const emp = getEmployee(db, r.employee_id);
+      // the monthly allowance: what is within it is classified by itself; HR classifies only the minutes over it
+      const ruled = r.allow_min !== null && r.allow_min !== undefined;
+      if (ruled && !(r.over_min > 0)) throw err(409, "within_allowance", "This permission is within the monthly allowance — nothing to classify");
       reverseRequest(db, emp, r.id, ctx.today(), sess.user.id, "Classification changed");
       if (b.class === "leave") {
+        const mins = ruled ? ledgerMinutes(db, emp, r.start_date, r.over_min) : r.minutes;
         const available = balanceOf(db, emp.id) - pendingMinutes(db, emp.id);
-        if (r.minutes > available) throw err(409, "insufficient_balance", `The balance is not enough (${fmtDays(available)} days available)`);
-        postLedger(db, emp, { kind: "early_leave", minutes: -r.minutes, date: r.start_date, requestId: r.id, note: "Permission taken from annual leave (HR)", by: sess.user.id });
+        if (mins > available) throw err(409, "insufficient_balance", `The balance is not enough (${fmtDays(available)} days available)`);
+        postLedger(db, emp, { kind: "early_leave", minutes: -mins, date: r.start_date, requestId: r.id, note: ruled ? "Permission over the monthly allowance, from annual leave (HR)" : "Permission taken from annual leave (HR)", by: sess.user.id });
       }
       db.prepare("UPDATE leave_requests SET hr_class=?, hr_by=?, hr_at=? WHERE id=?").run(b.class, sess.user.id, nowIso(), r.id);
       if (r.type === "overtime" && b.class === "confirmed") { // keep the overtime multipliers it was confirmed at
@@ -735,6 +758,7 @@ export function registerRequests(api, ctx) {
         } else if (effect === "credit" && r.comp_choice !== "pay") postLedger(db, emp, { kind: "comp_credit", minutes: DAY, date: r.start_date, requestId: r.id, note: `Corrected by Admin: ${reason}`, by: sess.user.id });
       }
       db.prepare("UPDATE leave_requests SET status=?, decided_by=?, decided_at=?, decision_comment=? WHERE id=?").run(to, sess.user.id, nowIso(), reason, r.id);
+      if (isPermission(r.type)) reallocate(db, emp, r.start_date, { by: sess.user.id, today: ctx.today() });
       event(db, r.id, "corrected", sess.user.id, `${r.status} → ${to}: ${reason}`);
       const after = getReq(db, r.id);
       audit(db, sess.user.id, "request.correct", "request", r.id, r, { ...after, reason });

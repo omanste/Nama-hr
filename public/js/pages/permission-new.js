@@ -2,6 +2,7 @@
 import { api } from "../api.js";
 import { t } from "../i18n.js";
 import { h, field, select, toast, errText, showFieldError, backLink, num, dmy, todayIso, empty, PERMISSIONS } from "../ui.js";
+import { usageBox } from "../perm-allowance.js";
 
 const hm = (s) => { const [a, b] = String(s).split(":").map(Number); return a * 60 + b; };
 const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -14,7 +15,12 @@ export async function render(el, _p, { me, query }) {
   // the person's working day on the chosen date, as the server works it out (their shift then; on the Flexible shift the
   // latest end until they arrive)
   let D = { shift: prof.employee.shift, start: "09:00", end: "18:00" };
-  const loadDay = async (d) => { try { D = await api.get(`/api/attendance/my-day?date=${d}`); } catch { /* keep the last */ } };
+  // the monthly permission allowance for the chosen date's month (used, remaining, the longest single permission)
+  let U = null;
+  const loadDay = async (d) => {
+    try { D = await api.get(`/api/attendance/my-day?date=${d}`); } catch { /* keep the last */ }
+    try { U = (await api.get(`/api/perm-allowance/usage?month=${String(d).slice(0, 7)}`)).usage; } catch { U = null; }
+  };
   let type = PERMISSIONS.includes(query.get("type")) ? query.get("type") : "early";
   const today = todayIso();
   const holidays = new Set((settings.official_holidays || []).map((x) => x.date));
@@ -53,10 +59,10 @@ export async function render(el, _p, { me, query }) {
       h("dl", { class: "facts" },
         h("div", null, h("dt", null, t("this_request")), h("dd", { class: "num" }, hours(m))),
         h("div", null, h("dt", null, t("f_shift")), h("dd", { class: "num" }, `${t("shift_" + D.shift)} · ${clock(dayStart())}–${clock(dayEnd(date.value))}`))),
-      h("p", { class: "sub", style: { margin: "10px 0 0" } }, t("perm_rule_policy")),
+      U && U.active ? usageBox(U, m) : h("p", { class: "sub", style: { margin: "10px 0 0" } }, t("perm_rule_policy")),
       holiday ? h("div", { class: "note bad", style: { marginTop: "10px" } }, t("perm_holiday")) : null,
       rest ? h("div", { class: "note bad", style: { marginTop: "10px" } }, t("perm_rest_day")) : null].filter(Boolean));
-    submit.disabled = !m || holiday || rest;
+    submit.disabled = !m || holiday || rest || !!(U && U.active && m > U.max_min); // over the longest single permission: ask for leave
   }
   function draw() {
     typeBox.replaceChildren(...PERMISSIONS.map((k) => h("button", { type: "button", "aria-pressed": String(k === type), onclick: () => { type = k; draw(); } }, t("lt_" + k))),

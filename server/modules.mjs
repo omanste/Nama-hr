@@ -19,6 +19,7 @@ import { registerUsersHrCheck } from "./users-hr-check.mjs";
 import { registerProfileChanges } from "./profile-changes.mjs";
 import { registerFamily } from "./family.mjs";
 import { registerAccrual } from "./accrual.mjs";
+import { registerPermAllowance } from "./perm-allowance.mjs";
 
 import { registerCheckin } from "./checkin.mjs";
 import { registerOvertime } from "./overtime.mjs";
@@ -38,6 +39,7 @@ export async function registerModules(api, ctx) {
   registerPush(api, ctx);
   registerRequestsLog(api, ctx); // before the requests: /api/requests/log etc. must not be read as /api/requests/:id
   registerRequests(api, ctx);
+  registerPermAllowance(api, ctx);
   registerJobs(api, ctx);
   registerCapReviews(api, ctx);
   registerImport(api, ctx);

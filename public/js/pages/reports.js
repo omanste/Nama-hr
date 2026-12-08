@@ -5,6 +5,7 @@ import { t, nm, getLang } from "../i18n.js";
 import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, toast, errText, bothLabel } from "../ui.js";
 import { columns, totals, permissionsPdf, permissionsXlsx } from "../perm-export.js";
 import { pdfPreview } from "../pdf-preview.js";
+import { allowanceCard, recalcCard } from "../perm-allowance.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -39,7 +40,7 @@ export async function render(el, _p, { me, can, query }) {
       h("div", { class: "card tile warn" }, h("div", { class: "n" }, num(sum("total", "count"))), h("div", { class: "l" }, t("total"), " · ", t("hours", { n: hrs(sum("total", "minutes")) }))));
     // every column inside the card (no sideways scrolling): full names on one line with the staff ID under them;
     // "2 times · 3.5 h" as two short lines; a totals row; phones: one card per person
-    const cols = columns(r.types, r.classes), T = totals(r.items, r.types, r.classes);
+    const cols = columns(r.types, r.classes, r.allowance), T = totals(r.items, r.types, r.classes);
     const cell = (txt) => { const [a, b] = String(txt).split(" · "); return b ? h("span", { class: "pair" }, h("b", null, a), h("small", null, b)) : txt; };
     const grid = h("div", { class: "table-wrap keep-table att-grid perm-grid" }, h("table", null,
       h("thead", null, h("tr", null, h("th", { class: "name-col" }, t("employee")), cols.map(([k]) => h("th", { class: "num" }, t(k).replace(/ /, "\n"))))),
@@ -50,7 +51,7 @@ export async function render(el, _p, { me, can, query }) {
       h("div", { class: "card att-pcard" }, h("div", { class: "pc-head" }, title, sub ? h("div", { class: "muted" }, sub) : null),
         h("div", { class: "pc-grid" }, cols.map(([k, f]) => h("div", null, h("span", null, t(k)), h("b", null, cell(f(x)))))))));
     clear(out).append(
-      h("p", { class: "sub" }, `${dmy(r.from)} – ${dmy(r.to)} · ${t("approved_only")} · ${t("perm_rule_policy")}`),
+      h("p", { class: "sub" }, `${dmy(r.from)} – ${dmy(r.to)} · ${t("approved_only")} · ${t(r.allowance ? "pa_rule_policy" : "perm_rule_policy")}`),
       tiles,
       r.items.length ? h("div", { style: { marginTop: "12px" } }, grid, cards) : empty(t("perm_none")));
   }
@@ -79,6 +80,8 @@ export async function render(el, _p, { me, can, query }) {
       h("label", { class: "row", style: { alignSelf: "end", minHeight: "44px" } }, onlyUsed, t("only_used")),
       h("label", { class: "row", style: { alignSelf: "end", minHeight: "44px" } }, withDetails, t("perm_with_details")))),
     out);
+  // HR and Admin: the monthly permission allowance and the recalculation of a month (preview, then apply)
+  if (["hr", "admin"].includes(me.user.role)) { const st = await api.get("/api/settings"); el.append(allowanceCard(st), recalcCard()); }
   const voiceOut = h("div");
   if (["hr", "ceo", "chairman", "admin"].includes(me.user.role)) el.append(h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("report_voice")), voiceOut));
   async function loadVoice() {

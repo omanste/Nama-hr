@@ -1,5 +1,6 @@
 // Monthly attendance sheet (policy §15): each day against the person's shift, the month's totals, and the person's review.
 // Staff see their own; a manager their team; HR everyone (the picker lists who this login may open).
+import { usageBox } from "../perm-allowance.js";
 import { api } from "../api.js";
 import { t, nm, getLang, tx } from "../i18n.js";
 import { h, backLink, select, pageHead, empty, num, dmy, todayIso, toast, errText, confirm, clockText, durText, dateTime, viewFile } from "../ui.js";
@@ -40,6 +41,8 @@ export function summaryTiles(s, whyHref = null) {
     s.restWorked ? tile(num(s.restWorked), t("att_rest_worked")) : null,
     tile(s.afterMin ? durText(s.afterMin) : "—", `${t("att_after")} · ${t("att_n_days", { n: num(s.afterDays || 0) })}`),
     s.extraMin ? tile(durText(s.extraMin), t("att_extra")) : null,
+    // approved permissions (late / early / break): working time, not a violation — within / over the monthly allowance
+    s.permMin ? tile(durText(s.permMin), `${t("pa_tile")}${s.permWithin || s.permOver ? ` · ${t("pa_within_n", { n: durText(s.permWithin) })}${s.permOver ? ` · ${t("pa_over_n", { n: durText(s.permOver) })}` : ""}` : ""}`, "pa-tile") : null,
     tile(num(s.flagged || 0), `⚠️ ${t("att_flagged")}${s.unverified ? ` · ${t("att_unverified")} ${num(s.unverified)}` : ""}`, s.flagged ? "warn" : ""),
     tile(s.worked || s.onSite ? durText(s.worked ?? s.onSite) : "—", t("att_total_hours")),
     tile(s.onSiteDays ? durText(Math.round(s.onSite / s.onSiteDays)) : "—", t("att_avg_on_site")));
@@ -68,6 +71,8 @@ export async function render(el, _p, { me, query, can }) {
   const source = currentSource(query);
   const [d, people] = await Promise.all([api.get(`/api/attendance/employee/${empId}?${period ? `from=${period.from}&to=${period.to}` : `month=${month}`}&source=${source}`), api.get("/api/attendance/people")]);
   const own = d.own;
+  // the monthly permission allowance: used and remaining this month (when the rule applies to it)
+  const usage = period ? null : await api.get(`/api/perm-allowance/usage?month=${month}&employee_id=${empId}`).then((x) => x.usage).catch(() => null);
   // another month / source: the same view (no new Back step), so Back still returns to where this page was opened from
   // the source tabs keep the report's period; the month and person pickers open a month
   const goSrc = (k) => { if (!period) return go(month, empId, k); history.replaceState(history.state, "", `#/attendance?${empId !== (me.employee && me.employee.id) ? `emp=${empId}&` : ""}from=${period.from}&to=${period.to}&source=${k}`); rerender(); };
@@ -138,6 +143,7 @@ export async function render(el, _p, { me, query, can }) {
     srcTabs,
     sourceNote(source),
     notes,
+    usage && usage.active ? h("section", { class: "card pa-card" }, h("h2", null, t("pa_title")), usageBox(usage, 0)) : null,
     summaryTiles(d.summary, `#/attendance/why?${own ? "" : `emp=${empId}&`}${period ? `from=${period.from}&to=${period.to}` : `m=${month}`}&source=${source}&back=sheet`),
     // the tiles are for this month: a report for a week or another period can show another %
     period

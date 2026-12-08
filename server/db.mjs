@@ -366,6 +366,9 @@ const MIGRATIONS = [
    ALTER TABLE cap_reviews ADD COLUMN source TEXT NOT NULL DEFAULT 'credit';`,
   // 62: a balance review can also end with the days paid in cash
   (db) => rebuildWithCheck(db, "cap_reviews", "CHECK(status IN ('pending','forfeited','kept'))", "CHECK(status IN ('pending','forfeited','kept','paid'))"),
+  // 63: the monthly permission allowance: how much of each approved late / early / break permission was within the
+  // month's allowance and how much over it (empty = a month the rule wasn't applied to)
+  "ALTER TABLE leave_requests ADD COLUMN allow_min INTEGER; ALTER TABLE leave_requests ADD COLUMN over_min INTEGER;",
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

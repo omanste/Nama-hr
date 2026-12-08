@@ -1,4 +1,5 @@
 import { api } from "../api.js";
+import { usageBox, hmx } from "../perm-allowance.js";
 import { t, nm, getLang } from "../i18n.js";
 import { h, badge, when, amountText, dateTime, daysText, confirm, toast, errText, backLink, dmy, field, isPermission, isAttendanceReq, viewFile, num, balText } from "../ui.js";
 import { render as rerender, refreshMe } from "../app.js";
@@ -50,7 +51,7 @@ async function postpone(r) {
 }
 
 /** HR (policy §8): how an approved permission is treated — or (§5) whether a fingerprint correction is confirmed. */
-function classifyBox(r, classes) {
+function classifyBox(r, classes, suggestion = null) {
   const comment = h("input", { placeholder: t("comment_optional"), maxlength: 500 });
   const pick = (c) => async () => {
     if (c === "leave" && !(await confirm(t("pc_leave_q"), { okText: t("confirm") }))) return;
@@ -59,9 +60,9 @@ function classifyBox(r, classes) {
   const end = r.type === "overtime" ? h("input", { type: "time", value: r.end_time || "" }) : null;
   const confirmKind = ["correction", "overtime"].includes(r.type);
   return h("section", { class: "card" }, h("h2", null, t(confirmKind ? "hr_confirm_title" : "hr_classify_title")),
-    h("p", { class: "sub" }, t(r.type === "overtime" ? "ot_hr_hint" : confirmKind ? "hr_confirm_hint" : "hr_classify_hint")),
+    h("p", { class: "sub" }, r.over_min > 0 ? t("pa_classify_hint", { n: hmx(r.over_min) }) : t(r.type === "overtime" ? "ot_hr_hint" : confirmKind ? "hr_confirm_hint" : "hr_classify_hint")),
     end ? field(t("ot_end_approved"), end) : null,
-    h("div", { class: "row" }, classes.map((c) => h("button", { class: `btn ${r.hr_class === c ? "primary" : c === "refused" ? "danger" : ""}`, type: "button", "aria-pressed": String(r.hr_class === c), onclick: pick(c) }, t("pc_" + c)))),
+    h("div", { class: "row" }, classes.map((c) => h("button", { class: `btn ${r.hr_class === c ? "primary" : c === "refused" ? "danger" : ""}`, type: "button", "aria-pressed": String(r.hr_class === c), onclick: pick(c) }, t("pc_" + c), suggestion === c ? ` · ${t("pa_suggested")}` : ""))),
     h("div", { style: { marginTop: "10px" } }, comment));
 }
 
@@ -81,7 +82,12 @@ export async function render(el, params, { me, can }) {
       row("date", when(r)), r.type === "correction" ? null : row("amount", amountText(r)),
       r.type === "mission" && r.details ? row("mission_place", JSON.parse(r.details).place) : null,
       ...(r.type === "mission" ? missionRows(r, row, can) : []),
-      d.classes && r.hr_class ? row("hr_classification", h("span", { class: "badge b-approved" }, t("pc_" + r.hr_class))) : null,
+      // the monthly permission allowance: within it "Within monthly allowance"; the minutes over it — HR's class or waiting
+      ...(isPermission(r.type) && r.allow_min !== null && r.allow_min !== undefined ? [
+        row("pa_this_req", h("span", { class: "num" }, r.allow_min ? t("pa_within_n", { n: hmx(r.allow_min) }) : null, r.allow_min && r.over_min ? " · " : null, r.over_min ? t("pa_over_n", { n: hmx(r.over_min) }) : null)),
+        row("hr_classification", h("span", null, r.allow_min ? h("span", { class: "badge b-approved" }, t("pc_allowance")) : null, r.allow_min && r.over_min ? " " : null,
+          r.over_min ? (r.hr_class && r.hr_class !== "allowance" ? h("span", { class: "badge b-approved" }, t("pc_" + r.hr_class)) : h("span", { class: "badge b-pending" }, t("pa_waiting_hr", { s: t("pc_leave") }))) : null))]
+        : [d.classes && r.hr_class ? row("hr_classification", h("span", { class: "badge b-approved" }, t("pc_" + r.hr_class))) : null]),
       ...earlyRows(r, row),
       ["annual", "emergency", "umrah"].includes(r.type) ? row("current_balance", balText(r.balance)) : null,
       isPermission(r.type) && d.deducted > 0 ? row("deducted_from_annual", t("hours", { n: d.deducted / 60 })) : null,
@@ -94,6 +100,8 @@ export async function render(el, params, { me, can }) {
       d.decider && ["approved", "rejected", "returned"].includes(r.status) ? row("decided_by", h("span", null, h("span", { class: `badge b-${r.status}` }, t("rs_" + r.status)), " ", nm(d.decider) || d.decider.username, r.decided_at ? h("span", { class: "muted" }, ` · ${dateTime(r.decided_at)}`) : null)) : null,
       row("submitted_at", dateTime(r.created_at)),
       r.reason ? h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("reason")), h("dd", null, r.reason)) : null),
+      // the person's month (the manager sees the same figures as the form)
+      d.usage ? h("div", { style: { marginTop: "14px" } }, usageBox(d.usage, r.status === "pending" ? r.minutes : 0, { pending: false })) : null,
       d.files.length ? h("div", { style: { marginTop: "14px" } }, h("h3", null, t("attachments")),
         d.files.map((f) => h("div", { class: "row" }, h("a", { href: `/api/files/${f.id}`, target: "_blank", rel: "noopener", onclick: (ev) => { ev.preventDefault(); viewFile(f); } }, f.name),
           h("button", { class: "btn small", type: "button", onclick: () => viewFile(f) }, "👁 ", t("view"))))) : null,
@@ -113,7 +121,7 @@ export async function render(el, params, { me, can }) {
       canCancel ? h("button", { class: "btn", type: "button", onclick: act("cancel") }, t("cancel_request")) : null) : null,
     // Admin only: correct a final decision (approved ↔ rejected), with a reason — logged, the balance follows
     can.admin() && ["approved", "rejected"].includes(r.status) ? h("div", { class: "row" }, h("button", { class: "btn small", type: "button", onclick: () => correctDialog(r) }, "✎ ", t("req_correct"))) : null,
-    d.canClassify ? classifyBox(r, d.classes) : null,
+    d.canClassify ? classifyBox(r, d.classes, d.suggestion) : null,
     h("section", { class: "card" }, h("h2", null, t("history")),
       h("ol", { class: "timeline" }, d.events.map((e) => h("li", null, h("div", null,
         h("div", null, h("b", null, (e.actor_name && (nm({ name_ar: e.actor_name, name_en: e.actor_name_en }))) || e.actor_username || "—"), " · ", t("ev_" + e.action)),

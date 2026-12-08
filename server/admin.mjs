@@ -1,4 +1,5 @@
 /* Admin: departments (with approvers), settings, user accounts. */
+import { paSettings } from "./perm-allowance.mjs";
 import { accrualSettings } from "./accrual.mjs";
 import { attReminders, cleanReminders } from "./checkin.mjs";
 import { tx, getSetting, setSetting } from "./db.mjs";
@@ -75,6 +76,8 @@ export function readSettings(db) {
     leave_remind_days: getSetting(db, "leave_remind_days", 2),
     // annual leave earned daily: days a year, the cap, the warning, unpaid days, whole / half days (the mode changes only by the switch)
     leave_accrual: accrualSettings(db),
+    // the monthly permission allowance (late / early / break together) and the longest single permission (HR and Admin set them)
+    perm_allowance: paSettings(db),
     // Face ID / fingerprint at check-in: required (default), optional, or off — HR can exempt a person on their profile
     faceid_mode: faceidMode(db),
     // check-in verification for everyone (each person can be set apart on their profile): photo, Face ID, location

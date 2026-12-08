@@ -57,6 +57,9 @@ function notes(x, { own, today, onCorrect }) {
   const chips = x.requests.filter((r) => r.type !== "comp_day").map((r) => h("a", { class: "chip", href: `#/leave/${r.id}` }, t("lt_" + r.type),
     r.type === "overtime" && r.minutes ? ` ${durText(r.minutes)}` : "", r.status === "pending" ? ` · ${t("rs_pending")}` : ""));
   if (x.holiday) chips.push(h("span", { class: "chip" }, tx(x.holiday)));
+  // approved permission time is working time: "Late — with permission" / "Left early — with permission" (not a violation)
+  if (x.latePerm) chips.push(h("span", { class: "chip ok perm-ok", "data-k": "late", title: x.permCredit ? t("att_perm_credit", { d: durText(x.permCredit) }) : null }, "✓ ", t("att_late_perm"), " ", durText(x.latePerm)));
+  if (x.earlyPerm) chips.push(h("span", { class: "chip ok perm-ok", "data-k": "early", title: x.permCredit ? t("att_perm_credit", { d: durText(x.permCredit) }) : null }, "✓ ", t("att_early_perm"), " ", durText(x.earlyPerm)));
   if (x.away) chips.push(h("span", { class: "chip bad", title: t("att_away_unapproved", { d: durText(x.away) }) }, "⚠️ ", durText(x.away)));
   if (x.breakTaken) chips.push(h("span", { class: "chip", title: t("att_break_taken", { from: x.breakTaken.from, to: x.breakTaken.to || "…", d: durText(x.breakTaken.minutes || 0) }) }, "☕ ", durText(x.breakTaken.minutes || 0)));
   // corrections: approved (by whom), rejected; a day the system closed at 23:59

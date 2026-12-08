@@ -1,4 +1,5 @@
 import { api } from "../api.js";
+import { usageBox } from "../perm-allowance.js";
 import { t, nm, getLang } from "../i18n.js";
 import { h, when, amountText, daysText, pageHead, empty, select, field, dmy, toast, errText, todayIso, confirm, viewFile, avatar, balText } from "../ui.js";
 import { render as rerender } from "../app.js";
@@ -67,6 +68,7 @@ export async function render(el, _p, { me }) {
         h("div", null, h("dt", null, t("amount")), h("dd", null, amountText(r))),
         ["annual", "emergency", "umrah"].includes(r.type) ? h("div", null, h("dt", null, t("current_balance")), h("dd", null, balText(r.balance))) : null,
         r.reason ? h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("reason")), h("dd", null, r.reason)) : null),
+      r.usage ? usageBox(r.usage, r.minutes, { pending: false }) : null, // the person's monthly permission allowance
       h("div", { class: "row", style: { marginTop: "14px" } },
         h("button", { class: "btn ok", type: "button", onclick: async () => { if (await decide(r.id, "approve", r)) rerender(); } }, t("approve")),
         h("button", { class: "btn danger", type: "button", onclick: async () => { if (await decide(r.id, "reject")) rerender(); } }, t("reject")),

@@ -1,9 +1,9 @@
 // Attendance report (policy §18): by department without names for management; HR and managers also see their people.
-// HR's queue (permissions to classify, fingerprint corrections to confirm) sits underneath.
+// HR's queue (sick leave to verify, permissions over the monthly allowance to classify) sits underneath.
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { keepQuery } from "../nav.js";
-import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, toast, errText, durText, when, amountText, onResize } from "../ui.js";
+import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, toast, errText, durText, when, amountText, onResize, confirm } from "../ui.js";
 import { monthlyData, monthlyPdf, downloadXlsx } from "../att-pdf.js";
 import { pdfPreview } from "../pdf-preview.js";
 import { currentSource, rememberSource, sourceTabs, sourceSelect, sourceNote } from "../att-source.js";
@@ -90,9 +90,16 @@ export async function render(el, _p, { me, can, query }) {
     ["att_h_corr", (s) => (s.corrApproved || s.corrRejected || s.corrPending ? h("span", { class: "pair1", title: t("att_corr_title") }, h("b", null, num(s.corrApproved || 0)), h("small", null, ` ✓ · ${num(s.corrRejected || 0)} ✗${s.corrPending ? ` · ${num(s.corrPending)} ⏳` : ""}`)) : "—")], ["att_h_absent", (s) => num(s.absent)], ["att_h_pending", (s) => num(s.pending)],
     ["att_h_leave", (s) => num(s.leave)], ["att_h_mission", (s) => num(s.mission)], ["att_h_outside", (s) => num(s.outside || 0)],
     ["att_h_after", (s) => (s.afterMin ? pair(s.afterDays, s.afterMin) : "—")], ["att_h_extra", (s) => (s.extraMin ? durText(s.extraMin) : "—")],
-    ["att_h_flagged", (s) => (s.flagged ? h("span", { class: "pair1 bad-text", title: s.unverified ? `${t("att_unverified")} ${num(s.unverified)}` : "" }, "⚠️ ", h("b", null, num(s.flagged)), s.unverified ? h("small", null, ` · ${num(s.unverified)}`) : null) : "—")], ["att_h_hours", (s) => (s.worked || s.onSite ? durText(s.worked ?? s.onSite) : "—")]];
+    ["att_h_perm", (s) => permCell(s)], ["att_h_flagged", (s) => (s.flagged ? h("span", { class: "pair1 bad-text", title: s.unverified ? `${t("att_unverified")} ${num(s.unverified)}` : "" }, "⚠️ ", h("b", null, num(s.flagged)), s.unverified ? h("small", null, ` · ${num(s.unverified)}`) : null) : "—")], ["att_h_hours", (s) => (s.worked || s.onSite ? durText(s.worked ?? s.onSite) : "—")]];
   // "3" over "1:25": how many times, then how long
   // "3 · 1:25" on one line: how many times, then how long
+  // approved permission hours: within the monthly allowance, then "+ over it" (working time either way, not a violation)
+  function permCell(s) {
+    if (!s.permMin) return "—";
+    const ruled = s.permWithin || s.permOver;
+    return h("span", { class: "pair1", title: ruled ? `${t("pa_within_n", { n: durText(s.permWithin) })} · ${t("pa_over_n", { n: durText(s.permOver) })}` : "" },
+      h("b", null, durText(ruled ? s.permWithin : s.permMin)), s.permOver ? h("small", { class: "bad-text" }, ` +${durText(s.permOver)}`) : null);
+  }
   function pair(n, min) { return n ? h("span", { class: "pair1" }, h("b", null, num(n)), h("small", null, ` · ${durText(min)}`)) : "—"; }
   const cells = (s) => COLS.map(([, f]) => h("td", { class: "num" }, f(s)));
   // one line per row: fixed columns (the name as wide as the longest name as drawn), every row the same height
@@ -167,8 +174,21 @@ export async function render(el, _p, { me, can, query }) {
 
   async function loadQueue() {
     if (!can.edit()) return;
-    const { items } = await api.get("/api/attendance/hr-queue");
-    clear(queue).append(h("section", { class: "card", style: { marginTop: "16px" } },
+    const { items, over = [] } = await api.get("/api/attendance/hr-queue");
+    // permissions over the monthly allowance: still approved (working time); HR confirms "from annual leave" (suggested) or
+    // opens the request to choose unpaid / special paid. Nothing is deducted until HR confirms.
+    const confirmLeave = (r) => async (ev) => {
+      ev.preventDefault();
+      if (await confirm(t("pa_confirm_leave_q", { n: durText(r.over_min) }), { okText: t("confirm") }) !== true) return;
+      try { await api.post(`/api/requests/${r.id}/hr`, { class: "leave" }); toast(t("saved")); loadQueue(); } catch (e) { toast(errText(e), "bad"); }
+    };
+    clear(queue).append(over.length ? h("section", { class: "card pa-queue", style: { marginTop: "16px" } },
+      h("h2", null, t("pa_queue"), h("span", { class: "pill" }, over.length)), h("p", { class: "sub" }, t("pa_queue_hint")),
+      h("div", { class: "list" }, over.map((r) => h("div", { class: "item", "data-id": r.id },
+        h("span", { class: "badge b-pending" }, t("lt_" + r.type)),
+        h("div", { class: "grow" }, h("div", { class: "title" }, h("a", { href: `#/leave/${r.id}` }, nm(r)), " · ", r.emp_no), h("div", { class: "meta" }, when(r), " · ", t("pa_over_n", { n: durText(r.over_min) }), " · ", t("pa_suggestion", { s: t("pc_leave") }))),
+        h("div", { class: "row" }, h("button", { class: "btn small ok", type: "button", onclick: confirmLeave(r) }, "✓ ", t("pc_leave")), h("a", { class: "btn small", href: `#/leave/${r.id}` }, t("pa_other_class"))))))) : "",
+      h("section", { class: "card", style: { marginTop: "16px" } },
       h("h2", null, t("att_hr_queue"), items.length ? h("span", { class: "pill" }, items.length) : null), h("p", { class: "sub" }, t("att_hr_queue_hint")),
       items.length ? h("div", { class: "list" }, items.map((r) => h("a", { class: "item", href: `#/leave/${r.id}` },
         h("span", { class: "badge b-pending" }, t("lt_" + r.type)),

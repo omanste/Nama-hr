@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.15",
- "updated": "2026-12-08",
- "hash": "c0bed016805a2c61",
+ "version": "1.16",
+ "updated": "2026-12-09",
+ "hash": "f7f65ecc7c88fc6b",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "الموافقة على الاستئذان: أرقام الحد الشهري",
+   "en": "Approving permissions: the monthly allowance figures"
+  },
   {
    "ar": "تقويم الفريق: أيقونة وعدد لكل نوع واضغط اليوم للقائمة الكاملة؛ والتأخير بدون استئذان",
    "en": "Team calendar: an icon and count per type, tap a day for the full list; late without permission"
@@ -31,10 +35,6 @@
   {
    "ar": "الحضور: الأسباب تُفتح من مربع نسبة الالتزام",
    "en": "Attendance: the reasons open from the compliance tile"
-  },
-  {
-   "ar": "الحضور: أسباب انخفاض نسبة التزام الموظف",
-   "en": "Attendance: the reasons behind a person's compliance rate"
   }
  ],
  "intro": [
@@ -246,6 +246,13 @@
        "text": {
         "ar": "المغادرة المبكرة والتأخير والاستئذان خلال الدوام: وافق أو ارفض (الرفض لا يحتاج سبباً للاستراحة الشخصية). وقرارك نهائي.",
         "en": "Early leave, late arrival and personal breaks: approve or reject (no reason needed to reject a personal break). Your decision is final."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الاستئذان الذي توافق عليه يُحسب وقت عمل للموظف (لا يُعدّ تأخيراً ولا ينقص نسبة الالتزام). عند الموافقة ترى ما استخدمه هذا الشهر والمتبقي من الحد الشهري (4 ساعات افتراضياً)، وتنبيهاً إذا تجاوزه الطلب — يمكنك الموافقة، ويُحال الزائد إلى الموارد البشرية. الاستئذان الواحد لا يزيد عن ساعتين.",
+        "en": "A permission you approve counts as working time (not late, and compliance isn't reduced). When approving you see what the person used this month and what is left of the monthly allowance (4 hours by default), with a warning if the request goes over — you can still approve, and the extra goes to HR. One permission is at most 2 hours."
        }
       },
       {

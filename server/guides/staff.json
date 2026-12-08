@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.20",
- "updated": "2026-12-08",
- "hash": "eb40b1943ce6c789",
+ "version": "1.21",
+ "updated": "2026-12-09",
+ "hash": "4629c3aadc1ad40e",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الاستئذان المعتمد وقت عمل؛ والحد الشهري للاستئذان",
+   "en": "Approved permissions count as working time; the monthly allowance"
+  },
   {
    "ar": "التقويم: طلباتك كأيقونات ملونة واضغط اليوم للتفاصيل؛ وطلب جديد «عمل عن بعد»",
    "en": "Calendar: your requests as coloured icons, tap a day for details; new Remote work request"
@@ -31,10 +35,6 @@
   {
    "ar": "الحضور: نسبة الالتزام في التقرير تفتح أسبابها للفترة نفسها",
    "en": "Attendance: the report's compliance % opens its reasons for the same period"
-  },
-  {
-   "ar": "الحضور: «لماذا نسبة التزامي؟» تُفتح من مربع نسبة الالتزام",
-   "en": "Attendance: «Why is my compliance?» opens from the compliance tile"
   }
  ],
  "intro": [],
@@ -717,6 +717,46 @@
        "text": {
         "ar": "تُسجَّل الدقائق التي أخذتها فعلاً. والخروج والعودة دون استئذان أو استراحة معتمدة يُعلَّم ⚠️ كغياب أثناء الدوام.",
         "en": "The minutes you actually took are recorded. Leaving and coming back without an approved permission or break is flagged ⚠️ as time away."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الحد الشهري للاستئذان",
+      "en": "Your monthly permission allowance"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "التأخير والخروج المبكر والاستراحة الشخصية بعد موافقة مديرك تُحسب وقت عمل: لا تُعدّ تأخيراً ولا خروجاً مبكراً، ويظهر اليوم «متأخر بإذن» أو «خروج مبكر بإذن».",
+        "en": "Late arrival, early leave and personal breaks your manager approved count as working time: they aren't counted as late or leaving early, and the day shows “Late — with permission” or “Left early — with permission”."
+       }
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "لكل شهر حد (4 ساعات افتراضياً) لكل الأنواع معاً، ويبدأ من الصفر في أول الشهر.",
+         "الاستئذان الواحد لا يزيد عن ساعتين؛ للأطول اطلب إجازة.",
+         "في نموذج الطلب ترى: «المستخدم هذا الشهر: 2:30 من 4:00 — المتبقي 1:30»، وتنبيهاً إذا تجاوز طلبك الحد (ويمكنك إرساله).",
+         "ما زاد عن الحد يبقى معتمداً، وتقرر الموارد البشرية كيف يُحتسب (المقترح: من الإجازة السنوية)."
+        ],
+        "en": [
+         "Each month has an allowance (4 hours by default) for all types together; it starts again on the 1st.",
+         "One permission is at most 2 hours; for longer, ask for leave.",
+         "The request form shows “Used this month: 2:30 of 4:00 — remaining 1:30”, and a warning if your request goes over (you can still send it).",
+         "Anything over the allowance stays approved; HR decides how it counts (suggested: from annual leave)."
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "إذا وصلت بعد الوقت المعتمد أو خرجت قبله، تُحسب الدقائق الزائدة فقط تأخيراً أو خروجاً مبكراً. وترى المستخدم والمتبقي في «حضوري» و«الاستئذانات».",
+        "en": "If you arrive after the approved time or leave before it, only the extra minutes count as late or leaving early. You see what you used and what is left in “My attendance” and “Permissions”."
        },
        "small": true
       }

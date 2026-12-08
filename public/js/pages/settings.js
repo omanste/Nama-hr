@@ -8,6 +8,7 @@ import { render as rerender } from "../app.js";
 import { holidayEditor } from "../holidays.js";
 import { geoHelp } from "../geo-help.js";
 import { accrualSettingsCard, switchCard } from "../accrual.js";
+import { allowanceCard, recalcCard } from "../perm-allowance.js";
 
 export async function render(el, p, { can, me }) {
   if (!can.admin()) throw { status: 403 };
@@ -63,7 +64,7 @@ export async function render(el, p, { can, me }) {
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
         ...(attStart.value ? { attendance_start: attStart.value } : {}),
         ramadan_start: rStart.value || null, ramadan_end: rEnd.value || null, ramadan_hours: Number(rHours.value) })) }, t("save")))),
-      shiftsCard(settings, save), verifyCard(settings, save), sitesCard(settings, save)],
+      shiftsCard(settings, save), allowanceCard(settings), recalcCard(), verifyCard(settings, save), sitesCard(settings, save)],
     lists: () => [
     h("section", { class: "card" }, h("h2", null, t("official_holidays")),
       hol.el,
@@ -82,7 +83,7 @@ export async function render(el, p, { can, me }) {
     backup: () => [backupCard(), restoreCard()],
   };
   // old links to a card (#/settings with a card id) and the tab in the address: #/settings/<tab>
-  const CARD_TAB = { "org-chart": "org", "leave-accrual": "leave", "accrual-switch": "leave", "leave-remind": "org", pantry: "pantry", verify: "attendance", shifts: "attendance", relations: "lists", "family-relations": "lists", "family-alerts": "lists" };
+  const CARD_TAB = { "org-chart": "org", "leave-accrual": "leave", "accrual-switch": "leave", "leave-remind": "org", pantry: "pantry", verify: "attendance", "perm-allowance": "attendance", "perm-recalc": "attendance", shifts: "attendance", relations: "lists", "family-relations": "lists", "family-alerts": "lists" };
   const tab = TABS[p.tab] ? p.tab : CARD_TAB[p.tab] || "org";
   const cards = TABS[tab]();
   const panel = h("div", { class: "st-panel", role: "tabpanel", id: "st-panel" }, h("p", { class: "sub st-intro" }, t(`st_${tab}_hint`)), cards);

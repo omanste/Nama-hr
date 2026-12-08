@@ -14,6 +14,7 @@ import { TYPES, PERMISSION_TYPES, isIsoDate, addDays, clockMin, permissionSpan }
 import { shiftFor, isRestDay, flexRules } from "./shifts.mjs";
 import { readStamp } from "../public/js/punches.js";
 import { verifyFor, checksOff } from "./verify.mjs";
+import { paSettings, ruleOn } from "./perm-allowance.mjs";
 
 const err = (status, code, message, field) => Object.assign(new HttpError(status, code, message), field ? { field } : {});
 const forbidden = () => new HttpError(403, "forbidden", "You do not have permission for this");
@@ -100,6 +101,15 @@ export function computeDay(c) {
   // arriving within the grace minutes isn't late; after them, lateness counts from the shift start (09:20 → 20 minutes)
   if (inn !== null) d.late = inn <= c.shift.start + (c.shift.grace ?? (c.grace || 0)) ? 0 : uncovered(c.shift.start, Math.min(inn, c.shift.end), ok);
   if (out !== null) d.early = uncovered(Math.max(out, c.shift.start), c.shift.end, ok);
+  // the monthly permission rule: approved late / early time is working time — "Late — with permission" / "Left early —
+  // with permission" for the approved minutes actually used, added to the hours worked up to the shift's required hours
+  if (c.permRule) {
+    const ex = c.excused || [];
+    if (inn !== null && inn > c.shift.start) { const to = Math.min(inn, c.shift.end); const m = (to - c.shift.start) - uncovered(c.shift.start, to, ex); if (m > 0) d.latePerm = m; }
+    if (out !== null && out < c.shift.end) { const fr = Math.max(out, c.shift.start); const m = (c.shift.end - fr) - uncovered(fr, c.shift.end, ex); if (m > 0) d.earlyPerm = m; }
+    const credit = Math.min((d.latePerm || 0) + (d.earlyPerm || 0), Math.max(0, (c.shift.expected || 0) - (d.worked || 0)));
+    if (d.worked !== undefined && credit > 0) { d.worked += credit; d.permCredit = credit; }
+  }
   // the other punch is an outside-the-sites check-in waiting for the manager: "pending", not "missing"
   if (open && inn !== null && out === null) return { ...d, status: "on_duty" }; // arrived, the day isn't over: lateness shows, no "missing"
   if (inn === null || out === null) return { ...d, status: c.waitingCheckin ? "pending" : "missing", missing: inn === null ? "in" : "out" };
@@ -113,7 +123,7 @@ export const sourceOf = (q) => ({ online: "online", fingerprint: "machine", mach
 /** The name used in files and titles: online / fingerprint / combined. */
 export const sourceName = (s) => ({ online: "online", machine: "fingerprint", all: "combined" })[s] || "combined";
 /** Days of a person between two dates, with what explains each. */
-export function employeeDays(db, emp, from, to, today, source = "all", nowMin = null) {
+export function employeeDays(db, emp, from, to, today, source = "all", nowMin = null, opts = {}) {
   const useMachine = source !== "online", useOnline = source !== "machine";
   const nos = db.prepare("SELECT machine_no, first_date FROM att_devices WHERE employee_id=? AND ignored=0").all(emp.id);
   const dataFrom = nos.map((n) => n.first_date).filter(Boolean).sort()[0] || null;
@@ -160,6 +170,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
   const nameOfUser = (uid) => { const u = uid && db.prepare("SELECT e.name_ar, e.name_en, u.username FROM users u LEFT JOIN employees e ON e.id=u.employee_id WHERE u.id=?").get(uid); return u ? { ar: u.name_ar || u.name_en || u.username, en: u.name_en || u.name_ar || u.username } : null; };
   const holidays = new Map(getSetting(db, "official_holidays", []).map((x) => [x.date, x.name]));
   const start = getSetting(db, "attendance_start", null);
+  const pa = paSettings(db); // the monthly permission rule (approved permissions are working time) for the months it applies to
   const days = [];
   for (let date = from; date <= to; date = addDays(date, 1)) {
     const shift = shiftFor(db, emp, date);
@@ -190,6 +201,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
       excused: excusedAt(shift),
       missions: approved.filter((r) => r.type === "mission").map((r) => [clockMin(r.early_time), clockMin(r.end_time)]),
       remote: remoteDay,
+      permRule: opts.permRule ?? ruleOn(db, date, pa),
       correction: corr ? { in: clockMin(corr.early_time), out: clockMin(corr.end_time) } : null,
     });
     day.date = date;
@@ -204,7 +216,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     day.info = !start || date < start; // before the policy applies: for information only (§17)
     if (holidays.has(date)) day.holiday = holidays.get(date);
     if (useOnline && byDay.has(date)) day.checkins = byDay.get(date);
-    day.requests = on.map((r) => ({ id: r.id, type: r.type, status: r.status, hr_class: r.hr_class, minutes: r.minutes, end_time: r.end_time }));
+    day.requests = on.map((r) => ({ id: r.id, type: r.type, status: r.status, hr_class: r.hr_class, minutes: r.minutes, end_time: r.end_time, allow_min: r.allow_min ?? null, over_min: r.over_min ?? null }));
     // extra time after hours approved by the manager (final; paid as overtime: see overtime.mjs)
     const extra = on.filter((r) => r.type === "overtime" && r.status === "approved" && r.hr_class !== "refused").reduce((a, r) => a + (r.minutes || 0), 0);
     if (extra) day.extra = extra;
@@ -222,7 +234,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
 
 /** Totals over days (policy §18: approved leave and tasks are left out of the compliance rate). */
 export function summarize(days) {
-  const s = { exempt: 0, corrPending: 0, corrApproved: 0, corrRejected: 0, autoClosed: 0, worked: 0, awayDays: 0, awayMin: 0, flagged: 0, unverified: 0, afterMin: 0, afterDays: 0, extraMin: 0, outside: 0, workDays: 0, present: 0, onTime: 0, late: 0, lateMin: 0, early: 0, earlyMin: 0, missing: 0, absent: 0, pending: 0, leave: 0, mission: 0, remote: 0, restWorked: 0, onSite: 0, onSiteDays: 0, compliance: null };
+  const s = { exempt: 0, corrPending: 0, corrApproved: 0, corrRejected: 0, autoClosed: 0, worked: 0, awayDays: 0, awayMin: 0, flagged: 0, unverified: 0, afterMin: 0, afterDays: 0, extraMin: 0, permMin: 0, permWithin: 0, permOver: 0, permCredit: 0, latePermDays: 0, earlyPermDays: 0, outside: 0, workDays: 0, present: 0, onTime: 0, late: 0, lateMin: 0, early: 0, earlyMin: 0, missing: 0, absent: 0, pending: 0, leave: 0, mission: 0, remote: 0, restWorked: 0, onSite: 0, onSiteDays: 0, compliance: null };
   for (const d of days) {
     if (["rest_worked", "holiday_worked"].includes(d.status)) s.restWorked++;
     if (d.status === "leave") s.leave++;
@@ -230,6 +242,11 @@ export function summarize(days) {
     if (d.status === "mission") s.mission++;
     if (d.status === "remote") s.remote++;
     if (d.extra) s.extraMin += d.extra;
+    // approved permission hours (late / early / break): within and over the monthly allowance; hours added to "worked"
+    for (const r of d.requests || []) if (r.status === "approved" && PERMISSION_TYPES.includes(r.type)) { s.permMin += r.minutes || 0; s.permWithin += r.allow_min || 0; s.permOver += r.over_min || 0; }
+    if (d.permCredit) s.permCredit += d.permCredit;
+    if (d.latePerm) s.latePermDays++;
+    if (d.earlyPerm) s.earlyPermDays++;
     if (d.after && d.status !== "leave") { s.afterMin += d.after; s.afterDays++; }
     if (d.status === "on_duty" && d.late) { s.late++; s.lateMin += d.late; } // today's lateness shows already; the day counts once over
     if (["present", "missing", "absent", "pending"].includes(d.status)) s.workDays++;
@@ -489,7 +506,7 @@ export function registerAttendance(api, ctx) {
         summary, days: days.map((x) => ({ date: x.date, status: x.status, leave: x.leave || null, missing: x.missing, in: x.in, out: x.out, inSrc: x.inSrc || null, outSrc: x.outSrc || null, expectedOut: x.expectedOut ?? null,
           requests: (x.requests || []).map((r) => ({ type: r.type, status: r.status })),
           corrected: x.corrected || null, correctionRejected: x.correctionRejected || null, correctionPending: x.correctionPending || null, autoClosed: !!x.autoClosed,
-          onSite: x.onSite || 0, worked: x.worked || 0, away: x.away || 0, breakTaken: x.breakTaken || null, late: x.late || 0, early: x.early || 0, after: x.after || 0, extra: x.extra || 0, holiday: x.holiday || null, info: !!x.info,
+          onSite: x.onSite || 0, worked: x.worked || 0, away: x.away || 0, breakTaken: x.breakTaken || null, late: x.late || 0, early: x.early || 0, latePerm: x.latePerm || 0, earlyPerm: x.earlyPerm || 0, permCredit: x.permCredit || 0, after: x.after || 0, extra: x.extra || 0, holiday: x.holiday || null, info: !!x.info,
           shift: x.shift, outside: !!(x.checkins && x.checkins.some((c) => c.outside)),
           flags: (x.checkins || []).filter((c) => c.flags && c.flags.length).map((c) => ({ kind: c.kind, time: c.time, flags: c.flags, status: c.flag_status })),
           checks: (x.checkins || []).map((c) => ({ kind: c.kind, time: c.time, checks: c.checks })) })),
@@ -529,8 +546,8 @@ export function registerAttendance(api, ctx) {
     r.source = source;
     if (req.query.get("format") === "csv") {
       const h = (m) => (m / 60).toFixed(1);
-      const head = ["Work days", "On time", "Compliance %", "Late (times)", "Late (hours)", "Left early (times)", "Left early (hours)", "Missing punch", "Absent (unexcused)", "Absence pending a request", "Leave days", "External task days", "Worked on a rest day", "Outside work sites (days)", "Worked after official hours (days)", "Worked after official hours (hours)", "Approved extra time (hours)", "Flagged check-ins", "Unverified check-ins", "Corrections asked", "Corrections approved", "Corrections rejected"];
-      const vals = (s) => [s.workDays, s.onTime, s.compliance ?? "", s.late, h(s.lateMin), s.early, h(s.earlyMin), s.missing, s.absent, s.pending, s.leave, s.mission, s.restWorked, s.outside || 0, s.afterDays || 0, h(s.afterMin || 0), h(s.extraMin || 0), s.flagged || 0, s.unverified || 0, s.corrPending || 0, s.corrApproved || 0, s.corrRejected || 0];
+      const head = ["Work days", "On time", "Compliance %", "Late (times)", "Late (hours)", "Left early (times)", "Left early (hours)", "Missing punch", "Absent (unexcused)", "Absence pending a request", "Leave days", "External task days", "Worked on a rest day", "Outside work sites (days)", "Worked after official hours (days)", "Worked after official hours (hours)", "Approved extra time (hours)", "Flagged check-ins", "Unverified check-ins", "Corrections asked", "Corrections approved", "Corrections rejected", "Approved permission hours (within allowance)", "Approved permission hours (over allowance)"];
+      const vals = (s) => [s.workDays, s.onTime, s.compliance ?? "", s.late, h(s.lateMin), s.early, h(s.earlyMin), s.missing, s.absent, s.pending, s.leave, s.mission, s.restWorked, s.outside || 0, s.afterDays || 0, h(s.afterMin || 0), h(s.extraMin || 0), s.flagged || 0, s.unverified || 0, s.corrPending || 0, s.corrApproved || 0, s.corrRejected || 0, h(s.permWithin || 0), h(s.permOver || 0)];
       const lines = [["Department", "Staff", ...head].join(",")];
       for (const d of r.departments) lines.push([d.name_en || d.name_ar || "—", d.staff, ...vals(d)].join(","));
       if (r.people.length) {
@@ -559,7 +576,12 @@ export function registerAttendance(api, ctx) {
     if (!can(req.sess, "employee.edit")) throw forbidden();
     const items = db.prepare(`SELECT r.*, e.emp_no, e.name_ar, e.name_en FROM leave_requests r JOIN employees e ON e.id=r.employee_id
       WHERE r.status='pending' AND r.route_reason='hr_final' AND r.type='sick' ORDER BY r.start_date, r.id`).all();
-    send(req, res, 200, { items });
+    // permissions over the monthly allowance: approved, the extra minutes wait for HR's classification (suggested: from
+    // annual leave; nothing is deducted until HR confirms)
+    const over = db.prepare(`SELECT r.*, e.emp_no, e.name_ar, e.name_en FROM leave_requests r JOIN employees e ON e.id=r.employee_id
+      WHERE r.status='approved' AND r.type IN ('late','early','break') AND r.over_min>0 AND r.hr_class IS NULL ORDER BY r.start_date, r.id`).all()
+      .map((r) => ({ ...r, suggestion: "leave" }));
+    send(req, res, 200, { items, over });
   });
 }
 

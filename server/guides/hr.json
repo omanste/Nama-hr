@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.26",
- "updated": "2026-12-08",
- "hash": "c22421e74b74e07f",
+ "version": "1.27",
+ "updated": "2026-12-09",
+ "hash": "ee6d2c34dcd10611",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الحد الشهري للاستئذان، وقائمة ما فوقه، وإعادة الاحتساب",
+   "en": "The monthly permission allowance, the queue over it and the recalculation"
+  },
   {
    "ar": "التقويم: الموظفون كأيقونة وعدد، والقائمة الكاملة عند الضغط على اليوم",
    "en": "Calendar: staff items as icon and count, the full list when a day is tapped"
@@ -31,10 +35,6 @@
   {
    "ar": "تأشيرات العائلات: قائمة تأشيرات عائلات الموظفين والتنبيهات والمراجعة",
    "en": "Family visas: the list of staff families' visas, alerts and reviews"
-  },
-  {
-   "ar": "قراءة ملف بيانات العامل من وزارة العمل",
-   "en": "Reading the Ministry of Labour worker-details PDF"
   }
  ],
  "intro": [
@@ -180,29 +180,39 @@
     },
     {
      "title": {
-      "ar": "تصنيف الاستئذان (اختياري)",
-      "en": "Classifying a permission (optional)"
+      "ar": "الحد الشهري للاستئذان والتصنيف",
+      "en": "The monthly permission allowance and classifying"
      },
      "blocks": [
       {
        "type": "p",
        "text": {
-        "ar": "بعد موافقة المدير يمكن للموارد البشرية — إن أرادت — تصنيف الاستئذان للرواتب من صفحة الطلب. هذا ليس اعتماداً، ولا يصل عنه إشعار.",
-        "en": "After the manager's approval HR may — if it wants — tag a permission for payroll on the request page. It isn't an approval, and nobody is notified."
+        "ar": "الاستئذان المعتمد (تأخير، خروج مبكر، استراحة شخصية) وقت عمل: لا يُعدّ تأخيراً، ولا ينقص نسبة الالتزام، ويُضاف إلى ساعات العمل حتى ساعات الدوام.",
+        "en": "An approved permission (late arrival, early leave, personal break) is working time: not late, compliance isn't reduced, and it is added to the hours worked up to the shift's hours."
        }
       },
       {
        "type": "list",
        "items": {
         "ar": [
-         "حق نظامي مدفوع، إذن خاص مدفوع، بدون أجر، أو من الإجازة السنوية (يخصم الساعات من الرصيد).",
-         "تصحيح البصمة والعمل بعد الدوام يُحتسبان بموافقة المدير مباشرة، دون اعتماد من الموارد البشرية."
+         "ضمن الحد الشهري (4 ساعات افتراضياً): يُصنَّف تلقائياً «ضمن الحد الشهري» — مدفوع ولا خصم.",
+         "فوق الحد: يبقى معتمداً، ويظهر في «تقرير الحضور» تحت «استئذانات فوق الحد الشهري» مع المقترح «من الإجازة السنوية». أكّده، أو افتح الطلب واختر بدون أجر أو إذن خاص مدفوع.",
+         "«من الإجازة السنوية» وحده يخصم من الرصيد (الساعات ÷ ساعات الدوام = أيام)، وتغييره لاحقاً يعيدها. لا يُخصم شيء قبل تأكيدك."
         ],
         "en": [
-         "Statutory paid, special paid, unpaid, or from annual leave (takes the hours from the balance).",
-         "Fingerprint corrections and extra time after hours count as soon as the manager approves — no HR confirmation."
+         "Within the monthly allowance (4 hours by default): classified “Within monthly allowance” by itself — paid, nothing deducted.",
+         "Over it: still approved, and listed in the “Attendance report” under “Permissions over the monthly allowance” with the suggestion “From annual leave”. Confirm it, or open the request and choose unpaid or special paid.",
+         "Only “From annual leave” takes from the balance (hours ÷ shift hours = days), and changing it later gives them back. Nothing is deducted until you confirm."
         ]
        }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الحد الشهري وأقصى مدة للاستئذان الواحد (ساعتان) في «تقرير الاستئذانات» (والإعدادات › الحضور لمدير النظام). «إعادة احتساب شهر بالقاعدة الجديدة» يعرض كل موظف أولاً ثم يطبّق، مع نسخة احتياطية؛ الأشهر السابقة لا تتغير إلا إذا طبّقتها. وفي التقارير وملفات PDF وExcel عمودا «ضمن الحد» و«فوق الحد» و«المتبقي هذا الشهر».",
+        "en": "The monthly allowance and the longest single permission (2 hours) are on the “Permissions report” (and Settings › Attendance for Admin). “Recalculate a month with the new rule” shows each person first, then applies, with a backup; earlier months don't change unless you apply them. The reports, PDF and Excel have “Within allowance”, “Over allowance” and “Remaining this month”."
+       },
+       "small": true
       }
      ]
     },

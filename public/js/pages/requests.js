@@ -1,4 +1,5 @@
 import { keepQuery, keepFilters, qget } from "../nav.js";
+import { usageBox } from "../perm-allowance.js";
 import { api } from "../api.js";
 import { t, getLang } from "../i18n.js";
 import { h, clear, select, pageHead, empty, num, daysText, todayIso, PERMISSIONS } from "../ui.js";
@@ -43,6 +44,8 @@ export async function render(el, _p, { opts, query, me }) {
   const yearSel = select("year", [["", `${t("year")}: ${t("all")}`], ...years.map((y) => [y, String(y)])], qget(query, "year", mine ? String(thisYear) : ""));
   const monthSel = select("month", [["", `${t("month")}: ${t("all")}`], ...Array.from({ length: 12 }, (_, i) => [i + 1, monthName(i + 1)])], qget(query, "month", mine && perm ? String(Number(now.slice(5, 7))) : ""));
   const head = h("div"), out = h("div");
+  // My permissions: this month's allowance, used and remaining
+  const usage = mine && perm && me.employee ? await api.get("/api/perm-allowance/usage").then((x) => x.usage).catch(() => null) : null;
   const load = async () => {
     monthSel.disabled = !yearSel.value;
     const qs = new URLSearchParams({ scope });
@@ -55,7 +58,7 @@ export async function render(el, _p, { opts, query, me }) {
       qs.set("to", m ? `${y}-${pad(m)}-${new Date(Date.UTC(y, m, 0)).getUTCDate()}` : `${y}-12-31`);
     }
     const { items } = await api.get(`/api/requests?${qs}`);
-    if (mine && opts.kind) clear(head).append(summary(items, perm, me.employee));
+    if (mine && opts.kind) clear(head).append(...[perm && usage && usage.active ? h("section", { class: "card pa-card" }, h("h2", null, t("pa_title")), usageBox(usage, 0)) : null, summary(items, perm, me.employee)].filter(Boolean));
     clear(out).append(items.length ? h("div", { class: "list" }, items.map((r) => requestItem(r, !mine))) : empty());
   };
   for (const s of [status, yearSel, monthSel, kindSel]) if (s) s.addEventListener("change", load);
