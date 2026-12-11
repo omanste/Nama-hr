@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { boot, adminClient, makePerson } from "./helpers.mjs";
 import { signV4 } from "../server/offsite/s3.mjs";
-import { lastSlot, nextSlot, runDueOffsite } from "../server/offsite.mjs";
+import { lastSlot, nextSlot, runDueOffsite, b2KeyIdProblem, hintFor } from "../server/offsite.mjs";
 import { fakeS3, fakeSftp, fakeDrives } from "./fake-storage.mjs";
 
 const AK = "AKIATESTKEY000001", SK = "test/Secret+Key/0123456789abcdefWXYZ";
@@ -78,6 +78,48 @@ test("Backblaze B2: checked, keys sealed and never sent back; a blank key keeps 
   assert.equal(r.data.ok, true, JSON.stringify(r.data));
   assert.equal(b2.objects.size, 0, "the test file is deleted");
   assert.ok(b2.log.some((x) => x.method === "PUT" && x.bucket === "nama-hr-backups" && x.key.startsWith("hr/nama-hr-test-test-") && x.sse === "AES256"));
+});
+
+test("Backblaze keyID: the master key or a swapped key is refused on save, with what to do", async () => {
+  assert.equal(b2KeyIdProblem(B2ID), null);
+  assert.equal(b2KeyIdProblem("0031a2b3c4d5"), "b2_master");
+  assert.equal(b2KeyIdProblem(B2KEY), "b2_swapped");
+  assert.equal(b2KeyIdProblem("abc-123"), "b2_keyid");
+  const cfg = { endpoint: "s3.eu-central-003.backblazeb2.com", bucket: "nama-hr-backups" };
+  let r = await admin.put("/api/admin/offsite/dest", { type: "b2", name: "Master", config: { ...cfg, key_id: "0031a2b3c4d5" }, secrets: { app_key: B2KEY } });
+  assert.equal(r.status, 400); assert.equal(r.data.field, "key_id"); assert.match(r.data.message, /Master Application Key/);
+  r = await admin.put("/api/admin/offsite/dest", { type: "b2", name: "Swapped", config: { ...cfg, key_id: B2KEY }, secrets: { app_key: B2ID } });
+  assert.equal(r.status, 400); assert.equal(r.data.field, "key_id"); assert.match(r.data.message, /applicationKey/);
+});
+
+test("a destination saved earlier with the master keyID: Test says so before calling Backblaze", async () => {
+  const L = JSON.parse(t.db.prepare("SELECT value FROM settings WHERE key='offsite_destinations'").get().value);
+  const d = L.find((x) => x.id === b2Id), was = d.config.key_id;
+  d.config.key_id = "0031a2b3c4d5";
+  t.db.prepare("UPDATE settings SET value=? WHERE key='offsite_destinations'").run(JSON.stringify(L));
+  (await import("../server/db.mjs")).clearSettingsCache(t.db);
+  const before = b2.log.length;
+  const r = await admin.post(`/api/admin/offsite/dest/${b2Id}/test`);
+  assert.equal(r.data.ok, false); assert.equal(r.data.code, "b2_master"); assert.equal(r.data.step, "connect");
+  assert.equal(b2.log.length, before, "nothing was sent to the storage");
+  d.config.key_id = was;
+  t.db.prepare("UPDATE settings SET value=? WHERE key='offsite_destinations'").run(JSON.stringify(L));
+  (await import("../server/db.mjs")).clearSettingsCache(t.db);
+});
+
+test("Test names the step that failed and what to check; uploads work on an Object Lock bucket", async () => {
+  b2.mode.objectLock = true;
+  let r = await admin.post(`/api/admin/offsite/dest/${b2Id}/test`);
+  assert.equal(r.data.ok, true, JSON.stringify(r.data));
+  b2.mode.denyList = true;
+  r = await admin.post(`/api/admin/offsite/dest/${b2Id}/test`);
+  assert.equal(r.data.ok, false); assert.equal(r.data.step, "list"); assert.equal(r.data.hint, "access_rw");
+  b2.mode.denyList = false; b2.mode.objectLock = false;
+  assert.equal(hintFor({ code: "auth", remote: "InvalidAccessKeyId" }, "upload"), "keyid");
+  assert.equal(hintFor({ code: "auth", remote: "SignatureDoesNotMatch" }, "upload"), "signature");
+  assert.equal(hintFor({ code: "store", remote: "NoSuchBucket" }, "upload"), "bucket");
+  assert.equal(hintFor({ code: "auth", remote: "AccessDenied" }, "upload"), "access");
+  assert.equal(hintFor({ code: "network" }, "connect"), "network");
 });
 
 test("a wrong key fails the test with the storage's own message", async () => {

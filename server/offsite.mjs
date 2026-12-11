@@ -90,7 +90,8 @@ function checkConfig(type, c) {
     o.bucket = clean(c.bucket);
     if (!/^[a-zA-Z0-9-]{6,63}$/.test(o.bucket)) throw bad("bucket", "Enter the bucket name");
     o.key_id = clean(c.key_id);
-    if (!/^[A-Za-z0-9]{10,64}$/.test(o.key_id)) throw bad("key_id", "Enter the keyID of the application key");
+    const why = b2KeyIdProblem(o.key_id);
+    if (why) throw Object.assign(new HttpError(400, why, B2_KEY_MSG[why]), { field: "key_id" }); // its own code: the page words it in Arabic too
     o.sse = c.sse !== false;
   } else if (type === "s3") {
     let u;
@@ -121,6 +122,21 @@ function checkConfig(type, c) {
   return o;
 }
 
+/* Backblaze's S3 API takes only an application key: its keyID is 25 hex characters (e.g. 0031a2b3c4d5e6f0000000001).
+ * The Master Application Key's keyID (12 characters) is refused as "Malformed Access Key Id", and so is the
+ * applicationKey (it starts with K) pasted in the keyID box. */
+export function b2KeyIdProblem(id) {
+  if (/^K[0-9A-Za-z+/]{20,}$/.test(id)) return "b2_swapped";
+  if (/^[0-9a-f]{12}$/i.test(id)) return "b2_master";
+  if (!/^[0-9a-f]{24,26}$/i.test(id)) return "b2_keyid";
+  return null;
+}
+const B2_KEY_MSG = {
+  b2_master: "This is the Master Application Key, which Backblaze's S3 API doesn't accept — create an Application Key for this bucket and use its keyID",
+  b2_swapped: "This is the applicationKey — the keyID is the other value (25 characters, starting with 00)",
+  b2_keyid: "The keyID of an application key is 25 characters, e.g. 0031a2b3c4d5e6f0000000001",
+};
+
 function checkSecret(k, v) {
   if (k === "private_key") {
     if (!/^-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(v.trim())) throw bad(k, "Paste the whole private key, from -----BEGIN … to -----END …");
@@ -135,6 +151,7 @@ async function openStore(ctx, d, { saveFp = false } = {}) {
   const S = (k) => { const box = d.secrets && d.secrets[k]; if (!box) return null; const v = unseal(ctx, box); if (v === null) throw new StoreError("The saved key can't be read on this server (a restored backup?) — enter it again", "auth"); return v; };
   const c = d.config, B = { ...DRIVE_BASES, ...(ctx.offsiteBases || {}) };
   if (d.type === "b2" || d.type === "s3") {
+    if (d.type === "b2") { const why = b2KeyIdProblem(c.key_id); if (why) throw new StoreError(B2_KEY_MSG[why], why); }
     const secret = S(d.type === "b2" ? "app_key" : "secret_key");
     if (!secret) throw new StoreError("Save the secret key first", "auth");
     const b2 = d.type === "b2";
@@ -163,6 +180,19 @@ async function openStore(ctx, d, { saveFp = false } = {}) {
 function updateDest(ctx, id, fn) {
   const L = dests(ctx.db), d = L.find((x) => x.id === id);
   if (d) { fn(d); setSetting(ctx.db, "offsite_destinations", L); }
+}
+
+/** What to check, for a storage error: a key of the os_hint_* texts (or null). */
+export function hintFor(e, step) {
+  const r = (e && e.remote) || "";
+  if (e && e.code && e.code.startsWith("b2_")) return null; // the message says it already
+  if (e && e.code === "network") return "network";
+  if (r === "InvalidAccessKeyId") return "keyid";
+  if (r === "SignatureDoesNotMatch" || r === "AuthorizationHeaderMalformed") return "signature";
+  if (r === "NoSuchBucket") return "bucket";
+  if (r === "AccessDenied" || r === "403") return step === "list" || step === "delete" ? "access_rw" : "access";
+  if (r === "InvalidRequest" || r === "InvalidDigest" || r === "BadDigest") return "lock";
+  return null;
 }
 
 /* ------------------------------------------------------------------ runs ------------------------------------------------------------------ */
@@ -323,19 +353,23 @@ export function registerOffsite(api, ctx) {
     const d = dests(db).find((x) => x.id === req.params.id);
     if (!d) throw new HttpError(404, "not_found", "This destination is no longer there");
     const t0 = Date.now(), tmp = path.join(os.tmpdir(), `nama-offsite-test-${crypto.randomBytes(4).toString("hex")}.txt`);
-    let store = null;
+    let store = null, step = "connect", sent = null;
     try {
       fs.writeFileSync(tmp, `Nama HR portal — off-site backup test, ${nowIso()}\n`);
       store = await openStore(ctx, d, { saveFp: true });
       const name = `nama-hr-${ctx.appEnv}-test-${stamp()}.txt`;
-      await store.put(name, tmp, fs.statSync(tmp).size);
-      const found = (await store.list(name)).find((f) => f.name === name);
+      step = "upload"; await store.put(name, tmp, fs.statSync(tmp).size); sent = name;
+      step = "list"; const found = (await store.list(name)).find((f) => f.name === name);
       if (!found) throw new StoreError("The test file was sent but can't be found there", "store");
-      await store.del(found);
+      step = "delete"; await store.del(found);
       const fresh = dests(db).find((x) => x.id === d.id);
       send(req, res, 200, { ok: true, ms: Date.now() - t0, host_fp: fresh && fresh.config.host_fp || null });
     } catch (e) {
-      send(req, res, 200, { ok: false, ms: Date.now() - t0, code: e.code || "store", message: String(e.message || e).slice(0, 400) });
+      // the test file went up but a later step failed: try to remove it anyway (by name; Drive/OneDrive need its id)
+      if (sent && store && (d.type === "b2" || d.type === "s3" || d.type === "sftp")) { try { await store.del({ name: sent }); } catch { /* the key can't delete: it stays */ } }
+      const message = String(e.message || e).slice(0, 400);
+      console.error(`Off-site test failed: ${d.type} "${d.name}" at ${step}: ${message}`); // no keys in it: they never go into a message
+      send(req, res, 200, { ok: false, ms: Date.now() - t0, code: e.code || "store", step, hint: hintFor(e, step), message });
     } finally { try { if (store) store.close(); } catch { /* closed */ } fs.rmSync(tmp, { force: true }); }
   });
 

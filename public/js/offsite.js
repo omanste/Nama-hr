@@ -69,7 +69,10 @@ export function offsiteCards({ query } = {}) {
       try {
         const r = await api.post(`/api/admin/offsite/dest/${d.id}/test`);
         out.replaceChildren(r.ok ? h("div", { class: "note ai-ok" }, "✓ ", t("os_test_ok", { s: num(Math.round(r.ms / 100) / 10) }), r.host_fp ? h("div", { class: "sub" }, t("os_fp"), " ", ltr(r.host_fp)) : null)
-          : h("div", { class: "note bad" }, "✗ ", t(`os_err_${r.code}`), h("div", { class: "sub", dir: "ltr" }, r.message)));
+          : h("div", { class: "note bad" }, "✗ ", has(`os_err_${r.code}`) ? t(`os_err_${r.code}`) : t("os_err_store"),
+            r.step ? h("div", null, t("os_step"), " ", h("b", null, t(`os_step_${r.step}`))) : null,
+            r.hint ? h("div", null, "💡 ", t(`os_hint_${r.hint}`)) : null,
+            h("div", { class: "sub", dir: "ltr" }, r.message)));
         if (r.ok && r.host_fp && !d.config.host_fp) S = await api.get("/api/admin/offsite");
       } catch (e) { out.replaceChildren(h("div", { class: "note bad" }, errText(e))); }
       testBtn.disabled = false;

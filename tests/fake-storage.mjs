@@ -14,6 +14,7 @@ const listen = (srv) => new Promise((r) => srv.listen(0, "127.0.0.1", () => r(sr
 
 export async function fakeS3({ accessKey, secretKey, region = "us-east-1" }) {
   const objects = new Map(), uploads = new Map(), log = [];
+  const mode = { objectLock: false, denyList: false, masterKey: null }; // switched by the tests
   const srv = http.createServer(async (req, res) => {
     const buf = await body(req);
     const u = new URL(req.url, `http://${req.headers.host}`);
@@ -22,6 +23,7 @@ export async function fakeS3({ accessKey, secretKey, region = "us-east-1" }) {
     // the signature: the same request signed with the known secret must give the same Authorization
     const auth = req.headers.authorization || "";
     const m = /Credential=([^/]+)\/(\d{8})\/([^/]+)\/s3\/aws4_request, SignedHeaders=([^,]+), Signature=(\w+)/.exec(auth);
+    if (m && /^[0-9a-f]{12}$/.test(m[1])) return err(403, "InvalidAccessKeyId", "Malformed Access Key Id"); // like Backblaze with a master key
     if (!m || m[1] !== accessKey) return err(403, "InvalidAccessKeyId", "The key is not valid");
     if (sha(buf) !== req.headers["x-amz-content-sha256"]) return err(400, "XAmzContentSHA256Mismatch", "The body doesn't match its hash");
     const signed = Object.fromEntries(m[4].split(";").filter((k) => k !== "host" && k !== "x-amz-date" && k !== "x-amz-content-sha256").map((k) => [k, req.headers[k]]));
@@ -32,6 +34,9 @@ export async function fakeS3({ accessKey, secretKey, region = "us-east-1" }) {
     const [, bucket, ...rest] = u.pathname.split("/");
     const key = rest.map(decodeURIComponent).join("/");
     log.push({ method: req.method, bucket, key, query: u.search, sse: req.headers["x-amz-server-side-encryption"] || null, size: buf.length });
+    if (req.method === "PUT" && mode.objectLock && req.headers["content-md5"] !== crypto.createHash("md5").update(buf).digest("base64"))
+      return err(400, "InvalidRequest", "Content-MD5 OR x-amz-checksum- HTTP header is required for Put Object requests with Object Lock parameters");
+    if (req.method === "GET" && !key && mode.denyList) return err(403, "AccessDenied", "not entitled");
     if (req.method === "GET" && !key) {
       const prefix = u.searchParams.get("prefix") || "";
       const items = [...objects].filter(([k]) => k.startsWith(prefix)).sort();
@@ -46,7 +51,7 @@ export async function fakeS3({ accessKey, secretKey, region = "us-east-1" }) {
     err(400, "NotImplemented", req.method);
   });
   const port = await listen(srv);
-  return { url: `http://127.0.0.1:${port}`, objects, uploads, log, close: () => srv.close() };
+  return { url: `http://127.0.0.1:${port}`, objects, uploads, log, mode, close: () => srv.close() };
 }
 
 export async function fakeSftp({ username, password }) {

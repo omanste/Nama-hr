@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-11
+- [Backup · Fix] Backblaze test explains a wrong key and says what to check | اختبار Backblaze يوضّح المفتاح الخاطئ وما يجب التحقق منه
+  Saving a Backblaze destination now refuses the Master Application Key's keyID (Backblaze doesn't accept it) or the two keys swapped, and says which to use. A failed test shows the step it stopped at and what to check, uploads also work on buckets with Object Lock, and a test file left by a failed test is removed | عند حفظ وجهة Backblaze يُرفض keyID الخاص بـ Master Application Key (لا يقبله Backblaze) أو تبديل المفتاحين، مع توضيح المطلوب. ويعرض الاختبار الفاشل الخطوة التي توقف عندها وما يجب التحقق منه، ويعمل الرفع أيضاً مع الحاويات التي فيها Object Lock، ويُحذف الملف التجريبي إذا فشل الاختبار
+  key: offsite-b2-key-check
 - [Backup · New feature] Scheduled backups to Backblaze, S3, SFTP, Google Drive and OneDrive | نسخ احتياطية مجدولة إلى Backblaze وS3 وSFTP وGoogle Drive وOneDrive
   In Settings › Backup, Admin adds where to send backups and sets schedules: what to back up (the full backup, the HR backup with or without check-in photos, or both), where, daily, weekly or monthly at a set time, and how many copies to keep there. Keys are never shown again, each destination can be tested, and Admin is told when a scheduled backup fails | في الإعدادات › النسخ الاحتياطي، يضيف مدير النظام وجهات إرسال النسخ ويحدد الجداول: ماذا يُنسخ (النسخة الكاملة، أو نسخة الموارد البشرية مع صور الحضور أو بدونها، أو الاثنتان)، وإلى أين، ويومياً أو أسبوعياً أو شهرياً في وقت محدد، وكم نسخة تبقى هناك. لا تظهر المفاتيح بعد حفظها، ويمكن اختبار كل وجهة، ويصل تنبيه لمدير النظام عند فشل نسخة مجدولة
   key: offsite-scheduled-backups

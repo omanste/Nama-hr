@@ -33,7 +33,8 @@ const xmlText = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&q
 const tag = (xml, name) => { const m = new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(xml); return m ? xmlText(m[1]) : null; };
 const escXml = (s) => String(s).replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]));
 
-export class StoreError extends Error { constructor(message, code) { super(message); this.code = code; } }
+/** code: auth | network | store | host_key …; remote: the storage's own error code (InvalidAccessKeyId, AccessDenied, …) */
+export class StoreError extends Error { constructor(message, code, remote = null) { super(message); this.code = code; this.remote = remote; } }
 
 /** opts: { endpoint (https://host), region, bucket, folder, accessKey, secretKey, pathStyle, sse, partSize, multipartOver } */
 export function s3Store(opts) {
@@ -47,6 +48,7 @@ export function s3Store(opts) {
     return base + (query ? `?${query}` : "");
   };
   async function call(method, url, { body, headers = {}, okCodes = [200] } = {}) {
+    if (body && method === "PUT") headers = { ...headers, "content-md5": crypto.createHash("md5").update(body).digest("base64") }; // required when the bucket has Object Lock
     const payloadHash = body ? sha256(body) : EMPTY_HASH;
     const signed = signV4({ method, url, headers, payloadHash, accessKey: opts.accessKey, secretKey: opts.secretKey, region: opts.region });
     let r;
@@ -55,7 +57,7 @@ export function s3Store(opts) {
     const text = await r.text();
     if (!okCodes.includes(r.status)) {
       const code = tag(text, "Code"), msg = tag(text, "Message");
-      throw new StoreError(`${r.status} ${code || r.statusText}${msg ? ": " + msg : ""}`, code === "AccessDenied" || code === "InvalidAccessKeyId" || code === "SignatureDoesNotMatch" || r.status === 401 || r.status === 403 ? "auth" : "store");
+      throw new StoreError(`${r.status} ${code || r.statusText}${msg ? ": " + msg : ""}`, code === "AccessDenied" || code === "InvalidAccessKeyId" || code === "SignatureDoesNotMatch" || r.status === 401 || r.status === 403 ? "auth" : "store", code || String(r.status));
     }
     return { text, headers: r.headers };
   }
