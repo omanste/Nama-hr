@@ -175,7 +175,7 @@ function relationsCard(settings, save, name = "emergency_relations") {
 /** Lists › Family visa reminders: the days before a visa's use-by date, before a residence / visa expires (and weekly
  * once expired, until renewed), and before a family member's passport expires. The employee and HR are told. */
 function familyAlertsCard(settings, save) {
-  const A = settings.family_alerts || { use_by: [30, 7], expiry: [60, 30, 7, 0], weekly_after: true, passport_days: 183 };
+  const A = settings.family_alerts || { use_by: [30, 7], expiry: [90, 60, 30, 0], weekly_after: true, passport_days: 183 };
   const list = (v) => h("input", { value: (v || []).join(", "), dir: "ltr", inputmode: "numeric", style: { maxWidth: "220px" } });
   const useBy = list(A.use_by), expiry = list(A.expiry);
   const weekly = h("input", { type: "checkbox", checked: A.weekly_after !== false, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });

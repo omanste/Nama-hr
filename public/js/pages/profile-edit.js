@@ -63,6 +63,8 @@ export async function render(el, params, { me, can, query }) {
         ...(["hr", "admin"].includes(me.user.role) || e.shift === 0 ? [[0, t("shift_0_full")]] : [])], isNew ? 5 : e.shift ?? 5,
         !["hr", "admin"].includes(me.user.role) && (e.shift === 0 || e.shift === 8) ? { disabled: true } : {}),
         { hint: isNew ? t("shift_new_hint") : t("shift_change_hint") }),
+      // the PRO duty (Public Relations Officer): follows every expiring document — the person keeps their role and department
+      field(t("f_pro_duty"), select("pro_duty", [["0", t("no")], ["1", t("pro_duty_yes")]], e.pro_duty ? "1" : "0"), { hint: t("f_pro_duty_hint") }),
       field(t("att_mode"), select("att_mode", [["both", t("att_mode_both")], ["online", t("att_mode_online")], ["machine", t("att_mode_machine")]], e.att_mode || "both")),
       isNew ? field(t("f_opening_days"), h("input", { name: "opening_days", type: "number", min: "0", step: "0.25", inputmode: "decimal" }), { hint: t("f_opening_hint") }) : null)),
     h("section", { class: "card", id: "sec-contract" }, h("h2", null, t("sec_contract")), h("div", { class: "fields" },

@@ -17,9 +17,11 @@ import { toArabicName, completeArabicName } from "./names-ar.mjs";
 import { canReadVoice } from "./voice.mjs";
 import { canSeeAttendance } from "./attendance.mjs";
 import { runExpiryCheck } from "./jobs.mjs";
+import { runDocAlerts } from "./doc-tracker.mjs";
 import { recordSelfChange } from "./profile-changes.mjs";
 import { cleanEmployee } from "./employees.mjs";
 import { canSeeFamily } from "./family.mjs";
+import { isPro, docAccess } from "./perm.mjs";
 
 export const MAX_FILE = 10 * 1024 * 1024;
 const IMAGES = ["image/jpeg", "image/png", "image/webp"];
@@ -207,7 +209,9 @@ export function registerFiles(api, ctx) {
     const own = !!emp && emp.id === req.sess.user.employee_id;
     // staff add their own photo and papers; contracts and payout consents stay with HR
     const ownDoc = own && (kind === "photo" || SELF_DOC_TYPES.includes(req.query.get("doc_type") || "other"));
-    if (!can(req.sess, "employee.edit") && !ownDoc) throw forbidden();
+    // the PRO (document tracker): a renewed civil ID, passport or visa for anyone — nothing else on a profile
+    const proDoc = isPro(req.sess) && kind === "doc" && RENEWABLE.includes(req.query.get("doc_type"));
+    if (!can(req.sess, "employee.edit") && !ownDoc && !proDoc) throw forbidden();
     if (!emp) throw new HttpError(404, "not_found", "Employee not found");
     // renewing an ID, passport or visa: the new one takes the old one's place and the old one is archived
     const old = req.query.get("replaces") ? db.prepare("SELECT * FROM files WHERE id=?").get(Number(req.query.get("replaces"))) : null;
@@ -235,8 +239,8 @@ export function registerFiles(api, ctx) {
       if (file.doc_type === "civil_id") arabicFallback(emp, read);
       db.prepare("UPDATE files SET extracted=? WHERE id=?").run(JSON.stringify(read), file.id); // with the Arabic name, if spelled from the English
     }
-    try { runExpiryCheck(ctx, ctx.today()); } catch (e) { console.error(e); }
-    send(req, res, 201, { file, read, applied, current: read ? pick(getEmployee(db, emp.id)) : undefined });
+    try { runExpiryCheck(ctx, ctx.today()); runDocAlerts(ctx, ctx.today()); } catch (e) { console.error(e); }
+    send(req, res, 201, { file, read, applied, current: read && (own || can(req.sess, "employee.edit")) ? pick(getEmployee(db, emp.id)) : undefined });
   });
 
   // Read an ID, passport or visa already on file again (the person, HR, Admin): returns what it shows next to the profile,
@@ -375,7 +379,7 @@ export function registerFiles(api, ctx) {
     const keys = (Array.isArray(b.fields) ? b.fields : []).filter((k) => readMap(f.doc_type)[k] && found[k] !== undefined);
     if (!keys.length) throw new HttpError(400, "invalid", "Choose at least one value");
     applyRead(req.sess, emp, f, found, keys);
-    try { runExpiryCheck(ctx, ctx.today()); } catch (e) { console.error(e); }
+    try { runExpiryCheck(ctx, ctx.today()); runDocAlerts(ctx, ctx.today()); } catch (e) { console.error(e); }
     send(req, res, 200, { employee: getEmployee(db, emp.id) });
   });
 
@@ -395,7 +399,7 @@ export function registerFiles(api, ctx) {
       db.prepare("UPDATE files SET expiry=? WHERE id=?").run(expiry, f.id);
       audit(db, req.sess.user.id, "file.expiry", "employee", f.employee_id, { file_id: f.id, expiry: f.expiry }, { file_id: f.id, expiry });
     });
-    try { runExpiryCheck(ctx, ctx.today()); } catch (e) { console.error(e); }
+    try { runExpiryCheck(ctx, ctx.today()); runDocAlerts(ctx, ctx.today()); } catch (e) { console.error(e); }
     send(req, res, 200, { file: db.prepare("SELECT id,employee_id,kind,doc_type,name,mime,size,expiry,note,uploaded_at FROM files WHERE id=?").get(f.id) });
   });
 
@@ -406,23 +410,37 @@ export function registerFiles(api, ctx) {
     const emp = getEmployee(db, f.employee_id);
     const reqRow = f.request_id && db.prepare("SELECT * FROM leave_requests WHERE id=?").get(f.request_id);
     const approverOfRequest = !!reqRow && (reqRow.approver_user_id === req.sess.user.id || deputyOf(db, reqRow.approver_user_id, ctx.today()) === req.sess.user.id);
-    if (f.dependent_id || FAMILY_DOC_TYPES.includes(f.doc_type) || f.kind === "family_photo") { // a family member's papers or photo
+    // the PRO, HR and Admin: a company's documents (also the archived copies) and the staff's civil ID / passport / visa copies
+    // a company's documents (also the archived copies): Admin, the PRO, the CEO and the Chairman — never HR
+    if (f.kind === "company" && !docAccess(req.sess).company) throw forbidden();
+    // the staff's civil ID / passport / visa copies: also the PRO, who renews them
+    const proFile = f.kind === "doc" && !f.request_id && !f.voice_id && RENEWABLE.includes(f.doc_type) && isPro(req.sess);
+    if (f.kind === "company") { /* checked above */ }
+    else if (f.dependent_id || FAMILY_DOC_TYPES.includes(f.doc_type) || f.kind === "family_photo") { // a family member's papers or photo
       if (!canSeeFamily(req.sess, f.employee_id)) throw forbidden();
-    } else if (f.kind === "pantry") { /* a picture on the pantry menu: everyone who can order sees it */ }
+    } else if (proFile) { /* an identity document the PRO renews */ }
+    else if (f.kind === "pantry") { /* a picture on the pantry menu: everyone who can order sees it */ }
     else if (f.voice_id) { // Staff Voice attachments: only the people who can read the message
       const m = db.prepare("SELECT * FROM voice_messages WHERE id=?").get(f.voice_id);
       if (!m || !canReadVoice(req.sess, m)) throw forbidden();
     } else if (f.kind === "checkin") { // a check-in photo: the person, HR/Admin and their manager — like their attendance
       if (!canSeeAttendance(db, req.sess, emp)) throw forbidden();
     } else if (!approverOfRequest && !canViewEmployee(db, req.sess, emp)) throw forbidden();
-    if (f.archived_at && !["hr", "admin"].includes(req.sess.user.role)) throw new HttpError(404, "not_found", "File not found"); // an old, replaced copy
+    if (f.archived_at && !["hr", "admin"].includes(req.sess.user.role) && f.kind !== "company") throw new HttpError(404, "not_found", "File not found"); // an old, replaced copy
     if (req.sess.user.role === "consultant" && f.kind !== "photo" && f.employee_id !== req.sess.user.employee_id && !f.request_id && !f.voice_id) throw forbidden(); // a consultant sees no one's papers
     return f;
   }
 
   // a PDF shown as pictures, page by page, so it looks the same on every phone (poppler renders it; cached)
+  /** Every view and download of a company document goes in the audit log (who, which document, when). */
+  const auditCompanyFile = (req, f, how) => {
+    if (f.kind !== "company") return;
+    const d = db.prepare("SELECT id, company_id, doc_type, number, expiry_date FROM company_documents WHERE file_id=? ORDER BY id DESC").get(f.id);
+    audit(db, req.sess.user.id, `company_document.${how}`, "company_document", d ? d.id : null, null, { file_id: f.id, name: f.name, ...(d || {}) });
+  };
   api.get("/api/files/:id/pages", async (req, res) => {
     const f = fileFor(req);
+    auditCompanyFile(req, f, "view");
     if (f.mime !== "application/pdf") return send(req, res, 200, { pages: 0 });
     send(req, res, 200, { pages: await pdfPages(ctx, f) });
   });
@@ -438,6 +456,7 @@ export function registerFiles(api, ctx) {
 
   api.get("/api/files/:id", async (req, res) => {
     const f = fileFor(req);
+    auditCompanyFile(req, f, req.query.get("download") ? "download" : "view");
     const p = path.join(ctx.dataDir, "uploads", String(f.id));
     if (!fs.existsSync(p)) throw new HttpError(404, "not_found", "File missing on disk");
     const ext = { "application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp" }[f.mime] || "";
@@ -513,7 +532,7 @@ export function registerFiles(api, ctx) {
       const e = getEmployee(db, p.id); row.name_ar = e.name_ar; row.name_en = e.name_en;
       batch.results.push(row);
     }
-    try { runExpiryCheck(ctx, ctx.today()); } catch (e) { console.error(e); }
+    try { runExpiryCheck(ctx, ctx.today()); runDocAlerts(ctx, ctx.today()); } catch (e) { console.error(e); }
   }
   api.post("/api/profiles/reread-ids", (req, res) => {
     needHr(req.sess);

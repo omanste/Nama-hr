@@ -46,6 +46,10 @@ export async function render(el, _p, { me, can }) {
       h("div", { class: "grow" }, h("h2", null, t("pt_nav_queue")), h("div", { class: "sub" }, t("pt_home_new", { n: num(fresh) }), " · ", t("pt_home_mine", { n: num(mine) }))),
       h("span", { class: "btn primary" }, t("pt_home_open")));
   }).catch(() => null));
+  // the PRO (and HR / Admin): documents expiring within 30 days (or already expired) — opens the document tracker
+  if (me.docs && (me.docs.people || me.docs.company)) jobs.push(api.get("/api/doc-tracker/summary").then((S) => h("a", { class: `card tile dt-home ${S.soon ? "alert" : "good"}`, href: "#/doc-tracker?box=soon", "data-dt-home": "" },
+    h("div", { class: "n" }, num(S.soon)), h("div", { class: "l" }, t("dt_home_box")),
+    S.expired ? h("div", { class: "sub" }, t("dt_home_expired", { n: num(S.expired) })) : null)).catch(() => null));
   // colleagues' birthdays in the next 5 days (never your own) — so the team can prepare a surprise
   jobs.push(api.get("/api/birthdays/upcoming").then(({ items }) => {
     if (!items.length) return null;

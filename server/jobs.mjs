@@ -14,6 +14,7 @@ import { runCheckinRetention, runReminders } from "./checkin.mjs";
 import { clockMin } from "./leave.mjs";
 import { syncLeaveStatus } from "./employees.mjs";
 import { runFamilyCheck } from "./family.mjs";
+import { runDocAlerts } from "./doc-tracker.mjs";
 import { runLeaveReminders } from "./leave-remind.mjs";
 import { runLeaveAccrual, isDaily } from "./accrual.mjs";
 
@@ -163,9 +164,9 @@ export function expiringItems(db, today, days = 30, { passportDays = Math.max(da
   const emps = db.prepare("SELECT * FROM employees WHERE status IN ('active','on_leave')").all();
   const byId = new Map(emps.map((e) => [e.id, e]));
   for (const e of emps) {
-    if (e.civil_id_expiry && e.civil_id_expiry <= limit) out.push({ key: `civil:${e.id}`, employee: e, what: "civil_id", expiry: e.civil_id_expiry });
-    if (e.passport_expiry && e.passport_expiry <= pLimit) out.push({ key: `passport:${e.id}`, employee: e, what: "passport", expiry: e.passport_expiry });
-    if (e.visa_expiry && e.visa_expiry <= limit) out.push({ key: `visa:${e.id}`, employee: e, what: "visa", expiry: e.visa_expiry });
+    if (e.civil_id_expiry && e.civil_id_expiry <= limit) out.push({ key: `civil:${e.id}`, employee: e, what: "civil_id", expiry: e.civil_id_expiry, number: e.civil_id || null });
+    if (e.passport_expiry && e.passport_expiry <= pLimit) out.push({ key: `passport:${e.id}`, employee: e, what: "passport", expiry: e.passport_expiry, number: e.passport_no || null });
+    if (e.visa_expiry && e.visa_expiry <= limit) out.push({ key: `visa:${e.id}`, employee: e, what: "visa", expiry: e.visa_expiry, number: e.visa_no || null });
     if (e.contract_end && e.contract_end <= limit) out.push({ key: `contract_end:${e.id}`, employee: e, what: "contract", expiry: e.contract_end });
   }
   for (const f of db.prepare("SELECT * FROM files WHERE kind='doc' AND request_id IS NULL AND archived_at IS NULL AND expiry IS NOT NULL AND expiry<=?").all(wide)) {
@@ -181,13 +182,16 @@ export function expiringItems(db, today, days = 30, { passportDays = Math.max(da
   return out.map((x) => ({ ...x, days: Math.round((Date.parse(x.expiry) - Date.parse(today)) / 864e5) })).sort((a, b) => (a.expiry < b.expiry ? -1 : 1));
 }
 
-/** Alerts to HR and to the person, once each: 30 days before, 7 days before and on/after the date — and for a passport also
+/** Followed on the document tracker (with its own reminders to the PRO, HR and the person). */
+export const TRACKED = ["civil_id", "passport", "visa"];
+/** Alerts to HR and to the person, once each (contracts and other papers — see TRACKED): 30 days before, 7 days before and on/after the date — and for a passport also
  * 6 months and 3 months before, since it has to be renewed 6 months ahead. */
 export function runExpiryCheck(ctx, today) {
   const { db } = ctx;
   const seen = getSetting(db, "expiry_notified", {});
   let sent = 0;
   for (const x of expiringItems(db, today, 30)) {
+    if (TRACKED.includes(x.what)) continue; // civil ID, passport, visa: the document tracker's reminders (doc-tracker.mjs), with the PRO
     const stage = x.days <= 0 ? "expired" : x.days <= 7 ? "7" : x.days <= 30 ? "30" : x.days <= 90 ? "90" : "180";
     const tag = `${x.key}:${x.expiry}:${stage}`;
     if (seen[tag]) continue;
@@ -240,7 +244,7 @@ export function registerJobs(api, ctx) {
   const tick = () => {
     try {
       const today = todayMuscat();
-      if (state.daily !== today) { state.daily = today; const r = isDaily(ctx.db) ? { credits: 0 } : runAnniversaries(ctx, today); runExpiryCheck(ctx, today); try { runFamilyCheck(ctx, today); } catch (e) { console.error("family visa check failed", e.message); } runBirthdayAlerts(ctx, today); runWeeklyAttendance(ctx, today); runMonthlySummary(ctx, today); runCheckinRetention(ctx, today); try { cleanNotifications(ctx.db); } catch (e) { console.error("notifications clean-up failed", e.message); } syncLeaveStatus(ctx.db, today); try { runLeaveReminders(ctx, today); } catch (e) { console.error("leave reminders failed", e.message); } if (r.credits) console.log(`Leave credits posted: ${r.credits}, balances over the cap for review: ${r.reviews}`); }
+      if (state.daily !== today) { state.daily = today; const r = isDaily(ctx.db) ? { credits: 0 } : runAnniversaries(ctx, today); runExpiryCheck(ctx, today); try { runFamilyCheck(ctx, today); } catch (e) { console.error("family visa check failed", e.message); } try { runDocAlerts(ctx, today); } catch (e) { console.error("document reminders failed", e.message); } runBirthdayAlerts(ctx, today); runWeeklyAttendance(ctx, today); runMonthlySummary(ctx, today); runCheckinRetention(ctx, today); try { cleanNotifications(ctx.db); } catch (e) { console.error("notifications clean-up failed", e.message); } syncLeaveStatus(ctx.db, today); try { runLeaveReminders(ctx, today); } catch (e) { console.error("leave reminders failed", e.message); } if (r.credits) console.log(`Leave credits posted: ${r.credits}, balances over the cap for review: ${r.reviews}`); }
       // daily leave accrual: yesterday's days (and any missed), once a day from 00:05 Muscat
       if (state.accrual !== today && muscatTime() >= "00:05") { state.accrual = today; try { const a = runLeaveAccrual(ctx, today); if (a.days) console.log(`Leave accrual: ${a.days} day(s) for ${a.people} people`); } catch (e) { console.error("leave accrual failed", e.message); } }
       if (state.backup !== today && muscatTime() >= (env.BACKUP_TIME || "02:00")) { state.backup = today; backup(ctx, today, Number(env.BACKUP_KEEP_DAYS || 14)); }

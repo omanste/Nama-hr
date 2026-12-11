@@ -19,6 +19,7 @@ import { registerOffsite } from "./offsite.mjs";
 import { registerUsersHrCheck } from "./users-hr-check.mjs";
 import { registerProfileChanges } from "./profile-changes.mjs";
 import { registerFamily } from "./family.mjs";
+import { registerDocTracker } from "./doc-tracker.mjs";
 import { registerAccrual } from "./accrual.mjs";
 import { registerPermAllowance } from "./perm-allowance.mjs";
 
@@ -63,5 +64,6 @@ export async function registerModules(api, ctx) {
   registerUsersHrCheck(api, ctx);
   registerProfileChanges(api, ctx);
   registerFamily(api, ctx);
+  registerDocTracker(api, ctx);
   registerAccrual(api, ctx);
 }

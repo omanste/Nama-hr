@@ -44,7 +44,7 @@ export const LONG = ["education", "specialization", "experience", "languages", "
  * [{level, field, year}], courses [{name, year}]; stored as JSON. */
 export const QUAL_LISTS = ["degrees", "courses"];
 export const DEGREE_LEVELS = ["general", "diploma", "higher_diploma", "bachelor", "master", "phd", "professional", "other"];
-export const FIELDS = ["emp_no", ...TEXT, ...LONG, ...QUAL_LISTS, "prior_exp_months", "email", ...DATES, "department_id", "manager_employee_id", "status", "gender", "shift", "shift_locked", "faceid_exempt", "verify_photo", "verify_faceid", "verify_location", "att_mode", "reports_to_top", "personal_email", "personal_phone", "perm_wilayat", "current_area", ...BANK];
+export const FIELDS = ["emp_no", ...TEXT, ...LONG, ...QUAL_LISTS, "prior_exp_months", "email", ...DATES, "department_id", "manager_employee_id", "status", "gender", "shift", "shift_locked", "faceid_exempt", "pro_duty", "verify_photo", "verify_faceid", "verify_location", "att_mode", "reports_to_top", "personal_email", "personal_phone", "perm_wilayat", "current_area", ...BANK];
 export const GENDERS = ["male", "female"];
 const EXPIRIES = ["civil_id_expiry", "passport_expiry", "visa_expiry", "work_permit_expiry"];
 /** An email as typed on any keyboard: without invisible direction marks, zero-width characters and spaces, in lower case. */
@@ -122,7 +122,7 @@ export function cleanEmployee(db, body, cur = null, { today = null, form = false
     if (k === "status" && v === null) v = "active";
     if (k === "gender" && v !== null && !GENDERS.includes(v)) throw bad(k, "gender must be male or female");
     if (k === "shift") { if (v === null) continue; v = Number(v); if (!SHIFTS.includes(v) && v !== EXEMPT_SHIFT) throw bad(k, "shift must be Flexible (5), 10–5 (6), 10–6 (7), Fully flexible (8) or Exempt from attendance (0)"); }
-    if (k === "shift_locked" || k === "faceid_exempt") v = v === true || v === 1 || v === "1" || v === "on" ? 1 : 0;
+    if (k === "shift_locked" || k === "faceid_exempt" || k === "pro_duty") v = v === true || v === 1 || v === "1" || v === "on" ? 1 : 0;
     if (["verify_photo", "verify_faceid", "verify_location"].includes(k)) { if (v === "" || v === "default") v = null; if (v !== null && !["on", "off"].includes(v)) throw bad(k, "Default, On or Off"); }
     if (k === "reports_to_top" && v !== null && !["ceo", "chairman", "both"].includes(v)) throw bad(k, "reports to must be the CEO, the Chairman or both");
     if (k === "att_mode") { if (v === null) v = "both"; if (!["machine", "online", "both"].includes(v)) throw bad(k, "attendance method must be machine, online or both"); }

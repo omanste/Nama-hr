@@ -386,6 +386,19 @@ const MIGRATIONS = [
   // 66: a department taken out by the System Admin after it was used: archived (hidden from every list and picker; its
   // name still shows in old records and reports) instead of deleted
   "ALTER TABLE departments ADD COLUMN archived_at TEXT; ALTER TABLE departments ADD COLUMN archived_by INTEGER;",
+  // 67: the PRO (Public Relations Officer) duty, ticked on any employee's profile (they keep their role and department);
+  // the companies and their official documents (a renewal archives the old copy — never deleted); the renewal status of
+  // each tracked document (employee / family / company), kept with the expiry it was set for
+  `ALTER TABLE employees ADD COLUMN pro_duty INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE companies(id INTEGER PRIMARY KEY, name_ar TEXT NOT NULL DEFAULT '', name_en TEXT NOT NULL DEFAULT '', archived_at TEXT,
+     created_by INTEGER, created_at TEXT NOT NULL);
+   INSERT INTO companies(name_ar,name_en,created_at) VALUES('نماء','Nama',datetime('now')),('أوبال','Opal',datetime('now'));
+   CREATE TABLE company_documents(id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(id), doc_type TEXT NOT NULL,
+     title TEXT, number TEXT, issue_date TEXT, expiry_date TEXT, file_id INTEGER, notes TEXT,
+     archived_at TEXT, replaced_by INTEGER, created_by INTEGER, created_at TEXT NOT NULL, updated_by INTEGER, updated_at TEXT NOT NULL);
+   CREATE INDEX cd_company ON company_documents(company_id); CREATE INDEX cd_expiry ON company_documents(expiry_date);
+   CREATE TABLE doc_renewals(doc_key TEXT PRIMARY KEY, expiry TEXT, status TEXT NOT NULL CHECK(status IN ('not_started','in_renewal')),
+     note TEXT, date TEXT, updated_by INTEGER, updated_at TEXT NOT NULL);`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

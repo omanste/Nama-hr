@@ -1248,3 +1248,26 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
   .dept-table select,.dept-table input:not([type=checkbox]){max-width:none;min-width:0;width:100%}
   .dept-table td.dept-act{display:flex!important;justify-content:flex-end;padding-top:10px}
 }
+
+/* the document tracker (PRO): boxes that filter, a table on wide screens, cards on phones */
+.dt-tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.dt-tabs .tab{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-weight:600;color:var(--fg);text-decoration:none}
+.dt-tabs .tab.active{background:var(--brand);color:var(--brand-fg);border-color:var(--brand)}
+.dt-boxes{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));margin-bottom:10px}
+.dt-boxes .tile{padding:10px 12px}
+.dt-export{margin:4px 0}
+.dt-table td{vertical-align:top}
+.dt-actions{gap:6px;flex-wrap:wrap;align-items:center}
+.dt-cards{display:none}
+.dt-card{padding:12px}
+.dt-card-head{align-items:flex-start;gap:8px}
+.dt-card-body{display:grid;gap:4px;margin:8px 0;font-size:14px}
+.dt-home{display:block}
+.dt-home .sub{margin-top:2px;font-size:12px}
+.dt-company .dt-co-doc{align-items:flex-start;gap:8px;flex-wrap:wrap}
+@media (max-width:980px){
+  .dt-table{display:none}
+  .dt-cards{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+}
+@media (max-width:560px){ .dt-boxes{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.dt-table .dt-actions .btn{white-space:nowrap}

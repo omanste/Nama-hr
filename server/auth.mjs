@@ -8,7 +8,7 @@ import { nowIso, tx, getSetting } from "./db.mjs";
 import { todayMuscat } from "./leave.mjs";
 import { send, fail, readJson, HttpError } from "./http.mjs";
 import { audit } from "./audit.mjs";
-import { isApprover, approvedDepartments } from "./perm.mjs";
+import { isApprover, approvedDepartments, isPro, docAccess } from "./perm.mjs";
 import { orgAccess } from "./orgchart.mjs";
 
 const ITER = 150000;
@@ -211,7 +211,7 @@ export function registerAuth(api, ctx) {
     const noLeave = s.user.role === "chairman" || (!!s.employee && Number(getSetting(db, "chairman_employee_id", null)) === s.employee.id);
     // …and anyone whose Shift is "Exempt from attendance" (HR / Admin set it)
     const attendanceExempt = !!s.employee && (top.includes(s.employee.id) || exemptList(db, today).includes(s.employee.id));
-    send(req, res, 200, { user: publicUser(s.user), employee: s.employee, isApprover: s.isApprover, pendingApprovals: pendingApprovals + pendingCheckins, pendingCheckins, pendingCapReviews, pendingHr, pendingProfileChanges, hasTeam, voiceInbox: voiceInboxCount(db, s), env: ctx.appEnv, noLeave, attendanceExempt, orgChart: orgAccess(db, s) });
+    send(req, res, 200, { user: publicUser(s.user), employee: s.employee, isApprover: s.isApprover, pro: isPro(s), docs: docAccess(s), pendingApprovals: pendingApprovals + pendingCheckins, pendingCheckins, pendingCapReviews, pendingHr, pendingProfileChanges, hasTeam, voiceInbox: voiceInboxCount(db, s), env: ctx.appEnv, noLeave, attendanceExempt, orgChart: orgAccess(db, s) });
   });
 
   api.post("/api/me/password", async (req, res) => {

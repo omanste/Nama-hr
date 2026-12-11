@@ -8,6 +8,7 @@ import { boot, adminClient, makePerson } from "./helpers.mjs";
 import { parseMrz, parseFront, parseArabicName, fullPrintedName, arabicNameFrom, arabicFromVariants, completeName, fromTextLayer, idFormat } from "../server/idread.mjs";
 import { toArabicName, completeFamily, completeArabicName, fixConfusedLetters } from "../server/names-ar.mjs";
 import { runExpiryCheck } from "../server/jobs.mjs";
+import { runDocAlerts } from "../server/doc-tracker.mjs";
 
 test("reader: check-digit verified ID lines and printed front labels", () => {
   // Omani cards write the name in its usual order: given names, then the family name
@@ -117,7 +118,7 @@ test("values that were not read can't be pushed through apply", async () => {
   assert.equal((await hr.c.post(`/api/files/${up.data.file.id}/apply`, { fields: ["civil_id"] })).status, 404);
 });
 
-test("documents near expiry alert HR and the person at 30 days, 7 days and on expiry — once each", async () => {
+test("documents near expiry alert HR and the person at 30 days and on expiry, then weekly — once each (the document tracker's steps)", async () => {
   const pdf = Buffer.from("%PDF-1.4");
   await hr.c.upload(`/api/employees/${other.emp.id}/files?kind=doc&doc_type=visa&name=visa.pdf&expiry=2026-11-20`, pdf, "application/pdf");
   const list = (await hr.c.get("/api/expiring")).data.items;
@@ -126,12 +127,16 @@ test("documents near expiry alert HR and the person at 30 days, 7 days and on ex
   assert.equal((await staff.c.get("/api/expiring")).status, 403);
   const count = async (c) => (await c.get("/api/notifications")).data.items.filter((n) => /Visa/.test(n.title_en)).length;
   assert.equal(await count(hr.c), 1); assert.equal(await count(other.c), 1);
-  runExpiryCheck(t.app.ctx, "2026-10-27");
+  runDocAlerts(t.app.ctx, "2026-10-27");
   assert.equal(await count(other.c), 1); // same stage: no repeat
-  runExpiryCheck(t.app.ctx, "2026-11-14");
-  assert.equal(await count(other.c), 2); // 7 days left
-  runExpiryCheck(t.app.ctx, "2026-11-20");
-  assert.equal(await count(other.c), 3); // expired
+  runDocAlerts(t.app.ctx, "2026-11-14");
+  assert.equal(await count(other.c), 1); // 6 days left: still the 30-day step
+  runDocAlerts(t.app.ctx, "2026-11-20");
+  assert.equal(await count(other.c), 2); // the expiry day
+  runDocAlerts(t.app.ctx, "2026-11-24");
+  assert.equal(await count(other.c), 2); // not again before a week
+  runDocAlerts(t.app.ctx, "2026-11-27");
+  assert.equal(await count(other.c), 3); // a week later, until renewed
   // a renewed copy stops the alerts for the old one
   await hr.c.upload(`/api/employees/${other.emp.id}/files?kind=doc&doc_type=visa&name=visa2.pdf&expiry=2028-11-20`, pdf, "application/pdf");
   assert.ok(!(await hr.c.get("/api/expiring")).data.items.some((x) => x.what === "visa"));

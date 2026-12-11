@@ -121,10 +121,10 @@ test("identity only: no employee feature can point at a family member", () => {
 });
 
 test("alerts and notifications start with the family member's code", async () => {
-  const { runFamilyCheck } = await import("../server/family.mjs");
+  const { runDocAlerts } = await import("../server/doc-tracker.mjs");
   const o = await makePerson(t.base, admin, { emp_no: "NAMA-130", name_ar: "منبه", join_date: "2021-01-01" }, "staff");
   await add(hr, o.emp.id, { name_en: "Alert Code Kid", passport_no: "Q1234567", passport_expiry: "2027-03-01" });
-  runFamilyCheck(t.app.ctx, "2026-12-11");
+  runDocAlerts(t.app.ctx, "2026-12-11");
   const mine = t.db.prepare("SELECT body_en, body_ar FROM notifications WHERE user_id=? ORDER BY id").all(o.user.id);
   assert.ok(mine.length >= 1);
   assert.match(mine[0].body_en, /^NAMA-130-F1 · Alert Code Kid's passport expires/);

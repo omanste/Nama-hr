@@ -15,6 +15,20 @@ const MATRIX = {
   "requests.viewAll": CONSULT_VIEW,
 };
 
+/** The PRO duty (Public Relations Officer): ticked on an employee's profile by HR / Admin — whoever holds it follows the
+ * documents that expire. Documents only: nothing about leave, attendance or pay comes with it. */
+export const hasProDuty = (sess) => !!(sess && sess.employee && sess.employee.pro_duty && ["active", "on_leave"].includes(sess.employee.status));
+/** Who sees which documents on the document tracker:
+ * - people: the staff's and their families' papers (view, edit, renew) — Admin, HR and the PRO
+ * - company: the companies' documents (view, download) — Admin, the PRO, the CEO and the Chairman (never HR)
+ * - companyEdit: add, edit and renew company documents — Admin and the PRO */
+export function docAccess(sess) {
+  const role = sess ? sess.user.role : null, pro = hasProDuty(sess);
+  return { people: role === "hr" || role === "admin" || pro, company: role === "admin" || pro || role === "ceo" || role === "chairman", companyEdit: role === "admin" || pro };
+}
+/** Staff and family documents (the PRO, HR and Admin). */
+export const isPro = (sess) => docAccess(sess).people;
+
 export function can(sess, action, target) {
   if (!sess) return false;
   const role = sess.user.role;

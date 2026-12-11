@@ -1308,11 +1308,11 @@ const D = {
   fam_c_employee: ["الموظف", "Employee"], fam_c_member: ["فرد العائلة", "Family member"], fam_c_type: ["نوع التأشيرة", "Visa type"], fam_c_visa: ["التأشيرة", "Visa"], fam_c_status: ["الحالة", "Status"], fam_c_days: ["الأيام المتبقية", "Days left"],
   fam_tile_unused: ["تأشيرات عائلات لم تُستخدم", "Family visas not used yet"], fam_tile_soon: ["تأشيرات / إقامات عائلات تنتهي خلال 30 يوماً", "Family visas / residences expiring in 30 days"],
   fam_rel_list: ["صلة قرابة أفراد العائلة", "Family member relationship"], fam_rel_list_hint: ["لتأشيرات العائلات. سطر لكل صلة: الإنجليزي | العربي؛ «فرد آخر من العائلة» يبقى في آخر القائمة.", "For family visas. One per line: English | Arabic; “Other family member” stays last."],
-  fam_alerts_title: ["تنبيهات تأشيرات العائلات", "Family visa reminders"],
-  fam_alerts_hint: ["يُبلَّغ الموظف والموارد البشرية مرة لكل موعد.", "The employee and HR are told once at each point."],
-  fam_alerts_use_by: ["قبل تاريخ الاستخدام (أيام)", "Before the use-by date (days)"], fam_alerts_expiry: ["قبل انتهاء الإقامة / التأشيرة (أيام)", "Before the residence / visa expires (days)"],
+  fam_alerts_title: ["تنبيهات الوثائق", "Document reminders"],
+  fam_alerts_hint: ["لكل الوثائق في «متابعة الوثائق» (الموظفون وعائلاتهم والشركات): يُبلَّغ مسؤول العلاقات العامة والموارد البشرية والموظف مرة واحدة عند كل موعد.", "For every document on the document tracker (staff, their families, the companies): the PRO, HR and the employee are told once at each point."],
+  fam_alerts_use_by: ["قبل مهلة استخدام تأشيرة العائلة (أيام)", "Before a family visa's use-by date (days)"], fam_alerts_expiry: ["قبل انتهاء الوثيقة (أيام)", "Before a document expires (days)"],
   fam_alerts_days_hint: ["أرقام مفصولة بفواصل؛ 0 = يوم الانتهاء", "Numbers separated by commas; 0 = on the day"],
-  fam_alerts_passport: ["قبل انتهاء جواز فرد العائلة (أيام)", "Before a family member's passport expires (days)"],
+  fam_alerts_passport: ["الجواز: تنبيه مبكر قبل انتهائه (أيام)", "Passport: an early notice before it expires (days)"],
   fam_alerts_weekly: ["بعد الانتهاء: تذكير أسبوعي حتى التجديد", "After it expires: a weekly reminder until renewed"],
   fam_member: ["فرد العائلة", "Family member"], fam_pc_added: ["أُضيف فرد عائلة جديد", "New family member added"], fam_pc_visa: ["تأشيرة جديدة", "New visa"], fam_pc_file: ["مستند جديد", "New document"],
   fam_src_add: ["العائلة: إضافة", "Family: added"], fam_src_edit: ["العائلة: تعديل", "Family: changed"], fam_src_visa: ["العائلة: تأشيرة", "Family: visa"], fam_src_doc: ["العائلة: مستند", "Family: document"],
@@ -1502,6 +1502,41 @@ const D = {
   os_oauth_refused: ["لم يُمنح الإذن.", "Permission wasn't given."], os_oauth_failed: ["تعذّر الربط: تحقّق من Client ID والسر ورابط إعادة التوجيه.", "Couldn't connect: check the client ID, secret and redirect URI."],
   err_b2_master: ["هذا مفتاح Master Application Key، ولا يقبله Backblaze هنا. أنشئ Application Key لهذه الحاوية واستخدم keyID الخاص به.", "This is the Master Application Key, which Backblaze doesn't accept here. Create an Application Key for this bucket and use its keyID."], err_b2_swapped: ["يبدو أن applicationKey وُضع في خانة keyID. الـ keyID هو القيمة الأخرى (25 حرفاً تبدأ بـ 00).", "The applicationKey seems to be in the keyID box. The keyID is the other value (25 characters, starting with 00)."], err_b2_keyid: ["keyID غير صحيح: لمفتاح التطبيق 25 حرفاً، مثل 0031a2b3c4d5e6f0000000001.", "The keyID isn't right: an application key's keyID is 25 characters, e.g. 0031a2b3c4d5e6f0000000001."],
   err_in_use: ["مستخدمة في جدول نسخ — غيّره أو احذفه أولاً", "Used by a backup schedule — change or delete it first"], err_running: ["هذا الجدول يعمل الآن", "This schedule is already running"],
+  // ---------- the document tracker (PRO) ----------
+  dt_title: ["متابعة الوثائق", "Document tracker"],
+  dt_hint: ["كل وثيقة لها تاريخ انتهاء: الموظفون وعائلاتهم والشركات. الأيام المتبقية بالألوان: أحمر 30 يوماً أو أقل أو منتهية، برتقالي 31–90، أخضر أكثر من 90. اضغط مربعاً لعرض ما فيه فقط.", "Every document with an expiry date: staff, their families and the companies. Days left in colour: red 30 days or less (or expired), amber 31–90, green over 90. Tap a box to show only those."],
+  dt_tab_docs: ["الوثائق", "Documents"], dt_tab_company: ["وثائق الشركات", "Company documents"],
+  dt_box_expired: ["منتهية", "Expired"], dt_box_d30: ["خلال 30 يوماً", "Within 30 days"], dt_box_d60: ["خلال 60 يوماً", "Within 60 days"], dt_box_d90: ["خلال 90 يوماً", "Within 90 days"], dt_box_all: ["كل الوثائق", "All documents"],
+  dt_default_view: ["المنتهية وخلال 90 يوماً", "Expired and within 90 days"], dt_box_soon: ["المنتهية وخلال 30 يوماً", "Expired and within 30 days"],
+  dt_search: ["بحث بالاسم أو الرمز أو الرقم", "Search by name, code or number"],
+  dt_all_types: ["كل الأنواع", "All types"], dt_all_owners: ["الموظفون والعائلات والشركات", "Staff, families and companies"], dt_all_companies: ["كل الشركات", "All companies"], dt_all_staff: ["كل الموظفين", "All staff"],
+  dt_kind_employee: ["موظف", "Employee"], dt_kind_family: ["فرد عائلة", "Family member"], dt_kind_company: ["شركة", "Company"],
+  dt_count: ["{n} وثيقة", "{n} documents"], dt_none: ["لا توجد وثائق هنا", "No documents here"],
+  dt_c_owner: ["صاحب الوثيقة", "Owner"], dt_c_owner_kind: ["النوع", "Owner type"], dt_c_code: ["الرمز", "Code"], dt_c_type: ["نوع الوثيقة", "Document type"], dt_c_number: ["الرقم", "Number"],
+  dt_c_expiry: ["تاريخ الانتهاء", "Expiry date"], dt_c_days: ["الأيام المتبقية", "Days left"], dt_c_status: ["حالة التجديد", "Renewal status"], dt_c_note: ["ملاحظة", "Note"],
+  dt_st_not_started: ["لم يبدأ", "Not started"], dt_st_in_renewal: ["قيد التجديد", "In renewal"],
+  dt_start: ["بدء التجديد", "Start renewal"], dt_edit_status: ["الحالة", "Status"], dt_renewed: ["تم التجديد", "Renewed"], dt_status_date: ["تاريخ البدء", "Started on"],
+  dtk_civil_id: ["البطاقة المدنية", "Civil ID"], dtk_passport: ["جواز السفر", "Passport"], dtk_visa: ["التأشيرة / الإقامة", "Visa / residence"],
+  dtk_fam_visa: ["التأشيرة", "Visa"], dtk_fam_use_by: ["التأشيرة (مهلة الاستخدام)", "Visa (use by)"], dtk_residence: ["بطاقة الإقامة", "Residence card"],
+  dtk_cr: ["السجل التجاري", "Commercial registration"], dtk_municipality: ["رخصة البلدية", "Municipality licence"], dtk_chamber: ["شهادة غرفة التجارة", "Chamber of Commerce"],
+  dtk_tourism: ["ترخيص عقاري / سياحي", "Real-estate / tourism licence"], dtk_lease: ["عقد الإيجار", "Lease"], dtk_insurance: ["التأمين", "Insurance"], dtk_other: ["مستند آخر", "Other"],
+  dt_renew_title: ["تجديد", "Renewal"], dt_old_expiry: ["ينتهي الحالي في {d}", "the current one expires on {d}"],
+  dt_new_file: ["الوثيقة الجديدة (PDF أو صورة)", "The new document (PDF or photo)"], dt_new_expiry: ["تاريخ الانتهاء الجديد", "New expiry date"], dt_issue_date: ["تاريخ الإصدار", "Issue date"],
+  dt_number_hint: ["اتركه كما هو إن لم يتغيّر", "Leave it if it hasn't changed"], dt_expiry_future: ["تاريخ الانتهاء الجديد يجب أن يكون بعد اليوم", "The new expiry date must be after today"],
+  dt_renew_note: ["تُحفظ النسخة القديمة في السجل (لا تُحذف) ويتحدّث تاريخ الانتهاء في كل مكان.", "The old copy is kept in the history (never deleted) and the expiry updates everywhere."],
+  dt_renew_visa_hint: ["ارفع التأشيرة الجديدة: تُقرأ وتراجعها كما في تبويب العائلة، ثم تُحفظ تجديداً لتأشيرة هذا الفرد.", "Upload the new visa: it is read and you check it as on the Family tab, then it is saved as this member's renewal."],
+  dt_export_lang: ["لغة الملف", "File language"],
+  dt_view_only: ["عرض وتنزيل فقط — الإضافة والتعديل والتجديد لمدير النظام ومسؤول العلاقات العامة.", "View and download only — the System Admin and the PRO add, edit and renew."],
+  dt_company_hint: ["السجلات والتراخيص والعقود والتأمين لكل شركة. التجديد يحفظ النسخة القديمة في السجل.", "Each company's registration, licences, lease and insurance. A renewal keeps the old copy in the history."],
+  dt_add_doc: ["إضافة وثيقة", "Add document"], dt_edit_doc: ["تعديل الوثيقة", "Edit document"], dt_add_company: ["إضافة شركة", "Add company"], dt_edit_company: ["تعديل الشركة", "Edit company"],
+  dt_company: ["الشركة", "Company"], dt_doc_title: ["الوصف", "Description"], dt_doc_title_hint: ["اختياري، مثل: فرع صلالة", "Optional, e.g. Salalah branch"],
+  dt_file: ["الملف", "File"], dt_file_replace_hint: ["ملف جديد يحل محل الحالي (يبقى القديم في السجل)", "A new file replaces the current one (the old one is kept)"],
+  dt_history: ["السجل", "History"], dt_no_company_docs: ["لا توجد وثائق لهذه الشركة بعد", "No documents for this company yet"],
+  dt_home_box: ["وثائق تنتهي خلال 30 يوماً", "Documents expiring within 30 days"], dt_home_expired: ["منها {n} منتهية", "{n} already expired"],
+  fam_f_expiry: ["تاريخ الانتهاء الجديد", "New expiry date"], fam_f_number: ["الرقم", "Number"], fam_f_doc_type: ["نوع الوثيقة", "Document type"], fam_f_company_id: ["الشركة", "Company"],
+  fam_f_file_id: ["الملف", "File"], fam_f_date: ["التاريخ", "Date"], fam_f_note: ["ملاحظة", "Note"], fam_f_issue_date: ["تاريخ الإصدار", "Issue date"], fam_f_title: ["الوصف", "Description"],
+  f_pro_duty: ["مسؤول العلاقات العامة (PRO)", "PRO (Public Relations Officer)"], pro_badge: ["مسؤول العلاقات العامة", "PRO"], pro_duty_yes: ["نعم — يتابع الوثائق", "Yes — follows the documents"],
+  f_pro_duty_hint: ["يرى «متابعة الوثائق» ووثائق الشركات فقط، ويبقى على دوره وقسمه.", "Sees the document tracker and company documents only; keeps their role and department."],
 };
 
 let lang = "ar";
@@ -1519,6 +1554,12 @@ export function t(key, vars) {
   return s;
 }
 export const has = (key) => key in D;
+/** Run fn with the texts in another language (for an export in Arabic or English), without changing the page. */
+export function withLang(l, fn) {
+  const was = lang;
+  lang = l === "en" ? "en" : "ar";
+  try { return fn(); } finally { lang = was; }
+}
 /** Pick the name in the current language, falling back to the other. */
 // Fixed answers from the staff questionnaire, so a profile reads in one language.
 const ANSWERS = {

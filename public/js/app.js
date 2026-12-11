@@ -51,6 +51,7 @@ const ROUTES = [
   ["/profile-changes", "profile-changes"],
   ["/family/:id", "family"],
   ["/family-visas", "family-visas"],
+  ["/doc-tracker", "doc-tracker"],
   ["/hr-updates", "updates"],
   ["/hr-updates/guides", "guides"],
   ["/hr-updates/guides/:id", "guides"],
@@ -91,6 +92,7 @@ function navItems() {
   if (me.orgChart && me.orgChart.view) items.push(["#/org-chart", "nav_org", "org"]); // Admin, HR, management; staff when Admin allows
   if (can.edit()) items.push(["#/departments", "departments", "org"]); // HR and Admin: departments, their Manager and Department head
   if (can.edit()) items.push(["#/family-visas", "fam_list_title", "people"]); // HR and Admin: the staff's family members and their visas
+  if (me.docs && (me.docs.people || me.docs.company)) items.push(["#/doc-tracker", "dt_title", "list"]); // the PRO duty, HR, Admin (and the CEO / Chairman for company documents)
   items.push(["#/calendar", "nav_calendar", "leave"]); // everyone: holidays, occasions, birthdays and their own leave
   if (can.viewAll()) items.push(["#/requests", "rl_title", "list"]); // the requests log (HR / Admin: everyone)
   else if (me.isApprover || me.hasTeam) items.push(["#/team", "rl_title", "list"]); // a manager: their team

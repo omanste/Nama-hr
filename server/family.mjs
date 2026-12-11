@@ -20,6 +20,7 @@ import { cleanRelation, dependentRelationList } from "./phone.mjs";
 import { isRopEvisa, parseRopEvisa, pdfLayoutText, pdfPhoto, decodeQr, ocr } from "./idread.mjs";
 import { aiActive, aiReadVisa } from "./ai.mjs";
 import { toCountryCode } from "../public/js/countries.js";
+import { isPro } from "./perm.mjs";
 
 const run = promisify(execFile);
 export const DEP_FIELDS = ["relation", "name_en", "name_ar", "gender", "date_of_birth", "nationality", "passport_no", "passport_expiry",
@@ -33,8 +34,9 @@ const forbidden = () => new HttpError(403, "forbidden", "You do not have permiss
 const bad = (field, message) => Object.assign(new HttpError(400, "invalid", message), { field });
 const hr = (sess) => ["hr", "admin"].includes(sess.user.role);
 
-/** Who sees a family: the employee themself, HR and Admin. Nobody else (managers, the CEO, consultants, other staff). */
-export const canSeeFamily = (sess, employeeId) => hr(sess) || (!!sess.employee && sess.employee.id === Number(employeeId));
+/** Who sees a family: the employee themself, HR and Admin, and the PRO (who renews their papers). Nobody else (managers,
+ * the CEO, consultants, other staff). */
+export const canSeeFamily = (sess, employeeId) => isPro(sess) || (!!sess.employee && sess.employee.id === Number(employeeId));
 /** A passport or civil number in a list: only its last 3 characters. */
 export const mask = (v) => (v ? `•••${String(v).slice(-3)}` : null);
 
@@ -88,8 +90,9 @@ export function familyTree(db, emp, today) {
   return { employee: { id: emp.id, emp_no: emp.emp_no, name_ar: emp.name_ar, name_en: emp.name_en, job_title: emp.job_title || null, photo_file_id: emp.photo_file_id || null }, members };
 }
 
-// ---------- alert thresholds (Settings › Attendance › Documents) ----------
-export const FAMILY_ALERTS = { use_by: [30, 7], expiry: [60, 30, 7, 0], weekly_after: true, passport_days: 183 };
+// ---------- alert thresholds (Settings › Attendance › Documents: «Document reminders») ----------
+// expiry / weekly_after / passport_days drive every document's reminders (doc-tracker.mjs: staff, family, companies)
+export const FAMILY_ALERTS = { use_by: [30, 7], expiry: [90, 60, 30, 0], weekly_after: true, passport_days: 183 };
 export const familyAlerts = (db) => ({ ...FAMILY_ALERTS, ...getSetting(db, "family_alerts", {}) });
 export function cleanFamilyAlerts(v, invalid) {
   if (!v || typeof v !== "object") throw invalid("family_alerts", "family alerts: an object");
@@ -190,7 +193,7 @@ export async function readVisa(ctx, body, mime) {
 }
 
 // ---------- the family's rows ----------
-const currentVisa = (db, depId) => db.prepare("SELECT * FROM dependent_visas WHERE dependent_id=? AND status NOT IN ('cancelled','renewed') ORDER BY id DESC LIMIT 1").get(depId)
+export const currentVisa = (db, depId) => db.prepare("SELECT * FROM dependent_visas WHERE dependent_id=? AND status NOT IN ('cancelled','renewed') ORDER BY id DESC LIMIT 1").get(depId)
   || db.prepare("SELECT * FROM dependent_visas WHERE dependent_id=? ORDER BY id DESC LIMIT 1").get(depId);
 const depRow = (db, id) => db.prepare("SELECT * FROM dependents WHERE id=?").get(Number(id));
 /** One family member for a list: numbers masked, the current visa and the date that matters next. */
@@ -242,18 +245,17 @@ export function familyOnLeaving(ctx, emp) {
   return deps.length;
 }
 
-/** The daily family check: a visa not used yet (its use-by date), a residence / visa expiring (and weekly once expired,
- * until renewed), a family member's passport (6 months ahead). The employee and HR, once per stage. */
+/** The daily family check: a visa not used yet (its use-by date) — the employee and HR, once per stage. Residence, visa
+ * and passport expiries are reminded by the document tracker (runDocAlerts), with the PRO. */
 export function runFamilyCheck(ctx, today) {
   const { db } = ctx, A = familyAlerts(db);
   const seen = getSetting(db, "expiry_notified", {});
-  const week = (d) => Math.floor((Date.parse(today) - Date.parse(d)) / (7 * 864e5)); // weeks since it expired
   let sent = 0;
   const rows = db.prepare(`SELECT d.*, e.emp_no, e.name_ar emp_ar, e.name_en emp_en FROM dependents d JOIN employees e ON e.id=d.employee_id
     WHERE d.status='active' AND e.status IN ('active','on_leave')`).all();
   const dmy = (iso) => iso.split("-").reverse().join("/");
   for (const d of rows) {
-    const v = currentVisa(db, d.id), st = visaState(v, today);
+    const v = currentVisa(db, d.id);
     const code = depCode(d.emp_no, d.family_no);
     const who = { ar: d.name_ar || d.name_en, en: d.name_en || d.name_ar };
     const items = [];
@@ -264,20 +266,7 @@ export function runFamilyCheck(ctx, today) {
         ar: days < 0 ? `انتهت مهلة استخدام تأشيرة ${who.ar} في ${dmy(v.use_by_date)}` : `يجب استخدام تأشيرة ${who.ar} قبل ${dmy(v.use_by_date)} (بعد ${days} يوم)`,
         en: days < 0 ? `${who.en}'s visa was to be used by ${dmy(v.use_by_date)}` : `${who.en}'s visa must be used before ${dmy(v.use_by_date)} (in ${days} days)` });
     }
-    const k = keyDate(d, v, today);
-    if (st !== "approved" && k.date && (st === "used" || st === "expired" || d.residence_expiry)) {
-      const days = daysBetween(today, k.date);
-      const s = days < 0 ? (A.weekly_after ? `w${week(k.date)}` : "past") : stageOf(days, A.expiry);
-      if (s !== undefined && s !== null) items.push({ kind: "res", date: k.date, stage: s, days,
-        ar: days < 0 ? `انتهت إقامة / تأشيرة ${who.ar} في ${dmy(k.date)} — يرجى التجديد` : days === 0 ? `تنتهي إقامة / تأشيرة ${who.ar} اليوم` : `تنتهي إقامة / تأشيرة ${who.ar} في ${dmy(k.date)} (بعد ${days} يوم)`,
-        en: days < 0 ? `${who.en}'s residence / visa expired on ${dmy(k.date)} — please renew` : days === 0 ? `${who.en}'s residence / visa expires today` : `${who.en}'s residence / visa expires on ${dmy(k.date)} (in ${days} days)` });
-    }
-    if (d.passport_expiry && A.passport_days > 0) {
-      const days = daysBetween(today, d.passport_expiry);
-      if (days <= A.passport_days) items.push({ kind: "pass", date: d.passport_expiry, stage: days < 0 ? "past" : "6m", days,
-        ar: days < 0 ? `انتهى جواز سفر ${who.ar} في ${dmy(d.passport_expiry)}` : `ينتهي جواز سفر ${who.ar} في ${dmy(d.passport_expiry)} — يُجدَّد قبل 6 أشهر من انتهائه`,
-        en: days < 0 ? `${who.en}'s passport expired on ${dmy(d.passport_expiry)}` : `${who.en}'s passport expires on ${dmy(d.passport_expiry)} — renew it 6 months ahead` });
-    }
+    // a residence / visa / passport running out: the document tracker's reminders (doc-tracker.mjs), to the PRO too
     for (const x of items) {
       const tag = `fam:${x.kind}:${d.id}:${x.date}:${x.stage}`;
       if (seen[tag]) continue;
@@ -379,7 +368,7 @@ export function registerFamily(api, ctx) {
     const k = keyDate(d, visas.find((v) => !["cancelled", "renewed"].includes(v.status)) || visas[0], today);
     send(req, res, 200, { dependent: { ...d, code: depCode(emp.emp_no, d.family_no) }, visas, files: depFiles(d.id), relations: dependentRelationList(db),
       employee: { id: emp.id, emp_no: emp.emp_no, name_ar: emp.name_ar, name_en: emp.name_en }, key_date: k.date, key_what: k.what,
-      days_left: k.date ? daysBetween(today, k.date) : null, can_edit: hr(req.sess) || self(req.sess, emp) });
+      days_left: k.date ? daysBetween(today, k.date) : null, can_edit: isPro(req.sess) || self(req.sess, emp) });
   });
 
   api.put("/api/dependents/:id", async (req, res) => {
@@ -442,7 +431,7 @@ export function registerFamily(api, ctx) {
     for (const id of ids) {
       const f = db.prepare("SELECT * FROM files WHERE id=?").get(id);
       if (!f || f.employee_id !== emp.id || f.dependent_id || !(f.doc_type === "family_visa" || f.kind === "family_photo")) continue;
-      if (!hr(req.sess) && f.uploaded_by !== req.sess.user.id) continue;
+      if (!isPro(req.sess) && f.uploaded_by !== req.sess.user.id) continue;
       db.prepare("DELETE FROM files WHERE id=?").run(id); removeUpload(ctx, id);
     }
     send(req, res, 200, { ok: true });

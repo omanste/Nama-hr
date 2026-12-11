@@ -3,7 +3,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { boot, adminClient, makePerson } from "./helpers.mjs";
-import { runExpiryCheck } from "../server/jobs.mjs";
+import { runDocAlerts } from "../server/doc-tracker.mjs";
 import { runReminders } from "../server/checkin.mjs";
 
 let t, admin, adminId, h1, h2, m, s, s2, other, ceo;
@@ -81,7 +81,7 @@ test("an expiring civil ID: HR, Admin and the person — nobody else; an HR pers
   await admin.put(`/api/employees/${s.emp.id}`, { civil_id: "11112222", civil_id_expiry: "2026-11-30" });
   await admin.put(`/api/employees/${h1.emp.id}`, { civil_id: "33334444", civil_id_expiry: "2026-11-29" });
   const at = mark();
-  runExpiryCheck(t.app.ctx, "2026-11-16");
+  runDocAlerts(t.app.ctx, "2026-11-16");
   const rows = t.db.prepare("SELECT user_id, body_en FROM notifications WHERE id>? AND title_en LIKE '%expiring%'").all(at);
   const to = (needle) => Object.entries(all()).filter(([, id]) => rows.some((n) => n.user_id === id && n.body_en.includes(needle))).map(([k]) => k).sort();
   assert.deepEqual(to("موظف"), ["admin", "h1", "h2"], "HR's copy names the person");
@@ -122,16 +122,16 @@ test("Staff Voice to HR stays with HR (private): not Admin, not managers", async
   assert.deepEqual(who(at, /New/), ["h1", "h2"]);
 });
 
-test("a passport is reminded from 6 months before it expires (it must be renewed then), then at 3 months, 30 and 7 days", async () => {
+test("a passport is reminded from 6 months before it expires (it must be renewed then), then at 90, 60 and 30 days", async () => {
   const p = await makePerson(t.base, admin, { emp_no: "P1", name_ar: "جواز", join_date: "2022-01-01", passport_no: "A1234567", passport_expiry: "2027-05-10" }, "staff");
   const count = () => t.db.prepare("SELECT count(*) n FROM notifications WHERE user_id=? AND title_en LIKE 'Passport%'").get(p.user.id).n;
-  runExpiryCheck(t.app.ctx, "2026-10-01"); assert.equal(count(), 0, "7 months ahead: nothing yet");
-  runExpiryCheck(t.app.ctx, "2026-11-16"); assert.equal(count(), 1, "within 6 months");
+  runDocAlerts(t.app.ctx, "2026-10-01"); assert.equal(count(), 0, "7 months ahead: nothing yet");
+  runDocAlerts(t.app.ctx, "2026-11-16"); assert.equal(count(), 1, "within 6 months");
   const n = t.db.prepare("SELECT body_en FROM notifications WHERE user_id=? AND title_en LIKE 'Passport%' ORDER BY id DESC").get(p.user.id);
   assert.match(n.body_en, /renewed 6 months before/);
-  runExpiryCheck(t.app.ctx, "2026-11-20"); assert.equal(count(), 1, "once per stage");
-  runExpiryCheck(t.app.ctx, "2027-02-15"); assert.equal(count(), 2, "3 months");
-  runExpiryCheck(t.app.ctx, "2027-04-15"); assert.equal(count(), 3, "30 days");
+  runDocAlerts(t.app.ctx, "2026-11-20"); assert.equal(count(), 1, "once per stage");
+  runDocAlerts(t.app.ctx, "2027-02-15"); assert.equal(count(), 2, "3 months");
+  runDocAlerts(t.app.ctx, "2027-04-15"); assert.equal(count(), 3, "30 days");
   // HR sees it on the expiring list already 6 months ahead; a civil ID only from 30 days
   const list = (await h1.c.get("/api/expiring")).data.items;
   assert.ok(list.some((x) => x.employee.id === p.emp.id && x.what === "passport"));

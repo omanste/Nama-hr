@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.31",
+ "version": "1.33",
  "updated": "2026-12-11",
- "hash": "4f501aab4d31c070",
+ "hash": "1a972bd3e5b54bf6",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,14 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "وثائق الشركات: يعدّلها مدير النظام ومسؤول العلاقات العامة، ويطّلع عليها الرئيس التنفيذي ورئيس مجلس الإدارة فقط، ولا تراها الموارد البشرية",
+   "en": "Company documents: Admin and the PRO edit, CEO and Chairman view only, HR does not see them"
+  },
+  {
+   "ar": "متابعة الوثائق ووثائق الشركات (PRO)، ومن يتولّى مهمة مسؤول العلاقات العامة",
+   "en": "Document tracker and company documents (PRO), and who holds the PRO duty"
+  },
   {
    "ar": "الدوام المرن الكامل (8): يُحكم على اليوم بالساعات فقط، والساعات الناقصة في التقارير",
    "en": "Fully flexible shift (8): judged on the hours only, short hours in reports"
@@ -27,14 +35,6 @@
   {
    "ar": "النسخ الاحتياطي الخارجي المجدول في الإعدادات › النسخ الاحتياطي",
    "en": "Scheduled off-site backups in Settings › Backup"
-  },
-  {
-   "ar": "الحد الشهري للاستئذان، وقائمة ما فوقه، وإعادة الاحتساب",
-   "en": "The monthly permission allowance, the queue over it and the recalculation"
-  },
-  {
-   "ar": "التقويم: الموظفون كأيقونة وعدد، والقائمة الكاملة عند الضغط على اليوم",
-   "en": "Calendar: staff items as icon and count, the full list when a day is tapped"
   }
  ],
  "intro": [
@@ -318,6 +318,114 @@
         "ar": "لا يرى العائلة إلا الموظف والموارد البشرية ومدير النظام — لا المدير المباشر ولا الإدارة. أرقام الجواز والبطاقة المدنية مخفية جزئياً في القوائم.",
         "en": "Only the employee, HR and Admin see a family — not the manager or management. Passport and civil numbers are partly hidden in lists."
        }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "متابعة الوثائق ووثائق الشركات (PRO)",
+      "en": "Document tracker and company documents (PRO)"
+     },
+     "pill": {
+      "ar": "📋 متابعة الوثائق",
+      "en": "📋 Document tracker"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "«متابعة الوثائق» صفحة واحدة لكل وثيقة لها تاريخ انتهاء: البطاقة المدنية والجواز والتأشيرة / الإقامة للموظفين، وتأشيرة أفراد عائلاتهم وبطاقة الإقامة والجواز (برمز الفرد مثل NAMA-105-F1 والموظف الكفيل)، ووثائق الشركات. وثائق الموظفين وعائلاتهم يراها مدير النظام والموارد البشرية ومسؤول العلاقات العامة (PRO). وثائق الشركات يضيفها ويعدّلها ويجدّدها مدير النظام ومسؤول العلاقات العامة فقط، ويطّلع عليها الرئيس التنفيذي ورئيس مجلس الإدارة وينزّلانها فقط، ولا تراها الموارد البشرية. كل فتح أو تنزيل لوثيقة شركة يُسجَّل في سجل التدقيق.",
+        "en": "“Document tracker” is one page for every document with an expiry date: staff civil IDs, passports and visas / residence, their family members' visas, residence cards and passports (with the member's code such as NAMA-105-F1 and the sponsoring employee), and the companies' documents. Staff and family documents: the System Admin, HR and the PRO (Public Relations Officer). Company documents: the System Admin and the PRO add, edit and renew them; the CEO and the Chairman can only view and download them; HR does not see them. Every view or download of a company document goes in the audit log."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "لتعيين مسؤول العلاقات العامة: افتح ملف الموظف › تعديل › «مسؤول العلاقات العامة (PRO)» › «نعم — يتابع الوثائق» › حفظ. يبقى على دوره وقسمه، ويرى الوثائق فقط (لا إجازات ولا حضور ولا رواتب). لتغيير الشخص أعد الخيار إلى «لا» وعيّن غيره.",
+        "en": "To make someone the PRO: open their profile › Edit › “PRO (Public Relations Officer)” › “Yes — follows the documents” › Save. They keep their role and department and see documents only (no leave, attendance or pay). To change the person, set it back to “No” and tick someone else."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "منتهية",
+         "خلال 30 يوماً",
+         "خلال 60 يوماً",
+         "خلال 90 يوماً",
+         "كل الوثائق"
+        ],
+        "en": [
+         "Expired",
+         "Within 30 days",
+         "Within 60 days",
+         "Within 90 days",
+         "All documents"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "المربعات في الأعلى تصفّي القائمة عند الضغط عليها، وبدونها تظهر المنتهية وما ينتهي خلال 90 يوماً. الأيام المتبقية بالألوان: أحمر 30 يوماً أو أقل أو منتهية، برتقالي 31–90، أخضر أكثر من 90. صفِّ بالنوع أو الشركة أو القسم أو الموظف أو الحالة، وابحث بالاسم أو الرمز أو الرقم. على الهاتف تظهر بطاقات بدل الجدول.",
+        "en": "The boxes at the top filter the list when tapped; without one, it shows what has expired and what expires within 90 days. Days left in colour: red 30 days or less (or expired), amber 31–90, green over 90. Filter by type, company, department, employee or status, and search by name, code or number. Phones show cards instead of the table."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "بدء التجديد",
+         "تم التجديد"
+        ],
+        "en": [
+         "Start renewal",
+         "Renewed"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«بدء التجديد» يجعل الحالة «قيد التجديد» مع ملاحظة وتاريخ. «تم التجديد» يرفع الوثيقة الجديدة وتاريخ انتهائها: للموظف تحل محل النسخة القديمة (تُحفظ في الأرشيف)، ولتأشيرة فرد العائلة تُقرأ وتراجعها كما في تبويب العائلة، ولوثيقة الشركة تُحفظ النسخة القديمة في «السجل». يتحدّث التاريخ في كل مكان وتخرج الوثيقة من القائمة.",
+        "en": "“Start renewal” sets the status to “In renewal” with a note and a date. “Renewed” uploads the new document and its expiry: for staff it replaces the old copy (kept in the archive); a family member's visa is read and checked as on the Family tab; a company document keeps its old copy in “History”. The date updates everywhere and the document leaves the list."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "تصدير Excel",
+         "تصدير PDF"
+        ],
+        "en": [
+         "Export Excel",
+         "Export PDF"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ملف Excel أو PDF لما يظهر في القائمة، بالعربية أو الإنجليزية (اختر «لغة الملف»).",
+        "en": "An Excel or PDF file of what the list shows, in Arabic or English (choose “File language”)."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تبويب «وثائق الشركات»: لكل شركة (نماء، أوبال، و«إضافة شركة» لغيرها، لمدير النظام) السجل التجاري ورخصة البلدية وغرفة التجارة والترخيص العقاري / السياحي وعقد الإيجار والتأمين وغيرها: الرقم وتاريخ الإصدار والانتهاء والملف والملاحظات. «تجديد» يضيف نسخة جديدة، و«السجل» يعرض القديمة بملفاتها.",
+        "en": "The “Company documents” tab: for each company (Nama, Opal, and “Add company” for others — System Admin) the commercial registration, municipality licence, Chamber of Commerce, real-estate / tourism licence, lease, insurance and others: number, issue and expiry dates, file and notes. “Renew” adds a new copy, and “History” shows the old ones with their files."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "التنبيهات: قبل 90 و60 و30 يوماً، ويوم الانتهاء، ثم أسبوعياً حتى التجديد، مرة واحدة لكل خطوة، لمسؤول العلاقات العامة والموارد البشرية ومدير النظام عن وثائق الموظفين وعائلاتهم، ولمسؤول العلاقات العامة ومدير النظام عن وثائق الشركات (وعلى واتساب إذا كان مفعّلاً)، والموظف عن وثائقه ووثائق عائلته. يغيّر مدير النظام المواعيد من الإعدادات › «تنبيهات الوثائق». في الرئيسية مربع «وثائق تنتهي خلال 30 يوماً».",
+        "en": "Reminders: 90, 60 and 30 days before, on the expiry day, then weekly until renewed, once per step, to the PRO, HR and Admin for staff and family documents and to the PRO and Admin for company documents (and on WhatsApp when it is set up), and to the employee about their own and their family's documents. The System Admin changes the days in Settings › “Document reminders”. Home has a “Documents expiring within 30 days” box."
+       },
+       "small": true
       }
      ]
     },

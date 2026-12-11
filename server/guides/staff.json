@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.24",
+ "version": "1.26",
  "updated": "2026-12-11",
- "hash": "835fbceb3bd910bd",
+ "hash": "d5970022076d03ac",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,14 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الرئيس التنفيذي ورئيس مجلس الإدارة: وثائق الشركات عرضاً وتنزيلاً فقط",
+   "en": "CEO and Chairman: company documents, view and download only"
+  },
+  {
+   "ar": "تنبيهات وثائقك ووثائق عائلتك، و«متابعة الوثائق» لمسؤول العلاقات العامة",
+   "en": "Document reminders for you and your family, and the Document tracker for the PRO"
+  },
   {
    "ar": "الدوام المرن الكامل: احضر في أي وقت، 9 ساعات في اليوم",
    "en": "Fully flexible shift: arrive any time, 9 hours a day"
@@ -27,14 +35,6 @@
   {
    "ar": "الاستئذان المعتمد وقت عمل؛ والحد الشهري للاستئذان",
    "en": "Approved permissions count as working time; the monthly allowance"
-  },
-  {
-   "ar": "التقويم: طلباتك كأيقونات ملونة واضغط اليوم للتفاصيل؛ وطلب جديد «عمل عن بعد»",
-   "en": "Calendar: your requests as coloured icons, tap a day for details; new Remote work request"
-  },
-  {
-   "ar": "الإجازة تُستحق يوماً بيوم: نحو 2.5 يوم شهرياً حتى 60",
-   "en": "Leave earned day by day: about 2.5 days a month, up to 60"
   }
  ],
  "intro": [],
@@ -445,6 +445,53 @@
        "text": {
         "ar": "لا يرى بيانات عائلتك إلا أنت والموارد البشرية ومدير النظام. تصلك تنبيهات قبل انتهاء مهلة استخدام التأشيرة وقبل انتهاء الإقامة والجواز. تراجع الموارد البشرية ما تضيفه.",
         "en": "Only you, HR and Admin see your family's details. You are reminded before a visa's use-by date and before a residence or passport expires. HR checks what you add."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "متابعة الوثائق (إن كنت مسؤول العلاقات العامة)",
+      "en": "Document tracker (if you are the PRO)"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تُبلَّغ في البوابة (وعلى واتساب إن كان مفعّلاً) قبل انتهاء بطاقتك المدنية أو جوازك أو تأشيرتك، ووثائق أفراد عائلتك: قبل 90 و60 و30 يوماً، ويوم الانتهاء، ثم أسبوعياً حتى التجديد. ارفع النسخة الجديدة في ملفك.",
+        "en": "You are told in the portal (and on WhatsApp when it is set up) before your civil ID, passport or visa expires, and your family members' documents: 90, 60 and 30 days before, on the day, then weekly until renewed. Upload the new copy to your profile."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "إذا عيّنتك الموارد البشرية «مسؤول العلاقات العامة (PRO)» تظهر لك «متابعة الوثائق» في القائمة ومربع «وثائق تنتهي خلال 30 يوماً» في الرئيسية. تبقى على دورك وقسمك، وترى الوثائق فقط. ويرى الرئيس التنفيذي ورئيس مجلس الإدارة «متابعة الوثائق» لوثائق الشركات فقط، عرضاً وتنزيلاً دون تعديل.",
+        "en": "If HR makes you the “PRO (Public Relations Officer)”, “Document tracker” appears in your menu with a “Documents expiring within 30 days” box on Home. You keep your role and department and see documents only. The CEO and the Chairman also see the Document tracker, for company documents only — view and download, no changes."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "وثائق تنتهي خلال 30 يوماً",
+         "متابعة الوثائق",
+         "بدء التجديد",
+         "تم التجديد"
+        ],
+        "en": [
+         "Documents expiring within 30 days",
+         "Document tracker",
+         "Start renewal",
+         "Renewed"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "اضغط مربعاً (منتهية، خلال 30 أو 60 أو 90 يوماً) لعرض ما فيه، وابحث بالاسم أو الرمز (مثل NAMA-105-F1) أو الرقم. «بدء التجديد» مع ملاحظة وتاريخ، ثم «تم التجديد»: ارفع الوثيقة الجديدة وتاريخ انتهائها، وتأشيرة فرد العائلة تُقرأ وتراجعها قبل الحفظ. تبويب «وثائق الشركات» للسجلات والتراخيص والعقود والتأمين. تصدير Excel وPDF بالعربية أو الإنجليزية.",
+        "en": "Tap a box (expired, within 30, 60 or 90 days) to show those, and search by name, code (such as NAMA-105-F1) or number. “Start renewal” with a note and date, then “Renewed”: upload the new document and its expiry; a family member's visa is read and you check it before saving. The “Company documents” tab holds registrations, licences, leases and insurance. Export Excel and PDF in Arabic or English."
        }
       }
      ]

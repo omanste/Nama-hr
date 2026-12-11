@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { boot, adminClient, makePerson } from "./helpers.mjs";
 import { isRopEvisa, parseRopEvisa, pdfLayoutText, pdfPhoto, decodeQr, visaDate } from "../server/idread.mjs";
 import { runFamilyCheck, visaState, mask } from "../server/family.mjs";
+import { runDocAlerts } from "../server/doc-tracker.mjs";
 import { readZip } from "../server/zip.mjs";
 
 const has = (cmd) => { try { execFileSync("which", [cmd], { stdio: "ignore" }); return true; } catch { return false; } };
@@ -207,7 +208,7 @@ test("visa status rules", () => {
   assert.equal(visaState({ status: "renewed" }, "2026-12-08"), "renewed");
 });
 
-test("reminders (time travel): use-by 30 and 7 days; expiry 60/30/7/on the day then weekly; passport 6 months — the employee and HR, once each", async () => {
+test("reminders (time travel): use-by 30 and 7 days (family check); residence 90/60/30/on the day then weekly, passport 6 months (document tracker) — the employee and HR, once each", async () => {
   const ctx = t.app.ctx;
   const e = await makePerson(t.base, admin, { emp_no: "F-05", name_ar: "منبه", join_date: "2022-01-01" }, "staff");
   const add = async (b) => (await hr.c.post(`/api/employees/${e.emp.id}/dependents`, { relation: "son", name_en: "Alert Kid", ...b })).data.dependent.id;
@@ -224,17 +225,17 @@ test("reminders (time travel): use-by 30 and 7 days; expiry 60/30/7/on the day t
   assert.equal(hrs(), h0 + 1, "HR told too");
   runFamilyCheck(ctx, "2027-01-03"); assert.equal(mine().length, 1, "once per stage");
   runFamilyCheck(ctx, "2027-01-25"); assert.equal(mine().length, 2, "7 days");
-  // used: residence expiry 2027-09-01 → 60, 30, 7, on the day, then weekly until renewed
+  // used: residence expiry 2027-09-01 → 90, 60, 30, on the day, then weekly until renewed (the document tracker's reminders)
   t.db.prepare("UPDATE dependent_visas SET status='used' WHERE dependent_id=?").run(kid);
   t.db.prepare("UPDATE dependents SET residence_expiry='2027-09-01', passport_expiry='2030-01-01' WHERE id=?").run(kid);
   const n = () => mine().filter((x) => /residence/.test(x)).length;
-  for (const [day, want] of [["2027-07-01", 0], ["2027-07-03", 1], ["2027-08-02", 2], ["2027-08-25", 3], ["2027-09-01", 4], ["2027-09-02", 5], ["2027-09-05", 5], ["2027-09-08", 6], ["2027-09-14", 6], ["2027-09-15", 7]]) {
-    runFamilyCheck(ctx, day); assert.equal(n(), want, `${day}: ${JSON.stringify(mine())}`);
+  for (const [day, want] of [["2027-05-01", 0], ["2027-06-03", 1], ["2027-07-03", 2], ["2027-08-02", 3], ["2027-08-25", 3], ["2027-09-01", 4], ["2027-09-02", 4], ["2027-09-07", 4], ["2027-09-08", 5], ["2027-09-14", 5], ["2027-09-15", 6]]) {
+    runFamilyCheck(ctx, day); runDocAlerts(ctx, day); assert.equal(n(), want, `${day}: ${JSON.stringify(mine())}`);
   }
   assert.match(mine().at(-1), /expired on 01\/09\/2027 — please renew/);
   // the passport: 6 months ahead (Settings can change it)
   const before = mine().filter((x) => /passport/.test(x)).length;
-  runFamilyCheck(ctx, "2029-07-05"); assert.equal(mine().filter((x) => /passport/.test(x)).length, before + 1);
+  runDocAlerts(ctx, "2029-07-05"); assert.equal(mine().filter((x) => /passport/.test(x)).length, before + 1);
   // thresholds from Settings
   assert.equal((await admin.put("/api/settings", { family_alerts: { use_by: [10], expiry: [5], weekly_after: false, passport_days: 90 } })).status, 200);
   assert.equal((await admin.put("/api/settings", { family_alerts: { use_by: [-1] } })).status, 400);

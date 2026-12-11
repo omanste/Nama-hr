@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { boot, adminClient, makePerson } from "./helpers.mjs";
 import { runAnniversaries, runExpiryCheck, backup } from "../server/jobs.mjs";
+import { runDocAlerts } from "../server/doc-tracker.mjs";
 
 let t, admin, hr, ctx;
 const create = async (fields, today) => {
@@ -83,10 +84,10 @@ test("HR is told once about civil IDs expiring within 30 days and probation endi
   await create({ emp_no: "X3", name_ar: "بعيدة", civil_id_expiry: "2027-06-01" }, "2026-10-26");
   const count = () => t.db.prepare("SELECT count(*) n FROM notifications WHERE user_id=?").get(hr.user.id).n;
   const c0 = count();
-  runExpiryCheck(ctx, "2026-10-26");
+  runExpiryCheck(ctx, "2026-10-26"); runDocAlerts(ctx, "2026-10-26"); // probation (expiry check), the civil ID (document tracker)
   const c1 = count();
   assert.equal(c1 - c0, 2);
-  runExpiryCheck(ctx, "2026-10-27");
+  runExpiryCheck(ctx, "2026-10-27"); runDocAlerts(ctx, "2026-10-27");
   assert.equal(count(), c1);
 });
 

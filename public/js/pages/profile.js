@@ -197,7 +197,7 @@ export async function render(el, params, { me, can, opts, query }) {
   el.append(
     opts.me ? null : backLink("#/staff"),
     h("div", { class: "profile-head" }, photo,
-      h("div", { class: "grow" }, h("h1", null, nm(e)), h("div", { class: "sub" }, [e.emp_no, tx(e.job_title), nm(p.department)].filter(Boolean).join(" · ")), h("div", { class: "row", style: { marginTop: "6px" } }, badge(e.status, "st_"))),
+      h("div", { class: "grow" }, h("h1", null, nm(e)), h("div", { class: "sub" }, [e.emp_no, tx(e.job_title), nm(p.department)].filter(Boolean).join(" · ")), h("div", { class: "row", style: { marginTop: "6px" } }, badge(e.status, "st_"), e.pro_duty ? h("span", { class: "badge b-approved", title: t("f_pro_duty_hint") }, t("pro_badge")) : null)),
       h("div", { class: "row" },
         own ? h("a", { class: "btn primary", href: "#/attendance" }, "📊 ", t("nav_attendance")) : null,
         can.edit() ? h("a", { class: "btn", href: `#/staff/${e.id}/edit${opts.me ? "?from=me" : ""}` }, t("edit")) : null,
