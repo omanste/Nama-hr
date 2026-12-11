@@ -10,7 +10,7 @@ import { sendRaw, send, readBody, HttpError } from "./http.mjs";
 import { can } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 
-const SKIP = new Set(["schema_migrations", "sessions", "backup_files", "sqlite_sequence"]);
+const SKIP = new Set(["schema_migrations", "sessions", "backup_files", "sqlite_sequence", "offsite_runs"]); // offsite_runs: this server's own history stays
 
 /** Write a full backup (database + uploads) to a file and return its path. */
 export function fullBackup(ctx, name) {
@@ -52,6 +52,8 @@ export function restoreFrom(ctx, buffer) {
     try {
       const tables = db.prepare("SELECT name FROM main.sqlite_master WHERE type='table'").all().map((r) => r.name).filter((t) => !SKIP.has(t));
       const theirs = new Set(db.prepare("SELECT name FROM b.sqlite_master WHERE type='table'").all().map((r) => r.name));
+      // this server's off-site backup set-up stays as it is (its keys only work here)
+      const offsite = db.prepare("SELECT key, value FROM main.settings WHERE key IN ('offsite_destinations','offsite_schedules')").all();
       db.exec("BEGIN IMMEDIATE");
       try {
         for (const t of tables) {
@@ -63,6 +65,8 @@ export function restoreFrom(ctx, buffer) {
           db.exec(`INSERT INTO main."${t}"(${cols}) SELECT ${cols} FROM b."${t}"`);
           counts[t] = db.prepare(`SELECT count(*) n FROM main."${t}"`).get().n;
         }
+        db.exec("DELETE FROM main.settings WHERE key IN ('offsite_destinations','offsite_schedules')");
+        for (const r of offsite) db.prepare("INSERT INTO main.settings(key,value) VALUES(?,?)").run(r.key, r.value);
         db.exec("DELETE FROM main.sessions");
         if (db.prepare("PRAGMA main.foreign_key_check").all().length) throw new HttpError(400, "invalid", "The backup's records don't fit together");
         db.exec("COMMIT");

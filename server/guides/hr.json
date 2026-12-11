@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.27",
- "updated": "2026-12-09",
- "hash": "ee6d2c34dcd10611",
+ "version": "1.28",
+ "updated": "2026-12-11",
+ "hash": "d6ee40d9bea40ab4",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "النسخ الاحتياطي الخارجي المجدول في الإعدادات › النسخ الاحتياطي",
+   "en": "Scheduled off-site backups in Settings › Backup"
+  },
   {
    "ar": "الحد الشهري للاستئذان، وقائمة ما فوقه، وإعادة الاحتساب",
    "en": "The monthly permission allowance, the queue over it and the recalculation"
@@ -31,10 +35,6 @@
   {
    "ar": "فترة «معفي من الحضور» وتقويم إجازات الفريق",
    "en": "Exempt from attendance shift and the team leave calendar"
-  },
-  {
-   "ar": "تأشيرات العائلات: قائمة تأشيرات عائلات الموظفين والتنبيهات والمراجعة",
-   "en": "Family visas: the list of staff families' visas, alerts and reviews"
   }
  ],
  "intro": [
@@ -1408,6 +1408,52 @@
         "en": "Every backup and restore is logged with who and when."
        },
        "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "النسخ الاحتياطي الخارجي (لمسؤول النظام)",
+      "en": "Off-site backups (system admin)"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "arrow": true,
+       "items": {
+        "ar": [
+         "الإعدادات",
+         "النسخ الاحتياطي",
+         "إضافة وجهة"
+        ],
+        "en": [
+         "Settings",
+         "Backup",
+         "Add destination"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "اختر أين تُرسل النسخ: Backblaze B2، أو تخزين متوافق مع S3، أو خادم SFTP، أو Google Drive، أو OneDrive. اتبع «طريقة الإعداد» في الصفحة، ثم «حفظ» و«اختبار». في Google Drive وOneDrive اضغط «ربط الحساب» وسجّل الدخول.",
+        "en": "Choose where backups go: Backblaze B2, S3-compatible storage, an SFTP server, Google Drive or OneDrive. Follow «How to set it up» on the page, then «Save» and «Test». For Google Drive and OneDrive, click «Connect» and sign in."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ثم «إضافة جدول»: ماذا يُنسخ (النسخة الكاملة، أو نسخة الموارد البشرية مع صور الحضور أو بدونها، أو الاثنتان)، والوجهة، والتكرار (يومياً أو أسبوعياً أو شهرياً) والوقت بتوقيت مسقط، وعدد النسخ المحفوظة. «تشغيل الآن» يرسل نسخة فوراً.",
+        "en": "Then «Add schedule»: what to back up (the full backup, the HR backup with or without check-in photos, or both), the destination, how often (daily, weekly or monthly) and the time (Muscat), and how many copies to keep. «Run now» sends one straight away."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "المفاتيح وكلمات المرور لا تظهر بعد الحفظ. «آخر عمليات النسخ» تعرض كل عملية ونتيجتها، وعند فشل نسخة مجدولة يصل تنبيه لمدير النظام وتُعاد مرة واحدة.",
+        "en": "Keys and passwords are never shown after saving. «Recent backups» lists each run and how it ended; when a scheduled one fails, Admin is notified and it is tried once more."
+       }
       }
      ]
     }

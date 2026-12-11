@@ -1190,3 +1190,18 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
 /* the permissions report has more columns with the monthly allowance (within / over / remaining): below a wide screen
    it shows one card per person, as on a phone, so nothing scrolls sideways */
 @media (max-width:1199px){ .perm-grid{display:none} .perm-grid ~ .att-cards{display:grid;gap:10px} }
+/* Settings › Backup › off-site backups */
+.os-list{display:grid;gap:10px;margin:6px 0}
+.os-item{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);min-width:0}
+.os-item.os-editing{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 14%,transparent)}
+.os-item-head{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.os-ic{font-size:22px;line-height:1.2;flex:none}
+.os-item-tx{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.os-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.os-acts{gap:8px;flex-wrap:wrap;margin-top:10px}
+.os-check{width:22px;height:22px;min-height:0;flex:none}
+.os-check-row{gap:10px;align-items:flex-start;margin:10px 0}
+.os-copy{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}.os-copy code{overflow-wrap:anywhere;flex:1 1 240px;min-width:0}
+.os-err{color:var(--bad);overflow-wrap:anywhere;margin-top:4px}
+.os-form h3{margin-top:0}
+.os-picker{margin-top:12px}

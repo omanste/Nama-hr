@@ -369,6 +369,12 @@ const MIGRATIONS = [
   // 63: the monthly permission allowance: how much of each approved late / early / break permission was within the
   // month's allowance and how much over it (empty = a month the rule wasn't applied to)
   "ALTER TABLE leave_requests ADD COLUMN allow_min INTEGER; ALTER TABLE leave_requests ADD COLUMN over_min INTEGER;",
+  // 64: off-site backups (Settings › Backup): each run of a schedule — when, what, where, how big, and how it ended.
+  // slot = the scheduled time it was for (Muscat, "YYYY-MM-DD HH:MM"; empty for «Run now»), so a run is never repeated
+  `CREATE TABLE offsite_runs(id INTEGER PRIMARY KEY, schedule_id TEXT NOT NULL, schedule_name TEXT, dest_id TEXT, dest_name TEXT, dest_type TEXT,
+     contents TEXT NOT NULL, slot TEXT, trigger TEXT NOT NULL CHECK(trigger IN ('schedule','manual')), status TEXT NOT NULL CHECK(status IN ('running','ok','failed')),
+     started_at TEXT NOT NULL, finished_at TEXT, bytes INTEGER, files TEXT, error TEXT, by_user_id INTEGER);
+   CREATE INDEX offsite_runs_slot ON offsite_runs(schedule_id, slot);`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

@@ -21,6 +21,11 @@ How to write an entry (one per change, under the day it was made):
 The history before this page existed (26 October – 22 November 2026) was filled in from the project history; its dates
 are the dates of each change on dev.
 
+## 2026-12-11
+- [Backup · New feature] Scheduled backups to Backblaze, S3, SFTP, Google Drive and OneDrive | نسخ احتياطية مجدولة إلى Backblaze وS3 وSFTP وGoogle Drive وOneDrive
+  In Settings › Backup, Admin adds where to send backups and sets schedules: what to back up (the full backup, the HR backup with or without check-in photos, or both), where, daily, weekly or monthly at a set time, and how many copies to keep there. Keys are never shown again, each destination can be tested, and Admin is told when a scheduled backup fails | في الإعدادات › النسخ الاحتياطي، يضيف مدير النظام وجهات إرسال النسخ ويحدد الجداول: ماذا يُنسخ (النسخة الكاملة، أو نسخة الموارد البشرية مع صور الحضور أو بدونها، أو الاثنتان)، وإلى أين، ويومياً أو أسبوعياً أو شهرياً في وقت محدد، وكم نسخة تبقى هناك. لا تظهر المفاتيح بعد حفظها، ويمكن اختبار كل وجهة، ويصل تنبيه لمدير النظام عند فشل نسخة مجدولة
+  key: offsite-scheduled-backups
+
 ## 2026-12-09
 - [Calendar · Improvement] A day's events show under the calendar again | أحداث اليوم تظهر أسفل التقويم من جديد
   On a computer and an iPad, tapping a day shows its occasions and staff under the month, across the full width in columns, and the page scrolls to them; on a phone they still slide up from the bottom | على الكمبيوتر والآيباد، الضغط على اليوم يعرض مناسباته وموظفيه أسفل الشهر بعرض الصفحة في أعمدة، وتنتقل الصفحة إليها؛ وعلى الهاتف تظهر كما كانت من الأسفل

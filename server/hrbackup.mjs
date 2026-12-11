@@ -19,7 +19,7 @@ export const VERSION = 1;
 export const SECTIONS = ["settings", "staff", "attendance", "requests", "calendar", "documents", "pantry"];
 const START_PASSWORD = "2026";
 // never in a backup: secrets and the jobs' own bookkeeping
-const SECRET_OR_STATE = /^(push_vapid|attendance_week_sent|birthday_notified|expiry_notified|monthly_summary_sent|id_reread_last)$|_(sent|notified|last|secret|token|key)$/;
+const SECRET_OR_STATE = /^(offsite_destinations|offsite_schedules|push_vapid|attendance_week_sent|birthday_notified|expiry_notified|monthly_summary_sent|id_reread_last)$|_(sent|notified|last|secret|token|key)$/;
 // these settings belong with the calendar section (holidays, Ramadan, the shift times)
 const CALENDAR_KEYS = /^(official_holidays|national_hidden|national_hidden_dates|ramadan_start|ramadan_end|ramadan_hours|shift_[1-4]_(start|end))$/;
 const EMP_SETTINGS = ["managers_approver_employee_id", "chairman_employee_id"]; // hold a staff id → written as the staff ID
@@ -467,7 +467,7 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
 
 const KEEP = 30; // backup files kept on the server for the history list
 /** Record a backup (or restore) in the history list; the server keeps the latest KEEP files. */
-function recordBackup(ctx, kind, type, sections, counts, file, by) {
+export function recordBackup(ctx, kind, type, sections, counts, file, by) {
   const { db } = ctx, dir = path.join(ctx.dataDir, "hr-backups");
   const r = db.prepare("INSERT INTO hr_backups(kind,type,sections,counts,env,file,by_user_id,at) VALUES(?,?,?,?,?,?,?,?)")
     .run(kind, type, JSON.stringify(sections), JSON.stringify(counts), ctx.appEnv, file, by, nowIso());

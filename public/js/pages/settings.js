@@ -9,8 +9,9 @@ import { holidayEditor } from "../holidays.js";
 import { geoHelp } from "../geo-help.js";
 import { accrualSettingsCard, switchCard } from "../accrual.js";
 import { allowanceCard, recalcCard } from "../perm-allowance.js";
+import { offsiteCards } from "../offsite.js";
 
-export async function render(el, p, { can, me }) {
+export async function render(el, p, { can, me, query }) {
   if (!can.admin()) throw { status: 403 };
   const [emps, settings] = await Promise.all([api.get("/api/employees?status=active"), api.get("/api/settings")]);
   const people = [["", t("no_approver")], ...emps.items.map((e) => [e.id, `${nm(e)} (${e.emp_no})`])];
@@ -80,10 +81,10 @@ export async function render(el, p, { can, me }) {
     leave: () => [accrualSettingsCard(settings, save), switchCard({ me, settings })],
     ai: () => [aiTab()],
     whatsapp: () => [waTab()],
-    backup: () => [backupCard(), restoreCard()],
+    backup: () => [...offsiteCards({ query }), backupCard(), restoreCard()],
   };
   // old links to a card (#/settings with a card id) and the tab in the address: #/settings/<tab>
-  const CARD_TAB = { "org-chart": "org", "leave-accrual": "leave", "accrual-switch": "leave", "leave-remind": "org", pantry: "pantry", verify: "attendance", "perm-allowance": "attendance", "perm-recalc": "attendance", shifts: "attendance", relations: "lists", "family-relations": "lists", "family-alerts": "lists" };
+  const CARD_TAB = { offsite: "backup", "org-chart": "org", "leave-accrual": "leave", "accrual-switch": "leave", "leave-remind": "org", pantry: "pantry", verify: "attendance", "perm-allowance": "attendance", "perm-recalc": "attendance", shifts: "attendance", relations: "lists", "family-relations": "lists", "family-alerts": "lists" };
   const tab = TABS[p.tab] ? p.tab : CARD_TAB[p.tab] || "org";
   const cards = TABS[tab]();
   const panel = h("div", { class: "st-panel", role: "tabpanel", id: "st-panel" }, h("p", { class: "sub st-intro" }, t(`st_${tab}_hint`)), cards);
