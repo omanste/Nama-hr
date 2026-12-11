@@ -131,7 +131,11 @@ export function cleanEmployee(db, body, cur = null, { today = null, form = false
     if (PHONE_FIELDS.includes(k)) { const p = cleanPhone(v); if (p.error) throw bad(k, p.error); v = p.value; }
     if (k === "emergency_relation") { const r = cleanRelation(db, v); if (r.error) throw bad(k, r.error); v = r.value; }
     if (k === "nationality" && v !== null) v = toCountryCode(v); // stored as a country code, e.g. "OM"
-    if (k === "department_id" && v !== null && !db.prepare("SELECT 1 FROM departments WHERE id=?").get(Number(v))) throw bad(k, "unknown department");
+    if (k === "department_id" && v !== null) {
+      // an archived department can't be chosen any more (a record already in it keeps it)
+      const d = db.prepare("SELECT archived_at FROM departments WHERE id=?").get(Number(v));
+      if (!d || (d.archived_at && Number(v) !== (cur && cur.department_id))) throw bad(k, "unknown department");
+    }
     if (k === "manager_employee_id" && v !== null) {
       if (!db.prepare("SELECT 1 FROM employees WHERE id=?").get(Number(v))) throw bad(k, "unknown manager");
       if (cur && Number(v) === cur.id) throw bad(k, "an employee cannot be their own manager");

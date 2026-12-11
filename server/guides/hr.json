@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.29",
+ "version": "1.30",
  "updated": "2026-12-11",
- "hash": "50d92e66ea5baba8",
+ "hash": "c3cfb425f977ed0d",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الأقسام: حفظ واحد للصفحة كلها، وحذف القسم أو أرشفته (مدير النظام)",
+   "en": "Departments: one Save for the whole page, and delete or archive a department (System Admin)"
+  },
   {
    "ar": "رموز أفراد العائلة (NAMA-105-F1)، شجرة العائلة، عمود «الموظف الكفيل»، البحث بالرمز، وقائمة سجلات الموظفين التي قد تكون لأفراد عائلة",
    "en": "Family member codes (NAMA-105-F1), the family tree, the Sponsoring employee column, search by code, and the list of staff records that may be family members"
@@ -31,10 +35,6 @@
   {
    "ar": "تأشيرات العائلات: القائمة كاملة في الصفحة",
    "en": "Family visas: the list fits the page"
-  },
-  {
-   "ar": "أرصدة الإجازات والاستحقاق اليومي والتحويل؛ مراجعة الأرصدة: الصرف النقدي",
-   "en": "Leave balances, daily accrual and the switch-over; balance reviews: pay in cash"
   }
  ],
  "intro": [
@@ -599,6 +599,37 @@
        "text": {
         "ar": "من «الأقسام» (للموارد البشرية والمسؤول) أضف قسماً أو غيّر اسمه، واختر لكل قسم «المدير» و«رئيس القسم» من قائمة الموظفين — ويمكن ترك أي منهما فارغاً. ويُعدَّل الشيء نفسه من الهيكل التنظيمي أو من الإعدادات ← المؤسسة.",
         "en": "Under “Departments” (HR and Admin) add or rename a department and pick its Manager and Department head from the staff list — either can be empty. The same can be done from the organization chart or Settings › Organization."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "لا يُحفظ أي تعديل فوراً: الصف المعدَّل يتلوّن، والصف المضاف بـ«+ إضافة قسم» يحمل علامة «جديد»، والقسم المحذوف يُشطب مع زر «تراجع». ثم اضغط «حفظ التغييرات (العدد)» في أسفل الصفحة لحفظ كل شيء دفعة واحدة، أو «إلغاء» للتراجع عن الكل. إن كان في أي صف خطأ يظهر بجانبه ولا يُحفظ شيء حتى تصححه. وعند مغادرة الصفحة قبل الحفظ يُطلب منك التأكيد.",
+        "en": "Nothing is saved straight away: a changed row is highlighted, a row added with “+ Add department” is marked “New”, and a deleted department is struck through with “Undo”. Then tap “Save changes (n)” at the bottom to save everything at once, or “Cancel” to drop it all. If any row has a problem it is shown beside that row and nothing is saved until you fix it. Leaving the page before saving asks first."
+       }
+      },
+      {
+       "type": "chips",
+       "arrow": true,
+       "items": {
+        "ar": [
+         "تعديل / إضافة / حذف",
+         "حفظ التغييرات (n)",
+         "تم حفظ التغييرات"
+        ],
+        "en": [
+         "Edit / add / delete",
+         "Save changes (n)",
+         "Changes saved"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "حذف قسم لمدير النظام فقط (لا يظهر زر «حذف» للموارد البشرية). يُرفض الحذف إن كان في القسم موظفون نشطون أو في إجازة (انقلهم أولاً)، أو كان قسم منصب في الهيكل التنظيمي، أو ما زال له «مدير» أو «رئيس قسم» (اختر «لا أحد» — يمكن في الحفظ نفسه)، أو يشير إليه إعداد مكتب الرئيس التنفيذي أو رئيس مجلس الإدارة. القسم الذي لم يُستخدم أبداً يُحذف نهائياً؛ والذي استُخدم من قبل يُؤرشف: يختفي من كل القوائم والاختيارات ويبقى اسمه في السجلات والتقارير القديمة. تُبيّن نافذة التأكيد أيهما سيحدث، ويُسجَّل ذلك في سجل التدقيق.",
+        "en": "Only the System Admin deletes a department (HR doesn't see “Delete”). Deleting is refused while the department has active or on-leave staff (move them first), is the department of an org-chart position, still has a Manager or Department head (choose “nobody” — the same save is fine), or the CEO Office or Chairman's Office setting points to it. A department never used is deleted for good; one used before is archived: hidden from every list and picker, its name kept in old records and reports. The confirmation says which will happen, and it is recorded in the audit log."
        }
       },
       {

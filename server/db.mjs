@@ -383,6 +383,9 @@ const MIGRATIONS = [
    UPDATE dependents SET family_no=(SELECT n FROM (SELECT id, row_number() OVER (PARTITION BY employee_id ORDER BY created_at, id) n FROM dependents) x WHERE x.id=dependents.id);
    UPDATE employees SET family_seq=(SELECT coalesce(max(family_no),0) FROM dependents WHERE employee_id=employees.id);
    CREATE UNIQUE INDEX dep_family_no ON dependents(employee_id, family_no);`,
+  // 66: a department taken out by the System Admin after it was used: archived (hidden from every list and picker; its
+  // name still shows in old records and reports) instead of deleted
+  "ALTER TABLE departments ADD COLUMN archived_at TEXT; ALTER TABLE departments ADD COLUMN archived_by INTEGER;",
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

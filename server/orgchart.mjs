@@ -556,7 +556,7 @@ function undoRecorder(db) {
 export function seedItDept(ctx) {
   const { db } = ctx;
   const hassan = findPerson(db, "hassan");
-  let d = db.prepare("SELECT * FROM departments WHERE lower(name_en) IN ('information technology','it') OR name_ar='تقنية المعلومات'").get();
+  let d = db.prepare("SELECT * FROM departments WHERE (lower(name_en) IN ('information technology','it') OR name_ar='تقنية المعلومات') AND archived_at IS NULL").get();
   const report = { manager: hassan ? "Hassan Al Riyami" : "not found — set the Manager in Departments" };
   tx(db, () => {
     if (!d) {

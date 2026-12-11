@@ -24,7 +24,7 @@ const FINAL_OK = ["annual", "emergency", "sick", "bereavement", "marriage", "pat
 /** Top management and the consultant sit in the Management department: the CEO and the Chairman named in Settings, and
  * anyone with the CEO, Chairman or Consultant login. Returns the people moved (for the audit log). */
 export function placeInManagement(db) {
-  const dept = db.prepare("SELECT id FROM departments WHERE lower(name_en)='management' OR name_ar='الإدارة' ORDER BY id LIMIT 1").get();
+  const dept = db.prepare("SELECT id FROM departments WHERE (lower(name_en)='management' OR name_ar='الإدارة') AND archived_at IS NULL ORDER BY id LIMIT 1").get();
   if (!dept) return [];
   const ids = new Set([getSetting(db, "managers_approver_employee_id", null), getSetting(db, "chairman_employee_id", null),
     ...db.prepare("SELECT employee_id FROM users WHERE role IN ('ceo','chairman','consultant') AND employee_id IS NOT NULL").all().map((u) => u.employee_id)].filter(Boolean).map(Number));
@@ -45,9 +45,9 @@ function ensureOffices(db) {
     const who = getSetting(db, key, null);
     if (!who) continue;
     const id = getSetting(db, setKey, null);
-    if (id && db.prepare("SELECT 1 FROM departments WHERE id=?").get(id)) db.prepare("UPDATE departments SET approver_employee_id=? WHERE id=?").run(who, id);
+    if (id && db.prepare("SELECT 1 FROM departments WHERE id=? AND archived_at IS NULL").get(id)) db.prepare("UPDATE departments SET approver_employee_id=? WHERE id=?").run(who, id);
     else {
-      const have = db.prepare("SELECT id FROM departments WHERE name_en=? OR name_ar=?").get(en, ar);
+      const have = db.prepare("SELECT id FROM departments WHERE (name_en=? OR name_ar=?) AND archived_at IS NULL").get(en, ar);
       const newId = have ? have.id : Number(db.prepare("INSERT INTO departments(name_ar,name_en,approver_employee_id,active) VALUES(?,?,?,1)").run(ar, en, who).lastInsertRowid);
       if (have) db.prepare("UPDATE departments SET approver_employee_id=? WHERE id=?").run(who, newId);
       setSetting(db, setKey, newId);
@@ -102,6 +102,36 @@ export function readSettings(db) {
   };
 }
 
+/** What deleting a department would do. Refused while it is still in use: current staff (active or on leave), an
+ * org-chart position in it, its Department head or Manager still set, or the CEO / Chairman's Office setting. Archived when it was used before (a past employee,
+ * a position no longer shown, or an employee's history in the log): hidden from every list, its name kept in old records.
+ * Deleted outright only when it was never used. Returns null for an unknown (or already archived) department. */
+export function deptDeleteCheck(db, id) {
+  const d = db.prepare("SELECT * FROM departments WHERE id=? AND archived_at IS NULL").get(Number(id));
+  if (!d) return null;
+  const department = { id: d.id, name_ar: d.name_ar, name_en: d.name_en, active: d.active, head_employee_id: d.head_employee_id, approver_employee_id: d.approver_employee_id };
+  const reasons = [];
+  const staff = db.prepare("SELECT count(*) n FROM employees WHERE department_id=? AND status IN ('active','on_leave')").get(d.id).n;
+  if (staff) reasons.push({ reason: "staff", n: staff });
+  const positions = db.prepare("SELECT name_ar, name_en, title_ar, title_en FROM org_externals WHERE department_id=? AND active=1 ORDER BY id").all(d.id);
+  if (positions.length) reasons.push({ reason: "position", n: positions.length, names: positions.map((x) => ({ ar: x.title_ar || x.name_ar || x.name_en, en: x.title_en || x.name_en || x.name_ar })) });
+  // its Department head / Manager is still set (clear them first — in the same save is fine)
+  for (const [col, reason] of [["head_employee_id", "head"], ["approver_employee_id", "manager"]]) if (d[col]) {
+    const e = db.prepare("SELECT name_ar, name_en, emp_no FROM employees WHERE id=?").get(d[col]);
+    reasons.push({ reason, employee_id: d[col], name: e ? { ar: e.name_ar || e.name_en, en: e.name_en || e.name_ar, emp_no: e.emp_no } : null });
+  }
+  for (const [key, which] of [["ceo_office_dept_id", "ceo_office"], ["chairman_office_dept_id", "chairman_office"]])
+    if (Number(getSetting(db, key, 0)) === d.id) reasons.push({ reason: which });
+  const pastStaff = db.prepare("SELECT count(*) n FROM employees WHERE department_id=?").get(d.id).n;
+  const pastPositions = db.prepare("SELECT count(*) n FROM org_externals WHERE department_id=?").get(d.id).n;
+  const pats = [`"department_id":${d.id},`, `"department_id":${d.id}}`, `"department_id":"${d.id}"`].map((x) => `%${x}%`);
+  const history = db.prepare(`SELECT count(*) n FROM audit_log WHERE coalesce(entity,'')<>'department' AND (${pats.map(() => "before LIKE ? OR after LIKE ?").join(" OR ")})`)
+    .get(...pats.flatMap((x) => [x, x])).n;
+  const used = { past_staff: pastStaff, positions: pastPositions, history };
+  if (reasons.length) return { action: "refuse", department, reasons, used };
+  return { action: pastStaff || pastPositions || history ? "archive" : "delete", department, reasons, used };
+}
+
 export function registerAdmin(api, ctx) {
   // the emergency contact relationships (family only) — for every profile form
   api.get("/api/emergency-relations", (req, res) => send(req, res, 200, { items: relationList(ctx.db) }));
@@ -132,43 +162,124 @@ export function registerAdmin(api, ctx) {
     return out;
   };
   api.get("/api/departments", (req, res) => {
+    // archived departments are left out of every list and picker (their names still show in old records)
     const items = db.prepare(`SELECT d.*, e.name_ar approver_name_ar, e.name_en approver_name_en, h.name_ar head_name_ar, h.name_en head_name_en,
       (SELECT count(*) FROM employees x WHERE x.department_id=d.id AND x.status IN ('active','on_leave')) staff_count
-      FROM departments d LEFT JOIN employees e ON e.id=d.approver_employee_id LEFT JOIN employees h ON h.id=d.head_employee_id ORDER BY d.name_ar`).all();
+      FROM departments d LEFT JOIN employees e ON e.id=d.approver_employee_id LEFT JOIN employees h ON h.id=d.head_employee_id
+      WHERE d.archived_at IS NULL ORDER BY d.name_ar`).all();
     send(req, res, 200, { items });
   });
-  // HR and Admin add, rename and edit departments (the Departments page; Admin also under Settings)
+  // HR and Admin add, rename and edit departments (the Departments page; Admin also under Settings); only the System
+  // Admin deletes (or archives) one
   const needDepts = (sess) => { if (!["hr", "admin"].includes(sess.user.role)) throw new HttpError(403, "forbidden", "You do not have permission for this"); };
+  const needAdmin = (sess) => { if (sess.user.role !== "admin") throw new HttpError(403, "forbidden", "Only the System Admin can delete a department"); };
+  const liveDept = (id) => db.prepare("SELECT * FROM departments WHERE id=? AND archived_at IS NULL").get(Number(id));
+  const insertDept = (v, userId) => {
+    const cols = Object.keys(v);
+    const r = db.prepare(`INSERT INTO departments(${cols.join(",")}) VALUES(${cols.map(() => "?").join(",")})`).run(...cols.map((c) => v[c]));
+    const row = db.prepare("SELECT * FROM departments WHERE id=?").get(r.lastInsertRowid);
+    audit(db, userId, "department.create", "department", row.id, null, row);
+    return row;
+  };
+  const updateDept = (cur, v, userId) => {
+    const cols = Object.keys(v);
+    if (cols.length) db.prepare(`UPDATE departments SET ${cols.map((c) => `${c}=?`).join(",")} WHERE id=?`).run(...cols.map((c) => v[c]), cur.id);
+    const row = db.prepare("SELECT * FROM departments WHERE id=?").get(cur.id);
+    audit(db, userId, "department.update", "department", cur.id, cur, row);
+    return row;
+  };
+  // a new Department head or team-view setting: the team's waiting requests go to whoever now decides them (a new
+  // Manager doesn't move them: they stay with the approver they were sent to, as before)
+  const headChanged = (cur, v) => ["head_employee_id", "head_team"].some((k) => k in v && v[k] !== cur[k]);
+  const rerouteTeam = (deptId) => { for (const m of db.prepare("SELECT id FROM employees WHERE department_id=? AND status IN ('active','on_leave')").all(deptId)) rerouteFor(ctx, m.id); };
+  const removeDept = (check, userId) => {
+    const d = check.department;
+    if (check.action === "delete") db.prepare("DELETE FROM departments WHERE id=?").run(d.id);
+    else db.prepare("UPDATE departments SET archived_at=?, archived_by=?, active=0 WHERE id=?").run(new Date().toISOString(), userId, d.id);
+    audit(db, userId, check.action === "delete" ? "department.delete" : "department.archive", "department", d.id, d, { name_ar: d.name_ar, name_en: d.name_en, action: check.action });
+  };
+  const refused = (check) => Object.assign(new HttpError(409, "dept_in_use", `${check.department.name_en || check.department.name_ar} is still in use`), { extra: { reasons: check.reasons } });
+
   api.post("/api/departments", async (req, res) => {
     needDepts(req.sess);
     const v = cleanDept(await readJson(req));
-    const d = tx(db, () => {
-      const cols = Object.keys(v);
-      const r = db.prepare(`INSERT INTO departments(${cols.join(",")}) VALUES(${cols.map(() => "?").join(",")})`).run(...cols.map((c) => v[c]));
-      const row = db.prepare("SELECT * FROM departments WHERE id=?").get(r.lastInsertRowid);
-      audit(db, req.sess.user.id, "department.create", "department", row.id, null, row);
-      return row;
-    });
-    send(req, res, 201, { department: d });
+    send(req, res, 201, { department: tx(db, () => insertDept(v, req.sess.user.id)) });
   });
   api.put("/api/departments/:id", async (req, res) => {
     needDepts(req.sess);
-    const cur = db.prepare("SELECT * FROM departments WHERE id=?").get(Number(req.params.id));
+    const cur = liveDept(req.params.id);
     if (!cur) throw new HttpError(404, "not_found", "Department not found");
     const v = cleanDept(await readJson(req), cur);
-    const d = tx(db, () => {
-      const cols = Object.keys(v);
-      if (cols.length) db.prepare(`UPDATE departments SET ${cols.map((c) => `${c}=?`).join(",")} WHERE id=?`).run(...cols.map((c) => v[c]), cur.id);
-      const row = db.prepare("SELECT * FROM departments WHERE id=?").get(cur.id);
-      audit(db, req.sess.user.id, "department.update", "department", cur.id, cur, row);
-      return row;
-    });
+    const d = tx(db, () => updateDept(cur, v, req.sess.user.id));
     rerouteFallbacks(ctx);
-    // a new Department head or team-view setting: the team's waiting requests go to whoever now decides them (a new
-    // Manager doesn't move them: they stay with the approver they were sent to, as before)
-    if (["head_employee_id", "head_team"].some((k) => k in v && v[k] !== cur[k]))
-      for (const m of db.prepare("SELECT id FROM employees WHERE department_id=? AND status IN ('active','on_leave')").all(cur.id)) rerouteFor(ctx, m.id);
+    if (headChanged(cur, v)) rerouteTeam(cur.id);
     send(req, res, 200, { department: d });
+  });
+  // what deleting would do, shown before the System Admin confirms: refused (and why), archived or deleted
+  api.get("/api/departments/:id/delete-check", (req, res) => {
+    needAdmin(req.sess);
+    const c = deptDeleteCheck(db, Number(req.params.id));
+    if (!c) throw new HttpError(404, "not_found", "Department not found");
+    send(req, res, 200, c);
+  });
+  api.delete("/api/departments/:id", (req, res) => {
+    needAdmin(req.sess);
+    const c = tx(db, () => {
+      const c = deptDeleteCheck(db, Number(req.params.id));
+      if (!c) throw new HttpError(404, "not_found", "Department not found");
+      if (c.action === "refuse") throw refused(c);
+      removeDept(c, req.sess.user.id);
+      return c;
+    });
+    send(req, res, 200, { action: c.action });
+  });
+
+  // the page's one «Save changes»: new, changed and deleted departments together — every row checked first (each error
+  // returned with its row, nothing saved), then all saved in one transaction
+  api.post("/api/departments/batch", async (req, res) => {
+    needDepts(req.sess);
+    const b = await readJson(req);
+    const list = (x) => (Array.isArray(x) ? x : []);
+    const create = list(b.create), update = list(b.update), del = [...new Set(list(b.delete).map(Number))];
+    if (del.length) needAdmin(req.sess);
+    if (create.length + update.length + del.length > 500) throw new HttpError(400, "invalid", "Too many changes at once");
+    const errors = [], fail = (row, e) => errors.push({ ...row, field: e.field || null, error: e.code || "invalid", message: e.message, ...(e.extra || {}) });
+    const out = tx(db, () => {
+      const ups = [], news = [], dels = [];
+      for (const x of update) {
+        const id = Number(x && x.id);
+        const cur = liveDept(id);
+        if (!cur) { fail({ id }, new HttpError(404, "not_found", "Department not found")); continue; }
+        try { ups.push({ cur, v: cleanDept(x, cur) }); } catch (e) { fail({ id }, e); }
+      }
+      for (const x of create) { try { news.push({ key: String((x && x.key) ?? ""), v: cleanDept(x || {}) }); } catch (e) { fail({ key: String((x && x.key) ?? "") }, e); } }
+      // the Arabic name: one department per name (among those that stay)
+      const key = (v) => String(v || "").trim().toLowerCase();
+      const names = new Map(db.prepare("SELECT id, name_ar FROM departments WHERE archived_at IS NULL").all().filter((d) => !del.includes(d.id)).map((d) => [d.id, key(d.name_ar)]));
+      for (const u of ups) if ("name_ar" in u.v) names.set(u.cur.id, key(u.v.name_ar));
+      const taken = (name, self) => [...names].some(([id, n]) => id !== self && n === name) || news.filter((n) => key(n.v.name_ar) === name).length > (self === null ? 1 : 0);
+      for (const u of ups) if ("name_ar" in u.v && key(u.v.name_ar) !== key(u.cur.name_ar) && taken(key(u.v.name_ar), u.cur.id)) fail({ id: u.cur.id }, Object.assign(new HttpError(400, "duplicate", "Another department has this name"), { field: "name_ar" }));
+      for (const n of news) if (taken(key(n.v.name_ar), null)) fail({ key: n.key }, Object.assign(new HttpError(400, "duplicate", "Another department has this name"), { field: "name_ar" }));
+      const invalidRows = () => Object.assign(new HttpError(400, "invalid_rows", "Some rows need fixing — nothing was saved"), { extra: { errors } });
+      if (errors.length) throw invalidRows();
+      const uid = req.sess.user.id;
+      const updated = ups.map((u) => ({ id: u.cur.id, reroute: headChanged(u.cur, u.v), row: updateDept(u.cur, u.v, uid) }));
+      const created = news.map((n) => ({ key: n.key, id: insertDept(n.v, uid).id }));
+      // the deletions, checked after this save's edits (a head / Manager cleared here counts); any refusal undoes it all
+      for (const id of del) {
+        const c = deptDeleteCheck(db, id);
+        if (!c) fail({ id, delete: true }, new HttpError(404, "not_found", "Department not found"));
+        else if (c.action === "refuse") fail({ id, delete: true }, refused(c));
+        else dels.push(c);
+      }
+      if (errors.length) throw invalidRows();
+      for (const c of dels) removeDept(c, uid);
+      return { created, updated, deleted: dels.map((c) => ({ id: c.department.id, action: c.action })) };
+    });
+    // the follow-ups, once everything is saved
+    rerouteFallbacks(ctx);
+    for (const u of out.updated) if (u.reroute) rerouteTeam(u.id);
+    send(req, res, 200, { created: out.created, updated: out.updated.map((u) => u.id), deleted: out.deleted });
   });
 
   // ---- settings

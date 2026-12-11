@@ -19,7 +19,7 @@ export async function render(el, p, { can, me, query }) {
 
   // the departments (also on the Departments page for HR): Manager and Department head
   const deptSlot = h("div", null, h("p", { class: "sub" }, t("loading")));
-  departmentsCard({ onSaved: () => rerender() }).then((c) => deptSlot.replaceWith(c)).catch((e) => deptSlot.replaceChildren(h("div", { class: "note bad" }, errText(e))));
+  departmentsCard({ onSaved: () => rerender(), me }).then((c) => deptSlot.replaceWith(c)).catch((e) => deptSlot.replaceChildren(h("div", { class: "note bad" }, errText(e))));
   const mgr = select("managers", people, settings.managers_approver_employee_id);
   const chair = select("chairman", people, settings.chairman_employee_id);
   const FINAL = ["unpaid", "annual", "umrah", "hajj", "exam", "patient_care", "childcare", "comp_day"];

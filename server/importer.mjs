@@ -89,7 +89,7 @@ const deptMatches = (d, value) => {
 export function validateRows(db, rawRows, mapping, today, mode = "add") {
   if (mode === "update") return validateUpdates(db, rawRows, mapping, today);
   const rows = cutAtFirstNameless(rawRows, mapping);
-  const depts = db.prepare("SELECT id,name_ar,name_en FROM departments").all();
+  const depts = db.prepare("SELECT id,name_ar,name_en FROM departments WHERE archived_at IS NULL").all();
   const people = db.prepare("SELECT emp_no, name_ar, name_en, join_date FROM employees").all();
   const sameName = (v) => people.filter((p) => (v.name_ar && norm(p.name_ar) === norm(v.name_ar)) || (v.name_en && norm(p.name_en) === norm(v.name_en)));
   const findDept = (name) => depts.find((d) => deptMatches(d, name));
@@ -139,7 +139,7 @@ function validateUpdates(db, rawRows, mapping, today) {
   const i0 = rawRows.findIndex((r) => !hasKey(r));
   const rows = i0 === -1 ? rawRows : rawRows.slice(0, i0);
   const people = db.prepare("SELECT id, emp_no, name_ar, name_en FROM employees").all();
-  const depts = db.prepare("SELECT id,name_ar,name_en FROM departments").all();
+  const depts = db.prepare("SELECT id,name_ar,name_en FROM departments WHERE archived_at IS NULL").all();
   const findDept = (name) => depts.find((d) => deptMatches(d, name));
   const out = rows.map((raw, i) => {
     const { values, issues } = normalizeRow(raw, mapping);

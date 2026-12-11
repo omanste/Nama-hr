@@ -210,7 +210,7 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
     const empId = (no) => { if (!no) return null; if (empMap.has(no)) return empMap.get(no); if (ambiguous.has(no)) return null;
       const m = emps.filter((e) => normEmpNo(e.emp_no).toUpperCase() === normEmpNo(no).toUpperCase()); return m.length === 1 ? m[0].id : null; };
     const userId = (name) => (name ? (one("SELECT id FROM users WHERE username=?", name) || {}).id || null : null);
-    const deptId = (name) => (name ? (one("SELECT id FROM departments WHERE name_ar=? OR name_en=?", name, name) || {}).id || null : null);
+    const deptId = (name) => (name ? (one("SELECT id FROM departments WHERE name_ar=? OR name_en=? ORDER BY archived_at IS NOT NULL, id", name, name) || {}).id || null : null);
     const reqMap = new Map(), fileMap = new Map();
     const reqId = (k) => (k ? reqMap.get(k) ?? null : null), fileId = (k) => (k ? fileMap.get(k) ?? null : null);
 

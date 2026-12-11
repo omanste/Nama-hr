@@ -6,5 +6,5 @@ import { departmentsCard } from "../departments.js";
 
 export async function render(el, _p, { me }) {
   if (!["hr", "admin"].includes(me.user.role)) throw { status: 403 };
-  el.append(pageHead(t("departments")), await departmentsCard({ onSaved: () => rerender() }));
+  el.append(pageHead(t("departments")), await departmentsCard({ onSaved: () => rerender(), me }));
 }

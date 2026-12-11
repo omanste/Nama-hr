@@ -3,7 +3,7 @@ import { outChip } from "./checkin.js";
 import { watchPhones } from "./phone.js";
 import { api, staleVersion, checkVersion } from "./api.js";
 import { t, setLang, getLang, nm, has } from "./i18n.js";
-import { h, clear, errText, empty } from "./ui.js";
+import { h, clear, errText, empty, confirm } from "./ui.js";
 import { refreshPush, maybeAskForPush } from "./push.js";
 import { enterEntry, leaveEntry, restoreEntry, watchOpens, scrollPageTo } from "./nav.js";
 
@@ -294,7 +294,22 @@ function reloadIfStale() {
   try { if (sessionStorage.getItem("hr_reload_to") === v) return false; sessionStorage.setItem("hr_reload_to", v); } catch { return false; }
   leaveEntry(); location.reload(); return true;
 }
-window.addEventListener("hashchange", () => { if (reloadIfStale()) return; dirty = false; leaveEntry(); render(); });
+/* A page with changes not saved yet (the Departments page): guardLeave(() => true while there are any). Moving to another
+ * page asks first (no: the address goes back, nothing changes); closing or reloading the tab asks too (the browser's own question). */
+let leaveGuard = null, lastHash = location.hash;
+export const guardLeave = (fn) => { leaveGuard = fn; };
+const mustAsk = () => { try { return !!(leaveGuard && leaveGuard()); } catch { return false; } };
+window.addEventListener("beforeunload", (e) => { if (mustAsk()) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("hashchange", async () => {
+  if (mustAsk()) {
+    const to = location.hash;
+    history.replaceState(null, "", lastHash || "#/"); // stay on the page while asking
+    if (!(await confirm(t("unsaved_leave_q"), { okText: t("unsaved_leave_ok"), danger: true }))) return;
+    leaveGuard = null; location.hash = to; return;
+  }
+  leaveGuard = null; lastHash = location.hash;
+  if (reloadIfStale()) return; dirty = false; leaveEntry(); render();
+});
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }

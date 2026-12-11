@@ -1228,3 +1228,23 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
 .fam-sus .why{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 @media (max-width:560px){.fam-tree .ft-kids{grid-template-columns:1fr}.fam-tree .ft-emp{width:100%}}
 .fam-hint{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+/* Departments: changes wait on the page until «Save changes» */
+.dept-table tr.dept-changed td{background:var(--warn-soft)}
+.dept-table tr.dept-new-row td{background:var(--info-soft)}
+.dept-table tr.dept-deleted td{background:var(--bad-soft)}
+.dept-table tr.dept-deleted input:not([type=checkbox]),.dept-table tr.dept-deleted select,.dept-table tr.dept-deleted td.num{text-decoration:line-through;opacity:.7}
+.dept-table td.dept-act{white-space:nowrap}
+.dept-table td.dept-act>*+*{margin-inline-start:6px}
+.dept-table .dept-err:empty{display:none}
+.dept-table .dept-err{max-width:320px;white-space:normal}
+.dept-savebar{position:sticky;bottom:0;z-index:5;margin:12px -16px -16px;padding:10px 16px;background:var(--surface);border-top:1px solid var(--line);border-radius:0 0 var(--radius,12px) var(--radius,12px)}
+.dept-savebar .row.end{gap:8px}
+.dept-reasons{margin:8px 0;padding-inline-start:20px;display:grid;gap:6px}
+@media (max-width:899px){.dept-savebar{bottom:calc(var(--bottom) + env(safe-area-inset-bottom))}}
+@media (max-width:640px){
+  .dept-savebar .btn{flex:1}
+  .dept-table tr.dept-changed{background:var(--warn-soft)}.dept-table tr.dept-new-row{background:var(--info-soft)}.dept-table tr.dept-deleted{background:var(--bad-soft)}
+  .dept-table tr td{background:none!important}
+  .dept-table select,.dept-table input:not([type=checkbox]){max-width:none;min-width:0;width:100%}
+  .dept-table td.dept-act{display:flex!important;justify-content:flex-end;padding-top:10px}
+}
