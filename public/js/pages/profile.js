@@ -254,7 +254,7 @@ export async function render(el, params, { me, can, opts, query }) {
         facts([
           ["f_manager_employee_id", h("span", null, p.manager ? nm(p.manager) : can.edit() ? h("span", { class: "muted" }, t("mgr_none")) : null, " ", can.edit() && !opts.me ? h("button", { class: "btn small mgr-btn", type: "button", onclick: () => managerDialog(e) }, p.manager ? t("shift_change") : t("mgr_assign")) : null, p.manager ? h("div", { class: "muted fx-hint" }, t("mgr_routes")) : null)],
           ["dept_manager", p.deptManager ? nm(p.deptManager) : null], ["dept_head", p.deptHead ? nm(p.deptHead) : null]], "job-facts job-people"),
-        facts([["f_shift", h("span", null, t(`shift_${[0, 1, 2, 3, 4, 5, 6, 7].includes(p.shiftToday ?? e.shift) ? p.shiftToday ?? e.shift : 5}_full`), p.shiftNext ? h("span", { class: "muted" }, ` · ${t("shift_next", { name: t("shift_" + p.shiftNext.shift), d: dmy(p.shiftNext.from) })}`) : null)]], "job-facts job-shift")),
+        facts([["f_shift", h("span", null, t(`shift_${[0, 1, 2, 3, 4, 5, 6, 7, 8].includes(p.shiftToday ?? e.shift) ? p.shiftToday ?? e.shift : 5}_full`), p.shiftNext ? h("span", { class: "muted" }, ` · ${t("shift_next", { name: t("shift_" + p.shiftNext.shift), d: dmy(p.shiftNext.from) })}`) : null)]], "job-facts job-shift")),
       h("section", { class: "card", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_contract")), can.edit() ? editLink(e, "contract", !!opts.me) : null), facts([
         ["f_join_date", dmy(e.join_date)], ["probation_end", dmy(p.leave.probationEnd)], ["service_length", serviceLength(e.join_date)],
         ["f_contract_type", tx(e.contract_type)], ["f_contract_end", e.contract_end ? h("span", null, dmy(e.contract_end), " ", expiryBadge(e.contract_end)) : null]]),
@@ -743,7 +743,8 @@ function attendanceCard(e) {
       h("dl", { class: "facts" },
         h("div", null, h("dt", null, t("att_compliance")), h("dd", { class: "num" }, s.compliance === null ? "—" : `${num(s.compliance)}%`,
           s.compliance !== null && s.compliance < 100 ? [" ", h("a", { class: "small", href: `#/attendance/why?${d.own ? "" : `emp=${e.id}&`}m=${d.month}` }, t("att_why_link"))] : null)), f("att_on_time_days", `${num(s.onTime)} / ${num(s.workDays)}`),
-        f("att_late", `${num(s.late)} · ${durText(s.lateMin)}`), f("att_early", `${num(s.early)} · ${durText(s.earlyMin)}`),
+        ...(s.hoursOnlyDays && s.hoursOnlyDays >= s.present && !s.late && !s.early ? [f("att_short", `${num(s.short || 0)} · ${durText(s.shortMin || 0)}`)]
+          : [f("att_late", `${num(s.late)} · ${durText(s.lateMin)}`), f("att_early", `${num(s.early)} · ${durText(s.earlyMin)}`)]),
         f("att_missing", num(s.missing)), f("att_absent", num(s.absent))));
     box.hidden = false;
   }).catch(() => {});

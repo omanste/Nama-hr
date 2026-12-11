@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.17",
- "updated": "2026-12-09",
- "hash": "a20202159b19a9ca",
+ "version": "1.18",
+ "updated": "2026-12-11",
+ "hash": "51942e3f9dbb185f",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "الدوام المرن الكامل: ساعات ناقصة بدلاً من التأخير",
+   "en": "Fully flexible shift: short hours instead of late"
+  },
   {
    "ar": "أحداث اليوم أسفل التقويم",
    "en": "A day's events under the calendar"
@@ -31,10 +35,6 @@
   {
    "ar": "تقرير الحضور: الاسم يفتح الكشف للفترة نفسها",
    "en": "Attendance report: a name opens the sheet for the same period"
-  },
-  {
-   "ar": "الحضور: نسبة الالتزام في التقرير تفتح أسبابها للفترة نفسها",
-   "en": "Attendance: the report's compliance % opens its reasons for the same period"
   }
  ],
  "intro": [
@@ -253,6 +253,14 @@
        "text": {
         "ar": "الاستئذان الذي توافق عليه يُحسب وقت عمل للموظف (لا يُعدّ تأخيراً ولا ينقص نسبة الالتزام). عند الموافقة ترى ما استخدمه هذا الشهر والمتبقي من الحد الشهري (4 ساعات افتراضياً)، وتنبيهاً إذا تجاوزه الطلب — يمكنك الموافقة، ويُحال الزائد إلى الموارد البشرية. الاستئذان الواحد لا يزيد عن ساعتين.",
         "en": "A permission you approve counts as working time (not late, and compliance isn't reduced). When approving you see what the person used this month and what is left of the monthly allowance (4 hours by default), with a warning if the request goes over — you can still approve, and the extra goes to HR. One permission is at most 2 hours."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "من على «دوام مرن كامل» لا يُحسب عليه تأخير ولا خروج مبكر: يظهر في تقارير فريقك «ساعات ناقصة» عندما يقل حضوره عن 9 ساعات في اليوم. لا يمكنك منح هذا الدوام أو إزالته — الموارد البشرية ومسؤول النظام فقط.",
+        "en": "Someone on «Fully flexible» is never late or early: your team's reports show «Short hours» when their day is under 9 hours of presence. You can't give or remove this shift — only HR and the System Admin can."
        }
       },
       {

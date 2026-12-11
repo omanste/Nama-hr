@@ -12,6 +12,7 @@ function deviceId() {
   try { let id = localStorage.getItem(DEVICE_KEY); if (!id) { id = crypto.randomUUID(); localStorage.setItem(DEVICE_KEY, id); } return id; } catch { return ""; }
 }
 const siteName = (s) => (s ? (getLang() === "en" ? s.name_en || s.name_ar : s.name_ar || s.name_en) : "");
+const hm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; // minutes → h:mm
 
 /** The home page card, or nothing when online check-in isn't on for this person. */
 export async function checkinCard() {
@@ -35,6 +36,7 @@ export async function checkinCard() {
     st.items.length ? h("div", { class: "ci-lines" }, st.items.map(line)) : h("p", { class: "sub" }, t("ci_none_today")),
     // flexible hours: before arriving, the on-time window; once arrived, today's own check-out time with a live countdown
     st.flex && !st.items.length ? h("p", { class: "sub" }, t("ci_flex_window", { a: st.flex.from, b: st.flex.to, n: st.flex.hours })) : null,
+    st.hours_only && !st.items.length ? h("p", { class: "sub" }, t("ci_hours_only_hint", { n: hm(st.hours_only.need), a: st.hours_only.from, b: st.hours_only.to })) : null,
     st.expected_out && next === "out" ? h("div", { class: "ci-outtime" }, "🏁 ", h("b", null, t("ci_out_time_today", { t: st.expected_out })), " · ", h("span", { class: "ci-countdown" }, leftText())) : null,
     !st.sites ? h("p", { class: "sub" }, t("ci_no_sites")) : null,
     st.after_hours ? h("p", { class: "note" }, st.staying ? [t("ci_staying"), st.staying.reason ? ` — “${st.staying.reason}”` : ""] : t("ci_after_hours", { t: st.shift_end })) : null,
@@ -124,7 +126,7 @@ async function start(kind, st, btn) {
       if (pos && !c.inside) { reason = await reasonDialog(c); if (!reason) return; }
       // an approved early leave: "You have approved early leave from 15:00 — check out now?"; otherwise the early-exit warning
       if (kind === "out" && c.early && c.approved_early && !(await confirm(t("ci_early_ok_q", { t: c.approved_early }), { okText: t("ci_check_out") }))) return;
-      if (kind === "out" && c.early && !c.approved_early && !(await confirm(t("ci_early_q", { t: c.shift_end }), { okText: t("ci_early_go") }))) return;
+      if (kind === "out" && c.early && !c.approved_early && !(await confirm(c.hours_only ? t("ci_short_q", { t: c.shift_end, h: hm(c.early) }) : t("ci_early_q", { t: c.shift_end }), { okText: t("ci_early_go") }))) return;
       if (c.after_hours) { extraReason = await reasonDialog(null, { title: t("ci_extra_title"), hint: t("ci_extra_hint", { t: c.shift_end }) }); if (!extraReason) return; }
     } catch (e) { if (e.status && e.status !== 404) throw e; } // an older server: it asks after the photo instead
     const faceOk = V.faceid ? await faceId() : false;
@@ -453,6 +455,7 @@ export function checkinPlace(c, { reason = true } = {}) {
 /** A flag's reason in words: "outside work site (1.2 km away)". */
 export function flagLabel(f) {
   if (f.code === "away") return t("ci_fl_away", { min: f.min, from: f.from });
+  if (f.code === "off_window") return t("ci_fl_off_window", { from: f.from, to: f.to });
   return f.code === "outside" && f.km !== null && f.km !== undefined ? t("ci_fl_outside_km", { km: f.km }) : t("ci_fl_" + f.code);
 }
 

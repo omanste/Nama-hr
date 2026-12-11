@@ -37,6 +37,7 @@ export const srcLabel = (s) => t("src_" + srcKey(s));
 export function statusText(d) {
   if (d.status === "leave") return d.leave ? t("lt_" + d.leave) : t("as_leave");
   if (d.status === "missing") return t(d.missing === "in" ? "as_missing_in" : "as_missing_out");
+  if (d.status === "present" && d.short) return `${t("as_short")} · ${durText(d.short)}`; // Fully flexible: short of the day's hours
   return t("as_" + d.status);
 }
 const STATUS_COLOR = { present: "#1f7a4d", on_duty: "#1f7a4d", absent: "#b3261e", missing: "#a3670b", pending: "#a3670b", leave: "#2f5f8f", mission: "#2f5f8f", holiday: "#2f5f8f" };
@@ -44,13 +45,13 @@ const STATUS_COLOR = { present: "#1f7a4d", on_duty: "#1f7a4d", absent: "#b3261e"
 /** The figures of a summary, in the order of the report (label, value). */
 export function figures(s) {
   return [
-    ["att_work_days", num(s.workDays)], ["att_compliance", s.exemptAll ? t("as_exempt") : pct(s.compliance)], ["att_late", pair(s.late, s.lateMin)], ["att_early", pair(s.early, s.earlyMin)],
+    ["att_work_days", num(s.workDays)], ["att_compliance", s.exemptAll ? t("as_exempt") : pct(s.compliance)], ["att_late", pair(s.late, s.lateMin)], ["att_early", pair(s.early, s.earlyMin)], ["att_short", s.short ? pair(s.short, s.shortMin) : "—"],
     ["att_missing", num(s.missing)], ["att_absent", num(s.absent)], ["att_pending_abs", num(s.pending)], ["att_leave_days", num(s.leave)],
     ["att_mission_days", num(s.mission)], ["ci_outside", num(s.outside || 0)], ["att_after", s.afterMin ? pair(s.afterDays, s.afterMin) : "—"],
     ["att_extra", hours(s.extraMin)], ["pa_pdf_perm", permText(s)], ["att_flagged", s.unverified ? `${num(s.flagged || 0)} · ${t("att_unverified")} ${num(s.unverified)}` : num(s.flagged || 0)], ["att_total_hours", hours(s.worked ?? s.onSite)],
   ];
 }
-const COLS = ["att_h_work", "att_h_compliance", "att_h_late", "att_h_early", "att_h_missing", "att_h_absent", "att_h_pending", "att_h_leave", "att_h_mission", "att_h_outside", "att_h_after", "att_h_extra", "att_h_perm", "att_h_flagged", "att_h_hours"];
+const COLS = ["att_h_work", "att_h_compliance", "att_h_late", "att_h_early", "att_h_short", "att_h_missing", "att_h_absent", "att_h_pending", "att_h_leave", "att_h_mission", "att_h_outside", "att_h_after", "att_h_extra", "att_h_perm", "att_h_flagged", "att_h_hours"];
 /** Approved permission hours: within the monthly allowance, "+" over it (working time either way). */
 function permText(s) {
   if (!s.permMin) return "—";
@@ -142,7 +143,7 @@ function summaryPage(D, logo) {
     h("div", { class: "tiles" },
       tile(t("att_compliance"), pct(T.compliance), true), tile(t("pdf_working_days"), num(D.working_days), true), tile(t("att_work_days"), num(T.workDays), true),
       tile(t("att_total_hours"), hours(T.worked ?? T.onSite), true), tile(t("att_on_time_days"), num(T.onTime), true),
-      tile(t("att_late"), pair(T.late, T.lateMin)), tile(t("att_early"), pair(T.early, T.earlyMin)), tile(t("att_missing"), num(T.missing)),
+      tile(t("att_late"), pair(T.late, T.lateMin)), tile(t("att_early"), pair(T.early, T.earlyMin)), ...(T.short || T.hoursOnlyDays ? [tile(t("att_short"), T.short ? pair(T.short, T.shortMin) : "—")] : []), tile(t("att_missing"), num(T.missing)),
       tile(t("att_absent"), num(T.absent)), tile(t("att_pending_abs"), num(T.pending)), tile(t("att_leave_days"), num(T.leave)),
       tile(t("att_mission_days"), num(T.mission)), tile(t("ci_outside"), num(T.outside || 0)), tile(t("att_after"), T.afterMin ? pair(T.afterDays, T.afterMin) : "—"),
       tile(t("att_extra"), hours(T.extraMin)), tile(`⚠️ ${t("att_flagged")}`, num(T.flagged || 0))),
@@ -284,25 +285,25 @@ export async function downloadXlsx(D) {
   const summary = [[`${t("pdf_title")} · ${srcLabel(D.source)}`], [t("company")], [monthName(D.month), `${D.from} – ${D.to}`], [rulesText(D)], [],
     [t("pdf_working_days"), D.working_days], [t("pdf_staff"), D.people.length], [t("att_work_days"), T.workDays], [t("att_compliance"), T.compliance === null ? "" : T.compliance / 100],
     [t("att_on_time_days"), T.onTime], [`${t("att_late")} (${t("pdf_times")})`, T.late], [`${t("att_late")} (${t("pdf_hours_unit")})`, H2(T.lateMin)],
-    [`${t("att_early")} (${t("pdf_times")})`, T.early], [`${t("att_early")} (${t("pdf_hours_unit")})`, H2(T.earlyMin)], [t("att_missing"), T.missing], [t("att_absent"), T.absent],
+    [`${t("att_early")} (${t("pdf_times")})`, T.early], [`${t("att_early")} (${t("pdf_hours_unit")})`, H2(T.earlyMin)], [`${t("att_short")} (${t("pdf_times")})`, T.short || 0], [`${t("att_short")} (${t("pdf_hours_unit")})`, H2(T.shortMin || 0)], [t("att_missing"), T.missing], [t("att_absent"), T.absent],
     [t("att_pending_abs"), T.pending], [t("att_leave_days"), T.leave], [t("att_mission_days"), T.mission], [t("ci_outside"), T.outside || 0],
     [`${t("att_after")} (${t("pdf_hours_unit")})`, H2(T.afterMin)], [`${t("att_extra")} (${t("pdf_hours_unit")})`, H2(T.extraMin)], [`${t("pa_x_within")} (${t("pdf_hours_unit")})`, H2(T.permWithin)], [`${t("pa_x_over")} (${t("pdf_hours_unit")})`, H2(T.permOver)], [t("att_flagged"), T.flagged || 0], [t("att_unverified"), T.unverified || 0], [`${t("att_total_hours")} (${t("pdf_hours_unit")})`, H2(T.worked ?? T.onSite)]];
   const ws1 = X.utils.aoa_to_sheet(summary); ws1["!cols"] = [{ wch: 36 }, { wch: 24 }];
   const cell = ws1["B9"]; if (cell && cell.v !== "") cell.z = "0.0%";
   const head = [t("emp_no_short"), t("employee"), t("f_department"), t("att_work_days"), t("att_compliance"), `${t("att_late")} (${t("pdf_times")})`, `${t("att_late")} (${t("pdf_hours_unit")})`,
-    `${t("att_early")} (${t("pdf_times")})`, `${t("att_early")} (${t("pdf_hours_unit")})`, t("att_missing"), t("att_absent"), t("att_pending_abs"), t("att_leave_days"), t("att_mission_days"),
+    `${t("att_early")} (${t("pdf_times")})`, `${t("att_early")} (${t("pdf_hours_unit")})`, `${t("att_short")} (${t("pdf_times")})`, `${t("att_short")} (${t("pdf_hours_unit")})`, t("att_missing"), t("att_absent"), t("att_pending_abs"), t("att_leave_days"), t("att_mission_days"),
     t("ci_outside"), `${t("att_after")} (${t("pdf_hours_unit")})`, `${t("att_extra")} (${t("pdf_hours_unit")})`, `${t("pa_x_within")} (${t("pdf_hours_unit")})`, `${t("pa_x_over")} (${t("pdf_hours_unit")})`, t("att_flagged"), t("att_unverified"), `${t("att_total_hours")} (${t("pdf_hours_unit")})`, t("ver_checks_off")];
-  const line = (s) => [s.workDays, s.exemptAll ? t("as_exempt") : s.compliance === null ? "" : s.compliance, s.late, H2(s.lateMin), s.early, H2(s.earlyMin), s.missing, s.absent, s.pending, s.leave, s.mission, s.outside || 0, H2(s.afterMin), H2(s.extraMin), H2(s.permWithin), H2(s.permOver), s.flagged || 0, s.unverified || 0, H2(s.worked ?? s.onSite)];
+  const line = (s) => [s.workDays, s.exemptAll ? t("as_exempt") : s.compliance === null ? "" : s.compliance, s.late, H2(s.lateMin), s.early, H2(s.earlyMin), s.short || 0, H2(s.shortMin || 0), s.missing, s.absent, s.pending, s.leave, s.mission, s.outside || 0, H2(s.afterMin), H2(s.extraMin), H2(s.permWithin), H2(s.permOver), s.flagged || 0, s.unverified || 0, H2(s.worked ?? s.onSite)];
   const offText = (p) => (p.checksOff || []).map((k) => t("ver_" + k)).join(", ");
   const staff = [head, ...D.people.map((p) => [p.employee.emp_no, nameOf(p.employee), dept(p.employee), ...line(p.summary), offText(p)]), ["", t("pdf_totals"), "", ...line(T)]];
   const ws2 = X.utils.aoa_to_sheet(staff); ws2["!cols"] = [{ wch: 10 }, { wch: 32 }, { wch: 18 }, ...head.slice(3).map(() => ({ wch: 12 }))];
-  const dh = [t("emp_no_short"), t("employee"), t("date"), t("pdf_day"), t("pdf_shift"), t("att_in"), t("pdf_expected_out"), t("att_out"), `${t("pdf_hours")} (h:mm)`, t("pdf_late_min"), t("pdf_early_min"), `${t("att_after")} (${t("pdf_minutes")})`, `${t("pdf_extra_short")} (${t("pdf_minutes")})`, t("status"), t("dd_note"), ...(srcKey(D.source) === "combined" ? [`${t("att_in")} · ${t("src_label")}`, `${t("att_out")} · ${t("src_label")}`] : [])];
+  const dh = [t("emp_no_short"), t("employee"), t("date"), t("pdf_day"), t("pdf_shift"), t("att_in"), t("pdf_expected_out"), t("att_out"), `${t("pdf_hours")} (h:mm)`, t("pdf_late_min"), t("pdf_early_min"), `${t("att_short")} (${t("pdf_minutes")})`, `${t("att_after")} (${t("pdf_minutes")})`, `${t("pdf_extra_short")} (${t("pdf_minutes")})`, t("status"), t("dd_note"), ...(srcKey(D.source) === "combined" ? [`${t("att_in")} · ${t("src_label")}`, `${t("att_out")} · ${t("src_label")}`] : [])];
   const days = [dh];
   const srcWord = (x) => (x ? t("src_icon_" + x) : "");
   for (const p of D.people) for (const d of p.days) {
     if (d.status === "no_data") continue;
     days.push([p.employee.emp_no, nameOf(p.employee), dmy(d.date), weekday(d.date), d.shift ? (d.shift.flex ? t("pdf_flex_short") : t("shift_" + d.shift.no)) : "", d.in !== null ? clockText(d.in) : "", d.expectedOut !== null ? clockText(d.expectedOut) : "",
-      d.out !== null ? clockText(d.out) : "", d.worked ? durText(d.worked) : d.onSite ? durText(d.onSite) : "", d.late || 0, d.early || 0, d.after || 0, d.extra || 0, statusText(d),
+      d.out !== null ? clockText(d.out) : "", d.worked ? durText(d.worked) : d.onSite ? durText(d.onSite) : "", d.late || 0, d.early || 0, d.short || 0, d.after || 0, d.extra || 0, statusText(d),
       [d.holiday ? tx(d.holiday) : "", d.latePerm ? `${t("att_late_perm")} ${durText(d.latePerm)}` : "", d.earlyPerm ? `${t("att_early_perm")} ${durText(d.earlyPerm)}` : "", ...(d.requests || []).filter((r) => r.type !== "comp_day" && r.status === "approved").map((r) => t("lt_" + r.type)), ...(d.flags || []).map((f) => `⚠️ ${f.time} ${f.flags.map(flagLabel).join(", ")}${f.status && f.status !== "open" ? ` (${t("ci_flag_" + f.status)})` : ""}`)].filter(Boolean).join(" · "),
       ...(srcKey(D.source) === "combined" ? [srcWord(d.inSrc), srcWord(d.outSrc)] : [])]);
   }

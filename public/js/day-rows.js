@@ -12,7 +12,7 @@ export const weekday = (iso) => new Intl.DateTimeFormat(loc(), { weekday: "short
 export const STATUS_CLASS = { present: "b-approved", missing: "b-pending", absent: "b-rejected", pending: "b-pending", leave: "b-on_leave", mission: "b-on_leave", holiday: "b-on_leave", rest: "", rest_worked: "", holiday_worked: "", exempt: "", no_data: "", today: "", on_duty: "b-approved" };
 /** Days with nothing to time: one short row with the status only. */
 export const QUIET = ["rest", "holiday", "no_data", "today", "leave", "mission", "remote"];
-export const statusOf = (x) => (x.status === "leave" ? t("lt_" + x.leave) : x.status === "missing" ? t(x.missing === "in" ? "as_missing_in" : "as_missing_out") : t("as_" + x.status));
+export const statusOf = (x) => (x.status === "present" && x.short ? `${t("as_short")} · ${durText(x.short)}` : x.status === "leave" ? t("lt_" + x.leave) : x.status === "missing" ? t(x.missing === "in" ? "as_missing_in" : "as_missing_out") : t("as_" + x.status));
 const siteName = (c) => { const s = c.site || { name_ar: c.site_ar, name_en: c.site_en }; return (getLang() === "en" ? s.name_en || s.name_ar : s.name_ar || s.name_en) || ""; };
 
 /** The small map window: the place on a map, and a link to open it in Google Maps. */
@@ -101,17 +101,17 @@ export function dayRows(days, { source = "online", own = false, today, onCorrect
         h("td", { class: "c tmc" }, out || dash(quiet)),
         h("td", { class: "c" }, x.worked || x.onSite ? durText(x.worked ?? x.onSite) : dash(quiet)),
         h("td", { class: "c" }, num(x.late, "bad-text", quiet)), h("td", { class: "c" }, num(x.early, "bad-text", quiet)), h("td", { class: "c" }, num(x.after, "good-text", quiet)),
-        h("td", { class: "st" }, h("span", { class: `badge ${STATUS_CLASS[x.status] || ""}` }, statusOf(x))),
+        h("td", { class: "st" }, h("span", { class: `badge ${x.short ? "b-pending" : STATUS_CLASS[x.status] || ""}` }, statusOf(x))),
         h("td", { class: "nt" }, notes(x, { own, today, onCorrect })));
     }))));
   const cards = h("div", { class: "dd-cards" }, list.map((x) => {
     const quiet = QUIET.includes(x.status), inn = time(x, "in"), out = time(x, "out");
     return h("div", { class: `dd-card${quiet ? " q" : ""}`, "data-date": x.date },
-      h("div", { class: "dd-top" }, h("b", null, dmy(x.date).slice(0, 5)), h("span", { class: "muted" }, weekday(x.date)), h("span", { class: `badge ${STATUS_CLASS[x.status] || ""}` }, statusOf(x))),
+      h("div", { class: "dd-top" }, h("b", null, dmy(x.date).slice(0, 5)), h("span", { class: "muted" }, weekday(x.date)), h("span", { class: `badge ${x.short ? "b-pending" : STATUS_CLASS[x.status] || ""}` }, statusOf(x))),
       quiet ? null : h("div", { class: "dd-times" },
         h("span", null, h("small", null, t("att_in")), " ", inn || "—"), h("span", null, h("small", null, t("att_out")), " ", out || "—"),
         x.worked || x.onSite ? h("span", null, h("small", null, t("pdf_hours")), " ", durText(x.worked ?? x.onSite)) : null),
-      !quiet && (x.late || x.early || x.after) ? h("div", { class: "dd-times" }, x.late ? h("span", { class: "bad-text" }, `${t("att_late")} ${durText(x.late)}`) : null,
+      !quiet && (x.late || x.early || x.after || x.short) ? h("div", { class: "dd-times" }, x.short ? h("span", { class: "bad-text" }, `${t("att_short")} ${durText(x.short)}`) : null, x.late ? h("span", { class: "bad-text" }, `${t("att_late")} ${durText(x.late)}`) : null,
         x.early ? h("span", { class: "bad-text" }, `${t("att_early")} ${durText(x.early)}`) : null, x.after ? h("span", { class: "good-text" }, `${t("att_after")} ${durText(x.after)}`) : null) : null,
       notes(x, { own, today, onCorrect }).length ? h("div", { class: "dd-notes" }, notes(x, { own, today, onCorrect })) : null);
   }));

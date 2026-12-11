@@ -12,7 +12,7 @@ import { canGoBack } from "../nav.js";
 const loc = () => (getLang() === "ar" ? "ar-OM-u-nu-latn" : "en-GB");
 const weekday = (iso, style = "short") => new Intl.DateTimeFormat(loc(), { weekday: style, timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
 const WHY_LINK = { late: "#/permissions/new?type=late", early: "#/permissions/new?type=early", missing: "#/attendance/correction", absent: "#/leave/new" };
-const WHY_ICON = { late: "⏰", early: "🏃", missing: "✋", absent: "❌", pending: "⏳" };
+const WHY_ICON = { late: "⏰", early: "🏃", short: "⏳", missing: "✋", absent: "❌", pending: "⏳" };
 // the text with its {p} as "65%" in its own left-to-right box (Arabic would otherwise show "%65")
 const withPct = (text, n) => { const [a, b = ""] = text.split("\u0001"); return [a, h("bdi", { dir: "ltr" }, `${num(n)}%`), b]; };
 

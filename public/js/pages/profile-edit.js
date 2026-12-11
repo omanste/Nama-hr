@@ -58,10 +58,10 @@ export async function render(el, params, { me, can, query }) {
       field(t("f_join_date"), date("join_date")),
       field(t("f_status"), select("status", STATUSES.map((s) => [s, t("st_" + s)]), e.status), { hint: t("st_auto_hint") }),
       field(t("f_last_working_day"), date("last_working_day"), { hint: t("f_last_working_day_hint") }),
-      field(t("f_shift"), select("shift", [[5, t("shift_5_full")], [6, t("shift_6_full")], [7, t("shift_7_full")], ...([1, 2, 3, 4].includes(e.shift) ? [[e.shift, `${t(`shift_${e.shift}_full`)} — ${t("shift_old")}`]] : []),
+      field(t("f_shift"), select("shift", [[5, t("shift_5_full")], [6, t("shift_6_full")], [7, t("shift_7_full")], ...(["hr", "admin"].includes(me.user.role) || e.shift === 8 ? [[8, t("shift_8_full")]] : []), ...([1, 2, 3, 4].includes(e.shift) ? [[e.shift, `${t(`shift_${e.shift}_full`)} — ${t("shift_old")}`]] : []),
         // "Exempt from attendance": the HR Manager and Admin only (the server refuses anyone else)
         ...(["hr", "admin"].includes(me.user.role) || e.shift === 0 ? [[0, t("shift_0_full")]] : [])], isNew ? 5 : e.shift ?? 5,
-        !["hr", "admin"].includes(me.user.role) && e.shift === 0 ? { disabled: true } : {}),
+        !["hr", "admin"].includes(me.user.role) && (e.shift === 0 || e.shift === 8) ? { disabled: true } : {}),
         { hint: isNew ? t("shift_new_hint") : t("shift_change_hint") }),
       field(t("att_mode"), select("att_mode", [["both", t("att_mode_both")], ["online", t("att_mode_online")], ["machine", t("att_mode_machine")]], e.att_mode || "both")),
       isNew ? field(t("f_opening_days"), h("input", { name: "opening_days", type: "number", min: "0", step: "0.25", inputmode: "decimal" }), { hint: t("f_opening_hint") }) : null)),

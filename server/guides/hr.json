@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.30",
+ "version": "1.31",
  "updated": "2026-12-11",
- "hash": "c3cfb425f977ed0d",
+ "hash": "4f501aab4d31c070",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الدوام المرن الكامل (8): يُحكم على اليوم بالساعات فقط، والساعات الناقصة في التقارير",
+   "en": "Fully flexible shift (8): judged on the hours only, short hours in reports"
+  },
   {
    "ar": "الأقسام: حفظ واحد للصفحة كلها، وحذف القسم أو أرشفته (مدير النظام)",
    "en": "Departments: one Save for the whole page, and delete or archive a department (System Admin)"
@@ -31,10 +35,6 @@
   {
    "ar": "التقويم: الموظفون كأيقونة وعدد، والقائمة الكاملة عند الضغط على اليوم",
    "en": "Calendar: staff items as icon and count, the full list when a day is tapped"
-  },
-  {
-   "ar": "تأشيرات العائلات: القائمة كاملة في الصفحة",
-   "en": "Family visas: the list fits the page"
   }
  ],
  "intro": [
@@ -189,6 +189,14 @@
        "text": {
         "ar": "الاستئذان المعتمد (تأخير، خروج مبكر، استراحة شخصية) وقت عمل: لا يُعدّ تأخيراً، ولا ينقص نسبة الالتزام، ويُضاف إلى ساعات العمل حتى ساعات الدوام.",
         "en": "An approved permission (late arrival, early leave, personal break) is working time: not late, compliance isn't reduced, and it is added to the hours worked up to the shift's hours."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "لمن على «دوام مرن كامل» تعرض التقارير والكشف الشهري وملفات PDF وExcel «ساعات ناقصة» (عدد الأيام ومجموع الساعات في الشهر) بدلاً من التأخير والخروج المبكر، ويُحسب اليوم ملتزماً في نسبة الالتزام عندما تكتمل ساعاته.",
+        "en": "For people on «Fully flexible», the reports, the monthly sheet and the PDF / Excel files show «Short hours» (days and the month's total hours) instead of late and left early; a day counts as compliant when its hours are complete."
        }
       },
       {
@@ -876,6 +884,13 @@
        "text": {
         "ar": "آخر خيار في «الفترة» هو «معفي من نظام الحضور والانصراف»: لا يظهر زر تسجيل الحضور، ولا تذكيرات ولا تنبيه للمدير، ولا تأخير أو غياب. يظهر «معفي» في التقارير والكشف الشهري و«أين الجميع الآن» ولا يدخل في نسبة الالتزام، وتبقى بصمات الجهاز محفوظة وظاهرة. لا يضبطه أو يلغيه إلا مدير الموارد البشرية أو مدير النظام؛ يسري من اليوم، والعودة إلى فترة تسري من اليوم التالي.",
         "en": "The last «Shift» choice is «Exempt from attendance»: no check-in button, no reminders or manager alert, no late or absent. Reports, the monthly sheet and «Where is everyone now» show «Exempt», outside the compliance %; fingerprint punches are still kept and shown. Only the HR Manager or Admin can set or remove it; it applies from today, and going back to a shift applies from the next day."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«دوام مرن كامل» (الوردية 8): لا وقت بداية ولا تأخير ولا خروج مبكر — يُحكم على اليوم بالساعات فقط. المطلوب 9 ساعات حضور في اليوم (8 عمل + ساعة استراحة، وفي رمضان ساعات رمضان)، تُحسب من الحضور إلى الانصراف مع وقت الإذن المعتمد؛ وإن قلّت يظهر اليوم «ساعات ناقصة» بالدقائق. وقت الانصراف المتوقع للموظف = حضوره + 9 ساعات. الحضور خارج النافذة المسموحة (06:00–22:00) يُعلَّم ⚠️ ويُبلَّغ به المدير والموارد البشرية، ونسيان الانصراف يبقى «بصمة ناقصة» كالمعتاد. لا تُرسل له تذكيرات التأخير. يمنحه أو يزيله قسم الموارد البشرية ومسؤول النظام فقط، ويسري من اليوم التالي. مسؤول النظام يعدّل الساعات والاستراحة والنافذة من «الإعدادات» ← «الورديات».",
+        "en": "«Fully flexible» (shift 8): no start time, no lateness, no early exit — the day is judged on the hours only. It needs 9 hours of presence a day (8 work + 1 hour break; in Ramadan, the Ramadan hours), counted from check-in to check-out plus approved permission time; fewer shows the day as «Short hours» with the minutes. The person's expected check-out = their check-in + 9 hours. A check-in outside the allowed window (06:00–22:00) is flagged ⚠️ and the manager and HR are told; a forgotten check-out stays a «Missing punch» as usual. No lateness reminders are sent. Only HR and the System Admin give or remove it, from the next day. The System Admin edits the hours, break and window in Settings › Shifts."
        }
       }
      ]

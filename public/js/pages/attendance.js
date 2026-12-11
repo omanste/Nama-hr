@@ -18,8 +18,10 @@ const weekday = (iso) => new Intl.DateTimeFormat(loc(), { weekday: "short", time
 const STATUS_CLASS = { present: "b-approved", missing: "b-pending", absent: "b-rejected", pending: "b-pending", leave: "b-on_leave", mission: "b-on_leave", holiday: "b-on_leave", rest: "", rest_worked: "", holiday_worked: "", exempt: "", no_data: "", today: "", on_duty: "b-approved" };
 
 /** "Shift 2 · 09:00–18:00" */
-export const shiftText = (sh) => (sh.flex ? `${t("pdf_flex_short")} · ${clockText(sh.from)}–${clockText(sh.to)} · ${t("hours", { n: num(sh.hours) })}` : `${t("shift_" + sh.no)} · ${clockText(sh.start)}–${clockText(sh.end)}`) + (sh.ramadan ? ` (${t("ramadan")})` : "");
+export const shiftText = (sh) => (sh.hoursOnly ? `${t("shift_8")} · ${t("hours", { n: num(sh.need / 60) })} · ${clockText(sh.from)}–${clockText(sh.to)}` : sh.flex ? `${t("pdf_flex_short")} · ${clockText(sh.from)}–${clockText(sh.to)} · ${t("hours", { n: num(sh.hours) })}` : `${t("shift_" + sh.no)} · ${clockText(sh.start)}–${clockText(sh.end)}`) + (sh.ramadan ? ` (${t("ramadan")})` : "");
 
+/** Every day judged in the period was on the Fully flexible shift (no late / early to show). */
+export const onlyHours = (s) => !!s.hoursOnlyDays && s.hoursOnlyDays >= s.present && !s.late && !s.early;
 /** The month's totals as tiles. */
 export function summaryTiles(s, whyHref = null) {
   const tile = (n, l, cls = "") => h("div", { class: `card tile ${cls}` }, h("div", { class: "n" }, n), h("div", { class: "l" }, l));
@@ -31,8 +33,10 @@ export function summaryTiles(s, whyHref = null) {
   return h("div", { class: "grid tiles att-tiles" },
     compliance,
     tile(`${num(s.onTime)} / ${num(s.workDays)}`, t("att_on_time_days")),
-    tile(num(s.late), `${t("att_late")} · ${durText(s.lateMin)}`, s.late ? "warn" : ""),
-    tile(num(s.early), `${t("att_early")} · ${durText(s.earlyMin)}`, s.early ? "warn" : ""),
+    // Fully flexible all month: «Short hours» (and the month's total) instead of late / left early
+    onlyHours(s) ? null : tile(num(s.late), `${t("att_late")} · ${durText(s.lateMin)}`, s.late ? "warn" : ""),
+    onlyHours(s) ? null : tile(num(s.early), `${t("att_early")} · ${durText(s.earlyMin)}`, s.early ? "warn" : ""),
+    s.short || s.hoursOnlyDays ? tile(num(s.short || 0), `${t("att_short")} · ${durText(s.shortMin || 0)}`, s.short ? "warn" : "") : null,
     tile(num(s.missing), s.repeatedMissing ? `⚠️ ${t("att_missing")} · ${t("att_missing_repeated")}` : t("att_missing"), s.repeatedMissing ? "bad" : s.missing ? "warn" : ""),
     s.corrPending || s.corrApproved || s.corrRejected ? tile(`${num(s.corrApproved)} ✓ · ${num(s.corrRejected)} ✗`, `${t("lt_correction")}${s.corrPending ? ` · ${t("rs_pending")} ${num(s.corrPending)}` : ""}`) : null,
     tile(num(s.absent), t("att_absent"), s.absent ? "bad" : ""),
@@ -151,7 +155,8 @@ export async function render(el, _p, { me, query, can }) {
           h("button", { class: "btn small", type: "button", onclick: () => go(month) }, t("att_whole_month")))
       : h("p", { class: "sub aw-month-note" }, t("att_month_rate_note", { m: new Intl.DateTimeFormat(loc(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`)) })),
     h("section", { class: "card", style: { marginTop: "16px" } },
-      h("div", { class: "card-head" }, h("h2", null, t("att_days")), h("span", { class: "sub" }, d.flex && d.days.some((x) => x.shift && x.shift.flex) ? t("att_policy_flex", { a: clockText(d.flex.from), b: clockText(d.flex.to), n: num(d.flex.hours) }) : t("att_policy_note", { n: d.grace ?? 15 }))),
+      h("div", { class: "card-head" }, h("h2", null, t("att_days")), h("span", { class: "sub" }, d.days.some((x) => x.shift && x.shift.hoursOnly) && !d.days.some((x) => x.shift && !x.shift.hoursOnly && x.status !== "no_data")
+        ? t("att_policy_hours", { n: (() => { const sh = d.days.find((x) => x.shift && x.shift.hoursOnly).shift; return `${Math.floor(sh.need / 60)}:${String(sh.need % 60).padStart(2, "0")}`; })() }) : d.flex && d.days.some((x) => x.shift && x.shift.flex) ? t("att_policy_flex", { a: clockText(d.flex.from), b: clockText(d.flex.to), n: num(d.flex.hours) }) : t("att_policy_note", { n: d.grace ?? 15 }))),
       d.days.length ? dayRows(d.days, { source, own, today: todayIso(), onCorrect: !own && can.edit() ? (x) => hrCorrect(x) : null }) : empty()),
     period ? null : reviewBox); // the review is of a month
   const day = query.get("day");

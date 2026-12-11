@@ -91,7 +91,7 @@ export function useEarlyLeave(db, emp, day, out, end) {
 }
 
 /** The day's check-out time is known: a shift that ends from the arrival (Flexible, 10–5, 10–6) once the person arrived. */
-const arrivedOrFixed = (sh) => { const sl = sh.flex || sh.slide; return !sl || sl.effIn !== null; };
+const arrivedOrFixed = (sh) => { const sl = sh.flex || sh.slide || sh.hoursOnly; return !sl || sl.effIn !== null; };
 /** Who approves a person's check-in outside the work sites: their direct manager, else their department's approver. */
 export function approversOf(db, emp) {
   // someone who reports straight to top management: the CEO, the Chairman, or both (either one decides)
@@ -162,7 +162,8 @@ export function runReminders(ctx, today, now) {
       // to the most set; after the last one, the direct manager is told. Stops at the check-in or approved leave / task.
       const lateOk = db.prepare("SELECT early_time FROM leave_requests WHERE employee_id=? AND type='late' AND status='approved' AND start_date=? ORDER BY id DESC LIMIT 1").get(e.id, today);
       const from = Math.max(shift.start, lateOk ? clockMin(lateOk.early_time) ?? 0 : 0) + RM.in.every;
-      if (RM.in.on && !last && now >= from && now < shift.end) {
+      // (Fully flexible: no start time, so no "you haven't checked in yet" — lateness reminders aren't sent for it)
+      if (RM.in.on && !shift.hoursOnly && !last && now >= from && now < shift.end) {
         const k = Math.min(RM.in.max, Math.floor((now - from) / RM.in.every) + 1);
         if (once(db, e.id, today, `in${k}`)) {
           notify(ctx, [e.user_id], { title_ar: "لم تسجّل الحضور بعد", title_en: "You haven't checked in yet",
@@ -303,6 +304,8 @@ export function registerCheckin(api, ctx) {
       next, sites: sites.length, shift_end: pad2(shift.end),
       // flexible hours: the on-time window, and once arrived, today's own check-out time (the home badge counts down to it)
       flex: shift.flex ? { from: pad2(shift.flex.from), to: pad2(shift.flex.to), hours: shift.flex.hours } : null,
+      // Fully flexible: no start time; the day's hours (work + break) and the safety window
+      hours_only: shift.hoursOnly ? { from: pad2(shift.hoursOnly.from), to: pad2(shift.hoursOnly.to), hours: shift.hoursOnly.hours, need: shift.hoursOnly.need } : null,
       expected_out: arrivedOrFixed(shift) && next === "out" && workingDay(db, emp, day) ? pad2(shift.end) : null, now: pad2(now),
       // 30 minutes after the shift and still checked in: "check out now" or "I'm still working" (with a reason)
       after_hours: next === "out" && workingDay(db, emp, day) && now > shift.end + AFTER_HOURS_MIN, staying: open ? { reason: open.reason } : null,
@@ -395,6 +398,11 @@ export function registerCheckin(api, ctx) {
     const reason = String(q.get("reason") || "").trim().slice(0, 300);
     if (hasLoc && !where.inside && !reason) throw Object.assign(bad("reason", "You're outside every work site — say why"), { extra: { outside: true, nearest: where.nearest, distance: where.distance } });
     if (hasLoc && !where.inside) flags.push({ code: "outside", km: where.distance === null ? null : Math.round(where.distance / 100) / 10 });
+    // Fully flexible: a check-in outside the safety window (06:00–22:00 by default) is flagged for the manager and HR
+    if (kind === "in") {
+      const sh8 = dayShift(db, emp, ctx.today()).hoursOnly, nowM = clockMin(ctx.clock());
+      if (sh8 && (nowM < sh8.from || nowM > sh8.to)) flags.push({ code: "off_window", from: pad2(sh8.from), to: pad2(sh8.to) });
+    }
     // back in after checking out earlier today: time away not covered by an approved permission or break is flagged
     if (kind === "in") {
       const prev = db.prepare("SELECT kind, at FROM att_checkins WHERE employee_id=? AND substr(at,1,10)=? AND coalesce(approval,'approved')<>'rejected' AND coalesce(flag_status,'')<>'rejected' ORDER BY at DESC, id DESC LIMIT 1").get(emp.id, ctx.today());
@@ -480,7 +488,8 @@ export function registerCheckin(api, ctx) {
       // flexible hours: checking out before one's own check-out time counts as leaving early (the page asks first)
       early: kind === "out" && arrivedOrFixed(shift) && workingDay(db, emp, today) && now < shift.end ? shift.end - now : 0,
       // an approved early leave today: "You have approved early leave from 15:00 — check out now?"
-      approved_early: kind === "out" ? (approvedEarlyOf(db, emp.id, today) || {}).early_time || null : null });
+      approved_early: kind === "out" ? (approvedEarlyOf(db, emp.id, today) || {}).early_time || null : null,
+      hours_only: !!shift.hoursOnly }); // Fully flexible: leaving now leaves the day short of its hours (never "early exit")
   });
 
   // "I'm still working" (asked 30 minutes after the shift): a reason; the extra time goes to the manager once they check out

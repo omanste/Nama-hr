@@ -86,6 +86,7 @@ export async function render(el, _p, { me, can, query }) {
     ? h("a", { class: "aw-pct", href: `#/attendance/why?emp=${s.employee.id}&from=${shown.from}&to=${shown.to}&source=${source}&back=report`, title: t("att_why_link") }, pct(s.compliance)) : pct(s.compliance));
   const COLS = [["att_h_work", (s) => num(s.workDays)], ["att_h_compliance", whyPct],
     ["att_h_late", (s) => pair(s.late, s.lateMin)], ["att_h_early", (s) => pair(s.early, s.earlyMin)],
+    ["att_h_short", (s) => (s.short ? pair(s.short, s.shortMin) : "—")], // Fully flexible: days short of their hours
     ["att_h_missing", (s) => (s.missing >= 3 ? h("b", { class: "bad-text", title: t("att_missing_repeated") }, "⚠️ ", num(s.missing)) : num(s.missing))],
     ["att_h_corr", (s) => (s.corrApproved || s.corrRejected || s.corrPending ? h("span", { class: "pair1", title: t("att_corr_title") }, h("b", null, num(s.corrApproved || 0)), h("small", null, ` ✓ · ${num(s.corrRejected || 0)} ✗${s.corrPending ? ` · ${num(s.corrPending)} ⏳` : ""}`)) : "—")], ["att_h_absent", (s) => num(s.absent)], ["att_h_pending", (s) => num(s.pending)],
     ["att_h_leave", (s) => num(s.leave)], ["att_h_mission", (s) => num(s.mission)], ["att_h_outside", (s) => num(s.outside || 0)],
@@ -154,6 +155,7 @@ export async function render(el, _p, { me, can, query }) {
       h("div", { class: "grid tiles" },
         h("div", { class: `card tile ${T.compliance !== null && T.compliance < 80 ? "warn" : ""}` }, h("div", { class: "n" }, pct(T.compliance)), h("div", { class: "l" }, t("att_compliance"))),
         h("div", { class: "card tile" }, h("div", { class: "n" }, num(T.late || 0)), h("div", { class: "l" }, t("att_late"), " · ", durText(T.lateMin || 0))),
+        T.short || T.hoursOnlyDays ? h("div", { class: "card tile" }, h("div", { class: "n" }, num(T.short || 0)), h("div", { class: "l" }, t("att_short"), " · ", durText(T.shortMin || 0))) : null,
         h("div", { class: "card tile" }, h("div", { class: "n" }, T.afterMin ? durText(T.afterMin) : "—"), h("div", { class: "l" }, t("att_after"), " · ", t("att_n_days", { n: num(T.afterDays || 0) }))),
         h("div", { class: "card tile" }, h("div", { class: "n" }, num(T.absent || 0)), h("div", { class: "l" }, t("att_absent"))),
         h("div", { class: "card tile" }, h("div", { class: "n" }, num(T.missing || 0)), h("div", { class: "l" }, t("att_missing"))),

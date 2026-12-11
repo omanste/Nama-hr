@@ -198,8 +198,15 @@ function shiftsCard(settings, save) {
   const tm = (name, v) => h("input", { type: "time", name, value: v || "", step: 60, dir: "ltr", style: { maxWidth: "140px" } });
   const nb = (name, v, attrs) => h("input", { type: "number", name, value: v ?? "", style: { maxWidth: "110px" }, ...attrs });
   const rows = {};
-  const blocks = [5, 6, 7].map((n) => {
+  const blocks = [5, 6, 7, 8].map((n) => {
     const d = S[n] || {};
+    if (n === 8) { // Fully flexible: work hours, break and the check-in safety window (no start time)
+      const r = rows[8] = { work_hours: nb("s8_work", d.work_hours ?? 8, { min: 1, max: 12, step: 0.25 }), break_min: nb("s8_break", d.break_min ?? 60, { min: 0, max: 180, step: 5 }),
+        window_from: tm("s8_win_from", d.window_from || "06:00"), window_to: tm("s8_win_to", d.window_to || "22:00") };
+      return h("div", { class: "shift-def card" }, h("h3", null, t("shift_8")), h("p", { class: "sub" }, t("shift_8_hint")),
+        h("div", { class: "fields" }, field(t("flex_hours"), r.work_hours), field(t("shift_break"), r.break_min),
+          field(t("shift_window_from"), r.window_from), field(t("shift_window_to"), r.window_to, { hint: t("shift_window_hint") })));
+    }
     const r = rows[n] = { start: tm(`s${n}_start`, d.start), end: tm(`s${n}_end`, d.end), work_hours: nb(`s${n}_work`, d.work_hours, { min: 1, max: 12, step: 0.25 }), break_min: nb(`s${n}_break`, d.break_min, { min: 0, max: 180, step: 5 }) };
     if (n === 5) { r.flex_from = tm("s5_from", d.flex_from); r.flex_to = tm("s5_to", d.flex_to); }
     return h("div", { class: "shift-def card" }, h("h3", null, t(`shift_${n}`)), h("p", { class: "sub" }, t(`shift_${n}_hint`)),
@@ -208,9 +215,10 @@ function shiftsCard(settings, save) {
         field(t("flex_hours"), r.work_hours), field(t("shift_break"), r.break_min)));
   });
   const rem = h("input", { type: "number", name: "remind_before_out_min", min: 1, max: 120, step: 1, value: settings.remind_before_out_min ?? 10, style: { maxWidth: "120px" } });
-  const read = () => Object.fromEntries([5, 6, 7].map((n) => {
+  const read = () => Object.fromEntries([5, 6, 7, 8].map((n) => {
     const r = rows[n], d = S[n] || {};
     const out = { work_hours: Number(r.work_hours.value), break_min: Number(r.break_min.value) };
+    if (n === 8) return [n, { ...out, window_from: r.window_from.value, window_to: r.window_to.value }];
     if (n === 5) { out.flex_from = r.flex_from.value; out.flex_to = r.flex_to.value; out.start = r.flex_from.value; out.end = d.end || "17:30"; }
     else { out.start = r.start.value; } // 10–5 / 10–6: the day ends the work hours after the arrival
     return [n, out];

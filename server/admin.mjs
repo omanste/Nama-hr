@@ -396,7 +396,12 @@ export function registerAdmin(api, ctx) {
         if (!NEW_SHIFTS.includes(n) || !v || typeof v !== "object") throw invalid("shifts", `unknown shift ${k}`);
         const d = { ...cur[n], ...v, kind: cur[n].kind };
         // the day ends from the arrival (the hours after it), so only the start is needed; an old saved end is kept as is
-        if (!T.test(String(d.start))) throw invalid(`shifts.${n}.start`, "time must be HH:MM");
+        if (d.kind === "hours_only") {
+          // Fully flexible: no start; the safety window for check-ins (from before to)
+          d.start = null; d.end = null;
+          for (const f of ["window_from", "window_to"]) if (!T.test(String(d[f]))) throw invalid(`shifts.${n}.${f}`, "time must be HH:MM");
+          if (d.window_to <= d.window_from) throw invalid(`shifts.${n}.window_to`, "the window must end after it starts");
+        } else if (!T.test(String(d.start))) throw invalid(`shifts.${n}.start`, "time must be HH:MM");
         if (d.end != null && d.end !== "" && !T.test(String(d.end))) throw invalid(`shifts.${n}.end`, "time must be HH:MM");
         if (d.kind === "flex") {
           for (const f of ["flex_from", "flex_to"]) if (!T.test(String(d[f]))) throw invalid(`shifts.${n}.${f}`, "time must be HH:MM");
@@ -404,9 +409,11 @@ export function registerAdmin(api, ctx) {
         } else { d.flex_from = null; d.flex_to = null; }
         if (!(typeof d.work_hours === "number" && d.work_hours >= 1 && d.work_hours <= 12 && (d.work_hours * 4) % 1 === 0)) throw invalid(`shifts.${n}.work_hours`, "work hours must be 1–12 (in quarter hours)");
         if (!(Number.isInteger(d.break_min) && d.break_min >= 0 && d.break_min <= 180)) throw invalid(`shifts.${n}.break_min`, "break must be 0–180 minutes");
-        out[n] = { start: d.start, end: d.end ?? null, flex_from: d.flex_from, flex_to: d.flex_to, work_hours: d.work_hours, break_min: d.break_min };
+        out[n] = { start: d.start, end: d.end ?? null, flex_from: d.flex_from, flex_to: d.flex_to, work_hours: d.work_hours, break_min: d.break_min, ...(d.kind === "hours_only" ? { window_from: d.window_from, window_to: d.window_to } : {}) };
       }
-      b.shifts = { ...Object.fromEntries(NEW_SHIFTS.map((n) => [n, { start: cur[n].start, end: cur[n].end ?? null, flex_from: cur[n].flex_from, flex_to: cur[n].flex_to, work_hours: cur[n].work_hours, break_min: cur[n].break_min }])), ...out };
+      const keep = (n) => ({ start: cur[n].start, end: cur[n].end ?? null, flex_from: cur[n].flex_from, flex_to: cur[n].flex_to, work_hours: cur[n].work_hours, break_min: cur[n].break_min,
+        ...(cur[n].kind === "hours_only" ? { window_from: cur[n].window_from, window_to: cur[n].window_to } : {}) });
+      b.shifts = { ...Object.fromEntries(NEW_SHIFTS.map((n) => [n, keep(n)])), ...out };
     }
     if ("att_reminders" in b) b.att_reminders = cleanReminders(b.att_reminders);
     for (const k of ["remind_checkin_min", "remind_checkout_min", "remind_before_out_min"]) if (k in b && !(Number.isInteger(b[k]) && b[k] >= 1 && b[k] <= 120)) throw invalid(k, "Enter 1–120 minutes");

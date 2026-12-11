@@ -32,7 +32,7 @@ after(async () => { await t.close(); });
 
 test("three shifts in Settings (Admin only): Flexible 08:30–09:15 + 8 h + 1 h break, 10–5 (7 h), 10–6 (8 h) with no break; new staff start on Flexible", async () => {
   const sh = (await admin.get("/api/settings")).data.shifts;
-  assert.deepEqual(Object.keys(sh), ["5", "6", "7"]);
+  assert.deepEqual(Object.keys(sh), ["5", "6", "7", "8"]);
   assert.deepEqual([sh[5].flex_from, sh[5].flex_to, sh[5].work_hours, sh[5].break_min], ["08:30", "09:15", 8, 60]);
   assert.deepEqual([sh[6].start, sh[6].work_hours, sh[6].break_min, sh[7].start, sh[7].work_hours, sh[7].break_min], ["10:00", 7, 0, "10:00", 8, 0]);
   assert.equal((await hr.c.put("/api/settings", { shifts: { 5: { flex_to: "09:30" } } })).status, 403);

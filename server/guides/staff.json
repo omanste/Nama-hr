@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.23",
+ "version": "1.24",
  "updated": "2026-12-11",
- "hash": "382dbc5b02343d22",
+ "hash": "835fbceb3bd910bd",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الدوام المرن الكامل: احضر في أي وقت، 9 ساعات في اليوم",
+   "en": "Fully flexible shift: arrive any time, 9 hours a day"
+  },
   {
    "ar": "شجرة العائلة في أعلى تبويب «العائلة» برمز كل فرد وأقرب تاريخ انتهاء",
    "en": "The family tree at the top of the Family tab, with each member's code and nearest expiry"
@@ -31,10 +35,6 @@
   {
    "ar": "الإجازة تُستحق يوماً بيوم: نحو 2.5 يوم شهرياً حتى 60",
    "en": "Leave earned day by day: about 2.5 days a month, up to 60"
-  },
-  {
-   "ar": "عائلتك وتأشيراتهم: إضافة أفراد العائلة ورفع تأشيراتهم",
-   "en": "Your family and their visas: add family members and upload their visas"
   }
  ],
  "intro": [],
@@ -322,12 +322,14 @@
         "ar": [
          "المرن · حضور 08:30–09:15، الانصراف بعد 9 ساعات (8 عمل + ساعة استراحة)",
          "10–5 · من 10:00، الانصراف بعد 7 ساعات",
-         "10–6 · من 10:00، الانصراف بعد 8 ساعات"
+         "10–6 · من 10:00، الانصراف بعد 8 ساعات",
+         "دوام مرن كامل · بلا وقت بداية، 9 ساعات حضور في اليوم"
         ],
         "en": [
          "Flexible · in 08:30–09:15, out 9 hours later (8 work + 1 hour break)",
          "10–5 · from 10:00, out 7 hours later",
-         "10–6 · from 10:00, out 8 hours later"
+         "10–6 · from 10:00, out 8 hours later",
+         "Fully flexible · no start time, 9 hours of presence a day"
         ]
        }
       },
@@ -337,6 +339,14 @@
        "text": {
         "ar": "في دوام 10–5 و10–6 الحضور قبل 10:00 يُحتسب 10:00، والحضور بعدها يُسجَّل تأخيراً لكن الانصراف يتأخر معه لتكمل ساعاتك (حضور 10:20 ← انصراف 17:20 في 10–5). ولا استراحة محتسبة فيهما.",
         "en": "On 10–5 and 10–6 an arrival before 10:00 counts as 10:00; arriving later is recorded as late, but your check-out moves with it so you still work your hours (in 10:20 → out 17:20 on 10–5). They have no break."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "في «دوام مرن كامل» تحضر في أي وقت بين 06:00 و22:00 ولا يُحسب عليك تأخير ولا خروج مبكر: المهم أن تكمل 9 ساعات حضور (8 عمل + ساعة استراحة) من وقت حضورك، ويظهر وقت انصرافك في «الرئيسية». الإذن المعتمد يُحسب من الساعات. إن انصرفت قبل اكتمالها يظهر اليوم «ساعات ناقصة».",
+        "en": "On «Fully flexible» you arrive any time between 06:00 and 22:00, with no late or early exit: what counts is 9 hours of presence (8 work + 1 hour break) from your arrival, and your check-out time shows on Home. Approved permission time counts towards the hours. Leaving before they are complete shows the day as «Short hours»."
        }
       }
      ]

@@ -11,8 +11,13 @@ import { getSetting } from "./db.mjs";
  * so past attendance keeps the shift it was recorded under; who was on which shift from which day is in shift_history
  * (a change by HR / Admin applies from the next day). The one-hour break is included automatically. */
 export const LEGACY_SHIFTS = [1, 2, 3, 4];
-export const NEW_SHIFTS = [5, 6, 7];
+export const NEW_SHIFTS = [5, 6, 7, 8];
 export const FLEX_SHIFT = 5;
+/** 8 Fully flexible: no start time and no lateness — the day is judged only on the hours (work hours + break after the
+ * arrival, as a day's presence). Check-ins are expected inside a safety window (06:00–22:00 by default); one outside it is
+ * flagged for the manager. Only HR and Admin give or remove it on a profile. */
+export const HOURS_SHIFT = 8;
+export const isHoursOnly = (n) => Number(n) === HOURS_SHIFT;
 export const SHIFTS = [...LEGACY_SHIFTS, ...NEW_SHIFTS];
 /** "Exempt from attendance": the last choice in a person's Shift (HR and Admin only). No check-in, no reminders, days not
  * judged (shown as "Exempt"); fingerprint punches are still kept. Stored as shift 0, with its start date in shift_history. */
@@ -24,6 +29,7 @@ export const SHIFT_DEFS = {
   5: { kind: "flex", start: "08:30", end: "17:30", flex_from: "08:30", flex_to: "09:15", work_hours: 8, break_min: 60 },
   6: { kind: "late_start", start: "10:00", flex_from: null, flex_to: null, work_hours: 7, break_min: 0 },
   7: { kind: "late_start", start: "10:00", flex_from: null, flex_to: null, work_hours: 8, break_min: 0 },
+  8: { kind: "hours_only", start: null, flex_from: null, flex_to: null, work_hours: 8, break_min: 60, window_from: "06:00", window_to: "22:00" },
 };
 export const REST_DAYS = [5, 6]; // Friday, Saturday
 const hm = (s) => { const [h, m] = String(s).split(":").map(Number); return h * 60 + m; };
@@ -76,6 +82,16 @@ function shiftForNo(db, no, date, inMin = null, { latest = false } = {}) {
   const ramadan = inRamadan(db, date), rHours = Number(getSetting(db, "ramadan_hours", 6));
   if (NEW_SHIFTS.includes(no)) {
     const d = shiftDefs(db)[no], brk = ramadan ? 0 : Number(d.break_min) || 0;
+    if (d.kind === "hours_only") {
+      // no start and no lateness: the day ends work hours + break after the arrival. Before the arrival is known, a usual
+      // day is assumed (from the Flexible shift's earliest arrival, 08:30) for permissions worked out in advance; the
+      // day stays open until the end of the safety window.
+      const from = hm(d.window_from || "06:00"), to = Math.max(from, hm(d.window_to || "22:00")), need = (ramadan ? rHours : Number(d.work_hours) || 8) * 60;
+      const known = inMin !== null && inMin !== undefined;
+      const usual = hm(shiftDefs(db)[FLEX_SHIFT].flex_from || "08:30");
+      const effIn = known ? inMin : usual;
+      return { no, start: effIn, end: effIn + need + brk, expected: need, brk, grace: 0, ramadan, hoursOnly: { from, to, hours: need / 60, need: need + brk, effIn: known ? effIn : null } };
+    }
     if (d.kind === "flex") {
       const from = hm(d.flex_from), to = Math.max(from, hm(d.flex_to)), need = (ramadan ? rHours : Number(d.work_hours) || 8) * 60;
       const known = inMin !== null && inMin !== undefined;

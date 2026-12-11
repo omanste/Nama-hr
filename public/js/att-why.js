@@ -1,18 +1,19 @@
 // "Why is my compliance rate what it is?" — the days that weren't counted on time, by reason, worst first (no DOM: unit-tested).
 // The same rule as summarize() in server/attendance.mjs: compliance = days on time ÷ work days; a work day is present, missing,
 // absent or pending; on time = present with no lateness and no early exit. Approved leave and tasks aren't work days.
-export const WHY_ORDER = ["late", "early", "missing", "absent", "pending"];
+export const WHY_ORDER = ["late", "early", "short", "missing", "absent", "pending"];
 export const WHY_TARGET = 90; // the next month's goal shown on the card
 
 /** { workDays, onTime, lost, rate, reasons:[{key, days, minutes, pct}], pattern:{day, count}|null, target:{pct, maxLost}|null } */
 export function complianceWhy(days) {
   const work = days.filter((d) => ["present", "missing", "absent", "pending"].includes(d.status));
-  const onTime = work.filter((d) => d.status === "present" && !d.late && !d.early).length;
+  const onTime = work.filter((d) => d.status === "present" && !d.late && !d.early && !d.short).length;
   const by = Object.fromEntries(WHY_ORDER.map((k) => [k, { key: k, days: [], minutes: 0 }]));
   for (const d of work) {
     const counted = d.status === "present" || d.status === "missing";
     if (counted && d.late) { by.late.days.push(d.date); by.late.minutes += d.late; }
     if (counted && d.early) { by.early.days.push(d.date); by.early.minutes += d.early; }
+    if (counted && d.short) { by.short.days.push(d.date); by.short.minutes += d.short; } // Fully flexible: short of the day's hours
     if (d.status === "missing" || d.status === "absent" || d.status === "pending") by[d.status].days.push(d.date);
   }
   const workDays = work.length, pct = (n) => (workDays ? Math.round((n / workDays) * 1000) / 10 : 0);
