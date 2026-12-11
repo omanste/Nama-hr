@@ -20,6 +20,16 @@ export function configureMail(env) {
   transport = (m) => t.sendMail({ from, ...m });
 }
 
+/** Is e-mail set up (SMTP, or a test transport)? */
+export const mailReady = () => !!(override !== undefined ? override : transport);
+/** Send one e-mail now (the activation link); throws when e-mail isn't set up. Returns the transport's promise. */
+export function sendMail(ctx, m) {
+  const fn = override !== undefined ? override : transport;
+  if (!fn) throw Object.assign(new Error("E-mail is not set up"), { code: "no_mail" });
+  const tag = ctx.appEnv === "production" ? "" : `[${ctx.appEnv}] `;
+  return Promise.resolve(fn({ ...m, subject: tag + m.subject }));
+}
+
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /** Who gets HR's notifications: the HR accounts and the system Admin (active), minus the person the matter is about and the

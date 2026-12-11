@@ -218,8 +218,10 @@ export function registerFiles(api, ctx) {
     if (req.query.get("replaces") && (!old || old.employee_id !== emp.id || old.kind !== "doc" || old.archived_at || !RENEWABLE.includes(old.doc_type)
       || (req.query.get("doc_type") || old.doc_type) !== old.doc_type)) throw new HttpError(400, "invalid", "This document can't be renewed");
     const file = await storeUpload(ctx, req, { employeeId: emp.id, kind });
+    // a new person completing their own profile (onboarding): their photo waits in the draft until HR approves it
+    const drafting = own && !!db.prepare("SELECT 1 FROM onboarding WHERE employee_id=? AND state IN ('active','returned')").get(emp.id);
     tx(db, () => {
-      if (kind === "photo") {
+      if (kind === "photo" && !drafting) {
         db.prepare("UPDATE employees SET photo_file_id=?,updated_at=? WHERE id=?").run(file.id, nowIso(), emp.id);
         recordSelfChange(ctx, req.sess, emp, { photo_file_id: emp.photo_file_id }, { photo_file_id: file.id }, "photo", file.id);
       }

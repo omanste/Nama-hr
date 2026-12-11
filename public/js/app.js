@@ -10,10 +10,14 @@ import { enterEntry, leaveEntry, restoreEntry, watchOpens, scrollPageTo } from "
 const ROUTES = [
   ["/login", "login", { bare: true }],
   ["/password", "password", { bare: true }],
+  ["/activate/:token", "activate", { bare: true, public: true }],
+  ["/onboarding/me", "onboard-wizard"],
+  ["/onboarding", "onboarding"],
   ["/", "home"],
   ["/me", "profile", { me: true }],
   ["/staff", "staff"],
-  ["/staff/new", "profile-edit"],
+  ["/staff/new", "onboard-new"],
+  ["/staff/new/full", "profile-edit"],
   ["/staff/:id", "profile"],
   ["/staff/:id/edit", "profile-edit"],
   ["/leave", "requests", { scope: "mine", kind: "leave" }],
@@ -89,6 +93,7 @@ function navItems() {
   if (can.approve()) items.push(["#/approvals", "nav_approvals", "check", me.pendingApprovals]);
   if (me.employee || ["hr", "ceo", "chairman", "admin"].includes(me.user.role)) items.push(["#/voice", "nav_voice", "chat", me.voiceInbox]);
   if (can.edit()) items.push(["#/staff", "nav_staff", "people"]); // the Staff tab: HR and Admin only
+  if (can.edit()) items.push(["#/onboarding", "ob_list_title", "user", me.pendingOnboarding]); // new employees: activation, incomplete, to review
   if (me.orgChart && me.orgChart.view) items.push(["#/org-chart", "nav_org", "org"]); // Admin, HR, management; staff when Admin allows
   if (can.edit()) items.push(["#/departments", "departments", "org"]); // HR and Admin: departments, their Manager and Department head
   if (can.edit()) items.push(["#/family-visas", "fam_list_title", "people"]); // HR and Admin: the staff's family members and their visas
@@ -237,10 +242,13 @@ export async function render() {
   const root = document.getElementById("app");
   const path = (location.hash.replace(/^#/, "") || "/").split("?")[0];
   const route = match(path);
-  if (!state.me && path !== "/login") {
+  if (route && route.opts.public) state.me = null; // the activation link: whoever was signed in on this browser, it's someone new
+  if (!state.me && path !== "/login" && !(route && route.opts.public)) {
     try { await loadMe(); } catch (e) { if (e.status === 401) { location.hash = "#/login"; return; } if (e.error !== "must_change_password") { root.replaceChildren(h("div", { class: "empty" }, errText(e))); return; } }
   }
   if (state.me && state.me.user.mustChange && path !== "/password" && path !== "/login") { location.hash = "#/password"; return; }
+  // someone still completing their first profile: where it stands may have changed (HR returned or approved it)
+  else if (state.me && state.me.onboarding && state.me.onboarding.state !== "approved" && !(route && route.opts.public)) { try { await loadMe(); } catch {} }
   if (!route) { location.hash = "#/"; return; }
   const back = enterEntry(); // a view seen before (Back / Forward): its scroll and the opened row come back
   const main = h("main", { id: "main", tabindex: "-1" }, h("div", { class: "loading" }, t("loading")));
@@ -257,6 +265,12 @@ export async function render() {
     view.append = (...xs) => Element.prototype.append.apply(view, xs.flat().filter((x) => x !== null && x !== undefined && x !== false));
     await mod.render(view, route.params, { me: state.me, can, opts: route.opts, query: new URLSearchParams(location.hash.split("?")[1] || "") });
     if (seq !== renderSeq) return;
+    // a new person who hasn't sent their profile to HR yet: a reminder on every page
+    const ob = state.me && state.me.onboarding;
+    if (ob && ["active", "returned"].includes(ob.state) && path !== "/onboarding/me" && !route.opts.bare)
+      view.prepend(h("div", { class: `note ob-banner ${ob.state === "returned" ? "bad" : ""}`, role: "status" },
+        h("span", { class: "grow" }, ob.state === "returned" ? t("ob_banner_returned", { n: ob.note || "" }) : t("ob_banner")),
+        h("a", { class: "btn small primary", href: "#/onboarding/me" }, t("ob_banner_btn"))));
     clear(main).append(view);
     if (!route.opts.bare) main.focus({ preventScroll: true });
     if (!(back && restoreEntry(main))) scrollPageTo(0);

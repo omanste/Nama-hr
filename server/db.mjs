@@ -399,6 +399,19 @@ const MIGRATIONS = [
    CREATE INDEX cd_company ON company_documents(company_id); CREATE INDEX cd_expiry ON company_documents(expiry_date);
    CREATE TABLE doc_renewals(doc_key TEXT PRIMARY KEY, expiry TEXT, status TEXT NOT NULL CHECK(status IN ('not_started','in_renewal')),
      note TEXT, date TEXT, updated_by INTEGER, updated_at TEXT NOT NULL);`,
+  // 68: paperless onboarding — HR enters the basics, the new person gets a one-time activation link (only its hash is
+  // kept; 48 hours; single use), chooses a password, completes their own profile (a draft until HR approves it)
+  `CREATE TABLE onboarding(employee_id INTEGER PRIMARY KEY REFERENCES employees(id),
+     state TEXT NOT NULL DEFAULT 'invited' CHECK(state IN ('invited','active','submitted','returned','approved')),
+     draft TEXT NOT NULL DEFAULT '{}', steps_done TEXT NOT NULL DEFAULT '[]', activated_at TEXT, activated_on TEXT,
+     submitted_at TEXT, change_id INTEGER, note TEXT, decided_by INTEGER, decided_at TEXT, reminded_on TEXT,
+     created_by INTEGER, created_at TEXT NOT NULL);
+   CREATE TABLE activation_tokens(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), token_hash TEXT NOT NULL UNIQUE,
+     created_by INTEGER, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT, revoked_at TEXT);
+   CREATE INDEX at_user ON activation_tokens(user_id);
+   CREATE TABLE activation_sends(id INTEGER PRIMARY KEY, employee_id INTEGER NOT NULL, token_id INTEGER, channel TEXT NOT NULL,
+     by_user_id INTEGER, at TEXT NOT NULL, ok INTEGER NOT NULL DEFAULT 1, error TEXT);
+   CREATE INDEX as_emp ON activation_sends(employee_id);`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

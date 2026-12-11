@@ -319,16 +319,7 @@ export function registerEmployees(api, ctx) {
       opening = Number(body.opening_days);
       if (!Number.isFinite(opening) || opening < 0) throw bad("opening_days", "Opening balance must be a number of days, 0 or more");
     }
-    const emp = tx(db, () => {
-      const e = insertEmployee(db, cleanEmployee(db, body, null, { today: ctx.today(), form: true }), req.sess.user.id);
-      const today = ctx.today();
-      if (opening !== null) postLedger(db, e, { kind: "opening", minutes: Math.round(opening * DAY), date: today, note: "Opening balance", by: req.sess.user.id });
-      // daily accrual: a new person earns from their join date (or, with an opening balance, from tomorrow) — no yearly credit
-      if (isDaily(db)) startEarning(db, e, today, { opening: opening !== null });
-      else if (opening === null && e.join_date) postLedger(db, e, { kind: "annual_credit", minutes: ANNUAL, date: today, yearStart: yearStartFor(e, today), note: "Yearly entitlement", by: req.sess.user.id });
-      audit(db, req.sess.user.id, "employee.create", "employee", e.id, null, e);
-      return e;
-    });
+    const emp = tx(db, () => createEmployee(ctx, req.sess, body, opening));
     send(req, res, 201, { employee: emp });
   });
 
@@ -537,6 +528,20 @@ export function registerEmployees(api, ctx) {
     rerouteFallbacks(ctx);
     send(req, res, 201, out);
   });
+}
+
+/** A new employee record (the full form, or the short "new employee" form of paperless onboarding) with its leave start:
+ * an opening balance, the daily accrual from the join date, or the yearly credit. Call inside a transaction. */
+export function createEmployee(ctx, sess, body, opening = null) {
+  const { db } = ctx;
+  const e = insertEmployee(db, cleanEmployee(db, body, null, { today: ctx.today(), form: true }), sess.user.id);
+  const today = ctx.today();
+  if (opening !== null) postLedger(db, e, { kind: "opening", minutes: Math.round(opening * DAY), date: today, note: "Opening balance", by: sess.user.id });
+  // daily accrual: a new person earns from their join date (or, with an opening balance, from tomorrow) — no yearly credit
+  if (isDaily(db)) startEarning(db, e, today, { opening: opening !== null });
+  else if (opening === null && e.join_date) postLedger(db, e, { kind: "annual_credit", minutes: ANNUAL, date: today, yearStart: yearStartFor(e, today), note: "Yearly entitlement", by: sess.user.id });
+  audit(db, sess.user.id, "employee.create", "employee", e.id, null, e);
+  return e;
 }
 
 export const ROLES = ["staff", "manager", "hr", "accounts", "ceo", "chairman", "consultant", "pantry", "admin"];

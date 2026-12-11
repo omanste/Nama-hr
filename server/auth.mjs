@@ -90,7 +90,27 @@ function cookie(req, token, maxAgeSec) {
 
 export const publicUser = (u) => ({ id: u.id, username: u.username, role: u.role, lang: u.lang, mustChange: !!u.must_change, employeeId: u.employee_id });
 
-const PUBLIC = new Set(["/api/health", "/api/login", "/api/login-options"]);
+const PUBLIC = new Set(["/api/health", "/api/login", "/api/login-options", "/api/activate", "/api/activate/check"]);
+
+/** The password rule (choosing one: the activation link, changing it): 8 characters or more. */
+export function checkNewPassword(next) {
+  if (typeof next !== "string" || next.length < 8) throw Object.assign(new HttpError(400, "weak_password", "The new password must be at least 8 characters"), { field: "password" });
+  if (next.length > 200) throw Object.assign(new HttpError(400, "weak_password", "The password is too long"), { field: "password" });
+}
+// behind Dokploy/Traefik the proxy appends the real client address last; earlier entries can be forged
+export const ipOf = (req) => String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",").pop().trim();
+/** Sign this person in (a new session, the cookie, the sign-in log) — /api/login and the activation link. */
+export function startSession(ctx, req, res, user) {
+  const { db } = ctx;
+  const token = crypto.randomBytes(32).toString("base64url");
+  db.prepare("INSERT INTO sessions(token,user_id,created_at,last_seen_at,ip,ua) VALUES(?,?,?,?,?,?)")
+    .run(token, user.id, Date.now(), Date.now(), ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200));
+  db.prepare("UPDATE users SET last_login_at=? WHERE id=?").run(nowIso(), user.id);
+  // every sign-in is logged (time, network address, device); the browser adds its location right after (/api/me/login-location)
+  db.prepare("INSERT INTO login_log(user_id,employee_id,at,ip,user_agent) VALUES(?,?,?,?,?)").run(user.id, user.employee_id || null, nowIso(), ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200));
+  db.prepare("DELETE FROM sessions WHERE last_seen_at<?").run(Date.now() - ctx.sessionMs);
+  res.setHeader("Set-Cookie", cookie(req, token, Math.round(ctx.sessionMs / 1000)));
+}
 const ALLOWED_WHILE_MUST_CHANGE = new Set(["/api/me", "/api/me/password", "/api/me/lang", "/api/me/login-location", "/api/logout"]);
 
 export function registerAuth(api, ctx) {
@@ -127,8 +147,6 @@ export function registerAuth(api, ctx) {
     if (!devPw) return send(req, res, 200, { devStaffList: false });
     send(req, res, 200, { devStaffList: true, people: activeStaff() });
   });
-  // behind Dokploy/Traefik the proxy appends the real client address last; earlier entries can be forged
-  const ipOf = (req) => String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",").pop().trim();
 
   ctx.guard = (req, res, pathname) => {
     if (PUBLIC.has(pathname)) return true;
@@ -154,14 +172,7 @@ export function registerAuth(api, ctx) {
       return fail(req, res, 401, "bad_credentials", "Wrong username or password");
     }
     fails.delete(key);
-    const token = crypto.randomBytes(32).toString("base64url");
-    db.prepare("INSERT INTO sessions(token,user_id,created_at,last_seen_at,ip,ua) VALUES(?,?,?,?,?,?)")
-      .run(token, user.id, Date.now(), Date.now(), ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200));
-    db.prepare("UPDATE users SET last_login_at=? WHERE id=?").run(nowIso(), user.id);
-    // every sign-in is logged (time, network address, device); the browser adds its location right after (/api/me/login-location)
-    db.prepare("INSERT INTO login_log(user_id,employee_id,at,ip,user_agent) VALUES(?,?,?,?,?)").run(user.id, user.employee_id || null, nowIso(), ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200));
-    db.prepare("DELETE FROM sessions WHERE last_seen_at<?").run(Date.now() - ctx.sessionMs);
-    res.setHeader("Set-Cookie", cookie(req, token, Math.round(ctx.sessionMs / 1000)));
+    startSession(ctx, req, res, user);
     send(req, res, 200, { user: publicUser(user), mustChange: !!user.must_change });
   });
 
@@ -205,18 +216,21 @@ export function registerAuth(api, ctx) {
     const pendingHr = ["hr", "admin"].includes(s.user.role) ? db.prepare("SELECT count(*) n FROM leave_requests WHERE status='pending' AND route_reason='hr_final' AND type='sick'").get().n : 0;
     // a manager sees their team's attendance: department approver, or someone's direct manager
     const hasTeam = !!s.employee && (s.isApprover || !!db.prepare("SELECT 1 FROM employees WHERE manager_employee_id=? AND status IN ('active','on_leave')").get(s.employee.id));
-    const pendingProfileChanges = ["hr", "admin"].includes(s.user.role) ? db.prepare("SELECT count(*) n FROM profile_changes WHERE status='pending' AND employee_id<>?").get(s.employee ? s.employee.id : -1).n : 0;
+    const pendingProfileChanges = ["hr", "admin"].includes(s.user.role) ? db.prepare("SELECT count(*) n FROM profile_changes WHERE status='pending' AND source<>'onboarding' AND employee_id<>?").get(s.employee ? s.employee.id : -1).n : 0;
     // top management: the Chairman has no leave here; neither he nor the CEO is under the fingerprint policy
     const top = [getSetting(db, "managers_approver_employee_id", null), getSetting(db, "chairman_employee_id", null)].filter(Boolean).map(Number);
     const noLeave = s.user.role === "chairman" || (!!s.employee && Number(getSetting(db, "chairman_employee_id", null)) === s.employee.id);
     // …and anyone whose Shift is "Exempt from attendance" (HR / Admin set it)
     const attendanceExempt = !!s.employee && (top.includes(s.employee.id) || exemptList(db, today).includes(s.employee.id));
-    send(req, res, 200, { user: publicUser(s.user), employee: s.employee, isApprover: s.isApprover, pro: isPro(s), docs: docAccess(s), pendingApprovals: pendingApprovals + pendingCheckins, pendingCheckins, pendingCapReviews, pendingHr, pendingProfileChanges, hasTeam, voiceInbox: voiceInboxCount(db, s), env: ctx.appEnv, noLeave, attendanceExempt, orgChart: orgAccess(db, s) });
+    // a new person completing their own profile (paperless onboarding): the banner on every page until it is submitted
+    const ob = s.employee ? db.prepare("SELECT state, note FROM onboarding WHERE employee_id=?").get(s.employee.id) : null;
+    const pendingOnboarding = ["hr", "admin"].includes(s.user.role) ? db.prepare("SELECT count(*) n FROM onboarding WHERE state='submitted' AND employee_id<>?").get(own).n : 0;
+    send(req, res, 200, { onboarding: ob ? { state: ob.state, note: ob.state === "returned" ? ob.note : null } : null, pendingOnboarding, user: publicUser(s.user), employee: s.employee, isApprover: s.isApprover, pro: isPro(s), docs: docAccess(s), pendingApprovals: pendingApprovals + pendingCheckins, pendingCheckins, pendingCapReviews, pendingHr, pendingProfileChanges, hasTeam, voiceInbox: voiceInboxCount(db, s), env: ctx.appEnv, noLeave, attendanceExempt, orgChart: orgAccess(db, s) });
   });
 
   api.post("/api/me/password", async (req, res) => {
     const { current, next } = await readJson(req);
-    if (typeof next !== "string" || next.length < 8) throw new HttpError(400, "weak_password", "The new password must be at least 8 characters");
+    checkNewPassword(next);
     if (!verifyPassword(current, req.sess.user)) throw new HttpError(403, "wrong_password", "Current password is wrong");
     if (next === current) throw new HttpError(400, "same_password", "Choose a different password");
     tx(db, () => {

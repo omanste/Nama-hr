@@ -22,6 +22,13 @@ const DOC_TYPES = ["civil_id", "passport", "visa", "mol_worker", "resume", "cert
 const SELF_DOC_TYPES = ["civil_id", "passport", "visa", "mol_worker", "resume", "certificate", "course", "contract", "medical", "other"];
 const DOC_ACCEPT = "application/pdf,image/png,image/jpeg,image/webp";
 
+/** The activation card of a new employee (HR / Admin); empty for everyone else. ?activate=1 opens the Send window. */
+function obSlot(e, query) {
+  const box = h("div", { class: "ob-slot-wrap" });
+  import("../onboard-send.js").then((m) => m.activationCard(e, { open: query && query.get("activate") === "1", onChange: () => { keepQuery({ activate: null }); rerender(); } }))
+    .then((c) => { if (c) box.replaceChildren(c); }).catch(() => {});
+  return box;
+}
 /** HR/Admin: ✏️ on a profile section opens the full edit form at that section. */
 const editLink = (e, sec, me = false) => h("a", { class: "btn small", href: `#/staff/${e.id}/edit?s=${sec}${me ? "&from=me" : ""}` }, "✏️ ", t("edit"));
 
@@ -213,6 +220,8 @@ export async function render(el, params, { me, can, opts, query }) {
         // changing my password: in the top bar (computer) and under More (phone) — not on the profile
         null)),
     e.status === "disabled" ? h("div", { class: "note bad" }, t("disabled_note")) : null,
+    // a new employee added through "New employee": the activation link (send / resend) and where they stand
+    can.edit() && !own ? obSlot(e, query) : null,
     attendanceCard(e),
 
     // my own leave, permissions and requests live on the home page; HR still sees them on a colleague's profile

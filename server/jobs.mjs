@@ -14,6 +14,7 @@ import { runCheckinRetention, runReminders } from "./checkin.mjs";
 import { clockMin } from "./leave.mjs";
 import { syncLeaveStatus } from "./employees.mjs";
 import { runFamilyCheck } from "./family.mjs";
+import { runOnboardingReminders } from "./onboarding.mjs";
 import { runDocAlerts } from "./doc-tracker.mjs";
 import { runLeaveReminders } from "./leave-remind.mjs";
 import { runLeaveAccrual, isDaily } from "./accrual.mjs";
@@ -244,7 +245,7 @@ export function registerJobs(api, ctx) {
   const tick = () => {
     try {
       const today = todayMuscat();
-      if (state.daily !== today) { state.daily = today; const r = isDaily(ctx.db) ? { credits: 0 } : runAnniversaries(ctx, today); runExpiryCheck(ctx, today); try { runFamilyCheck(ctx, today); } catch (e) { console.error("family visa check failed", e.message); } try { runDocAlerts(ctx, today); } catch (e) { console.error("document reminders failed", e.message); } runBirthdayAlerts(ctx, today); runWeeklyAttendance(ctx, today); runMonthlySummary(ctx, today); runCheckinRetention(ctx, today); try { cleanNotifications(ctx.db); } catch (e) { console.error("notifications clean-up failed", e.message); } syncLeaveStatus(ctx.db, today); try { runLeaveReminders(ctx, today); } catch (e) { console.error("leave reminders failed", e.message); } if (r.credits) console.log(`Leave credits posted: ${r.credits}, balances over the cap for review: ${r.reviews}`); }
+      if (state.daily !== today) { state.daily = today; const r = isDaily(ctx.db) ? { credits: 0 } : runAnniversaries(ctx, today); runExpiryCheck(ctx, today); try { runFamilyCheck(ctx, today); } catch (e) { console.error("family visa check failed", e.message); } try { runDocAlerts(ctx, today); } catch (e) { console.error("document reminders failed", e.message); } try { runOnboardingReminders(ctx, today); } catch (e) { console.error("onboarding reminders failed", e.message); } runBirthdayAlerts(ctx, today); runWeeklyAttendance(ctx, today); runMonthlySummary(ctx, today); runCheckinRetention(ctx, today); try { cleanNotifications(ctx.db); } catch (e) { console.error("notifications clean-up failed", e.message); } syncLeaveStatus(ctx.db, today); try { runLeaveReminders(ctx, today); } catch (e) { console.error("leave reminders failed", e.message); } if (r.credits) console.log(`Leave credits posted: ${r.credits}, balances over the cap for review: ${r.reviews}`); }
       // daily leave accrual: yesterday's days (and any missed), once a day from 00:05 Muscat
       if (state.accrual !== today && muscatTime() >= "00:05") { state.accrual = today; try { const a = runLeaveAccrual(ctx, today); if (a.days) console.log(`Leave accrual: ${a.days} day(s) for ${a.people} people`); } catch (e) { console.error("leave accrual failed", e.message); } }
       if (state.backup !== today && muscatTime() >= (env.BACKUP_TIME || "02:00")) { state.backup = today; backup(ctx, today, Number(env.BACKUP_KEEP_DAYS || 14)); }

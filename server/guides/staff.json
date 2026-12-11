@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.26",
- "updated": "2026-12-11",
- "hash": "d5970022076d03ac",
+ "version": "1.27",
+ "updated": "2026-12-12",
+ "hash": "756db3f293cb8690",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "موظف جديد: فعّل حسابك وأكمل ملفك",
+   "en": "New here: activate your account and complete your profile"
+  },
   {
    "ar": "الرئيس التنفيذي ورئيس مجلس الإدارة: وثائق الشركات عرضاً وتنزيلاً فقط",
    "en": "CEO and Chairman: company documents, view and download only"
@@ -31,10 +35,6 @@
   {
    "ar": "رصيد الإجازة يظهر بالأيام الكاملة",
    "en": "Leave balances show in whole days"
-  },
-  {
-   "ar": "الاستئذان المعتمد وقت عمل؛ والحد الشهري للاستئذان",
-   "en": "Approved permissions count as working time; the monthly allowance"
   }
  ],
  "intro": [],
@@ -42,6 +42,67 @@
   {
    "title": null,
    "steps": [
+    {
+     "title": {
+      "ar": "موظف جديد؟ فعّل حسابك وأكمل ملفك",
+      "en": "New here? Activate your account and complete your profile"
+     },
+     "pill": {
+      "ar": "🆕 أكمل ملفك",
+      "en": "🆕 Complete your profile"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "تصلك من الموارد البشرية رسالة واتساب أو بريد فيها اسم المستخدم ورابط التفعيل. افتح الرابط، واختر كلمة المرور (8 أحرف على الأقل) واكتبها مرتين، فتدخل البوابة مباشرة. الرابط لمرة واحدة وصالح 48 ساعة؛ إن انتهى اطلب من الموارد البشرية رابطاً جديداً.",
+        "en": "HR sends you a WhatsApp message or email with your username and an activation link. Open the link, choose your password (at least 8 characters) and type it twice, and you are signed in. The link works once and for 48 hours; if it has expired, ask HR for a new one."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ثم تفتح «أكمل ملفك» بشريط تقدّم. يُحفظ كل خطوة، فيمكنك الخروج والعودة لاحقاً، وتظهر في أعلى كل صفحة رسالة حتى ترسل ملفك:",
+        "en": "Then “Complete your profile” opens, with a progress bar. Each step is saved, so you can leave and come back later; every page shows a banner until you send it:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "البطاقة المدنية (الوجهان)",
+         "الجواز والتأشيرة لغير العُمانيين",
+         "صورتك الشخصية",
+         "بيانات الاتصال وجهة الطوارئ",
+         "العائلة (اختياري)",
+         "البيانات البنكية (اختياري)"
+        ],
+        "en": [
+         "Civil ID (both sides)",
+         "Passport and visa if not Omani",
+         "Your photo",
+         "Contact details and emergency contact",
+         "Family (optional)",
+         "Bank details (optional)"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "صوّر البطاقة أو الجواز فتُقرأ البيانات تلقائياً؛ راجعها وصحّح أي خطأ. جهة الطوارئ من الأقارب فقط، ورقمها برمز الدولة. في البيانات البنكية اكتب رقم الحساب والآيبان فقط — لا رقم البطاقة أبداً. بعد آخر خطوة اضغط «إرسال للموارد البشرية».",
+        "en": "Photograph the card or passport and the details are read for you; check them and correct anything wrong. The emergency contact is a relative, with the country code. For the bank, type the account number and IBAN only — never a card number. After the last step press “Send to HR”."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تراجع الموارد البشرية ملفك: إن اعتمدته حُفظ، وأي تعديل بعد ذلك يكون بطلب كالمعتاد. وإن أعادته يصلك إشعار بالملاحظة؛ صحّح المطلوب وأرسله مرة أخرى.",
+        "en": "HR reviews it: once approved it is saved, and later changes go through the usual request. If HR returns it, you get a notification with the note; fix what is asked and send it again."
+       }
+      }
+     ]
+    },
     {
      "title": {
       "ar": "ادخل إلى البوابة",

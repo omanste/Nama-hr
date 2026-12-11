@@ -46,6 +46,9 @@ export async function render(el, _p, { me, can }) {
       h("div", { class: "grow" }, h("h2", null, t("pt_nav_queue")), h("div", { class: "sub" }, t("pt_home_new", { n: num(fresh) }), " · ", t("pt_home_mine", { n: num(mine) }))),
       h("span", { class: "btn primary" }, t("pt_home_open")));
   }).catch(() => null));
+  // HR / Admin: new employees' profiles waiting for review
+  if (me.pendingOnboarding) jobs.push(Promise.resolve(h("a", { class: "card tile alert ob-home", href: "#/onboarding?tab=review", "data-ob-home": "" },
+    h("div", { class: "n" }, num(me.pendingOnboarding)), h("div", { class: "l" }, t("ob_home_tile")))));
   // the PRO (and HR / Admin): documents expiring within 30 days (or already expired) — opens the document tracker
   if (me.docs && (me.docs.people || me.docs.company)) jobs.push(api.get("/api/doc-tracker/summary").then((S) => h("a", { class: `card tile dt-home ${S.soon ? "alert" : "good"}`, href: "#/doc-tracker?box=soon", "data-dt-home": "" },
     h("div", { class: "n" }, num(S.soon)), h("div", { class: "l" }, t("dt_home_box")),

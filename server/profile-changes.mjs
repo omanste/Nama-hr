@@ -14,7 +14,8 @@ const ownerUser = (db, empId) => (db.prepare("SELECT id FROM users WHERE employe
 const SOURCES = { contact: ["بيانات الاتصال", "contact details"], qualifications: ["المؤهلات", "qualifications"], bank: ["البيانات البنكية", "bank details"],
   id: ["بيانات من البطاقة", "details from an ID"], identity: ["بيانات الهوية والجواز", "ID and passport details"], photo: ["الصورة الشخصية", "profile photo"],
   family_add: ["إضافة فرد من العائلة", "a family member added"], family_edit: ["بيانات فرد من العائلة", "a family member's details"],
-  family_visa: ["تأشيرة فرد من العائلة", "a family member's visa"], family_doc: ["مستند فرد من العائلة", "a family member's document"] };
+  family_visa: ["تأشيرة فرد من العائلة", "a family member's visa"], family_doc: ["مستند فرد من العائلة", "a family member's document"],
+  onboarding: ["ملف موظف جديد", "a new employee's profile"] };
 
 /** After a person saved their own profile: keep what changed for HR/Admin to verify. Changes HR or Admin make to others need no review. */
 export function recordSelfChange(ctx, sess, emp, before, after, source, fileId = null, dependentId = null) {
@@ -44,7 +45,7 @@ export function docsFor(db, c) {
     ORDER BY uploaded_at DESC, id DESC LIMIT 6`).all(c.employee_id, ...types);
 }
 
-export const pendingChangesOf = (db, empId) => db.prepare("SELECT * FROM profile_changes WHERE employee_id=? AND status='pending' ORDER BY id").all(empId)
+export const pendingChangesOf = (db, empId) => db.prepare("SELECT * FROM profile_changes WHERE employee_id=? AND status='pending' AND source<>'onboarding' ORDER BY id").all(empId)
   .map((r) => ({ ...r, changes: JSON.parse(r.changes) }));
 
 export function registerProfileChanges(api, ctx) {
@@ -59,7 +60,7 @@ export function registerProfileChanges(api, ctx) {
         dp.name_ar dep_name_ar, dp.name_en dep_name_en, dp.relation dep_relation
       FROM profile_changes c JOIN employees e ON e.id=c.employee_id LEFT JOIN users u ON u.id=c.user_id LEFT JOIN users d ON d.id=c.decided_by
       LEFT JOIN dependents dp ON dp.id=c.dependent_id
-      ${status === "all" ? "" : "WHERE c.status=?"} ORDER BY c.id DESC LIMIT 300`).all(...(status === "all" ? [] : [status]))
+      WHERE c.source<>'onboarding' ${status === "all" ? "" : "AND c.status=?"} ORDER BY c.id DESC LIMIT 300`).all(...(status === "all" ? [] : [status]))
       .map((r) => ({ ...r, changes: JSON.parse(r.changes), docs: docsFor(db, r) }));
     send(req, res, 200, { items });
   });
@@ -73,6 +74,7 @@ export function registerProfileChanges(api, ctx) {
       const c = db.prepare("SELECT * FROM profile_changes WHERE id=?").get(Number(req.params.id));
       if (!c) throw new HttpError(404, "not_found", "Not found");
       if (c.status !== "pending") throw new HttpError(409, "not_pending", "This change has already been reviewed");
+      if (c.source === "onboarding") throw new HttpError(409, "onboarding", "A new employee's profile is reviewed on the New employees page");
       if (sess.employee && sess.employee.id === c.employee_id) throw new HttpError(403, "forbidden", "Someone else verifies changes to your own profile");
       const changes = JSON.parse(c.changes);
       let restored = [];
