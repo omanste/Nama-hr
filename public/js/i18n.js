@@ -1384,7 +1384,7 @@ const D = {
   os_how_title: ["طريقة الإعداد", "How to set it up"],
   os_redirect: ["رابط إعادة التوجيه (Redirect URI) — انسخه كما هو:", "Redirect URI — copy it exactly:"], os_copy: ["نسخ", "Copy"], os_copied: ["تم النسخ", "Copied"],
   os_f_name: ["الاسم", "Name"],
-  os_f_endpoint: ["العنوان (Endpoint)", "Endpoint"], os_f_endpoint_hint: ["من صفحة الحاوية، مثل s3.eu-central-003.backblazeb2.com أو https://s3.eu-west-1.amazonaws.com", "From the bucket's page, e.g. s3.eu-central-003.backblazeb2.com or https://s3.eu-west-1.amazonaws.com"],
+  os_f_endpoint: ["العنوان (Endpoint)", "Endpoint"], os_f_endpoint_hint: ["العنوان الكامل الذي يبدأ بـ https://", "The full address, starting with https://"], os_f_endpoint_hint_b2: ["من صفحة الحاوية في Backblaze", "From the bucket's page in Backblaze"],
   os_f_bucket: ["اسم الحاوية (Bucket)", "Bucket name"], os_f_region: ["المنطقة (Region)", "Region"], os_f_region_hint: ["مثل eu-west-1، وفي Cloudflare R2: auto", "e.g. eu-west-1; Cloudflare R2: auto"],
   os_f_key_id: ["keyID", "keyID"], os_f_app_key: ["applicationKey", "applicationKey"],
   os_f_access_key: ["Access key ID", "Access key ID"], os_f_secret_key: ["Secret access key", "Secret access key"],

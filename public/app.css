@@ -1200,8 +1200,12 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
 .os-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .os-acts{gap:8px;flex-wrap:wrap;margin-top:10px}
 .os-check{width:22px;height:22px;min-height:0;flex:none}
-.os-check-row{gap:10px;align-items:flex-start;margin:10px 0}
+.os-check-row{gap:10px;align-items:flex-start;margin:10px 0;flex-wrap:nowrap}
 .os-copy{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}.os-copy code{overflow-wrap:anywhere;flex:1 1 240px;min-width:0}
 .os-err{color:var(--bad);overflow-wrap:anywhere;margin-top:4px}
 .os-form h3{margin-top:0}
+/* the form's fields: two even columns, each label and box at the top of its cell, so boxes in a row line up */
+.os-form .fields{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:start;margin-top:12px}
+.os-form .field{align-content:start;grid-template-rows:auto auto}
+.os-form .field.full{grid-column:1/-1}
 .os-picker{margin-top:12px}

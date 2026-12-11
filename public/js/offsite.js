@@ -95,9 +95,9 @@ export function offsiteCards({ query } = {}) {
 
   // the fields each type asks for: [name, kind ("text"|"secret"|"check"|"number"|"area"), required]
   const FORM = {
-    b2: [["endpoint", "text", 1], ["bucket", "text", 1], ["key_id", "text", 1], ["app_key", "secret", 1], ["folder", "text"], ["sse", "check"]],
-    s3: [["endpoint", "text", 1], ["region", "text", 1], ["bucket", "text", 1], ["access_key", "text", 1], ["secret_key", "secret", 1], ["folder", "text"], ["path_style", "check"], ["sse", "check"]],
-    sftp: [["host", "text", 1], ["port", "number"], ["username", "text", 1], ["password", "secret"], ["private_key", "area"], ["passphrase", "secret"], ["folder", "text"]],
+    b2: [["endpoint", "text", 1], ["bucket", "text", 1], ["folder", "text"], ["key_id", "text", 1], ["app_key", "secret", 1], ["sse", "check"]],
+    s3: [["endpoint", "text", 1], ["region", "text", 1], ["bucket", "text", 1], ["folder", "text"], ["access_key", "text", 1], ["secret_key", "secret", 1], ["path_style", "check"], ["sse", "check"]],
+    sftp: [["host", "text", 1], ["port", "number"], ["username", "text", 1], ["folder", "text"], ["password", "secret"], ["passphrase", "secret"], ["private_key", "area"]],
     gdrive: [["client_id", "text", 1], ["client_secret", "secret", 1], ["folder", "text"]],
     onedrive: [["client_id", "text", 1], ["client_secret", "secret", 1], ["tenant", "text"], ["folder", "text"]],
   };
@@ -112,11 +112,11 @@ export function offsiteCards({ query } = {}) {
       if (kind === "check") el = h("input", { type: "checkbox", name: k, checked: c[k] !== undefined ? !!c[k] : false, class: "os-check" });
       else if (kind === "area") el = h("textarea", { name: k, rows: 4, dir: "ltr", spellcheck: "false", autocomplete: "off", placeholder: saved ? t("os_keep_saved") : "-----BEGIN OPENSSH PRIVATE KEY-----" });
       else if (kind === "secret") el = h("input", { type: "password", name: k, dir: "ltr", autocomplete: "new-password", spellcheck: "false", placeholder: saved ? `${d.secrets[k].last4 ? "••••" + d.secrets[k].last4 + " — " : ""}${t("os_keep_saved")}` : "" });
-      else el = h("input", { type: kind === "number" ? "number" : "text", name: k, dir: "ltr", spellcheck: "false", autocapitalize: "off", value: c[k] ?? "", ...(kind === "number" ? { min: 1, max: 65535 } : {}) });
+      else el = h("input", { type: kind === "number" ? "number" : "text", name: k, dir: "ltr", spellcheck: "false", autocapitalize: "off", value: c[k] ?? "", ...(kind === "number" ? { min: 1, max: 65535 } : {}), ...(PH[`${type}.${k}`] ? { placeholder: PH[`${type}.${k}`] } : {}) });
       inputs[k] = el;
       if (kind === "check") return h("label", { class: "row os-check-row", "data-field": k }, el, h("span", null, h("b", null, t(`os_f_${k}`)), h("div", { class: "sub" }, t(`os_f_${k}_hint`))));
       const clearBtn = saved && (kind === "secret" || kind === "area") && !req ? h("button", { class: "btn small", type: "button", onclick: () => { el.dataset.clear = "1"; el.placeholder = t("os_will_clear"); clearBtn.remove(); } }, t("os_remove")) : null;
-      return field(t(`os_f_${k}`), clearBtn ? h("div", { class: "ai-keyrow" }, el, clearBtn) : el, { hint: has(`os_f_${k}_hint`) ? t(`os_f_${k}_hint`) : null, req: !!req && !saved, full: kind === "area" });
+      return field(t(`os_f_${k}`), clearBtn ? h("div", { class: "ai-keyrow" }, el, clearBtn) : el, { hint: has(`os_f_${k}_hint_${type}`) ? t(`os_f_${k}_hint_${type}`) : has(`os_f_${k}_hint`) ? t(`os_f_${k}_hint`) : null, req: !!req && !saved, full: kind === "area" });
     });
     const drive = type === "gdrive" || type === "onedrive";
     const form = h("form", { class: "os-form", onsubmit: async (e) => {
@@ -147,6 +147,7 @@ export function offsiteCards({ query } = {}) {
         h("button", { class: "btn primary", type: "submit" }, t("save"))));
     return h("div", { class: "os-item os-editing" }, form);
   }
+  const PH = { "b2.endpoint": "s3.eu-central-003.backblazeb2.com", "b2.bucket": "nama-hr-backups", "s3.endpoint": "https://s3.eu-west-1.amazonaws.com", "sftp.host": "backup.example.com" };
   const STEPS = { b2: 5, s3: 3, sftp: 3, gdrive: 6, onedrive: 6 };
 
   /* ---------------- schedules ---------------- */

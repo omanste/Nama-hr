@@ -25,6 +25,9 @@ are the dates of each change on dev.
 - [Backup · New feature] Scheduled backups to Backblaze, S3, SFTP, Google Drive and OneDrive | نسخ احتياطية مجدولة إلى Backblaze وS3 وSFTP وGoogle Drive وOneDrive
   In Settings › Backup, Admin adds where to send backups and sets schedules: what to back up (the full backup, the HR backup with or without check-in photos, or both), where, daily, weekly or monthly at a set time, and how many copies to keep there. Keys are never shown again, each destination can be tested, and Admin is told when a scheduled backup fails | في الإعدادات › النسخ الاحتياطي، يضيف مدير النظام وجهات إرسال النسخ ويحدد الجداول: ماذا يُنسخ (النسخة الكاملة، أو نسخة الموارد البشرية مع صور الحضور أو بدونها، أو الاثنتان)، وإلى أين، ويومياً أو أسبوعياً أو شهرياً في وقت محدد، وكم نسخة تبقى هناك. لا تظهر المفاتيح بعد حفظها، ويمكن اختبار كل وجهة، ويصل تنبيه لمدير النظام عند فشل نسخة مجدولة
   key: offsite-scheduled-backups
+- [Backup · Improvement] Off-site backup forms line up neatly | ترتيب حقول نماذج النسخ الاحتياطي الخارجي
+  The boxes in a row now start at the same height, related fields sit together (the key ID next to its key), and each storage type shows its own short example | أصبحت الحقول في الصف الواحد على المستوى نفسه، والحقول المتصلة متجاورة (معرّف المفتاح بجانب المفتاح)، ولكل نوع تخزين مثال قصير خاص به
+  key: offsite-form-alignment
 
 ## 2026-12-09
 - [Calendar · Improvement] A day's events show under the calendar again | أحداث اليوم تظهر أسفل التقويم من جديد
