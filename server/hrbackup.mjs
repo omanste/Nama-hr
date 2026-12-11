@@ -14,6 +14,7 @@ import { audit } from "./audit.mjs";
 import { hashPassword } from "./auth.mjs";
 import { normEmpNo } from "./employees.mjs";
 import { makeZip, readZip } from "./zip.mjs";
+import { nextFamilyNo } from "./family.mjs";
 
 export const VERSION = 1;
 export const SECTIONS = ["settings", "staff", "attendance", "requests", "calendar", "documents", "pantry"];
@@ -288,7 +289,13 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
       const ex = findDep(d, emp);
       if (!pick.has("staff")) { if (ex) depMap.set(d.key, ex.id); continue; }
       const { key, employee, photo, created_by, visas, ...row } = d;
+      // the family number (code <emp_no>-F<n>): kept as it is here, else the one in the backup when it is still free,
+      // else the next one (a backup from before the codes has none)
+      if (ex && ex.family_no) row.family_no = ex.family_no;
+      else if (!row.family_no || one("SELECT id FROM dependents WHERE employee_id=? AND family_no=?", emp, row.family_no)) delete row.family_no;
       const [id] = upsert("staff", "dependents", ex, { ...row, employee_id: emp, created_by: userId(created_by) ?? (ex ? ex.created_by : null) });
+      if (!one("SELECT family_no FROM dependents WHERE id=?", id).family_no) db.prepare("UPDATE dependents SET family_no=? WHERE id=?").run(nextFamilyNo(db, emp), id);
+      db.prepare("UPDATE employees SET family_seq=max(family_seq,(SELECT coalesce(max(family_no),0) FROM dependents WHERE employee_id=?)) WHERE id=?").run(emp, emp);
       depMap.set(key, id);
       for (const v of visas || []) {
         const vx = one("SELECT * FROM dependent_visas WHERE dependent_id=? AND coalesce(visa_no,'')=? AND coalesce(application_no,'')=?", id, v.visa_no || "", v.application_no || "");

@@ -55,6 +55,23 @@ try {
   assert.match(await s.textContent(".fam-card"), /Sample Child Testfamily/);
   assert.match(await s.textContent(".fam-card"), /معتمدة – لم تُستخدم/);
   await shot(s, "ar-phone-3-family-tab");
+  // the family tree at the top: the employee, then the member — code first, relationship, nearest expiry (colour)
+  assert.ok(await s.$eval(".fam-panel", (el) => el.firstElementChild.classList.contains("fam-tree")), "the tree comes first");
+  assert.equal((await s.textContent(".fam-tree .ft-emp .dep-code")).trim(), "E1");
+  assert.equal((await s.textContent(".fam-tree .ft-member .dep-code")).trim(), "E1-F1");
+  assert.equal((await s.textContent(".fam-card .dep-code")).trim(), "E1-F1");
+  assert.match(await s.textContent(".fam-tree .ft-member"), /الابنة/);
+  assert.match(await s.getAttribute(".fam-tree .ft-member .badge", "class"), /b-rejected|b-pending|b-approved/);
+  // on a phone the member cards stack: as wide as the tree
+  const [mw, kw] = await s.$eval(".fam-tree .ft-kids", (k) => [k.firstElementChild.getBoundingClientRect().width, k.getBoundingClientRect().width]);
+  assert.ok(Math.abs(mw - kw) < 2, `phone: one card per row (${mw} / ${kw})`);
+  assert.ok(await s.$eval("body", (b) => b.scrollWidth <= innerWidth + 1), "phone: no sideways scroll");
+  await s.locator(".fam-tree").screenshot(SHOTS ? { path: `${SHOTS}/ar-phone-3b-family-tree.png` } : {});
+  await s.click(".fam-tree .ft-member");
+  await s.waitForSelector(".fam-timeline");
+  assert.equal((await s.textContent(".profile-head .dep-code")).trim(), "E1-F1", "the member's page: code first");
+  await s.goto(`${t.base}/#/me?tab=family`);
+  await s.waitForSelector(".fam-card");
   await s.click(".fam-card");
   await s.waitForSelector(".fam-timeline");
   assert.match(await s.textContent(".fam-timeline"), /55512345/);
@@ -72,7 +89,23 @@ try {
   await h.fill("input[type=search]", "X9876543");
   await h.waitForTimeout(600);
   assert.equal(await h.locator(".fam-table tbody tr").count(), 1, "the search finds the full passport number");
+  // the family member's code: first in the row; the sponsoring employee in a column of their own; the search finds the code
+  assert.equal((await h.textContent(".fam-table tbody tr td:first-child .dep-code")).trim(), "E1-F1");
+  assert.match(await h.textContent(".fam-table thead"), /Sponsoring employee/);
+  assert.match(await h.textContent(".fam-table tbody tr td.fam-sponsor"), /E1.*Test Staff/);
+  await h.fill("input[type=search]", "e1-f1");
+  await h.waitForTimeout(600);
+  assert.equal(await h.locator(".fam-table tbody tr").count(), 1, "the search finds the code");
   await shot(h, "en-ipad-5-hr-list");
+  // the Staff search: a family member's code points to the family member (they are not on the staff list)
+  await h.goto(`${t.base}/#/staff`);
+  await h.waitForSelector(".toolbar input[type=search]");
+  await h.fill(".toolbar input[type=search]", "E1-F1");
+  await h.waitForSelector(".fam-hint:not([hidden]) a[href^='#/family/']");
+  assert.match(await h.textContent(".fam-hint"), /E1-F1/);
+  await shot(h, "en-ipad-5c-staff-search-code");
+  await h.goto(`${t.base}/#/family-visas`);
+  await h.waitForSelector(".fam-table tbody tr");
   // the whole list fits the page: no sideways scroll on an iPad (English) or a laptop (Arabic)
   const fits = async (p) => p.$eval(".fam-table", (el) => el.scrollWidth <= el.clientWidth + 1);
   assert.ok(await fits(h), "iPad: the list fits without scrolling sideways");

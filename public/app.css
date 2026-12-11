@@ -1209,3 +1209,22 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
 .os-form .field{align-content:start;grid-template-rows:auto auto}
 .os-form .field.full{grid-column:1/-1}
 .os-picker{margin-top:12px}
+/* family member codes (NAMA-105-F1) and the family tree on the profile's Family tab */
+.dep-code{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:600;letter-spacing:.02em;
+  padding:1px 7px;border-radius:6px;background:var(--gold-soft);color:var(--fg);direction:ltr;unicode-bidi:isolate;white-space:nowrap;justify-self:start;width:max-content}
+.fam-card .dep-code,.ft-member .dep-code{margin-bottom:3px}
+.fam-tree .ft-root{display:flex;justify-content:center}
+.fam-tree .ft-emp{display:flex;gap:10px;align-items:center;padding:10px 14px;border:2px solid var(--brand,#1f6f66);border-radius:12px;min-width:220px;max-width:100%}
+.fam-tree .ft-emp>div{display:grid;gap:2px;min-width:0}
+.fam-tree .ft-kids{position:relative;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:22px;padding-top:14px;border-top:2px solid var(--line)}
+.fam-tree .ft-kids::before{content:"";position:absolute;top:-24px;inset-inline-start:50%;height:22px;border-inline-start:2px solid var(--line)}
+.fam-tree .ft-member{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;background:var(--surface)}
+.fam-tree .ft-member:hover,.fam-tree .ft-member:focus-visible{border-color:var(--brand,#1f6f66)}
+.fam-tree .ft-member.fam-off{opacity:.6}
+.fam-tree .ft-member .grow{display:grid;gap:3px;min-width:0}
+.fam-tree .ft-exp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fam-sus li{padding:8px 0;border-bottom:1px solid var(--line)}
+.fam-sus li:last-child{border-bottom:0}
+.fam-sus .why{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+@media (max-width:560px){.fam-tree .ft-kids{grid-template-columns:1fr}.fam-tree .ft-emp{width:100%}}
+.fam-hint{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}

@@ -6,7 +6,7 @@ import { h, dmy, dateTime, toast, errText, empty, backLink, viewFile, select, fi
 import { countryName } from "../countries.js";
 import { relationText } from "../relation.js";
 import { render as rerender } from "../app.js";
-import { statePill, daysPill, depName, depPhoto, visaType, verifyLink, uploadVisaButton, depFields, readDepForm, formDialog, cropDialog, statusDialog, FAM_ACCEPT } from "../family.js";
+import { statePill, daysPill, codeTag, depName, depPhoto, visaType, verifyLink, uploadVisaButton, depFields, readDepForm, formDialog, cropDialog, statusDialog, FAM_ACCEPT } from "../family.js";
 
 const DOC_TYPES = ["family_visa", "family_passport", "family_civil_id", "birth_certificate", "marriage_contract", "family_other"];
 
@@ -38,8 +38,9 @@ export async function render(el, params, { me }) {
           h("label", { class: "btn small" }, "📷 ", t("photo_camera"), photoPick({ accept: "image/*", capture: "environment" })),
           h("label", { class: "btn small" }, "🖼️ ", t("photo_upload"), photoPick({})) ) : null),
       h("div", { class: "grow" },
+        codeTag(d.code),
         h("h1", { dir: "auto" }, depName(d)),
-        h("div", { class: "sub" }, [relationText(d.relation, rel), `${emp.emp_no || ""} ${nm(emp)}`.trim()].filter(Boolean).join(" · ")),
+        h("div", { class: "sub" }, relationText(d.relation, rel), " · ", t("fam_c_sponsor"), ": ", h("a", { href: own ? "#/me?tab=family" : `#/staff/${emp.id}?tab=family` }, `${emp.emp_no || ""} ${nm(emp)}`.trim())),
         h("div", { class: "row", style: { marginTop: "6px" } }, statePill(cur && cur.state), d.status !== "active" ? h("span", { class: "badge b-rejected" }, t("fam_st_" + d.status)) : null,
           D.key_date ? h("span", { class: "sub" }, t(D.key_what === "use_by" ? "fam_use_by_short" : "fam_expiry_short"), " ", dmy(D.key_date), " ") : null, D.key_date ? daysPill(D.days_left) : null)),
       h("div", { class: "row" }, cur ? verifyLink(cur.qr_text) : null)),

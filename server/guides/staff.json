@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.22",
- "updated": "2026-12-09",
- "hash": "e78be9d5255cd9a7",
+ "version": "1.23",
+ "updated": "2026-12-11",
+ "hash": "382dbc5b02343d22",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "شجرة العائلة في أعلى تبويب «العائلة» برمز كل فرد وأقرب تاريخ انتهاء",
+   "en": "The family tree at the top of the Family tab, with each member's code and nearest expiry"
+  },
   {
    "ar": "رصيد الإجازة يظهر بالأيام الكاملة",
    "en": "Leave balances show in whole days"
@@ -31,10 +35,6 @@
   {
    "ar": "عائلتك وتأشيراتهم: إضافة أفراد العائلة ورفع تأشيراتهم",
    "en": "Your family and their visas: add family members and upload their visas"
-  },
-  {
-   "ar": "قراءة ملف بيانات العامل من وزارة العمل",
-   "en": "Reading the Ministry of Labour worker-details PDF"
   }
  ],
  "intro": [],
@@ -388,6 +388,13 @@
        "text": {
         "ar": "في «ملفي» افتح تبويب «العائلة». اضغط «📄 رفع التأشيرة» واختر ملف تأشيرة فرد العائلة (PDF من شرطة عُمان السلطانية) أو صوّرها بـ«📷 تصوير بالكاميرا». تُقرأ البيانات والصورة ورمز QR تلقائياً.",
         "en": "In “My profile” open the “Family” tab. Tap “📄 Upload visa” and choose the family member's visa (the Royal Oman Police PDF), or take a photo of it with “📷 Scan with camera”. The details, the photo and the QR code are read for you."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في أعلى التبويب «شجرة العائلة»: أنت ثم بطاقة لكل فرد من عائلتك برمزه الخاص (رقمك ثم F ورقم الفرد، مثل NAMA-105-F1) وصلة القرابة والصورة وأقرب تاريخ انتهاء والأيام المتبقية: الأخضر أكثر من 90 يوماً، الأصفر 31–90، الأحمر 30 أو أقل. اضغط البطاقة لفتح الفرد.",
+        "en": "At the top of the tab, the “Family tree”: you, then a card for each family member with their own code (your staff ID, then F and the member's number, such as NAMA-105-F1), relationship, photo and the nearest expiry with the days left: green over 90 days, amber 31–90, red 30 or less. Tap a card to open that member."
        }
       },
       {

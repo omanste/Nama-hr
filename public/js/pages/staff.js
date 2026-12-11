@@ -138,8 +138,26 @@ export async function render(el, _p, { can, query }) {
     if (need > room + 2 * 60) { narrow = true; draw(); return; }
     col.style.width = `${Math.max(160, need)}px`;
   }
+  // a family member's code typed in the search (NAMA-105-F1, or part of it such as 105-F1): family members are not on
+  // this list, so the match is shown above it with a link to the family member
+  const famHint = h("div", { class: "fam-hint", hidden: true });
+  let famTimer;
+  const famLookup = () => {
+    clearTimeout(famTimer);
+    const v = q.value.trim();
+    if (!/-?\s*F\s*\d+\s*$/i.test(v) || !/\d.*F/i.test(v)) { famHint.hidden = true; return; }
+    famTimer = setTimeout(async () => {
+      try {
+        const r = await api.get(`/api/family-visas?q=${encodeURIComponent(v)}`);
+        const hits = r.items.filter((x) => x.code).slice(0, 5);
+        famHint.replaceChildren(...(hits.length ? [h("span", { class: "sub" }, t("fam_staff_hint")), ...hits.map((x) => h("a", { class: "btn small", href: `#/family/${x.id}` },
+          h("span", { class: "dep-code", dir: "ltr" }, x.code), " ", (L === "ar" ? x.name_ar || x.name_en : x.name_en || x.name_ar) || ""))] : []));
+        famHint.hidden = !hits.length;
+      } catch { famHint.hidden = true; }
+    }, 250);
+  };
   let timer;
-  q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(draw, 150); });
+  q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(draw, 150); famLookup(); });
   for (const s of [status, dept, job]) s.addEventListener("change", draw);
   // the filters and search in the address, so Back (from a profile) returns to the same list
   status.addEventListener("change", () => keepQuery({ status: status.value === "current" ? null : status.value || "all" }));
@@ -163,8 +181,8 @@ export async function render(el, _p, { can, query }) {
   const miss = R.missing || {}, missList = [["department", "sl_miss_dept"], ["job_title", "sl_miss_job"], ["join_date", "sl_miss_join"], ["name_ar", "sl_miss_name_ar"], ["name_en", "sl_miss_name_en"]].filter(([k]) => miss[k]);
   el.append(pageHead(t("staff_title"), h("div", { class: "row" }, xlsBtn, pdfBtn, h("a", { class: "btn primary", href: "#/staff/new" }, t("add_employee")))), report,
     missList.length ? h("details", { class: "card sl-missing" }, h("summary", null, t("sl_missing_title")), h("p", { class: "sub" }, missList.map(([k, l]) => t(l, { n: num(miss[k]) })).join(" · "))) : null,
-    h("div", { class: "toolbar" }, q, status, dept, job), out);
-  draw();
+    h("div", { class: "toolbar" }, q, status, dept, job), famHint, out);
+  draw(); famLookup();
 }
 
 /** The PDF: the letterhead, the totals by status, then the table (same columns and rules as the screen), page numbers. */

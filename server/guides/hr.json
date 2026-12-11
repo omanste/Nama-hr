@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.28",
+ "version": "1.29",
  "updated": "2026-12-11",
- "hash": "d6ee40d9bea40ab4",
+ "hash": "50d92e66ea5baba8",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "رموز أفراد العائلة (NAMA-105-F1)، شجرة العائلة، عمود «الموظف الكفيل»، البحث بالرمز، وقائمة سجلات الموظفين التي قد تكون لأفراد عائلة",
+   "en": "Family member codes (NAMA-105-F1), the family tree, the Sponsoring employee column, search by code, and the list of staff records that may be family members"
+  },
   {
    "ar": "النسخ الاحتياطي الخارجي المجدول في الإعدادات › النسخ الاحتياطي",
    "en": "Scheduled off-site backups in Settings › Backup"
@@ -31,10 +35,6 @@
   {
    "ar": "أرصدة الإجازات والاستحقاق اليومي والتحويل؛ مراجعة الأرصدة: الصرف النقدي",
    "en": "Leave balances, daily accrual and the switch-over; balance reviews: pay in cash"
-  },
-  {
-   "ar": "فترة «معفي من الحضور» وتقويم إجازات الفريق",
-   "en": "Exempt from attendance shift and the team leave calendar"
   }
  ],
  "intro": [
@@ -257,8 +257,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "القائمة «تأشيرات العائلات» تعرض كل فرد من عائلات الموظفين وتأشيرته الحالية: الموظف، فرد العائلة، صلة القرابة، الجنسية، نوع التأشيرة ورقمها، تاريخ الاستخدام، انتهاء التأشيرة والإقامة والجواز، الحالة والأيام المتبقية (الأحمر ≤ 7، البرتقالي ≤ 30). تظهر القائمة كاملة في الصفحة دون تمرير جانبي: صلة القرابة والجنسية تحت اسم فرد العائلة، ورقم التأشيرة تحت نوعها؛ وملف Excel وPDF فيهما كل الأعمدة.",
-        "en": "“Family visas” lists every staff family member and their current visa: the employee, the family member, relationship, nationality, visa type and number, use-by date, visa, residence and passport expiry, status and days left (red ≤ 7, orange ≤ 30). The whole list fits the page with no sideways scrolling: relationship and nationality sit under the family member's name, the visa number under its type; the Excel and PDF files keep every column."
+        "ar": "القائمة «تأشيرات العائلات» تعرض كل فرد من عائلات الموظفين وتأشيرته الحالية. لكل فرد رمز خاص به مرتبط بالموظف يظهر أولاً، مثل NAMA-105-F1 (رقم الموظف ثم F ورقم الفرد). ثم: فرد العائلة، صلة القرابة، الجنسية، نوع التأشيرة ورقمها، تاريخ الاستخدام، انتهاء التأشيرة والإقامة والجواز، الحالة والأيام المتبقية (الأحمر ≤ 7، البرتقالي ≤ 30)، وفي عمود مستقل «الموظف الكفيل» برقمه واسمه. تظهر القائمة كاملة في الصفحة دون تمرير جانبي، وملف Excel وPDF فيهما كل الأعمدة والرمز أولاً.",
+        "en": "“Family visas” lists every staff family member and their current visa. Each family member has their own code, linked to the employee and shown first, such as NAMA-105-F1 (the employee's staff ID, then F and the member's number). Then: the family member, relationship, nationality, visa type and number, use-by date, visa, residence and passport expiry, status and days left (red ≤ 7, orange ≤ 30), and in a column of its own the “Sponsoring employee” with their staff ID and name. The whole list fits the page with no sideways scrolling; the Excel and PDF files keep every column, with the code first."
        }
       },
       {
@@ -285,15 +285,22 @@
       {
        "type": "p",
        "text": {
-        "ar": "ابحث بالاسم أو رقم التأشيرة أو رقم الجواز. اضغط عنوان العمود للترتيب. في الرئيسية مربعان: «تأشيرات عائلات لم تُستخدم» و«تأشيرات / إقامات عائلات تنتهي خلال 30 يوماً».",
-        "en": "Search by name, visa number or passport number. Tap a column title to sort. Home has two boxes: “Family visas not used yet” and “Family visas / residences expiring in 30 days”."
+        "ar": "ابحث بالرمز (NAMA-105-F1 أو جزء منه مثل 105-F1) أو الاسم أو رقم التأشيرة أو رقم الجواز. وكتابة رمز فرد عائلة في بحث «الموظفون» تعرض رابطاً إليه، لأن أفراد العائلة ليسوا في قائمة الموظفين. اضغط عنوان العمود للترتيب. في الرئيسية مربعان: «تأشيرات عائلات لم تُستخدم» و«تأشيرات / إقامات عائلات تنتهي خلال 30 يوماً».",
+        "en": "Search by code (NAMA-105-F1, or part of it such as 105-F1), name, visa number or passport number. Typing a family member's code in the “Staff” search shows a link to them, as family members are not on the staff list. Tap a column title to sort. Home has two boxes: “Family visas not used yet” and “Family visas / residences expiring in 30 days”."
        }
       },
       {
        "type": "p",
        "text": {
-        "ar": "يمكنك إضافة عائلة أي موظف من تبويب «العائلة» في ملفه. ما يضيفه الموظف بنفسه يظهر في «تحديثات الملفات» لتأكيده أو التراجع عنه. عند استقالة الموظف أو إنهاء خدمته يصلك تنبيه بتأشيرات عائلته السارية. أيام التنبيه في الإعدادات › القوائم.",
-        "en": "You can add any employee's family from the “Family” tab on their profile. What a person adds themself appears in “Profile updates” to confirm or undo. When an employee resigns or is dismissed you are told about their family's active visas. The reminder days are in Settings › Lists."
+        "ar": "يمكنك إضافة عائلة أي موظف من تبويب «العائلة» في ملفه، لا من «إضافة موظف»: فرد العائلة له ملف هوية فقط (صلة القرابة، الأسماء، الجواز، الرقم المدني / الإقامة، التأشيرة، الصورة، المستندات وتنبيهات الانتهاء) بلا حضور أو إجازات أو مناوبات أو دخول. في أعلى التبويب «شجرة العائلة»: الموظف ثم بطاقة لكل فرد برمزه وصلة قرابته وصورته وأقرب تاريخ انتهاء (التأشيرة / الإقامة / الجواز) والأيام المتبقية: الأخضر أكثر من 90 يوماً، الأصفر 31–90، الأحمر 30 أو أقل أو منتهٍ. اضغط البطاقة لفتح الفرد. رقم الفرد لا يتكرر ولا يُعاد ترقيمه، ويبقى في السجل بعد مغادرة الموظف. ما يضيفه الموظف بنفسه يظهر في «تحديثات الملفات» لتأكيده أو التراجع عنه. عند استقالة الموظف أو إنهاء خدمته يصلك تنبيه بتأشيرات عائلته السارية. أيام التنبيه في الإعدادات › القوائم.",
+        "en": "Add any employee's family from the “Family” tab on their profile, not with “Add employee”: a family member has an identity file only (relationship, names, passport, civil / residence number, visa, photo, documents and expiry alerts) — no attendance, leave, shifts or sign-in. At the top of the tab, the “Family tree”: the employee, then a card for each member with their code, relationship, photo and the nearest expiry (visa / residence / passport) with the days left: green over 90 days, amber 31–90, red 30 or less or expired. Tap a card to open that member. A member's number is never reused or renumbered, and stays on record after the employee leaves. What a person adds themself appears in “Profile updates” to confirm or undo. When an employee resigns or is dismissed you are told about their family's active visas. The reminder days are in Settings › Lists."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تحت القائمة: «سجلات في قائمة الموظفين قد تكون لأفراد عائلة» — من أُضيف بالخطأ عبر «إضافة موظف» (نفس جواز أو رقم مدني أو اسم فرد عائلة مسجل، كلمة عائلية في المسمى الوظيفي، أقل من 18 سنة، أو بلا بيانات عمل). القائمة للمراجعة فقط ولا يُنقل أو يُحذف شيء منها.",
+        "en": "Under the list: “Staff records that may be family members” — anyone added by mistake with “Add employee” (the same passport, civil number or name as a listed family member, a family word in the job title, under 18, or no work data). It is for review only; nothing is moved or deleted from it."
        }
       },
       {

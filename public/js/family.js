@@ -22,6 +22,33 @@ export const depPhoto = (d, size = 48) => d.photo_file_id
   ? h("img", { class: "avatar", src: `/api/files/${d.photo_file_id}?w=${size * 2 <= 96 ? 96 : 192}`, alt: "", width: size, height: size, loading: "lazy", style: { width: size + "px", height: size + "px" } })
   : h("span", { class: "avatar ph", style: { width: size + "px", height: size + "px", fontSize: Math.round(size / 2.4) + "px" }, "aria-hidden": "true" }, (depName(d) || "؟").charAt(0).toUpperCase());
 export const visaType = (v) => (v ? [v.visa_type_code, getLang() === "ar" ? v.visa_type_ar || v.visa_type_en : v.visa_type_en || v.visa_type_ar].filter(Boolean).join(" · ") : "");
+/** The family member's code (NAMA-105-F1), shown before the name wherever family members appear. */
+export const codeTag = (code) => (code ? h("span", { class: "dep-code", dir: "ltr" }, code) : null);
+/** Nearest expiry: green over 90 days, amber 31–90, red 30 or less (or expired). */
+const TONE_CLASS = { green: "b-approved", amber: "b-pending", red: "b-rejected" };
+export const nearestPill = (n) => (n ? h("span", { class: `badge ${TONE_CLASS[n.tone] || ""}` }, n.days < 0 ? t("fam_days_past", { n: -n.days }) : n.days === 0 ? t("fam_today") : t("in_days", { n: n.days }))
+  : h("span", { class: "muted" }, t("fam_no_dates")));
+
+/** The family tree at the top of the Family tab: the employee, and under them one card per family member (code, relationship,
+ * photo, the nearest expiry). Tap a card to open that member. The cards wrap, and stack on a phone. */
+export function familyTreeView(tree, rel) {
+  const e = tree.employee;
+  const empPhoto = e.photo_file_id ? h("img", { class: "avatar", src: `/api/files/${e.photo_file_id}?w=96`, alt: "", width: 48, height: 48, loading: "lazy" })
+    : h("span", { class: "avatar ph", style: { width: "48px", height: "48px" }, "aria-hidden": "true" }, (nm(e) || "؟").charAt(0).toUpperCase());
+  return h("section", { class: "card fam-tree", "aria-label": t("fam_tree") },
+    h("div", { class: "card-head" }, h("h2", null, t("fam_tree"))),
+    h("div", { class: "ft-root" }, h("div", { class: "ft-emp" }, empPhoto,
+      h("div", null, h("span", { class: "dep-code", dir: "ltr" }, e.emp_no || "—"), h("b", { dir: "auto" }, nm(e)), h("div", { class: "sub" }, e.job_title || t("fam_the_employee"))))),
+    tree.members.length ? h("div", { class: "ft-kids" }, tree.members.map((m) => h("a", { class: "ft-member" + (m.status !== "active" ? " fam-off" : ""), href: `#/family/${m.id}`, "data-code": m.code || "" },
+      depPhoto(m, 44),
+      h("div", { class: "grow" },
+        codeTag(m.code),
+        h("div", { class: "fam-name" }, h("b", { dir: "auto" }, depName(m))),
+        h("div", { class: "sub" }, relationText(m.relation, rel), m.status !== "active" ? ` · ${t("fam_st_" + m.status)}` : ""),
+        h("div", { class: "ft-exp" }, m.nearest ? h("span", { class: "sub" }, t("fam_near_" + m.nearest.what), " ", dmy(m.nearest.date)) : null, m.status === "active" ? nearestPill(m.nearest) : null))))) : null,
+    h("p", { class: "sub" }, t("fam_tree_hint")));
+}
+
 /** "Verify visa ↗": the QR's address, opened only when tapped (never by itself). */
 export const verifyLink = (qr) => (qr && /^https?:\/\//i.test(qr)
   ? h("a", { class: "btn small", href: qr, target: "_blank", rel: "noopener noreferrer" }, "🔎 ", t("fam_verify"), " ↗") : null);
@@ -33,14 +60,16 @@ export async function familyPanel(e, { onChange } = {}) {
     try {
       const r = await api.get(`/api/employees/${e.id}/dependents`);
       const redraw = () => { load(); if (onChange) onChange(); };
-      box.replaceChildren(
+      box.replaceChildren(...[
+        // the family tree first (the employee, then each member with the nearest expiry)
+        r.tree && r.tree.members.length ? familyTreeView(r.tree, r.relations) : null,
         h("section", { class: "card" },
           h("div", { class: "card-head" }, h("h2", null, t("pt_family")),
             h("div", { class: "row" },
               h("button", { class: "btn small", type: "button", onclick: () => addMemberDialog(e, r.relations, redraw) }, "➕ ", t("fam_add")),
               uploadVisaButton(e, redraw))),
           h("p", { class: "sub" }, t("fam_private")),
-          r.items.length ? h("div", { class: "fam-list" }, r.items.map((d) => memberCard(d, r.relations))) : empty(t("fam_none"))));
+          r.items.length ? h("div", { class: "fam-list" }, r.items.map((d) => memberCard(d, r.relations))) : empty(t("fam_none")))].filter(Boolean));
     } catch (er) { box.replaceChildren(empty(errText(er))); }
   };
   await load();
@@ -52,6 +81,7 @@ function memberCard(d, rel) {
   return h("a", { class: "card fam-card" + (d.status !== "active" ? " fam-off" : ""), href: `#/family/${d.id}` },
     depPhoto(d, 52),
     h("div", { class: "grow" },
+      codeTag(d.code),
       h("div", { class: "fam-name" }, h("b", { dir: "auto" }, depName(d)), h("span", { class: "muted" }, " · ", relationText(d.relation, rel)),
         d.status !== "active" ? h("span", { class: "badge b-muted", style: { marginInlineStart: "6px" } }, t("fam_st_" + d.status)) : null),
       h("dl", { class: "facts fam-facts" },

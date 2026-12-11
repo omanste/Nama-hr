@@ -1,5 +1,6 @@
 /* Database: one SQLite file (/data/hr.db) with numbered migrations.
  * Balances live in leave_ledger as integer minutes (1 day = 480); nothing edits a balance in place. */
+import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -375,6 +376,13 @@ const MIGRATIONS = [
      contents TEXT NOT NULL, slot TEXT, trigger TEXT NOT NULL CHECK(trigger IN ('schedule','manual')), status TEXT NOT NULL CHECK(status IN ('running','ok','failed')),
      started_at TEXT NOT NULL, finished_at TEXT, bytes INTEGER, files TEXT, error TEXT, by_user_id INTEGER);
    CREATE INDEX offsite_runs_slot ON offsite_runs(schedule_id, slot);`,
+  // 65: each family member's own number under the employee (their code is <emp_no>-F<n>: NAMA-105-F1): the existing ones
+  // numbered per employee in the order they were added; employees.family_seq is the last number given, so a number is
+  // never given twice (not even after a family member is removed)
+  `ALTER TABLE dependents ADD COLUMN family_no INTEGER; ALTER TABLE employees ADD COLUMN family_seq INTEGER NOT NULL DEFAULT 0;
+   UPDATE dependents SET family_no=(SELECT n FROM (SELECT id, row_number() OVER (PARTITION BY employee_id ORDER BY created_at, id) n FROM dependents) x WHERE x.id=dependents.id);
+   UPDATE employees SET family_seq=(SELECT coalesce(max(family_no),0) FROM dependents WHERE employee_id=employees.id);
+   CREATE UNIQUE INDEX dep_family_no ON dependents(employee_id, family_no);`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record
@@ -412,6 +420,14 @@ export function openDb(dataDir) {
   db.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;");
   db.exec("CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)");
   const done = new Set(db.prepare("SELECT version FROM schema_migrations").all().map((r) => r.version));
+  // a copy of the database as it is before any change to its structure (not for a new, empty database)
+  const pending = MIGRATIONS.map((m, i) => i + 1).filter((v) => !done.has(v));
+  if (done.size && pending.length) {
+    const dir = path.join(dataDir, "backups"); fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, `before-migration-${pending[0]}-${new Date().toISOString().replace(/[:.]/g, "-")}.db`);
+    db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+    console.log(`database copied before migration ${pending.join(", ")}: ${file}`);
+  }
   MIGRATIONS.forEach((m, i) => {
     const v = i + 1;
     if (done.has(v)) return;

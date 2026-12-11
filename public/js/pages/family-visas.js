@@ -10,7 +10,7 @@ import { relationText } from "../relation.js";
 import { saveXlsx } from "../xlsx-out.js";
 import { pdfPreview } from "../pdf-preview.js";
 import { letterPage, logoData, makePdf } from "../att-pdf.js";
-import { statePill, daysPill, depName, visaType, VISA_STATES } from "../family.js";
+import { statePill, daysPill, codeTag, depName, visaType, VISA_STATES } from "../family.js";
 
 const WITHIN = ["7", "30", "60", "90"];
 export async function render(el, params, { me, can, query }) {
@@ -28,8 +28,10 @@ export async function render(el, params, { me, can, query }) {
   const showOff = h("input", { type: "checkbox", checked: qget(query, "off") === "1" });
   let sortKey = qget(query, "sort", "days"), sortDir = qget(query, "dir", "asc") === "desc" ? -1 : 1;
 
+  // the family member's code first; the sponsoring employee (code and name) in a column of their own
+  const coll = new Intl.Collator("en", { numeric: true }); // NAMA-105-F2 before NAMA-105-F10
   const COLS = [
-    ["emp", "fam_c_employee", (x) => `${x.emp_no || ""} ${nm({ name_ar: x.emp_name_ar, name_en: x.emp_name_en })}`.trim()],
+    ["code", "fam_code", (x) => x.code || ""],
     ["dep", "fam_c_member", (x) => depName(x)],
     ["rel", "fam_f_relation", (x) => relationText(x.relation, rel)],
     ["nat", "fam_f_nationality", (x) => countryName(x.nationality, getLang())],
@@ -41,8 +43,10 @@ export async function render(el, params, { me, can, query }) {
     ["pass", "fam_f_passport_expiry", (x) => x.passport_expiry || ""],
     ["status", "fam_c_status", (x) => (x.visa ? t("fam_vs_" + x.visa.state) : "")],
     ["days", "fam_c_days", (x) => x.days_left],
+    ["emp", "fam_c_sponsor", (x) => `${x.emp_no || ""} ${nm({ name_ar: x.emp_name_ar, name_en: x.emp_name_en })}`.trim()],
   ];
   const DATE_COLS = ["use_by", "expiry", "res", "pass"];
+  const DAYS_AT = COLS.findIndex(([k]) => k === "days");
   const stateOf = (x) => (x.visa ? x.visa.state : null);
   const filtered = () => data.items.filter((x) => {
     if (!showOff.checked && x.status !== "active") return false;
@@ -59,7 +63,7 @@ export async function render(el, params, { me, can, query }) {
     if (va === vb) return 0;
     if (va === null || va === "" || va === undefined) return 1; // empty last
     if (vb === null || vb === "" || vb === undefined) return -1;
-    return (typeof va === "number" ? va - vb : String(va).localeCompare(String(vb))) * sortDir;
+    return (typeof va === "number" ? va - vb : sortKey === "code" ? coll.compare(va, vb) : String(va).localeCompare(String(vb))) * sortDir;
   });
 
   const count = h("span", { class: "sub" });
@@ -76,15 +80,15 @@ export async function render(el, params, { me, can, query }) {
     const sub = (...parts) => h("div", { class: "fam-sub" }, parts.filter(Boolean).join(" · "));
     tableBox.replaceChildren(h("table", null,
       h("thead", null, h("tr", null,
-        sortTh("emp", t("fam_c_employee")), sortTh("dep", t("fam_c_member")), sortTh("type", t("fam_c_visa"), "fam-visa"),
+        sortTh("code", t("fam_c_member")), sortTh("type", t("fam_c_visa"), "fam-visa"),
         ...DATE_COLS.map((k) => sortTh(k, t(COLS.find((c) => c[0] === k)[1]), "fam-date")),
-        sortTh("days", `${t("fam_c_status")} · ${t("fam_c_days")}`))),
+        sortTh("days", `${t("fam_c_status")} · ${t("fam_c_days")}`), sortTh("emp", t("fam_c_sponsor")))),
       h("tbody", null, rows.map((x) => h("tr", { class: x.status !== "active" ? "fam-off" : null },
-        h("td", null, h("a", { href: `#/staff/${x.employee_id}?tab=family` }, nm({ name_ar: x.emp_name_ar, name_en: x.emp_name_en })), sub(x.emp_no)),
-        h("td", null, h("a", { href: `#/family/${x.id}`, dir: "auto" }, depName(x)), sub(relationText(x.relation, rel), countryName(x.nationality, getLang()))),
+        h("td", null, codeTag(x.code), h("div", null, h("a", { href: `#/family/${x.id}`, dir: "auto" }, depName(x))), sub(relationText(x.relation, rel), countryName(x.nationality, getLang()))),
         h("td", { class: "fam-visa" }, visaType(x.visa) || "—", x.visa && x.visa.visa_no ? h("div", { class: "fam-sub num", dir: "ltr" }, x.visa.visa_no) : null),
         ...DATE_COLS.map((k) => { const v = COLS.find((c) => c[0] === k)[2](x); return h("td", { class: "num fam-date" }, v ? dmy(v) : "—"); }),
-        h("td", null, h("div", { class: "fam-state" }, statePill(stateOf(x)), x.status !== "active" ? h("span", { class: "badge" }, t("fam_st_" + x.status)) : null, daysPill(x.days_left))))))));
+        h("td", null, h("div", { class: "fam-state" }, statePill(stateOf(x)), x.status !== "active" ? h("span", { class: "badge" }, t("fam_st_" + x.status)) : null, daysPill(x.days_left))),
+        h("td", { class: "fam-sponsor" }, h("span", { class: "dep-code", dir: "ltr" }, x.emp_no || "—"), h("div", null, h("a", { href: `#/staff/${x.employee_id}?tab=family` }, nm({ name_ar: x.emp_name_ar, name_en: x.emp_name_en })))))))));
   };
   // the search looks at the full passport, civil and visa numbers on the server
   let qt = null;
@@ -112,11 +116,26 @@ export async function render(el, params, { me, can, query }) {
         const part = X.rows.slice(i, i + PER);
         pages.push(letterPage(head, logo, [css.cloneNode(true), h("h2", null, subtitle(), h("small", null, ` ${num(X.rows.length)}`)),
           h("table", { class: "rl" }, h("thead", null, h("tr", null, X.head.map((x) => h("th", null, x)))),
-            h("tbody", null, part.map((r) => h("tr", null, r.map((c, j) => h("td", j === r.length - 1 && c !== "" ? { class: c <= 7 ? "d7" : c <= 30 ? "d30" : "dok" } : null, String(c ?? "")))))))]));
+            h("tbody", null, part.map((r) => h("tr", null, r.map((c, j) => h("td", j === DAYS_AT && c !== "" ? { class: c <= 7 ? "d7" : c <= 30 ? "d30" : "dok" } : null, String(c ?? "")))))))]));
       }
       return makePdf(pages, fileName("pdf"), onStep);
     } });
   }
+
+  // records in Staff that may really be family members (added with «Add employee» by mistake): listed only, nothing changes
+  const suspects = h("div");
+  api.get("/api/family-visas/suspects").then((r) => {
+    if (!r.items.length) return;
+    const why = (w) => h("span", { class: `badge ${w.reason === "no_work_data" ? "b-muted" : "b-pending"}` }, t("fam_sus_" + w.reason),
+      w.matches && w.matches.length ? `: ${w.matches.map((m) => `${m.code || ""} ${depName(m)}`.trim()).join("، ")}` : w.text ? `: ${w.text}` : "");
+    suspects.replaceChildren(h("details", { class: "card fam-sus", open: r.items.some((x) => x.strong) },
+      h("summary", null, h("b", null, t("fam_sus_title")), " ", h("span", { class: "badge" }, num(r.items.length))),
+      h("p", { class: "sub" }, t("fam_sus_hint")),
+      h("ul", { class: "list" }, r.items.map((x) => h("li", null,
+        h("a", { href: `#/staff/${x.id}` }, h("span", { class: "dep-code", dir: "ltr" }, x.emp_no || "—"), " ", nm(x)),
+        x.status !== "active" ? h("span", { class: "muted" }, " · ", t("st_" + x.status)) : null,
+        h("div", { class: "why" }, x.why.map(why)))))));
+  }).catch(() => {});
 
   el.append(
     pageHead(t("fam_list_title"),
@@ -124,7 +143,7 @@ export async function render(el, params, { me, can, query }) {
       h("button", { class: "btn", type: "button", onclick: exportPdf }, "📄 ", t("ol_export_pdf"))),
     h("p", { class: "sub" }, t("fam_list_hint")),
     h("div", { class: "filters row fam-filters" }, q, st, within, dept, nat, relSel, h("label", { class: "row" }, showOff, " ", t("fam_show_off")), count),
-    tableBox);
+    tableBox, suspects);
   if (q.value) { try { data = await api.get(`/api/family-visas?q=${encodeURIComponent(q.value.trim())}`); } catch {} }
   draw();
 }

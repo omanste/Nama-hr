@@ -28,6 +28,7 @@ export async function render(el, params, { me, can, query }) {
   const langs = languagesEditor(e.languages);
   const contractTypes = [...new Set([...(settings.contract_types || []), ...(e.contract_type ? [e.contract_type] : [])])];
   const form = h("form", { class: "form", novalidate: true, onsubmit: (ev) => save(ev, form, isNew, e, langs) },
+    isNew ? h("p", { class: "note" }, t("emp_new_family_note")) : null,
     h("section", { class: "card", id: "sec-personal" }, h("h2", null, t("sec_personal")), h("div", { class: "fields" },
       field(t("f_name_ar"), inp("name_ar", { dir: "rtl" }), { req: true }),
       field(t("f_name_en"), inp("name_en", { dir: "ltr" })),
