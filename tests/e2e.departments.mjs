@@ -86,9 +86,11 @@ try {
   await a.click("[data-act=add]");
   assert.match(await a.textContent(".dept-new-row"), /جديد/);
   assert.equal((await a.textContent(".dept-savebar [data-act=save]")).trim(), "حفظ التغييرات (3)");
-  // the save bar stays on screen (above the bottom menu) on a phone
-  const bar = await a.$eval(".dept-savebar", (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight }; });
-  assert.ok(bar.bottom <= bar.vh && bar.top > 0, `save bar visible: ${JSON.stringify(bar)}`);
+  // the save bar is part of the Departments box, at its bottom — not floating over the rows
+  const bar = await a.$eval(".dept-savebar", (el) => { const r = el.getBoundingClientRect(), c = el.closest("section.card").getBoundingClientRect(), t = el.closest("section.card").querySelector(".table-wrap").getBoundingClientRect();
+    return { pos: getComputedStyle(el).position, atBottom: Math.abs(c.bottom - r.bottom) < 2, belowTable: r.top >= t.bottom }; });
+  assert.ok(bar.pos === "static" && bar.atBottom && bar.belowTable, `save bar at the bottom of the box: ${JSON.stringify(bar)}`);
+  await a.$eval(".dept-savebar", (el) => el.scrollIntoView({ block: "end" }));
   assert.ok(await a.$eval("body", (b) => b.scrollWidth <= innerWidth + 1), "phone: no sideways scroll");
   await shot(a, "ar-phone-4-pending");
   await a.click(".dept-savebar [data-act=save]");

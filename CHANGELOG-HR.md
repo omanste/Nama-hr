@@ -37,6 +37,9 @@ are the dates of each change on dev.
 - [General · Fix] Settings: the tabs stay in place | الإعدادات: شريط الأقسام ثابت
   On the Settings page the title and the tabs bar now stay fixed at the top and only the content under them scrolls, so nothing slides behind the tabs — on phone, iPad and computer, in light and dark mode | في صفحة الإعدادات أصبح العنوان وشريط الأقسام ثابتين في الأعلى، ويتحرك المحتوى تحتهما فقط، فلا يمر شيء خلف الشريط — على الجوال والآيباد والكمبيوتر، في الوضعين الفاتح والداكن
   key: settings-fixed-tabs
+- [General · Fix] Departments: the Save / Cancel bar is part of the box | الأقسام: شريط الحفظ والإلغاء جزء من المربع
+  The “Save changes (n)” and “Cancel” bar no longer floats over the departments table: it sits at the bottom of the Departments box, under the table, in Settings and on the Departments page. Saving works as before — one save for all changes, all or nothing | لم يعد شريط «حفظ التغييرات (العدد)» و«إلغاء» يطفو فوق جدول الأقسام: أصبح في أسفل مربع الأقسام تحت الجدول، في الإعدادات وفي صفحة الأقسام. ويعمل الحفظ كما كان — حفظ واحد لكل التغييرات، إما كلها أو لا شيء
+  key: dept-savebar-in-box
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»

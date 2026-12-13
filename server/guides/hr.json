@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.37",
+ "version": "1.38",
  "updated": "2026-12-14",
- "hash": "93751a80f034cadb",
+ "hash": "98ae9bda554e39ac",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الإعدادات: شريط الأقسام ثابت، وشريط حفظ الأقسام في أسفل مربعها",
+   "en": "Settings: the tabs stay in place; the Departments save bar is at the bottom of its box"
+  },
   {
    "ar": "واتساب: iOmniHub عبر الواجهة البرمجية للعملاء (معرّف المستأجر وWABA ورقم المرسل)",
    "en": "WhatsApp: iOmniHub through the customer API (tenant ID, WABA, sender)"
@@ -31,10 +35,6 @@
   {
    "ar": "وثائق الشركات: يعدّلها مدير النظام ومسؤول العلاقات العامة، ويطّلع عليها الرئيس التنفيذي ورئيس مجلس الإدارة فقط، ولا تراها الموارد البشرية",
    "en": "Company documents: Admin and the PRO edit, CEO and Chairman view only, HR does not see them"
-  },
-  {
-   "ar": "متابعة الوثائق ووثائق الشركات (PRO)، ومن يتولّى مهمة مسؤول العلاقات العامة",
-   "en": "Document tracker and company documents (PRO), and who holds the PRO duty"
   }
  ],
  "intro": [
@@ -787,8 +787,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "لا يُحفظ أي تعديل فوراً: الصف المعدَّل يتلوّن، والصف المضاف بـ«+ إضافة قسم» يحمل علامة «جديد»، والقسم المحذوف يُشطب مع زر «تراجع». ثم اضغط «حفظ التغييرات (العدد)» في أسفل الصفحة لحفظ كل شيء دفعة واحدة، أو «إلغاء» للتراجع عن الكل. إن كان في أي صف خطأ يظهر بجانبه ولا يُحفظ شيء حتى تصححه. وعند مغادرة الصفحة قبل الحفظ يُطلب منك التأكيد.",
-        "en": "Nothing is saved straight away: a changed row is highlighted, a row added with “+ Add department” is marked “New”, and a deleted department is struck through with “Undo”. Then tap “Save changes (n)” at the bottom to save everything at once, or “Cancel” to drop it all. If any row has a problem it is shown beside that row and nothing is saved until you fix it. Leaving the page before saving asks first."
+        "ar": "لا يُحفظ أي تعديل فوراً: الصف المعدَّل يتلوّن، والصف المضاف بـ«+ إضافة قسم» يحمل علامة «جديد»، والقسم المحذوف يُشطب مع زر «تراجع». ثم اضغط «حفظ التغييرات (العدد)» في أسفل مربع الأقسام (تحت الجدول) لحفظ كل شيء دفعة واحدة، أو «إلغاء» للتراجع عن الكل. إن كان في أي صف خطأ يظهر بجانبه ولا يُحفظ شيء حتى تصححه. وعند مغادرة الصفحة قبل الحفظ يُطلب منك التأكيد.",
+        "en": "Nothing is saved straight away: a changed row is highlighted, a row added with “+ Add department” is marked “New”, and a deleted department is struck through with “Undo”. Then tap “Save changes (n)” at the bottom of the Departments box (under the table) to save everything at once, or “Cancel” to drop it all. If any row has a problem it is shown beside that row and nothing is saved until you fix it. Leaving the page before saving asks first."
        }
       },
       {
