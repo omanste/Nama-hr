@@ -21,6 +21,11 @@ How to write an entry (one per change, under the day it was made):
 The history before this page existed (26 October – 22 November 2026) was filled in from the project history; its dates
 are the dates of each change on dev.
 
+## 2026-12-14
+- [Profiles · New feature] Recruitment and employment contracts without paper | التوظيف وعقود العمل بدون ورق
+  HR records candidates (the civil ID or passport is read automatically), schedules interviews and the panel scores each candidate blind; HR proposes and the CEO approves; the bilingual contract is filled from the approved template and Settings › Companies, signed by the candidate (link and code), the CEO and the Chairman, stamped and locked with a QR that anyone can verify; the candidate then becomes an employee with the activation link, and the MoL contract is linked later | تسجّل الموارد البشرية المرشحين (تُقرأ البطاقة أو الجواز تلقائياً)، وتحدد المقابلات ويقيّم أعضاء اللجنة كلٌّ على حدة دون رؤية تقييم الآخرين؛ تقترح الموارد البشرية التعيين ويوافق الرئيس التنفيذي؛ يُعبّأ العقد ثنائي اللغة من القالب المعتمد ومن إعدادات الشركات، ويوقّعه المرشح (رابط ورمز) ثم الرئيس التنفيذي ثم رئيس مجلس الإدارة، ويُختم ويُقفل برمز QR يمكن لأي أحد التحقق منه؛ ثم يصبح المرشح موظفاً برابط التفعيل، ويُربط عقد الوزارة لاحقاً
+  key: recruitment-contracts
+
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»
   HR enters only the basics and sends a one-time activation link by WhatsApp or email (or iOmniHub when set up); the employee chooses their own password, fills in their profile with their ID, passport, photo and contacts read automatically, and HR approves it or returns it with a note. No password is ever shown, with reminders and lists for expired links and incomplete profiles | تُدخل الموارد البشرية الأساسيات فقط وترسل رابط تفعيل لمرة واحدة بواتساب أو بالبريد (أو iOmniHub إن كان مضبوطاً)؛ يختار الموظف كلمة مروره ويكمل ملفه بقراءة البطاقة والجواز تلقائياً مع صورته وبيانات الاتصال، ثم تعتمده الموارد البشرية أو تعيده بملاحظة. لا تظهر كلمة مرور لأحد، مع تذكيرات وقوائم للروابط المنتهية والملفات غير المكتملة

@@ -65,6 +65,14 @@ const ROUTES = [
   ["/pantry/menu", "pantry-menu"],
   ["/pantry/reports", "pantry-reports"],
   ["/menu", "menu"],
+  // التوظيف · Recruitment: candidates, interviews, contracts; the candidate signs from a link (no login)
+  ["/recruitment", "recruitment"],
+  ["/recruitment/jobs", "job-descriptions"],
+  ["/candidate/:id", "candidate"],
+  ["/assessment/:id", "assessment"],
+  ["/contract/:id", "contract-edit"],
+  ["/contract-sign/:id", "contract-sign"],
+  ["/sign/:token", "contract-sign", { bare: true, public: true, candidate: true }],
 ].map(([pattern, page, opts = {}]) => {
   const keys = [];
   const re = new RegExp("^" + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return "([^/]+)"; }) + "$");
@@ -97,6 +105,7 @@ function navItems() {
   if (me.orgChart && me.orgChart.view) items.push(["#/org-chart", "nav_org", "org"]); // Admin, HR, management; staff when Admin allows
   if (can.edit()) items.push(["#/departments", "departments", "org"]); // HR and Admin: departments, their Manager and Department head
   if (can.edit()) items.push(["#/family-visas", "fam_list_title", "people"]); // HR and Admin: the staff's family members and their visas
+  if (me.recruitment && me.recruitment.show) items.push(["#/recruitment", "rec_nav", "people", me.recruitment.total]); // HR; the interviewers, the CEO and the Chairman: what waits for them
   if (me.docs && (me.docs.people || me.docs.company)) items.push(["#/doc-tracker", "dt_title", "list"]); // the PRO duty, HR, Admin (and the CEO / Chairman for company documents)
   items.push(["#/calendar", "nav_calendar", "leave"]); // everyone: holidays, occasions, birthdays and their own leave
   if (can.viewAll()) items.push(["#/requests", "rl_title", "list"]); // the requests log (HR / Admin: everyone)

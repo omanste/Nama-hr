@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.34",
- "updated": "2026-12-12",
- "hash": "b30a4a99a91605d7",
+ "version": "1.35",
+ "updated": "2026-12-14",
+ "hash": "7a7434b811fa0de7",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "التوظيف وعقود العمل",
+   "en": "Recruitment and employment contracts"
+  },
   {
    "ar": "موظفون جدد بدون ورق: رابط التفعيل ومراجعة الملف",
    "en": "New employees without paper: activation link, profile review"
@@ -31,10 +35,6 @@
   {
    "ar": "الأقسام: حفظ واحد للصفحة كلها، وحذف القسم أو أرشفته (مدير النظام)",
    "en": "Departments: one Save for the whole page, and delete or archive a department (System Admin)"
-  },
-  {
-   "ar": "رموز أفراد العائلة (NAMA-105-F1)، شجرة العائلة، عمود «الموظف الكفيل»، البحث بالرمز، وقائمة سجلات الموظفين التي قد تكون لأفراد عائلة",
-   "en": "Family member codes (NAMA-105-F1), the family tree, the Sponsoring employee column, search by code, and the list of staff records that may be family members"
   }
  ],
  "intro": [
@@ -1681,6 +1681,119 @@
        "text": {
         "ar": "المفاتيح وكلمات المرور لا تظهر بعد الحفظ. «آخر عمليات النسخ» تعرض كل عملية ونتيجتها، وعند فشل نسخة مجدولة يصل تنبيه لمدير النظام وتُعاد مرة واحدة.",
         "en": "Keys and passwords are never shown after saving. «Recent backups» lists each run and how it ended; when a scheduled one fails, Admin is notified and it is tried once more."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "التوظيف: المرشحون والمقابلات",
+      "en": "Recruitment: candidates and interviews"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "من القائمة «التوظيف»: «إضافة مرشح» (الاسم بالعربية والإنجليزية، الجوال، البريد، الوظيفة، القسم، المصدر). في ملف المرشح ارفع السيرة الذاتية، وارفع البطاقة المدنية أو الجواز فتُقرأ الأسماء والرقم المدني ورقم الجواز والجنسية وتاريخ الميلاد تلقائياً — راجعها وصحّحها قبل الحفظ.",
+        "en": "From the menu «Recruitment»: “Add candidate” (name in Arabic and English, mobile, e-mail, position, department, source). On the candidate's page upload the CV, and upload the civil ID or passport: the names, civil no., passport no., nationality and date of birth are read automatically — check and correct them before saving."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "جديد",
+         "مقابلة",
+         "القائمة المختصرة",
+         "عرض/عقد",
+         "وقّع",
+         "تم التعيين"
+        ],
+        "en": [
+         "New",
+         "Interviewing",
+         "Shortlisted",
+         "Offer/Contract",
+         "Signed",
+         "Hired"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "حدّد المقابلة (الموعد، المكان أو رابط الاجتماع، وأعضاء اللجنة) فيصل إشعار لكل عضو، ويمكن دعوة المرشح برسالة. يقيّم كل عضو من 1 إلى 5 لكل معيار دون أن يرى تقييم غيره حتى يرسل تقييمه، ثم يُقفل. لتصحيح تقييم: «تصحيح» مع ذكر السبب (يُسجَّل). الرفض أو الانسحاب يحتاج سبباً، ويمكن إرسال رسالة اعتذار مهذبة.",
+        "en": "Schedule the interview (time, place or online link, and the panel): each member is notified, and the candidate can be invited by message. Each member scores 1–5 per criterion without seeing the others until they submit; then it is locked. To correct a score: “Correct” with a reason (logged). Rejected or withdrawn needs a reason, and a polite rejection message can be sent."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "قرار التعيين والعقد",
+      "en": "Hiring decision and the contract"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "«اقتراح التعيين» يرسل المرشح ونتائجه إلى الرئيس التنفيذي، فيوافق أو يعيده بملاحظة. بعد الموافقة: «عقد جديد». املأ الشروط (نوع العقد والتواريخ، فترة التجربة، الإشعار، الراتب ومكوناته — يُحسب الإجمالي ويُكتب بالحروف بالعربية والإنجليزية) واختر الوصف الوظيفي.",
+        "en": "“Propose to hire” sends the candidate and the results to the CEO, who approves or returns it with a note. Once approved: “New contract”. Fill in the terms (contract type and dates, probation, notice, salary parts — the total and the total in words in Arabic and English are worked out) and pick the job description."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "كل نص له قيمة بالعربية وأخرى بالإنجليزية. ما يُترجم آلياً يظهر عليه «Auto-translated · مترجم آلياً — review» حتى تؤكّده، ولا يُرسل العقد وفيه حقل فارغ أو غير مؤكَّد — تظهر هذه الحقول في الأعلى. «معاينة» تُظهر العقد بعلامة «DRAFT · مسودة» ودون ختم.",
+        "en": "Every text has an Arabic and an English value. An auto-translated side shows «Auto-translated · مترجم آلياً — review» until you confirm it, and the contract can't be sent while a field is empty or unconfirmed — they are listed at the top. “Preview” shows the contract marked «DRAFT · مسودة», without the stamp."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "المرشح (رابط + رمز)",
+         "الرئيس التنفيذي",
+         "رئيس مجلس الإدارة",
+         "ختم وإقفال"
+        ],
+        "en": [
+         "Candidate (link + code)",
+         "CEO",
+         "Chairman",
+         "Stamp and lock"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«إرسال للتوقيع» يرسل الرابط إلى المرشح، ويصله رمز التحقق عبر واتساب ثم البريد. إن لم يصله: «إظهار الرمز» وأبلغه هاتفياً (يُسجَّل). لكل موقّع أن يعيد العقد بملاحظة، ويصل تذكير بعد يومين. بعد آخر توقيع يُختم العقد ويُقفل بملف PDF ورمز QR للتحقق، ويصبح المرشح موظفاً برقم NAMA ويُرسل له رابط التفعيل المعتاد. بديل ورقي: «طباعة» ثم رفع النسخة الموقّعة.",
+        "en": "“Send for signature” sends the link to the candidate; the code goes by WhatsApp, then e-mail. If it doesn't arrive: “Show code” and give it by phone (logged). Each signer can return the contract with a note; a reminder goes after 2 days. After the last signature the contract is stamped and locked as a PDF with a QR to verify it, and the candidate becomes an employee with a NAMA number and gets the usual activation link. Paper fallback: “Print”, then upload the signed copy."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "عقد الوزارة والتجديد والملحق",
+      "en": "MoL contract, renewal and addendum"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "حتى يُربط عقد وزارة العمل يظهر «عقد الوزارة معلّق · MoL contract pending». ارفع ملف عقد الوزارة في صفحة العقد: تُقرأ أرقام العقد وتصريح العمل ورخصة العمل والمهنة والراتب والتواريخ، ويُفحص الاختلاف مع العقد، ثم «ربط» فتُعاد نسخة بالرمزين مع الإبقاء على الأصل، ويُحفظ التصريح والرخصة في ملف الموظف.",
+        "en": "Until the MoL contract is linked it shows «عقد الوزارة معلّق · MoL contract pending». Upload the MoL contract on the contract page: the contract, work permit and work licence numbers, profession, salary and dates are read and compared with the contract; then “Link” re-issues a copy with both QRs (the original is kept), and the permit and licence go to the profile."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "العقد المقفل: «تجديد» ينشئ C2 بنقرة (العقد غير محدد المدة يبقى C1)، و«ملحق» ينشئ صفحة قصيرة A1 بالتغييرات وتاريخ سريانها، ويمر بالتوقيعات نفسها. القالب وأرقام الشركة: «التوظيف» ← «الإعدادات»؛ القالب الجديد ينتظر موافقة مدير النظام.",
+        "en": "A locked contract: “Renew” makes C2 in one click (an unlimited contract stays C1), and “Addendum” makes a short page A1 with the changes and their effective date, signed the same way. The template and settings: «Recruitment» › “Settings”; a new template waits for Admin's approval."
        }
       }
      ]

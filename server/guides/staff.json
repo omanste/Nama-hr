@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.27",
- "updated": "2026-12-12",
- "hash": "756db3f293cb8690",
+ "version": "1.28",
+ "updated": "2026-12-14",
+ "hash": "aae872cbe6cd9db5",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "عقودي وراتبي",
+   "en": "My contracts and salary"
+  },
   {
    "ar": "موظف جديد: فعّل حسابك وأكمل ملفك",
    "en": "New here: activate your account and complete your profile"
@@ -31,10 +35,6 @@
   {
    "ar": "شجرة العائلة في أعلى تبويب «العائلة» برمز كل فرد وأقرب تاريخ انتهاء",
    "en": "The family tree at the top of the Family tab, with each member's code and nearest expiry"
-  },
-  {
-   "ar": "رصيد الإجازة يظهر بالأيام الكاملة",
-   "en": "Leave balances show in whole days"
   }
  ],
  "intro": [],
@@ -1327,6 +1327,29 @@
         "ar": "أعلى كل دليل إصداره و«آخر تحديث» وقائمة «الجديد». يتحدّث الدليل تلقائياً مع كل تغيير في البوابة.",
         "en": "At the top of each guide: its version, “Last updated” and a “What's new” list. The guide updates by itself with every change to the portal."
        }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "عقودي",
+      "en": "My contracts"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «ملفي» تبويب «العقود»: عقد عملك وملاحقه بملف PDF، وحالة عقد وزارة العمل، وراتبك. لا يرى راتبك إلا أنت والموارد البشرية ومدير النظام والحسابات، وكل اطّلاع يُسجَّل.",
+        "en": "In «My profile», the “Contracts” tab: your employment contract and its addenda as PDF, the MoL contract status, and your salary. Only you, HR, Admin and Accounts see your salary, and every view is logged."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "رمز QR على العقد يفتح صفحة تحقق عامة تُظهر أن العقد صالح دون أي راتب أو بيانات شخصية.",
+        "en": "The QR on the contract opens a public page that shows the contract is valid, without any salary or personal details."
+       },
+       "small": true
       }
      ]
     }

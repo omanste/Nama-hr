@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.18",
- "updated": "2026-12-11",
- "hash": "51942e3f9dbb185f",
+ "version": "1.19",
+ "updated": "2026-12-14",
+ "hash": "0b36b3c915c6ac63",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "المقابلات والتقييم وتوقيع العقود",
+   "en": "Interviews, assessments and signing contracts"
+  },
   {
    "ar": "الدوام المرن الكامل: ساعات ناقصة بدلاً من التأخير",
    "en": "Fully flexible shift: short hours instead of late"
@@ -31,10 +35,6 @@
   {
    "ar": "تقويم إجازات الفريق و«في إجازة الآن» والتذكير قبل الإجازة",
    "en": "Team leave calendar, On leave now and the reminder before leave"
-  },
-  {
-   "ar": "تقرير الحضور: الاسم يفتح الكشف للفترة نفسها",
-   "en": "Attendance report: a name opens the sheet for the same period"
   }
  ],
  "intro": [
@@ -777,6 +777,36 @@
         "ar": "يتحدّث الدليل مع كل تغيير في البوابة. وجّه فريقك إلى «دليل الاستخدام» ليجد كل منهم دليله.",
         "en": "The guide updates with every change to the portal. Point your team to “User guides” — each finds their own guide there."
        }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "المقابلات والتقييم وتوقيع العقود",
+      "en": "Interviews, assessments and signing contracts"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "إذا كنت عضواً في لجنة مقابلة يصلك إشعار، وتجد التقييم في «التوظيف». أعطِ لكل معيار درجة من 1 إلى 5 مع تعليق، ثم التوصية (تعيين · ربما · رفض)، واحفظ مسودة أو «إرسال». لا ترى تقييم الآخرين قبل إرسال تقييمك، وبعد الإرسال يُقفل.",
+        "en": "If you are on an interview panel you get a notification and find the assessment under «Recruitment». Give each criterion 1–5 with a comment, then the recommendation (hire · maybe · reject), and save a draft or “Submit”. You don't see the others' scores before you submit, and it is locked after."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الرئيس التنفيذي يوافق على اقتراح التعيين أو يعيده بملاحظة من «التوظيف». الرئيس التنفيذي ثم رئيس مجلس الإدارة يوقّعان العقد من «التوظيف» ← «عقود بانتظار توقيعك»: اقرأ العقد، وقّع بإصبعك أو بالفأرة، ضع علامة الموافقة، ثم «توقيع» — أو أعده بملاحظة.",
+        "en": "The CEO approves a hiring proposal or returns it with a note from «Recruitment». The CEO, then the Chairman, sign the contract from «Recruitment» › “Contracts to sign”: read it, sign with a finger or the mouse, tick the approval, then “Sign” — or return it with a note."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "المديرون لا يرون الرواتب.",
+        "en": "Managers never see salaries."
+       },
+       "small": true
       }
      ]
     }

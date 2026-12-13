@@ -649,12 +649,15 @@ export function registerContracts(api, ctx) {
       changes = b.changes.slice(0, 30).map((x) => ({ label: pair(x.label), old: pair(x.old), new: pair(x.new) }));
     }
     // auto-translation of the sides left empty
+    // HR's Translate button asks for named fields even when auto-translation is off: the result is marked the same way
     const auto = recSettings(db).translate.auto && b.translate !== false;
+    const only = Array.isArray(b.translate_keys) ? new Set(b.translate_keys.map(String)) : null;
     const failed = [];
-    if (auto) {
+    if (auto || only) {
       const jobs = [];
       for (const [k, v] of Object.entries(f.text)) {
         if (!BI[k] || !BI[k].ai) continue;
+        if (!auto && !only.has(k)) continue;
         const from = v.ar && !v.en ? "ar" : v.en && !v.ar ? "en" : null;
         if (!from) continue;
         const to = from === "ar" ? "en" : "ar";
@@ -1028,7 +1031,7 @@ export function registerContracts(api, ctx) {
         mol_pending: c.status === "locked" && c.kind === "contract" && !c.mol_file_id }));
     const cand = db.prepare("SELECT id FROM rec_candidates WHERE employee_id=?").get(emp.id);
     send(req, res, 200, { items: seesSalary(req.sess, emp.id) ? rows : rows.map(({ id, kind, number, status, mol_pending, mol_data, locked_at }) => ({ id, kind, number, status, mol_pending, mol_data, locked_at })),
-      candidate_id: isHr(req.sess) && cand ? cand.id : null, can_salary: seesSalary(req.sess, emp.id), can_mol: isHr(req.sess) || isPro(req.sess), can_edit: isHr(req.sess) });
+      candidate_id: isHr(req.sess) && cand ? cand.id : null, can_salary: seesSalary(req.sess, emp.id), can_mol: isHr(req.sess) || isPro(req.sess), can_mol_file: isHr(req.sess) || isPro(req.sess) || (req.sess.employee && req.sess.employee.id === emp.id), can_edit: isHr(req.sess) });
   });
   api.get("/api/employees/:id/salary", (req, res) => {
     const emp = getEmployee(db, req.params.id);

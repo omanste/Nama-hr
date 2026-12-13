@@ -10,6 +10,8 @@ import { geoHelp } from "../geo-help.js";
 import { accrualSettingsCard, switchCard } from "../accrual.js";
 import { allowanceCard, recalcCard } from "../perm-allowance.js";
 import { offsiteCards } from "../offsite.js";
+import { companiesTab } from "../company-settings.js";
+import { recruitmentTab } from "../rec-settings.js";
 
 export async function render(el, p, { can, me, query }) {
   if (!can.admin()) throw { status: 403 };
@@ -79,12 +81,15 @@ export async function render(el, p, { can, me, query }) {
       h("p", { class: "sub" }, t("pt_daily_email_hint")),
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { pantry_daily_email: pantrySwitch.checked })) }, t("save"))))],
     leave: () => [accrualSettingsCard(settings, save), switchCard({ me, settings })],
+    companies: () => [companiesTab()],
+    recruitment: () => [recruitmentTab()],
     ai: () => [aiTab()],
     whatsapp: () => [waTab()],
     backup: () => [...offsiteCards({ query }), backupCard(), restoreCard()],
   };
   // old links to a card (#/settings with a card id) and the tab in the address: #/settings/<tab>
   const CARD_TAB = { offsite: "backup", "org-chart": "org", "leave-accrual": "leave", "accrual-switch": "leave", "leave-remind": "org", pantry: "pantry", verify: "attendance", "perm-allowance": "attendance", "perm-recalc": "attendance", shifts: "attendance", relations: "lists", "family-relations": "lists", "family-alerts": "lists" };
+  if (!p.tab && query && query.get("tab")) p = { ...p, tab: query.get("tab") }; // an old link: #/settings?tab=…
   const tab = TABS[p.tab] ? p.tab : CARD_TAB[p.tab] || "org";
   const cards = TABS[tab]();
   const panel = h("div", { class: "st-panel", role: "tabpanel", id: "st-panel" }, h("p", { class: "sub st-intro" }, t(`st_${tab}_hint`)), cards);
@@ -105,7 +110,7 @@ export async function render(el, p, { can, me, query }) {
   strip.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "center" });
   if (p.tab && CARD_TAB[p.tab]) document.getElementById(p.tab)?.scrollIntoView({ block: "start" });
 }
-const TAB_ICON = { org: "🏢", attendance: "🕘", lists: "📅", leave: "🌴", pantry: "☕", ai: "🤖", whatsapp: "💬", backup: "💾" };
+const TAB_ICON = { companies: "🏛️", recruitment: "🤝", org: "🏢", attendance: "🕘", lists: "📅", leave: "🌴", pantry: "☕", ai: "🤖", whatsapp: "💬", backup: "💾" };
 
 /** How many days before an approved leave starts its manager and department head are reminded (default 2). */
 function leaveRemindCard(settings, save) {

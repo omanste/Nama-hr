@@ -1,0 +1,192 @@
+// End-to-end (Playwright): recruitment and the employment contract. HR (English, computer) sees the candidate; an
+// interviewer (Arabic, phone) scores 1–5 and submits; the CEO approves the hiring proposal; HR opens the contract draft;
+// the candidate (Arabic, phone) opens the link, gets the code (e-mail here), reads, draws the signature and signs; the
+// CEO and then the Chairman sign in the portal; the contract is locked and the profile shows the Contracts tab;
+// Settings › Companies and Settings › Recruitment open for Admin. A made-up template, company and people only.
+// Run: npm run test:e2e   (SHOTS=<dir> also saves screenshots)
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import { boot, adminClient, makePerson } from "./helpers.mjs";
+import { setTransport } from "../server/notify.mjs";
+import { makeTemplate } from "./fixtures/contract-template.mjs";
+import { pdfEngine } from "../server/docx.mjs";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const SHOTS = process.env.SHOTS || "";
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const engine = await pdfEngine();
+const mails = [];
+setTransport(async (m) => { mails.push(m); });
+const t = await boot({ FAKE_TODAY: "2026-12-13" });
+const browser = await chromium.launch();
+const pageErrors = [];
+try {
+  const admin = await adminClient(t.base);
+  const dep = await admin.post("/api/departments", { name_ar: "المبيعات", name_en: "Sales" });
+  const deptId = dep.data.department ? dep.data.department.id : dep.data.id;
+  const mk = (no, ar, en, role) => makePerson(t.base, admin, { emp_no: no, name_ar: ar, name_en: en, join_date: "2022-01-01" }, role);
+  const hr = await mk("NAMA-901", "موارد تجريبي", "Test HR", "hr");
+  const ceo = await mk("NAMA-902", "رئيس تنفيذي تجريبي", "Test CEO", "ceo");
+  const chair = await mk("NAMA-903", "رئيس مجلس تجريبي", "Test Chairman", "chairman");
+  const iv = await mk("NAMA-904", "مقابل تجريبي", "Test Interviewer", "staff");
+  const pass = (p) => "Passw0rd!" + p.emp.id;
+
+  // set-up through the API: the company profile, the template (Admin's first upload is approved), the candidate
+  let r = await admin.put("/api/company-profiles", { items: [{ key: "main", name_ar: "شركة تجريبية", name_en: "Sample Test Co", legal_name_en: "Sample Test Co LLC", cr: "0000001",
+    registered_address_ar: "مسقط", registered_address_en: "Muscat", phone: "+968 2400 0000", email: "jobs@example.test", ceo_employee_id: ceo.emp.id, chairman_employee_id: chair.emp.id }] });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  r = await admin.upload("/api/recruitment/template", makeTemplate(), DOCX);
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  r = await hr.c.post("/api/candidates", { name_ar: "مرشح تجريبي", name_en: "Test Candidate", mobile: "91234567", email: "cand@example.test", position_ar: "مسؤول مبيعات", position_en: "Sales officer", department_id: deptId, source: "referral" });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  const cand = r.data.candidate;
+  r = await hr.c.post(`/api/candidates/${cand.id}/interviews`, { at: "2026-12-14T10:00", place: "Head office", panel: [iv.emp.id] });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  const ivId = r.data.id;
+
+  const open = async (lang, viewport) => {
+    const ctx = await browser.newContext({ viewport });
+    await ctx.addInitScript((l) => localStorage.setItem("hr_lang", l), lang);
+    await ctx.route("https://wa.me/**", (x) => x.fulfill({ status: 200, contentType: "text/html", body: "<p>WhatsApp</p>" }));
+    const p = await ctx.newPage();
+    p.on("pageerror", (e) => pageErrors.push(e.message));
+    return p;
+  };
+  const signIn = async (p, user, pw, lang) => {
+    await p.goto(`${t.base}/#/login`);
+    await p.fill("#u", user); await p.fill("#p", pw); await p.click("button[type=submit]");
+    await p.waitForSelector("header.top");
+    if ((await p.getAttribute("html", "lang")) !== lang) { await p.click("header button.lang-btn"); await p.waitForFunction((l) => document.documentElement.lang === l, lang); }
+  };
+  const shot = async (p, name) => { if (SHOTS) { await p.waitForTimeout(300); await p.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); } };
+  const draw = async (p) => {
+    const box = await (await p.waitForSelector("canvas.sign-pad-canvas")).boundingBox();
+    await p.mouse.move(box.x + 20, box.y + box.height / 2); await p.mouse.down();
+    for (let i = 1; i <= 10; i++) await p.mouse.move(box.x + 20 + i * 20, box.y + box.height / 2 + (i % 2 ? 15 : -15));
+    await p.mouse.up();
+  };
+  const phone = { width: 390, height: 844 }, desk = { width: 1366, height: 900 };
+
+  // 1. HR, English, computer: the Recruitment menu and the candidate list
+  const h = await open("en", desk);
+  await signIn(h, "nama-901", pass(hr), "en");
+  assert.ok(await h.isVisible("nav a[href='#/recruitment']"), "the Recruitment menu");
+  await h.goto(`${t.base}/#/recruitment`);
+  await h.waitForSelector("[data-act=add-candidate]");
+  await h.waitForSelector(`text=Test Candidate`);
+  for (const k of ["candidates", "interviews", "contracts", "settings"]) assert.ok(await h.isVisible(`[data-tab=${k}]`), k);
+  await shot(h, "en-desktop-1-candidates");
+  await h.goto(`${t.base}/#/candidate/${cand.id}`);
+  await h.waitForSelector("text=Sales officer");
+  await shot(h, "en-desktop-2-candidate");
+
+  // 2. the interviewer, Arabic, phone: scores 1–5 for each criterion and submits
+  const i = await open("ar", phone);
+  await signIn(i, "nama-904", pass(iv), "ar");
+  await i.goto(`${t.base}/#/assessment/${ivId}`);
+  await i.waitForSelector("[data-criterion]");
+  for (const c of await i.$$eval("[data-criterion]", (xs) => [...new Set(xs.map((x) => x.dataset.criterion))])) await i.click(`[data-criterion="${c}"] [data-score="4"]`);
+  await i.click("[data-rec=hire]");
+  await shot(i, "ar-phone-3-assessment");
+  await i.click("[data-act=submit]");
+  await i.click("dialog[open] button[type=submit]");
+  await i.waitForFunction(async () => !document.querySelector("[data-act=submit]"));
+  const a = (await iv.c.get(`/api/interviews/${ivId}/assessment`)).data.assessment;
+  assert.ok(a && a.submitted_at, "submitted"); assert.equal(a.recommendation, "hire");
+  await shot(i, "ar-phone-4-assessment-locked");
+
+  // 3. HR proposes; the CEO approves on the Recruitment page
+  r = await hr.c.post(`/api/candidates/${cand.id}/propose`, { summary: "Strong candidate" });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  const c = await open("en", desk);
+  await signIn(c, "nama-902", pass(ceo), "en");
+  await c.goto(`${t.base}/#/recruitment`);
+  await c.waitForSelector("[data-act=approve]");
+  await shot(c, "en-desktop-5-ceo-proposal");
+  await c.click("[data-act=approve]");
+  await c.click("dialog[open] button[type=submit]");
+  await c.waitForFunction(() => !document.querySelector("[data-act=approve]"));
+  assert.equal((await hr.c.get(`/api/candidates/${cand.id}`)).data.candidate.status, "offer");
+
+  // 4. HR drafts the contract and opens it
+  r = await hr.c.post(`/api/candidates/${cand.id}/contracts`, {});
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  const k = r.data.contract;
+  r = await hr.c.put(`/api/contracts/${k.id}`, {
+    person: { civil_id: "98765432", passport_no: "Z1234567", dob: "1990-02-15", nationality: "IN" }, start_date: "2027-01-03",
+    terms: { department_id: deptId, salary: { basic: 1000, housing: 200, transport: 50.5 }, shift: 5, probation_months: 3 },
+    text: { job_duties: { ar: "متابعة العملاء", en: "Following up clients" }, benefits: { ar: "تأمين طبي", en: "Medical insurance" } } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.checks.ok, true, JSON.stringify(r.data.checks));
+  await h.goto(`${t.base}/#/contract/${k.id}`);
+  await h.waitForSelector(`text=${k.draft_ref}`);
+  await shot(h, "en-desktop-6-contract-draft");
+
+  if (!engine) console.log("# SKIP signing: LibreOffice not installed");
+  else {
+    r = await hr.c.post(`/api/contracts/${k.id}/send`, {});
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    const token = r.data.token;
+
+    // 5. the candidate, Arabic, phone: the link, the code, read, sign
+    const p = await open("ar", phone);
+    await p.goto(`${t.base}/#/sign/${token}`);
+    await p.waitForSelector(".ct-sign-card");
+    mails.length = 0;
+    await p.click(".ct-sign-card button.btn.block:not([type=submit])");
+    await p.waitForFunction(() => /\S/.test(document.querySelector(".ct-sign-card [aria-live]")?.textContent || ""));
+    const code = /(\d{6})/.exec(mails.find((m) => m.to === "cand@example.test").text)[1];
+    await p.fill("input[name=code]", code);
+    await shot(p, "ar-phone-7-code");
+    await p.click(".ct-sign-card button[type=submit]");
+    await draw(p);
+    await p.check("#ct-agree");
+    await shot(p, "ar-phone-8-sign");
+    await p.click(".ct-sign-card button.btn.primary.block");
+    await p.waitForFunction(() => !document.querySelector("canvas.sign-pad-canvas"));
+    await shot(p, "ar-phone-9-signed");
+
+    // 6. the CEO, then the Chairman, sign in the portal
+    for (const [pg, who] of [[c, null], [await open("ar", phone), chair]]) {
+      if (who) await signIn(pg, "nama-903", pass(chair), "ar");
+      await pg.goto(`${t.base}/#/contract-sign/${k.id}`);
+      await pg.waitForSelector("canvas.sign-pad-canvas");
+      await draw(pg);
+      await pg.check("#ct-agree");
+      await pg.click("button.btn.primary:has-text('✍️')");
+      await pg.waitForFunction(() => !document.querySelector("canvas.sign-pad-canvas"), null, { timeout: 120000 });
+      await shot(pg, who ? "ar-phone-11-chairman-signed" : "en-desktop-10-ceo-signed");
+    }
+    const done = (await hr.c.get(`/api/contracts/${k.id}`)).data.contract;
+    assert.equal(done.status, "locked", JSON.stringify({ status: done.status, step: done.step }));
+    assert.match(done.number, /^NAMA-\d{3}-C1$/);
+
+    // 7. the new employee's profile: the Contracts tab
+    await h.goto(`${t.base}/#/staff/${done.employee_id}?tab=contracts`);
+    await h.waitForSelector(`text=${done.number}`);
+    await shot(h, "en-desktop-12-profile-contracts");
+    // the public verify page says "not valid" for a made-up token
+    const v = await (await fetch(`${t.base}/v/${"A".repeat(32)}`)).text();
+    assert.match(v, /Not valid/);
+  }
+
+  // 8. Admin: Settings › Companies (letterhead preview) and Settings › Recruitment
+  const ad = await open("en", desk);
+  await signIn(ad, "admin", "NewAdmin#2026", "en");
+  {
+    await ad.goto(`${t.base}/#/settings/companies`);
+    await ad.waitForSelector("text=Sample Test Co");
+    await shot(ad, "en-desktop-13-settings-companies");
+    await ad.goto(`${t.base}/#/settings/recruitment`);
+    await ad.waitForSelector(".rset-wrap section.card h2");
+    await shot(ad, "en-desktop-14-settings-recruitment");
+  }
+  assert.deepEqual(pageErrors, [], "no script errors on any page");
+  console.log("e2e recruitment: ok");
+} finally {
+  setTransport(undefined);
+  await browser.close();
+  await t.close();
+}

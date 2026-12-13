@@ -60,7 +60,7 @@ async function identityDialog(e, why = null) {
   const cur = (await api.get(`/api/employees/${e.id}`)).employee; // the latest, after any update from a document
   const F = [["civil_id", { dir: "ltr", inputmode: "numeric", maxlength: 12 }], ["civil_id_expiry", { type: "date" }], ["passport_no", { dir: "ltr", maxlength: 20 }],
     ["passport_expiry", { type: "date" }], ["visa_no", { dir: "ltr", inputmode: "numeric", maxlength: 15 }], ["visa_expiry", { type: "date" }], ["arrival_date", { type: "date" }],
-    ["work_permit_no", { dir: "ltr", maxlength: 20 }], ["work_permit_expiry", { type: "date" }]];
+    ["work_permit_no", { dir: "ltr", maxlength: 20 }], ["work_permit_expiry", { type: "date" }], ["work_licence_no", { dir: "ltr", maxlength: 20 }], ["work_licence_expiry", { type: "date" }]];
   const inputs = Object.fromEntries(F.map(([k, a]) => [k, h("input", { name: k, value: cur[k] || "", ...a })]));
   let saved = null; // resolves with what was saved (null if cancelled)
   return new Promise((resolve) => {
@@ -73,7 +73,7 @@ async function identityDialog(e, why = null) {
 const MOL_FIELDS = ["civil_id", "name_en", "name_ar", "gender", "nationality", "dob", "civil_id_expiry", "passport_no", "passport_expiry",
   "visa_no", "visa_expiry", "arrival_date", "work_permit_no", "work_permit_expiry", "mol_occupation"];
 /** Shown on the profile only when filled (most Omani staff have no visa or work permit). */
-const MOL_ONLY = ["f_visa_no", "f_arrival_date", "f_work_permit_no", "f_work_permit_expiry", "f_mol_occupation"];
+const MOL_ONLY = ["f_visa_no", "f_arrival_date", "f_work_permit_no", "f_work_permit_expiry", "f_work_licence_no", "f_work_licence_expiry", "f_mol_occupation"];
 /** Documents that expire and get reminders 30 days before. */
 const EXPIRING = ["civil_id", "passport", "visa", "mol_worker"]; // the worker details: the work permit's expiry
 /** Set or correct a document's expiry date (it drives the reminders). */
@@ -247,6 +247,8 @@ export async function render(el, params, { me, can, opts, query }) {
         ["f_visa_expiry", e.visa_expiry ? h("span", null, dmy(e.visa_expiry), " ", expiryBadge(e.visa_expiry)) : null],
         ["f_arrival_date", e.arrival_date && dmy(e.arrival_date)], ["f_work_permit_no", e.work_permit_no && h("span", { dir: "ltr" }, e.work_permit_no)],
         ["f_work_permit_expiry", e.work_permit_expiry ? h("span", null, dmy(e.work_permit_expiry), " ", expiryBadge(e.work_permit_expiry)) : null],
+        ["f_work_licence_no", e.work_licence_no && h("span", { dir: "ltr" }, e.work_licence_no)],
+        ["f_work_licence_expiry", e.work_licence_expiry ? h("span", null, dmy(e.work_licence_expiry), " ", expiryBadge(e.work_licence_expiry)) : null],
         ["f_mol_occupation", tx(e.mol_occupation)]].filter(([k, v]) => v || !MOL_ONLY.includes(k)), "job-facts")),
       h("section", { class: "card wide-facts", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_contact")), badgeIfPending(p, "contact"),
           mayUpload ? h("button", { class: "btn small", type: "button", onclick: () => contactDialog(e, can.edit()) }, t("edit")) : null),
@@ -307,8 +309,10 @@ function requestTabs(el, e, start, me) {
   const head = el.querySelector(".profile-head"); if (!head) return;
   const after = [...el.children].slice([...el.children].indexOf(head) + 1);
   const filePanel = h("div", { class: "pt-panel" }, ...after), reqPanel = h("div", { class: "pt-panel", hidden: true }), orgPanel = h("div", { class: "pt-panel", hidden: true });
-  const famPanel = h("div", { class: "pt-panel", hidden: true });
-  let loaded = false, orgLoaded = false, famLoaded = false;
+  const famPanel = h("div", { class: "pt-panel", hidden: true }), ctPanel = h("div", { class: "pt-panel", hidden: true });
+  let loaded = false, orgLoaded = false, famLoaded = false, ctLoaded = false;
+  // the Contracts tab: HR, Admin, Accounts, the PRO and the person themself (the salary: never managers — the server checks)
+  const ctTab = !!(me && ((me.employee && me.employee.id === e.id) || ["hr", "admin", "accounts"].includes(me.user.role) || me.pro));
   // the Family tab: the person themself, HR and Admin only (nobody else sees a family — the server checks too)
   const famTab = !!(me && ((me.employee && me.employee.id === e.id) || ["hr", "admin"].includes(me.user.role)));
   // the Organization chart tab: for those who see the chart as HR, Admin or management (not staff through Admin's switch)
@@ -316,7 +320,11 @@ function requestTabs(el, e, start, me) {
   const tabs = h("div", { class: "seg pt-tabs", role: "tablist" });
   const show = (k, keep = true) => {
     if (keep) keepQuery({ tab: k === "profile" ? null : k }); // the tab in the address: Back returns to it
-    filePanel.hidden = k !== "profile"; reqPanel.hidden = k !== "requests"; orgPanel.hidden = k !== "org"; famPanel.hidden = k !== "family";
+    filePanel.hidden = k !== "profile"; reqPanel.hidden = k !== "requests"; orgPanel.hidden = k !== "org"; famPanel.hidden = k !== "family"; ctPanel.hidden = k !== "contracts";
+    if (k === "contracts" && !ctLoaded) {
+      ctLoaded = true; ctPanel.append(h("div", { class: "loading" }, t("loading")));
+      import("../profile-contracts.js").then((m) => m.contractsPanel(e, me)).then((x) => ctPanel.replaceChildren(x)).catch((er) => { ctLoaded = false; ctPanel.replaceChildren(empty(errText(er))); });
+    }
     if (k === "family" && !famLoaded) {
       famLoaded = true; famPanel.append(h("div", { class: "loading" }, t("loading")));
       import("../family.js").then((m) => m.familyPanel(e)).then((x) => famPanel.replaceChildren(x)).catch((er) => { famLoaded = false; famPanel.replaceChildren(empty(errText(er))); });
@@ -328,8 +336,8 @@ function requestTabs(el, e, start, me) {
       import("../org-place.js").then((m) => m.orgPlace(e.id)).then((x) => orgPanel.replaceChildren(x)).catch((er) => { orgLoaded = false; orgPanel.replaceChildren(empty(errText(er))); });
     }
   };
-  tabs.append(...["profile", ...(famTab ? ["family"] : []), "requests", ...(orgTab ? ["org"] : [])].map((k) => h("button", { type: "button", role: "tab", class: "btn small", "data-k": k, onclick: () => show(k) }, t("pt_" + k))));
-  head.after(tabs, filePanel, famPanel, reqPanel, orgPanel);
+  tabs.append(...["profile", ...(famTab ? ["family"] : []), "requests", ...(ctTab ? ["contracts"] : []), ...(orgTab ? ["org"] : [])].map((k) => h("button", { type: "button", role: "tab", class: "btn small", "data-k": k, onclick: () => show(k) }, t("pt_" + k))));
+  head.after(tabs, filePanel, famPanel, reqPanel, ctPanel, orgPanel);
   async function loadHistory() {
     reqPanel.append(h("div", { class: "loading" }, t("loading")));
     try {
@@ -347,7 +355,7 @@ function requestTabs(el, e, start, me) {
           h("li", null, h("b", null, by(x)), " · ", t("ev_" + x.action), " · ", h("span", { class: "muted" }, dateTime(x.at)), h("div", null, x.comment)))) : null))) : empty(t("rl_no_requests")));
     } catch (er) { reqPanel.replaceChildren(empty(errText(er))); }
   }
-  show(start === "requests" ? "requests" : start === "org" && orgTab ? "org" : start === "family" && famTab ? "family" : "profile", false);
+  show(start === "requests" ? "requests" : start === "org" && orgTab ? "org" : start === "family" && famTab ? "family" : start === "contracts" && ctTab ? "contracts" : "profile", false);
 }
 
 /** A small tag when a bilingual field was written in the other language only (so the English page shows Arabic, or the reverse). */
