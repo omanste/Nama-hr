@@ -9,7 +9,7 @@ import { render as rerender } from "./app.js";
 
 const STEPS = ["interviews", "ceo_approval", "ceo_sign", "chairman_sign"];
 const VIEWERS = ["hr", "admin", "ceo", "chairman", "interviewers", "hiring_manager"];
-const MSGS = [["invite", "{name} {position} {when} {place}"], ["sign", "{name} {link}"], ["otp", "{code}"], ["reject", "{name} {position}"]];
+const MSGS = [["invite", "{name} {position} {when} {place}"], ["reminder", "{name} {position} {when} {place}"], ["sign", "{name} {link}"], ["otp", "{code}"], ["reject", "{name} {position}"]];
 
 function markDirty(card) {
   const mark = () => { if (!card.classList.contains("dirty")) { card.classList.add("dirty"); card.querySelector("h2")?.append(h("span", { class: "badge b-pending st-dirty" }, t("st_unsaved"))); } };
@@ -91,7 +91,8 @@ function stepsCard(s) {
     saveRow(() => put({ steps: Object.fromEntries(boxes.map(([k, b]) => [k, b.checked])) }))));
 }
 
-// the interview places: Arabic and English, active or not (no delete: a place in use stays readable), one default
+// the interview places: Arabic and English, the Google Maps link (sent to the candidate with the place), active or not
+// (no delete: a place in use stays readable), one default
 function placesCard(s) {
   const list = h("div", { class: "rset-rows", "data-places": "" });
   const row = (p = {}) => {
@@ -101,7 +102,8 @@ function placesCard(s) {
       h("input", { name: "ar", value: p.ar || "", placeholder: t("rset_place_ar"), "aria-label": t("rset_place_ar"), dir: "rtl" }),
       h("input", { name: "en", value: p.en || "", placeholder: t("rset_place_en"), "aria-label": t("rset_place_en"), dir: "ltr" }),
       h("label", { class: "row rset-mini" }, act, t("rset_place_active")),
-      h("label", { class: "row rset-mini" }, def, t("rset_place_default")));
+      h("label", { class: "row rset-mini" }, def, t("rset_place_default")),
+      h("input", { name: "maps", type: "url", value: p.maps || "", placeholder: `${t("rset_place_maps")} · https://maps.app.goo.gl/…`, "aria-label": t("rset_place_maps"), dir: "ltr", class: "rset-maps" }));
     r.addEventListener("input", () => r.classList.remove("invalid"));
     list.append(r);
     return r;
@@ -111,10 +113,12 @@ function placesCard(s) {
   const save = () => {
     err.textContent = "";
     const rows = [...list.children], read = rows.map((r) => ({ id: r.dataset.place || undefined, ar: r.querySelector("[name=ar]").value.trim(), en: r.querySelector("[name=en]").value.trim(),
-      active: r.querySelector("[name=active]").checked, default: r.querySelector("[name=place_default]").checked }));
+      maps: r.querySelector("[name=maps]").value.trim(), active: r.querySelector("[name=active]").checked, default: r.querySelector("[name=place_default]").checked }));
     // a row left empty: named and marked red (a new empty row is just dropped)
     const bad = read.findIndex((p, i) => !p.ar && !p.en && rows[i].dataset.place);
     if (bad >= 0) { rows[bad].classList.add("invalid"); err.textContent = t("rset_place_need"); rows[bad].querySelector("input").focus(); return; }
+    const badMaps = read.findIndex((p) => p.maps && !/^https?:\/\/\S+\.\S+$/i.test(p.maps));
+    if (badMaps >= 0) { rows[badMaps].classList.add("invalid"); err.textContent = t("rset_place_maps_bad"); rows[badMaps].querySelector("[name=maps]").focus(); return; }
     put({ places: read.filter((p) => p.ar || p.en) });
   };
   return markDirty(h("section", { class: "card", id: "rec-places" }, h("h2", null, "📍 ", t("rset_places")), h("p", { class: "sub" }, t("rset_places_hint")),

@@ -17,7 +17,9 @@ import { tx, nowIso, getSetting, setSetting } from "./db.mjs";
 import { send, sendRaw, readJson, readBody, HttpError } from "./http.mjs";
 import { audit } from "./audit.mjs";
 import { notify, hrTeam, sendMail, mailReady } from "./notify.mjs";
-import { waSend, waPublic } from "./whatsapp.mjs";
+import { waSend, waSendPurpose, waPublic } from "./whatsapp.mjs";
+import { whenText } from "./when-text.mjs";
+import { addDays } from "./leave.mjs";
 import { cleanPhone } from "./phone.mjs";
 import { cleanEmail, EMAIL_RE, getEmployee } from "./employees.mjs";
 import { aiActive, aiTranslate, AiError, seal } from "./ai.mjs";
@@ -45,8 +47,10 @@ export const REC_DEFAULTS = {
   stamp_annexes: 3, // the stamp goes next to the company representative's signature in the first N annexes
   policies: ["", "", "", "", "", "", "", ""], // the version of each Annex 4 policy
   messages: {
-    invite_ar: "عزيزي/عزيزتي {name}،\nندعوك لمقابلة لوظيفة {position} يوم {when} في {place}.\nمع التحية، الموارد البشرية",
-    invite_en: "Dear {name},\nYou are invited to an interview for the {position} position on {when} at {place}.\nRegards, HR",
+    invite_ar: "عزيزي/عزيزتي {name}،\nندعوك لمقابلة لوظيفة {position}.\nالموعد: {when}\nالمكان: {place}\nمع التحية، الموارد البشرية",
+    invite_en: "Dear {name},\nYou are invited to an interview for the {position} position.\nWhen: {when}\nWhere: {place}\nRegards, HR",
+    reminder_ar: "عزيزي/عزيزتي {name}،\nتذكير بمقابلتك لوظيفة {position} غداً.\nالموعد: {when}\nالمكان: {place}\nمع التحية، الموارد البشرية",
+    reminder_en: "Dear {name},\nA reminder of your interview for the {position} position tomorrow.\nWhen: {when}\nWhere: {place}\nRegards, HR",
     reject_ar: "عزيزي/عزيزتي {name}،\nنشكرك على اهتمامك بوظيفة {position} ووقتك معنا. نأسف لإبلاغك بأنه لن يتم المضي في طلبك حالياً، ونتمنى لك التوفيق.",
     reject_en: "Dear {name},\nThank you for your interest in the {position} position and for your time. We regret that we will not be taking your application further at this time, and we wish you every success.",
     sign_ar: "عزيزي/عزيزتي {name}،\nعقد العمل الخاص بك جاهز للتوقيع. افتح الرابط وأدخل الرمز الذي يصلك على هاتفك:\n{link}\nالرابط صالح لمدة 7 أيام.",
@@ -58,7 +62,7 @@ export const REC_DEFAULTS = {
   glossary: [{ ar: "صاحب العمل", en: "the Employer" }, { ar: "العامل", en: "the Employee" }, { ar: "فترة التجربة", en: "probation period" }, { ar: "الأجر الأساسي", en: "basic salary" }],
   template_file_id: null, // the approved version in use
   template_versions: [], // [{ file_id, version, sha256, uploaded_by, uploaded_at, approved_by, approved_at, status: pending|approved|retired }]
-  places: [], // the interview places: [{ id, ar, en, active, default }] (one default)
+  places: [], // the interview places: [{ id, ar, en, maps, active, default }] (one default; maps: its Google Maps link)
   recaptcha: { site_key: "", secret: null }, // the public application form's reCAPTCHA (v2): the secret sealed, never in the repository
 };
 /** An interview place's text: «نماء HQ - المكتب الرئيسي · Nama HQ - Head office». */
@@ -158,9 +162,67 @@ export async function messageCandidate(ctx, cand, kind, vars = {}) {
   const d = String(cand.mobile || "").replace(/\D/g, "");
   return { via, text, wa_url: d.length >= 8 ? `https://wa.me/${d}?text=${encodeURIComponent(text)}` : null };
 }
+
+/** The candidate's message language: as set on the candidate (the public form sets the page's language), else Arabic
+ * when there is an Arabic name. */
+export const candLang = (c) => (c.lang === "en" || c.lang === "ar" ? c.lang : c.name_ar ? "ar" : "en");
+/** {{4}} of the interview templates, in one language: a set place → its name and Google Maps link; online → the meeting
+ * link; other place → the typed name and its Maps link. Older interviews without a type: the place or the link. */
+export function interviewWhere(db, iv, lang) {
+  const join = (name, url) => [name, url].filter(Boolean).join(" — ");
+  if (iv.kind === "online") return iv.online_link || "";
+  if (iv.kind === "place") {
+    const p = recSettings(db).places.find((x) => String(x.id) === String(iv.place_id));
+    return p ? join(lang === "en" ? p.en || p.ar : p.ar || p.en, p.maps) : iv.place || "";
+  }
+  if (iv.kind === "other") return join(iv.place, iv.maps_url);
+  return iv.place || iv.online_link || "";
+}
+/** The interview invitation or reminder to the candidate, in their language only: WhatsApp with its own template
+ * (never the general one, never a portal link), else e-mail with the same content; HR can always use wa.me. */
+export async function messageInterview(ctx, cand, iv, kind = "invite") {
+  const L = candLang(cand), m = recSettings(ctx.db).messages;
+  const name = L === "en" ? cand.name_en || cand.name_ar || "" : cand.name_ar || cand.name_en || "";
+  const job = L === "en" ? cand.position_en || cand.position_ar || "" : cand.position_ar || cand.position_en || "";
+  const when = whenText(iv.at, L), place = interviewWhere(ctx.db, iv, L);
+  const text = fillMsg(m[`${kind}_${L}`], { name, position: job, when, place });
+  const title = { invite: { ar: "دعوة لمقابلة", en: "Interview invitation" }, reminder: { ar: "تذكير بالمقابلة", en: "Interview reminder" } }[kind][L];
+  let via = null;
+  if (waPublic(ctx).ready && cand.mobile) {
+    try { await waSendPurpose(ctx, kind === "invite" ? "interview_invite" : "interview_reminder", { to: cand.mobile, lang: L, values: { name, job, when, place } }); via = "whatsapp"; }
+    catch (e) { console.error(`interview ${kind} by WhatsApp: ${e.message}`); }
+  }
+  if (!via && cand.email && mailReady()) {
+    try { await sendMail(ctx, { to: cand.email, subject: title, text, html: `<div dir="${L === "ar" ? "rtl" : "ltr"}" style="font-family:${L === "ar" ? "Tahoma," : ""}Arial;white-space:pre-line">${escHtml(text)}</div>` }); via = "email"; }
+    catch (e) { console.error(`interview ${kind} by e-mail: ${e.message}`); }
+  }
+  const d = String(cand.mobile || "").replace(/\D/g, "");
+  return { via, text, lang: L, wa_url: d.length >= 8 ? `https://wa.me/${d}?text=${encodeURIComponent(text)}` : null };
+}
+/** One day before: the reminder to the candidate (when they were invited) and to the interviewers. Not for a cancelled
+ * or done interview, nor a closed candidate; a moved interview is reminded for its new day. Once per interview. */
+export async function runInterviewReminders(ctx, today) {
+  const { db } = ctx, tomorrow = addDays(today, 1);
+  const rows = db.prepare(`SELECT i.* FROM rec_interviews i JOIN rec_candidates c ON c.id=i.candidate_id WHERE i.status='scheduled' AND i.reminded_at IS NULL
+    AND substr(i.at,1,10)=? AND c.purged_at IS NULL AND c.status NOT IN ('rejected','withdrawn','signed','hired')`).all(tomorrow);
+  let n = 0;
+  for (const iv of rows) {
+    db.prepare("UPDATE rec_interviews SET reminded_at=? WHERE id=?").run(nowIso(), iv.id);
+    const c = db.prepare("SELECT * FROM rec_candidates WHERE id=?").get(iv.candidate_id);
+    const panel = db.prepare("SELECT p.employee_id FROM rec_panel p WHERE p.interview_id=? AND NOT EXISTS(SELECT 1 FROM rec_assessments a WHERE a.interview_id=p.interview_id AND a.employee_id=p.employee_id AND a.submitted_at IS NOT NULL)").all(iv.id).map((r) => userOfEmp(db, r.employee_id));
+    const pl = (L) => interviewWhere(db, iv, L);
+    notify(ctx, panel, { title_ar: "تذكير: مقابلة توظيف غداً", title_en: "Reminder: job interview tomorrow", action: true,
+      body_ar: `${c.name_ar || c.name_en || ""} · ${c.position_ar || c.position_en || ""} · ${whenText(iv.at, "ar")}${pl("ar") ? ` · ${pl("ar")}` : ""}`,
+      body_en: `${c.name_en || c.name_ar || ""} · ${c.position_en || c.position_ar || ""} · ${whenText(iv.at, "en")}${pl("en") ? ` · ${pl("en")}` : ""}`, link: `#/assessment/${iv.id}` });
+    if (iv.invited_at) { try { await messageInterview(ctx, c, iv, "reminder"); } catch (e) { console.error(`interview reminder: ${e.message}`); } }
+    n++;
+  }
+  return n;
+}
 const escHtml = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // ---------- helpers ----------
+const isUrl = (v) => /^https?:\/\/[^\s]+\.[^\s]+$/i.test(String(v || ""));
 const bad = (field, message, code = "invalid") => Object.assign(new HttpError(400, code, message), { field });
 const forbidden = () => new HttpError(403, "forbidden", "You do not have permission for this");
 export const isHr = (sess) => ["hr", "admin"].includes(sess.user.role);
@@ -202,6 +264,7 @@ function cleanCandidate(db, b, cur = null) {
   }
   if ("dob" in b) { if (b.dob && !/^\d{4}-\d{2}-\d{2}$/.test(b.dob)) throw bad("dob", "Check the date of birth"); out.dob = b.dob || null; }
   if ("gender" in b) out.gender = ["male", "female"].includes(b.gender) ? b.gender : null;
+  if ("lang" in b) out.lang = ["ar", "en"].includes(b.lang) ? b.lang : null;
   const m = { ...(cur || {}), ...out };
   if (!m.name_ar && !m.name_en) throw bad("name_ar", "Enter the name in Arabic or English", "required");
   if (!m.mobile) throw bad("mobile", "Enter the mobile number", "required");
@@ -411,18 +474,29 @@ export function registerRecruitment(api, ctx) {
   });
 
   // ---------- interviews ----------
-  /** The place: one from Settings › Recruitment (place_id), or «Other place» (place_id "other" and the typed text). The
-   * remote meeting link is a separate field. Without the list (place only) the typed text is kept as before. */
+  /** Where: the type is required — a set place from Settings › Recruitment (its Google Maps link comes from there),
+   * online (the meeting link HR pastes), or another place (the name HR types and its Maps link). Only what the type needs
+   * is kept; there is never an interview without a place or a link. */
+  const KINDS = ["place", "online", "other"];
   const interviewPlace = (b) => {
-    const id = b.place_id ? String(b.place_id) : "";
-    if (id && id !== "other") {
-      const p = recSettings(db).places.find((x) => String(x.id) === id && x.active !== false);
-      if (!p) throw bad("place_id", "Choose the interview place");
-      return { place: placeText(p), place_id: id };
+    const kind = String(b.kind || "");
+    if (!KINDS.includes(kind)) throw bad("kind", "Choose the interview type", "required");
+    if (kind === "place") {
+      const id = b.place_id ? String(b.place_id) : "";
+      const p = id && recSettings(db).places.find((x) => String(x.id) === id && x.active !== false);
+      if (!p) throw bad("place_id", "Choose the interview place", "required");
+      return { kind, place: placeText(p), place_id: id, online_link: null, maps_url: null };
     }
-    const typed = str(b.place, 200);
-    if (!typed && !(id === "" && str(b.online_link, 300))) throw bad(id === "other" ? "place" : "place_id", id === "other" ? "Type the place" : "Choose the interview place", "required");
-    return { place: typed, place_id: id === "other" ? "other" : null };
+    if (kind === "online") {
+      const link = str(b.online_link, 300);
+      if (!link) throw bad("online_link", "Paste the meeting link", "required");
+      if (!isUrl(link)) throw bad("online_link", "The meeting link starts with https://");
+      return { kind, place: null, place_id: null, online_link: link, maps_url: null };
+    }
+    const typed = str(b.place, 200), maps = str(b.maps_url, 500);
+    if (!typed) throw bad("place", "Type the place", "required");
+    if (maps && !isUrl(maps)) throw bad("maps_url", "The Google Maps link starts with https://");
+    return { kind, place: typed, place_id: "other", online_link: null, maps_url: maps || null };
   };
   const panelOf = (b) => [...new Set((Array.isArray(b.panel) ? b.panel : []).map(Number).filter(Boolean))];
   api.post("/api/candidates/:id/interviews", async (req, res) => {
@@ -434,20 +508,20 @@ export function registerRecruitment(api, ctx) {
     if (!panel.length) throw bad("panel", "Choose at least one interviewer");
     for (const id of panel) if (!db.prepare("SELECT 1 FROM employees WHERE id=? AND status IN ('active','on_leave')").get(id)) throw bad("panel", "Unknown interviewer");
     const pl = interviewPlace(b);
-    b.place = pl.place;
     const iid = tx(db, () => {
-      const r = db.prepare("INSERT INTO rec_interviews(candidate_id,at,place,place_id,online_link,note,created_by,created_at) VALUES(?,?,?,?,?,?,?,?)")
-        .run(c.id, String(b.at).slice(0, 16), pl.place, pl.place_id, str(b.online_link, 300), str(b.note, 1000), req.sess.user.id, nowIso());
+      const r = db.prepare("INSERT INTO rec_interviews(candidate_id,at,kind,place,place_id,online_link,maps_url,note,invited_at,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+        .run(c.id, String(b.at).slice(0, 16), pl.kind, pl.place, pl.place_id, pl.online_link, pl.maps_url, str(b.note, 1000), b.invite_candidate ? nowIso() : null, req.sess.user.id, nowIso());
       const id = Number(r.lastInsertRowid);
       for (const e of panel) db.prepare("INSERT INTO rec_panel(interview_id,employee_id) VALUES(?,?)").run(id, e);
       if (c.status === "new") db.prepare("UPDATE rec_candidates SET status='interviewing', updated_at=? WHERE id=?").run(nowIso(), c.id);
       audit(db, req.sess.user.id, "interview.create", "candidate", c.id, null, { interview: id, at: b.at, panel });
       return id;
     });
-    const when = String(b.at).replace("T", " ").slice(0, 16), who = c.name_ar || c.name_en, whoEn = c.name_en || c.name_ar;
+    const iv = db.prepare("SELECT * FROM rec_interviews WHERE id=?").get(iid), who = c.name_ar || c.name_en, whoEn = c.name_en || c.name_ar;
+    const where = (L) => interviewWhere(db, iv, L);
     notify(ctx, panel.map((e) => userOfEmp(db, e)), { title_ar: "مقابلة توظيف", title_en: "Job interview", action: true,
-      body_ar: `${who} · ${c.position_ar || c.position_en || ""} · ${when}${b.place ? ` · ${b.place}` : ""}`, body_en: `${whoEn} · ${c.position_en || c.position_ar || ""} · ${when}${b.place ? ` · ${b.place}` : ""}`, link: `#/assessment/${iid}` });
-    const msg = b.invite_candidate ? await messageCandidate(ctx, c, "invite", { when, place: b.place || b.online_link || "" , link: b.online_link || " " }) : null;
+      body_ar: `${who} · ${c.position_ar || c.position_en || ""} · ${whenText(iv.at, "ar")} · ${where("ar")}`, body_en: `${whoEn} · ${c.position_en || c.position_ar || ""} · ${whenText(iv.at, "en")} · ${where("en")}`, link: `#/assessment/${iid}` });
+    const msg = b.invite_candidate ? await messageInterview(ctx, c, iv, "invite") : null;
     send(req, res, 201, { id: iid, message: msg });
   });
   api.put("/api/interviews/:id", async (req, res) => {
@@ -455,11 +529,13 @@ export function registerRecruitment(api, ctx) {
     const i = db.prepare("SELECT * FROM rec_interviews WHERE id=?").get(Number(req.params.id));
     if (!i) throw new HttpError(404, "not_found", "Not found");
     const b = await readJson(req);
+    // where: the whole of it is given again (type and its fields), checked like a new interview
+    const where = "kind" in b ? interviewPlace(b) : null;
     tx(db, () => {
       if (b.status && ["scheduled", "done", "cancelled"].includes(b.status)) db.prepare("UPDATE rec_interviews SET status=? WHERE id=?").run(b.status, i.id);
       if (b.at && !Number.isNaN(Date.parse(b.at))) db.prepare("UPDATE rec_interviews SET at=? WHERE id=?").run(String(b.at).slice(0, 16), i.id);
-      if ("place_id" in b) { const pl = interviewPlace(b); db.prepare("UPDATE rec_interviews SET place=?, place_id=? WHERE id=?").run(pl.place, pl.place_id, i.id); }
-      for (const k of ["place", "online_link", "note"]) if (k in b && !(k === "place" && "place_id" in b)) db.prepare(`UPDATE rec_interviews SET ${k}=? WHERE id=?`).run(str(b[k], 1000), i.id);
+      if (where) db.prepare("UPDATE rec_interviews SET kind=?, place=?, place_id=?, online_link=?, maps_url=? WHERE id=?").run(where.kind, where.place, where.place_id, where.online_link, where.maps_url, i.id);
+      if ("note" in b) db.prepare("UPDATE rec_interviews SET note=? WHERE id=?").run(str(b.note, 1000), i.id);
       if (Array.isArray(b.panel)) {
         const want = panelOf(b), have = db.prepare("SELECT employee_id FROM rec_panel WHERE interview_id=?").all(i.id).map((r) => r.employee_id);
         for (const e of want) if (!have.includes(e)) db.prepare("INSERT INTO rec_panel(interview_id,employee_id) VALUES(?,?)").run(i.id, e);
@@ -468,7 +544,15 @@ export function registerRecruitment(api, ctx) {
       }
       audit(db, req.sess.user.id, "interview.update", "candidate", i.candidate_id, null, { interview: i.id, ...b });
     });
-    send(req, res, 200, { ok: true });
+    // moved (a new time or place): reminded again for the new day, and a candidate who was invited gets a new invitation
+    const now = db.prepare("SELECT * FROM rec_interviews WHERE id=?").get(i.id);
+    const moved = now.status === "scheduled" && (now.at !== i.at || now.kind !== i.kind || now.place !== i.place || now.online_link !== i.online_link || now.maps_url !== i.maps_url);
+    let msg = null;
+    if (moved) {
+      db.prepare("UPDATE rec_interviews SET reminded_at=NULL WHERE id=?").run(i.id);
+      if (i.invited_at) { db.prepare("UPDATE rec_interviews SET invited_at=? WHERE id=?").run(nowIso(), i.id); msg = await messageInterview(ctx, getCandidate(db, i.candidate_id), now, "invite"); }
+    }
+    send(req, res, 200, { ok: true, message: msg });
   });
   /** The interviews: HR sees all; an interviewer sees theirs. */
   api.get("/api/interviews", (req, res) => {
@@ -674,7 +758,9 @@ export function registerRecruitment(api, ctx) {
         let id = String(p.id || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 20);
         if (!id || seen.has(id)) { do id = "p" + crypto.randomBytes(3).toString("hex"); while (seen.has(id)); }
         seen.add(id);
-        list.push({ id, ar, en, active: p.active !== false, default: !!p.default && p.active !== false });
+        const maps = str(p.maps, 500);
+        if (maps && !isUrl(maps)) throw Object.assign(bad(`place_maps_${i}`, "The Google Maps link starts with https://"), { index: i });
+        list.push({ id, ar, en, maps, active: p.active !== false, default: !!p.default && p.active !== false });
       }
       if (list.filter((p) => p.default).length > 1) throw bad("places", "Only one place can be the default");
       next.places = list.slice(0, 50);

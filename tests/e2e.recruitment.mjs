@@ -43,7 +43,7 @@ try {
   r = await hr.c.post("/api/candidates", { name_ar: "مرشح تجريبي", name_en: "Test Candidate", mobile: "91234567", email: "cand@example.test", position_ar: "مسؤول مبيعات", position_en: "Sales officer", department_id: deptId, source: "referral" });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   const cand = r.data.candidate;
-  r = await hr.c.post(`/api/candidates/${cand.id}/interviews`, { at: "2026-12-14T10:00", place: "Head office", panel: [iv.emp.id] });
+  r = await hr.c.post(`/api/candidates/${cand.id}/interviews`, { at: "2026-12-14T10:00", kind: "other", place: "Head office", panel: [iv.emp.id] });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   const ivId = r.data.id;
 
@@ -93,6 +93,23 @@ try {
   await h.waitForSelector("dialog[open] [data-field=mobile].invalid");
   assert.match(await h.textContent("dialog[open] .form-error"), /Enter the mobile/);
   await shot(h, "en-desktop-2b-required");
+  await h.click("dialog[open] button.btn:not(.primary)");
+
+  // 1b+. the interview form: the type is required, and each type shows only its fields (online → the meeting link)
+  await h.goto(`${t.base}/#/candidate/${cand.id}`);
+  await h.click("[data-act=schedule]");
+  await h.waitForSelector("dialog[open] select[name=kind]");
+  assert.ok(!(await h.isVisible("dialog[open] input[name=online_link]")) && !(await h.isVisible("dialog[open] input[name=place]")), "nothing before the type");
+  await h.fill("dialog[open] input[name=at]", "2026-12-15T10:00");
+  await h.click("dialog[open] button[type=submit]");
+  await h.waitForSelector("dialog[open] [data-field=kind].invalid");
+  await h.selectOption("dialog[open] select[name=kind]", "online");
+  assert.ok(await h.isVisible("dialog[open] input[name=online_link]") && !(await h.isVisible("dialog[open] input[name=place]")), "online: only the link");
+  await h.click("dialog[open] button[type=submit]");
+  await h.waitForSelector("dialog[open] [data-field=online_link].invalid");
+  await h.selectOption("dialog[open] select[name=kind]", "other");
+  assert.ok(await h.isVisible("dialog[open] input[name=place]") && await h.isVisible("dialog[open] input[name=maps_url]") && !(await h.isVisible("dialog[open] input[name=online_link]")), "other: the place and its Maps link");
+  await shot(h, "en-desktop-2b-interview-type");
   await h.click("dialog[open] button.btn:not(.primary)");
 
   // 1c. Vacancies (before Candidates): a vacancy from the job titles list, opened → its link and QR code

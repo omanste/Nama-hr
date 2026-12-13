@@ -19,6 +19,7 @@ import { send, readJson, HttpError } from "./http.mjs";
 import { can, isApprover } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { seal, unseal } from "./ai.mjs";
+import { whenText } from "./when-text.mjs";
 
 export const WA_PROVIDERS = ["meta", "iomnihub"];
 export const IOMNI_BASE = "https://liveapi.iomnihub.ai";
@@ -41,6 +42,11 @@ export const PURPOSES = {
     def: { ar: { name: "nama_contract_review", lang: "ar" }, en: { name: "nama_contract_review_en", lang: "en" }, body: ["name", "ref"], button: "token" } },
   otp: { values: ["code", "minutes"], auth: true, // Authentication template: the code in the body and on the copy-code button
     def: { ar: { name: "nama_signing_otp", lang: "ar" }, en: { name: "nama_signing_otp_en", lang: "en" }, body: ["code"], button: "code" } },
+  // to candidates: in their own language only, never the general template (it carries a portal link)
+  interview_invite: { values: ["name", "job", "when", "place"], only: true,
+    def: { ar: { name: "nama_interview_invite", lang: "ar" }, en: { name: "nama_interview_invite_en", lang: "en" }, body: ["name", "job", "when", "place"], button: "" } },
+  interview_reminder: { values: ["name", "job", "when", "place"], only: true,
+    def: { ar: { name: "nama_interview_reminder", lang: "ar" }, en: { name: "nama_interview_reminder_en", lang: "en" }, body: ["name", "job", "when", "place"], button: "" } },
 };
 const NAME_RE = /^[a-z0-9_]{1,512}$/, LANG_RE = /^[a-z]{2,3}(_[A-Z]{2})?$/;
 /** A purpose's templates as saved, with the defaults for anything not saved yet. */
@@ -164,14 +170,18 @@ const pick = (v, lang) => (v && typeof v === "object" ? v[lang] ?? v.ar ?? v.en 
  * a value may be {ar, en}. When the purpose has no template for the provider in use, the general template is sent with
  * `fallback` (what the general notification shows) — exactly as before. Returns {id, via, template}. */
 export async function waSendPurpose(ctx, purpose, { to, lang = "ar", values = {}, fallback = [], strict = false }, s = raw(ctx.db)) {
-  const p = purposeOf(s, purpose), side = p[lang] && p[lang].name ? p[lang] : p[lang === "en" ? "ar" : "en"];
+  // a candidate purpose (interview invitation and reminder): only the template in the person's own language — never the
+  // other language, never the general template; when it can't go, the caller uses e-mail
+  const only = !!PURPOSES[purpose].only;
+  const p = purposeOf(s, purpose), side = p[lang] && p[lang].name ? p[lang] : only ? null : p[lang === "en" ? "ar" : "en"];
+  if (only && !side) throw new WaError("no_template", `No ${lang === "en" ? "English" : "Arabic"} template is set for this message`);
   const general = async () => ({ ...(await waSend(ctx, { to, lang, params: fallback }, s)), template: "general" });
   if (!side || !side.name) return general();
   try { return await sendPurpose(ctx, s, p, side, to, values); }
   catch (e) {
     // the purpose template isn't on the channel yet, or the provider refused it: the message still goes, with the
-    // general template (the Settings test is strict, so it shows the real reason)
-    if (strict || e.code === "no_phone" || e.code === "not_set_up") throw e;
+    // general template (the Settings test is strict, so it shows the real reason); never for a candidate purpose
+    if (strict || only || e.code === "no_phone" || e.code === "not_set_up") throw e;
     console.error(`WhatsApp ${purpose} template "${side.name}" failed (${e.message}) — sent with the general template`);
     return general();
   }
@@ -328,7 +338,8 @@ export function registerWhatsapp(api, ctx) {
     const params = lang === "en" ? ["Test message from the HR portal", "If you can read this, WhatsApp notifications work.", url] : ["رسالة تجريبية من بوابة الموارد البشرية", "إذا وصلتك هذه الرسالة فإشعارات واتساب تعمل.", url];
     // a purpose's own template, with sample values (never a real link, token or code)
     const purpose = PURPOSES[b.purpose] ? b.purpose : null;
-    const sample = { name: { ar: "موظف تجريبي", en: "Test person" }, username: "test.user", link: url, hours: "48", ref: "DRAFT-0000-0000", company: { ar: "شركة تجريبية", en: "Test company" }, token: "TEST-TOKEN", code: "123456", minutes: "10" };
+    const sample = { job: { ar: "وظيفة تجريبية", en: "Test position" }, when: { ar: whenText("2026-12-14T10:00", "ar"), en: whenText("2026-12-14T10:00", "en") },
+      place: { ar: "مكان تجريبي — https://maps.google.com/?q=23.58,58.38", en: "Test place — https://maps.google.com/?q=23.58,58.38" }, name: { ar: "موظف تجريبي", en: "Test person" }, username: "test.user", link: url, hours: "48", ref: "DRAFT-0000-0000", company: { ar: "شركة تجريبية", en: "Test company" }, token: "TEST-TOKEN", code: "123456", minutes: "10" };
     try { const r = purpose ? await waSendPurpose(ctx, purpose, { to: b.to, lang, values: sample, fallback: params, strict: true }, s) : await waSend(ctx, { to: b.to, lang, params }, s); logSend(ctx, { user_id: req.sess.user.id, via: r.via, ok: true, id: r.id, title: purpose ? `${purpose} · ${r.template}` : params[0], test: true }); send(req, res, 200, { ok: true, via: r.via, id: r.id, template: r.template || null }); }
     catch (e) { const msg = scrub(e.message, [unseal(ctx, s.iomni.key), unseal(ctx, s.iomni.tenant), unseal(ctx, s.meta.token)]); logSend(ctx, { user_id: req.sess.user.id, via: s.provider, ok: false, error: msg.slice(0, 200), test: true }); send(req, res, 200, { ok: false, code: e.code || "error", error: msg.slice(0, 300) }); }
   });

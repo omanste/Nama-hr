@@ -135,7 +135,7 @@ export async function render(el, params) {
       const r = await pub("POST", `/api/apply/${encodeURIComponent(token)}`, {
         name_ar: F.name_ar.value, name_en: F.name_en.value, mobile: F.mobile.value, email: F.email.value, civil_id: F.civil_id.value, passport_no: F.passport_no.value,
         nationality: F.nationality.value, dob: F.dob.value, cv_key: keys.cv, id_key: keys.id, answers: Object.fromEntries(answers.map(({ q, ta }) => [q.id, ta.value])),
-        privacy: privacy.checked, website: honey.value, captcha: widget !== null && window.grecaptcha ? window.grecaptcha.getResponse(widget) : null });
+        privacy: privacy.checked, lang: getLang(), website: honey.value, captcha: widget !== null && window.grecaptcha ? window.grecaptcha.getResponse(widget) : null });
       card.replaceChildren(h("div", { class: "ap-done", "data-apply": "done" },
         h("div", { class: "ap-done-icon", "aria-hidden": "true" }, "✅"), h("h1", null, t("apl_thanks")),
         h("p", null, t("apl_thanks_text", { j: two(v, "title") })),

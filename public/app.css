@@ -1341,7 +1341,7 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
 .rset-rows{display:grid;gap:8px;margin-bottom:8px}
 .rset-row{display:grid;gap:6px;grid-template-columns:110px 1fr 1fr auto;align-items:center}
 .rset-row.two{grid-template-columns:1fr 1fr auto}
-.rset-row.rset-place{grid-template-columns:1fr 1fr auto auto}.rset-mini{gap:6px;font-size:13px;white-space:nowrap}
+.rset-row.rset-place{grid-template-columns:1fr 1fr auto auto}.rset-place .rset-maps{grid-column:1/-1}.rset-mini{gap:6px;font-size:13px;white-space:nowrap}
 .rset-row.invalid input:not([type=checkbox]):not([type=radio]){border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
 .rset-has{display:flex;flex-wrap:wrap;gap:6px}
 .rset-actions{display:flex;gap:6px;flex-wrap:wrap}

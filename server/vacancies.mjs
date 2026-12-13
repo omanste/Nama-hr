@@ -277,10 +277,11 @@ export function registerVacancies(api, ctx) {
       const n = db.prepare("SELECT COUNT(*) n FROM rec_candidates WHERE ref_no LIKE ?").get(`APP-${year}-%`).n;
       let ref = `APP-${year}-${String(n + 1).padStart(4, "0")}`;
       while (db.prepare("SELECT 1 FROM rec_candidates WHERE ref_no=?").get(ref)) ref = `APP-${year}-${String(Number(ref.slice(-4)) + 1).padStart(4, "0")}`;
+      // the message language: the language the applicant used on the page
       const r = db.prepare(`INSERT INTO rec_candidates(name_ar,name_en,mobile,email,nationality,dob,civil_id,passport_no,position_ar,position_en,department_id,job_id,vacancy_id,
-          source,status,online,ref_no,answers,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'public_link','new',1,?,?,?,?)`)
+          source,status,online,ref_no,lang,answers,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'public_link','new',1,?,?,?,?,?)`)
         .run(out.name_ar, out.name_en, out.mobile, out.email, out.nationality, out.dob, out.civil_id, out.passport_no, v.title_ar, v.title_en, v.department_id, v.job_id, v.id,
-          ref, answers.length ? JSON.stringify(answers) : null, nowIso(), nowIso());
+          ref, b.lang === "en" ? "en" : b.lang === "ar" ? "ar" : null, answers.length ? JSON.stringify(answers) : null, nowIso(), nowIso());
       const id = Number(r.lastInsertRowid);
       db.prepare("UPDATE rec_files SET candidate_id=?, upload_key=NULL, upload_expires=NULL WHERE id IN (?,?)").run(id, cv.id, idDoc.id);
       audit(db, null, "candidate.apply", "candidate", id, null, { vacancy: v.id, ref, source: "public_link" });

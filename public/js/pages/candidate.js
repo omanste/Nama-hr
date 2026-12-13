@@ -6,7 +6,7 @@ import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { h, select, field, toast, errText, empty, pageHead, backLink, dmy, dateTime, confirm } from "../ui.js";
 import { render as redraw } from "../app.js";
-import { HAND_SOURCES, candName, posName, deptName, statusBadge, contractState, contractNo, whenText, recDialog, fileButton, messageNote, resultsView, rfield, emptyList, withNote, vacName } from "../rec-common.js";
+import { HAND_SOURCES, candName, posName, deptName, statusBadge, contractState, contractNo, whenText, recDialog, fileButton, messageNote, resultsView, rfield, emptyList, withNote, vacName, clearMarks } from "../rec-common.js";
 
 const DOC_ACCEPT = ".pdf,.doc,.docx,image/jpeg,image/png,image/webp";
 const ID_ACCEPT = ".pdf,image/jpeg,image/png,image/webp";
@@ -36,6 +36,7 @@ export async function render(el, params, { me }) {
       h("div", { class: "fields" },
         row("rc_name_ar", c.name_ar, { dir: "rtl" }), row("rc_name_en", c.name_en, { dir: "ltr" }),
         row("rc_mobile", c.mobile, { dir: "ltr" }), row("rc_email", c.email, { dir: "ltr" }),
+        row("rc_lang", c.lang === "en" ? "English" : c.lang === "ar" ? "العربية" : t("rc_lang_auto")),
         row("rc_position_ar", c.position_ar, { dir: "rtl" }), row("rc_position_en", c.position_en, { dir: "ltr" }),
         row("rc_department", deptName(c)), row("rc_source", `${t("rc_src_" + c.source)}${c.source_note ? ` · ${c.source_note}` : ""}`),
         row("rc_vacancy", c.vacancy_id ? vacName({ title_ar: c.vacancy_ar, title_en: c.vacancy_en }) : t("rc_vac_none")), c.ref_no ? row("rc_ref_no", c.ref_no, { dir: "ltr" }) : null,
@@ -122,6 +123,7 @@ function editDialog(c, done) {
     recDialog(t("rc_edit_candidate"), [
       rfield(t("rc_name_ar"), inp("name_ar", { dir: "rtl" }), { req: true, either: "name_en", hint: t("rc_either_hint") }), field(t("rc_name_en"), inp("name_en", { dir: "ltr" })),
       field(t("rc_mobile"), inp("mobile", { type: "tel", dir: "ltr" }), { req: true }), field(t("rc_email"), inp("email", { type: "email", dir: "ltr" })),
+      field(t("rc_lang"), select("lang", [["", t("rc_lang_auto")], ["ar", "العربية"], ["en", "English"]], c.lang || ""), { hint: t("rc_lang_hint") }),
       withNote(field(t("rc_vacancy"), select("vacancy_id", [["", t("rc_vac_none")], ...vlist.map((v) => [v.id, vacName(v)])], c.vacancy_id || ""), { hint: t("rc_vacancy_hint"), full: true }),
         !vlist.length && emptyList("rc_no_open_vac", "#/recruitment?tab=vacancies", "rc_go_vacancies")),
       rfield(t("rc_position_ar"), inp("position_ar", { dir: "rtl" }), { req: true, either: "position_en", hint: t("rc_either_hint") }), field(t("rc_position_en"), inp("position_en", { dir: "ltr" })),
@@ -181,15 +183,28 @@ async function readId(c, file, type, done) {
 async function scheduleDialog(c, msgBox, done) {
   const [emps, S] = await Promise.all([api.get("/api/employees?status=active"), api.get("/api/recruitment/settings").catch(() => ({ settings: { places: [] } }))]);
   const at = h("input", { type: "datetime-local", name: "at" });
-  // the place: one from Settings › Recruitment, or «Other place» (typed); the remote meeting link is a separate field
+  // the type is required and shows only the fields it needs: a listed place (its Google Maps link comes from Settings ›
+  // Recruitment), online (the meeting link), or another place (typed, with its Maps link)
   const places = (S.settings.places || []).filter((p) => p.active !== false);
   const def = places.find((p) => p.default) || places[0];
-  const placeSel = select("place_id", [...places.map((p) => [p.id, [p.ar, p.en].filter(Boolean).join(" · ")]), ["other", t("rc_place_other")]], def ? def.id : "other");
+  const kindSel = select("kind", [["", t("rc_kind_choose")], ["place", t("rc_kind_place")], ["online", t("rc_kind_online")], ["other", t("rc_kind_other")]], "");
+  const placeSel = select("place_id", places.map((p) => [p.id, [p.ar, p.en].filter(Boolean).join(" · ")]), def ? def.id : "");
+  const mapsShow = h("div", { class: "sub rc-maps-show", dir: "ltr", "data-maps": "" });
+  const showMaps = () => { const p = places.find((x) => String(x.id) === placeSel.value); mapsShow.replaceChildren(p && p.maps ? h("a", { href: p.maps, target: "_blank", rel: "noopener noreferrer" }, "📍 ", p.maps) : h("span", { dir: "auto" }, t("rc_place_maps_none"))); };
+  placeSel.addEventListener("change", showMaps); showMaps();
+  const placeIdField = withNote(rfield(t("rc_c_place"), placeSel, { name: "place_id", req: true, full: true, hint: t("rc_place_maps") }), !places.length && emptyList("rc_no_places", "#/recruitment?tab=settings", "rc_go_places"));
+  placeIdField.append(mapsShow);
   const place = h("input", { name: "place", dir: "auto", placeholder: t("rc_place_type") });
-  const placeField = field(t("rc_place_other_box"), place, { req: true, full: true });
-  const showOther = () => { placeField.hidden = placeSel.value !== "other"; };
-  placeSel.addEventListener("change", showOther); showOther();
+  const placeField = rfield(t("rc_place_other_box"), place, { name: "place", req: true });
+  const maps = h("input", { name: "maps_url", type: "url", dir: "ltr", placeholder: "https://maps.app.goo.gl/…" });
+  const mapsField = rfield(t("rc_maps_url"), maps, { name: "maps_url", hint: t("rc_maps_url_hint") });
   const link = h("input", { name: "online_link", type: "url", dir: "ltr", placeholder: "https://" });
+  const linkField = rfield(t("rc_online_link"), link, { name: "online_link", req: true, full: true, hint: t("rc_online_link_req_hint") });
+  // a hidden field is also switched off, so what it holds is neither checked nor sent
+  const showKind = () => { const k = kindSel.value; placeIdField.hidden = placeSel.disabled = k !== "place"; placeField.hidden = mapsField.hidden = place.disabled = maps.disabled = k !== "other"; linkField.hidden = link.disabled = k !== "online"; };
+  // a new type: the message about the old type's field goes
+  kindSel.addEventListener("change", () => { showKind(); const f = kindSel.closest("form"); if (f) { clearMarks(f); const e = f.querySelector(".form-error"); if (e) e.textContent = ""; } });
+  showKind();
   const note = h("textarea", { name: "note", rows: 2, dir: "auto" });
   const q = h("input", { type: "search", placeholder: t("search"), dir: "auto" });
   const panelBoxes = emps.items.map((e) => ({ e, box: h("input", { type: "checkbox", value: e.id, style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } }) }));
@@ -198,13 +213,15 @@ async function scheduleDialog(c, msgBox, done) {
   q.addEventListener("input", () => { const s = q.value.trim().toLowerCase(); for (const el of panelList.children) el.hidden = !!s && !el.textContent.toLowerCase().includes(s); });
   const invite = h("input", { type: "checkbox", name: "invite_candidate", checked: true, style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } });
   recDialog(t("rc_schedule"), [field(t("rc_c_when"), at, { req: true }),
-    withNote(rfield(t("rc_c_place"), placeSel, { req: true, hint: places.length ? null : t("rc_no_places_hint") }), !places.length && emptyList("rc_no_places", "#/recruitment?tab=settings", "rc_go_places")),
-    placeField, field(t("rc_online_link"), link, { hint: t("rc_online_link_hint") }), field(t("rc_iv_note"), note),
+    rfield(t("rc_kind"), kindSel, { name: "kind", req: true, hint: t("rc_kind_hint") }),
+    placeIdField, placeField, mapsField, linkField, field(t("rc_iv_note"), note),
     withNote(rfield(t("rc_panel"), h("div", null, q, panelList), { name: "panel", req: true, choice: true, full: true, hint: t("rc_panel_hint") }),
       !emps.items.length && emptyList("rc_no_staff", "#/staff", "rc_go_staff")),
     h("label", { class: "row", style: { gap: "8px" } }, invite, t("rc_invite_candidate"))], async () => {
     const panel = panelBoxes.filter((x) => x.box.checked).map((x) => Number(x.e.id));
-    const r = await api.post(`/api/candidates/${c.id}/interviews`, { at: at.value, place_id: placeSel.value, place: placeSel.value === "other" ? place.value : "", online_link: link.value, note: note.value, panel, invite_candidate: invite.checked });
+    const k = kindSel.value;
+    const r = await api.post(`/api/candidates/${c.id}/interviews`, { at: at.value, kind: k, place_id: k === "place" ? placeSel.value : "", place: k === "other" ? place.value : "",
+      maps_url: k === "other" ? maps.value : "", online_link: k === "online" ? link.value : "", note: note.value, panel, invite_candidate: invite.checked });
     done();
     if (r.message) setTimeout(() => document.querySelector("main .view")?.prepend(messageNote(r.message)), 300);
   });
@@ -219,7 +236,8 @@ function interviewCard(i, me, hr, done) {
   return h("div", { class: "card", "data-interview": i.id },
     h("div", { class: "row" }, h("b", { class: "grow" }, "📅 ", whenText(i.at)),
       i.status !== "scheduled" ? h("span", { class: `badge ${i.status === "cancelled" ? "b-cancelled" : "b-approved"}` }, t("rc_iv_" + i.status)) : null),
-    h("div", { class: "fam-sub", dir: "auto" }, i.online_link ? h("a", { href: i.online_link, target: "_blank", rel: "noopener", dir: "ltr" }, i.online_link) : i.place || "—"),
+    h("div", { class: "fam-sub", dir: "auto" }, i.online_link ? h("a", { href: i.online_link, target: "_blank", rel: "noopener", dir: "ltr" }, i.online_link) : i.place || "—",
+      i.maps_url ? [" · ", h("a", { href: i.maps_url, target: "_blank", rel: "noopener noreferrer", dir: "ltr" }, "📍 ", t("rc_maps_url"))] : null),
     i.note ? h("div", { class: "fam-sub", dir: "auto" }, i.note) : null,
     h("div", { class: "row", style: { flexWrap: "wrap", gap: "6px", marginTop: "6px" } }, i.panel.map((p) =>
       h("span", { class: `badge ${p.submitted_at ? "b-approved" : "b-pending"}`, "data-panel": p.employee_id }, nm(p), " · ", t(p.submitted_at ? "rc_submitted" : "rc_not_submitted")))),

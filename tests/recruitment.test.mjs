@@ -177,11 +177,15 @@ test("candidate: created, the civil ID is read and fills the fields (HR checks);
 });
 
 test("interviews: interviewers notified; blind until submitted; locked after; HR corrects with a reason; averages", async () => {
-  const r = await hr.c.post(`/api/candidates/${S.cand.id}/interviews`, { at: "2026-12-14T10:00", place: "Head office", panel: [interviewer.emp.id, panel2.emp.id], invite_candidate: true });
+  const r = await hr.c.post(`/api/candidates/${S.cand.id}/interviews`, { at: "2026-12-14T10:00", kind: "other", place: "Head office", panel: [interviewer.emp.id, panel2.emp.id], invite_candidate: true });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   S.iv = r.data.id;
   assert.equal(r.data.message.via, "email", "the invitation went to the candidate");
-  assert.ok(mails.some((m) => m.to === "cand@example.test" && /interview/i.test(m.text)));
+  // in the candidate's language only (an Arabic name: Arabic), the date written out, the place given
+  const inv = mails.find((m) => m.to === "cand@example.test" && /مقابلة/.test(m.text));
+  assert.ok(inv, "the invitation e-mail");
+  assert.ok(inv.text.includes("الاثنين 14 ديسمبر 2026، الساعة 10:00 صباحاً") && inv.text.includes("Head office"), inv.text);
+  assert.ok(!/interview|Dear/i.test(inv.text), "no English in an Arabic invitation");
   const n = t.db.prepare("SELECT COUNT(*) n FROM notifications WHERE link=?").get(`#/assessment/${S.iv}`).n;
   assert.equal(n, 2, "both interviewers are notified");
   assert.equal((await manager.c.get(`/api/interviews/${S.iv}/assessment`)).status, 403, "not on the panel");

@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.40",
+ "version": "1.41",
  "updated": "2026-12-14",
- "hash": "99e29a5fd1c52b3d",
+ "hash": "3b10d1e98e43bd24",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "دعوات المقابلات: نوع المقابلة إلزامي، روابط الخرائط، لغة المرشح فقط، وتذكير قبلها بيوم",
+   "en": "Interview invitations: required interview type, Maps links, the candidate's language only, a reminder the day before"
+  },
   {
    "ar": "التوظيف: الوظائف الشاغرة ورابط تقديم عام مع QR وأماكن المقابلات وتسمية الحقول الإلزامية",
    "en": "Recruitment: vacancies, a public application link with QR, interview places, required fields named"
@@ -31,10 +35,6 @@
   {
    "ar": "واتساب: قوالب حسب الغرض (رابط التهيئة، مراجعة العقد، رمز التوقيع)",
    "en": "WhatsApp: templates by purpose (onboarding link, contract review, signing code)"
-  },
-  {
-   "ar": "التوظيف وعقود العمل",
-   "en": "Recruitment and employment contracts"
   }
  ],
  "intro": [
@@ -1570,12 +1570,14 @@
         "ar": [
          "ميتا (WhatsApp Cloud API): تطبيق في ميتا للمطوّرين، ومعرّف رقم الهاتف، ورمز وصول دائم، وقالب «hr_notification» معتمد بالعربية والإنجليزية.",
          "iOmniHub (الواجهة البرمجية للعملاء، مثل نظام CRM): عنوان الخادم (liveapi.iomnihub.ai)، ومعرّف المستأجر (Tenant ID) ومفتاح API — يُحفظان مشفّرين ولا تظهر إلا آخر أحرفهما — ثم «تحميل WABA من iOmni» ليُملأ رقم WABA ورقم المرسل، ثم اختيار القالب العربي والقالب الإنجليزي المعتمدين من القوائم.",
-         "«قوالب حسب الغرض»: لرابط التهيئة (nama_onboarding_link بـ ar_MA / nama_onboarding_link_en بـ en)، ومراجعة العقد (nama_contract_review / _en، وزر الرابط يحمل رمز التوقيع)، ورمز التوقيع (nama_signing_otp / _en، قالب مصادقة بزر نسخ الرمز) قالب خاص بكل منها: اسم القالب ورمز اللغة كما اعتُمدا، وما يوضع في كل متغير وفي الزر، و«تجربة» لكل غرض بقيم تجريبية. يُتحقق من اسم القالب ورمز لغته بالضبط في حساب WABA؛ وإن لم يوجد أو اختلفت لغته تُرسل الرسالة بالقالب العام، وباقي الإشعارات تبقى على القالب العام."
+         "«قوالب حسب الغرض»: لرابط التهيئة (nama_onboarding_link بـ ar_MA / nama_onboarding_link_en بـ en)، ومراجعة العقد (nama_contract_review / _en، وزر الرابط يحمل رمز التوقيع)، ورمز التوقيع (nama_signing_otp / _en، قالب مصادقة بزر نسخ الرمز) قالب خاص بكل منها: اسم القالب ورمز اللغة كما اعتُمدا، وما يوضع في كل متغير وفي الزر، و«تجربة» لكل غرض بقيم تجريبية. يُتحقق من اسم القالب ورمز لغته بالضبط في حساب WABA؛ وإن لم يوجد أو اختلفت لغته تُرسل الرسالة بالقالب العام، وباقي الإشعارات تبقى على القالب العام.",
+         "دعوة المقابلة (nama_interview_invite / nama_interview_invite_en) وتذكيرها قبلها بيوم (nama_interview_reminder / nama_interview_reminder_en): أربعة متغيرات — {{1}} اسم المرشح و{{2}} الوظيفة بلغته، {{3}} التاريخ والوقت مكتوبين (مثل «الاثنين 14 ديسمبر 2026، الساعة 10:00 صباحاً»)، {{4}} المكان مع رابط خرائط Google أو رابط الاجتماع. تُرسل للمرشح بلغته فقط ولا تُرسل بالقالب العام أبداً (لا رابط للبوابة)؛ إن لم يوجد قالب بلغته تذهب بالبريد الإلكتروني بالمحتوى نفسه. ولكل منهما «تجربة»."
         ],
         "en": [
          "Meta (WhatsApp Cloud API): an app in Meta for Developers, the phone number ID, a permanent access token and an approved “hr_notification” template in Arabic and English.",
          "iOmniHub (its customer API, as in the CRM): the server (liveapi.iomnihub.ai), the tenant ID and the API key — stored encrypted, only their last characters shown — then “Load WABA from iOmni” fills the WABA id and the sender number, then the approved Arabic and English templates are chosen from lists.",
-         "“Templates by purpose”: the onboarding link (nama_onboarding_link in ar_MA / nama_onboarding_link_en in en), the contract review (nama_contract_review / _en, its URL button carries the signing token) and the signing code (nama_signing_otp / _en, an Authentication template with a copy-code button) each have their own template: the name and language code exactly as approved, what goes in each variable and on the button, and a “Test” per purpose with sample values. The template's exact name and language code are checked on the WABA; if it isn't there or its language differs, the message goes with the general template; other notifications stay on the general template."
+         "“Templates by purpose”: the onboarding link (nama_onboarding_link in ar_MA / nama_onboarding_link_en in en), the contract review (nama_contract_review / _en, its URL button carries the signing token) and the signing code (nama_signing_otp / _en, an Authentication template with a copy-code button) each have their own template: the name and language code exactly as approved, what goes in each variable and on the button, and a “Test” per purpose with sample values. The template's exact name and language code are checked on the WABA; if it isn't there or its language differs, the message goes with the general template; other notifications stay on the general template.",
+         "The interview invitation (nama_interview_invite / nama_interview_invite_en) and its reminder the day before (nama_interview_reminder / nama_interview_reminder_en): four variables — {{1}} the candidate's name and {{2}} the job in their language, {{3}} the date and time written out (e.g. “Monday 14 December 2026, 10:00 AM”), {{4}} the place with its Google Maps link, or the meeting link. They go to the candidate in their language only, never with the general template (no portal link); without a template in their language they go by e-mail with the same content. Each has a “Test”."
         ]
        }
       },
@@ -1749,8 +1751,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "الحماية: مفاتيح reCAPTCHA في «التوظيف» ← «الإعدادات» (لا تُحفظ في الكود)، وحدود للمحاولات لكل جهاز ورقم، وفحص للملفات (حتى 10 ميجابايت) وللتكرار. أماكن المقابلات في البطاقة «أماكن المقابلات» في الإعدادات نفسها: عربي وإنجليزي، تفعيل أو تعطيل، ومكان افتراضي واحد.",
-        "en": "Protection: the reCAPTCHA keys in «Recruitment» › “Settings” (never in the code), limits on attempts per device and number, and checks on files (up to 10 MB) and duplicates. Interview places are in the “Interview places” card in the same Settings: Arabic and English, active or not, one default."
+        "ar": "الحماية: مفاتيح reCAPTCHA في «التوظيف» ← «الإعدادات» (لا تُحفظ في الكود)، وحدود للمحاولات لكل جهاز ورقم، وفحص للملفات (حتى 10 ميجابايت) وللتكرار. أماكن المقابلات في البطاقة «أماكن المقابلات» في الإعدادات نفسها: عربي وإنجليزي، ورابط خرائط Google لكل مكان (يُرسل للمرشح تلقائياً)، تفعيل أو تعطيل، ومكان افتراضي واحد.",
+        "en": "Protection: the reCAPTCHA keys in «Recruitment» › “Settings” (never in the code), limits on attempts per device and number, and checks on files (up to 10 MB) and duplicates. Interview places are in the “Interview places” card in the same Settings: Arabic and English, a Google Maps link for each place (sent to the candidate automatically), active or not, one default."
        }
       }
      ]
@@ -1771,8 +1773,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "في كل نماذج التوظيف تظهر علامة * حمراء بجانب الحقل الإلزامي. إذا نسيت حقلاً تُسمّيه الرسالة (مثل «اختر الوظيفة») ويُعلَّم بالأحمر. اربط المرشح بوظيفة شاغرة مفتوحة من «الوظيفة الشاغرة» فيأخذ منها المسمى والقسم. عند جدولة مقابلة اختر المكان من القائمة أو «مكان آخر» واكتبه؛ رابط Teams أو Zoom أو Meet يُلصق في حقل منفصل.",
-        "en": "In every recruitment form a red * marks a required field. If you miss one, the message names it (e.g. “Choose the job”) and marks it red. Link the candidate to an open vacancy in «Vacancy»: the title and department come from it. When scheduling an interview, choose the place from the list, or “Other place” and type it; a Teams, Zoom or Meet link goes in its own field."
+        "ar": "في كل نماذج التوظيف تظهر علامة * حمراء بجانب الحقل الإلزامي. إذا نسيت حقلاً تُسمّيه الرسالة (مثل «اختر الوظيفة») ويُعلَّم بالأحمر. اربط المرشح بوظيفة شاغرة مفتوحة من «الوظيفة الشاغرة» فيأخذ منها المسمى والقسم. عند جدولة مقابلة اختر «نوع المقابلة» (إلزامي) فتظهر حقوله فقط: «المكتب الرئيسي أو مكان من القائمة» (يُرسل معه رابط خرائط Google المحفوظ في الإعدادات)، أو «عن بُعد» (الصق رابط Teams أو Zoom أو Meet)، أو «مكان آخر» (اكتب المكان والصق رابط خرائط Google). لا تُحفظ مقابلة بلا مكان أو رابط. «لغة رسائل المرشح» في نموذج المرشح تحدد لغة الدعوة والتذكير (صفحة التقديم العامة تحفظ لغة المتقدم).",
+        "en": "In every recruitment form a red * marks a required field. If you miss one, the message names it (e.g. “Choose the job”) and marks it red. Link the candidate to an open vacancy in «Vacancy»: the title and department come from it. When scheduling an interview, choose the “Interview type” (required) and only its fields show: “Head office or a listed place” (its Google Maps link from Settings goes with it), “Online” (paste the Teams, Zoom or Meet link) or “Other place” (type the place and paste its Google Maps link). An interview can't be saved without a place or a link. “Candidate's message language” on the candidate's form sets the language of the invitation and reminder (the public application page keeps the applicant's language)."
        }
       },
       {
@@ -1800,8 +1802,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "حدّد المقابلة (الموعد، المكان أو رابط الاجتماع، وأعضاء اللجنة) فيصل إشعار لكل عضو، ويمكن دعوة المرشح برسالة. يقيّم كل عضو من 1 إلى 5 لكل معيار دون أن يرى تقييم غيره حتى يرسل تقييمه، ثم يُقفل. لتصحيح تقييم: «تصحيح» مع ذكر السبب (يُسجَّل). الرفض أو الانسحاب يحتاج سبباً، ويمكن إرسال رسالة اعتذار مهذبة.",
-        "en": "Schedule the interview (time, place or online link, and the panel): each member is notified, and the candidate can be invited by message. Each member scores 1–5 per criterion without seeing the others until they submit; then it is locked. To correct a score: “Correct” with a reason (logged). Rejected or withdrawn needs a reason, and a polite rejection message can be sent."
+        "ar": "حدّد المقابلة (الموعد، المكان أو رابط الاجتماع، وأعضاء اللجنة) فيصل إشعار لكل عضو، ويمكن دعوة المرشح برسالة بلغته فقط (واتساب بقالب الدعوة، أو البريد). قبل المقابلة بيوم (صباحاً) يصل تذكير للمرشح الذي دُعي وللجنة، ولا يُرسل إذا أُلغيت المقابلة؛ وتغيير موعدها أو مكانها يرسل دعوة جديدة. يقيّم كل عضو من 1 إلى 5 لكل معيار دون أن يرى تقييم غيره حتى يرسل تقييمه، ثم يُقفل. لتصحيح تقييم: «تصحيح» مع ذكر السبب (يُسجَّل). الرفض أو الانسحاب يحتاج سبباً، ويمكن إرسال رسالة اعتذار مهذبة.",
+        "en": "Schedule the interview (time, place or online link, and the panel): each member is notified, and the candidate can be invited by message in their language only (WhatsApp with the invitation template, or e-mail). The morning before the interview a reminder goes to the invited candidate and to the panel; none if the interview was cancelled; a new time or place sends a new invitation. Each member scores 1–5 per criterion without seeing the others until they submit; then it is locked. To correct a score: “Correct” with a reason (logged). Rejected or withdrawn needs a reason, and a polite rejection message can be sent."
        }
       }
      ]

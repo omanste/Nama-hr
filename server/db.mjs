@@ -480,6 +480,13 @@ const MIGRATIONS = [
      ALTER TABLE rec_files ADD COLUMN upload_expires TEXT;
      ALTER TABLE rec_interviews ADD COLUMN place_id TEXT;`);
   },
+  // interview invitations: the type (a set place · online · other place), the other place's map link, when the candidate
+  // was invited and reminded; the candidate's message language
+  `ALTER TABLE rec_interviews ADD COLUMN kind TEXT;
+   ALTER TABLE rec_interviews ADD COLUMN maps_url TEXT;
+   ALTER TABLE rec_interviews ADD COLUMN invited_at TEXT;
+   ALTER TABLE rec_interviews ADD COLUMN reminded_at TEXT;
+   ALTER TABLE rec_candidates ADD COLUMN lang TEXT;`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

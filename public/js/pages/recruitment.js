@@ -46,6 +46,7 @@ async function addCandidate() {
   recDialog(t("rc_add"), [
     rfield(t("rc_name_ar"), inp("name_ar", { dir: "rtl" }), { req: true, either: "name_en", hint: t("rc_either_hint") }), field(t("rc_name_en"), inp("name_en", { dir: "ltr" })),
     field(t("rc_mobile"), inp("mobile", { type: "tel", dir: "ltr" }), { req: true }), field(t("rc_email"), inp("email", { type: "email", dir: "ltr" })),
+    field(t("rc_lang"), select("lang", [["", t("rc_lang_auto")], ["ar", "العربية"], ["en", "English"]], ""), { hint: t("rc_lang_hint") }),
     withNote(field(t("rc_vacancy"), vac, { hint: t("rc_vacancy_hint"), full: true }), !open.length && emptyList("rc_no_open_vac", "#/recruitment?tab=vacancies", "rc_go_vacancies")),
     rfield(t("rc_position_ar"), inp("position_ar", { dir: "rtl" }), { req: true, either: "position_en vacancy_id", hint: t("rc_position_hint") }), field(t("rc_position_en"), inp("position_en", { dir: "ltr" })),
     withNote(field(t("rc_department"), dep), !deps.items.length && emptyList("rc_no_depts", "#/departments", "rc_go_departments")),
