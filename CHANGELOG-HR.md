@@ -28,6 +28,9 @@ are the dates of each change on dev.
 - [Profiles · Improvement] One list of companies for contracts and the Document tracker | قائمة شركات واحدة للعقود ومتابعة الوثائق
   Settings › Companies now shows every company in Document tracker › Companies: a company added or renamed in either place shows in both, and a company archived in the Document tracker can no longer be chosen for a new contract (signed contracts keep it). Admin opens the contract details from the Document tracker with one button | تعرض «الإعدادات › الشركات» الآن كل شركة في «متابعة الوثائق › الشركات»: الشركة المضافة أو المعاد تسميتها في أيّ من المكانين تظهر في كليهما، والشركة المؤرشفة في متابعة الوثائق لا يمكن اختيارها لعقد جديد (وتبقى العقود الموقّعة كما هي). ويفتح مدير النظام تفاصيل العقود من متابعة الوثائق بزر واحد
   key: companies-one-list
+- [General · Improvement] WhatsApp templates by purpose | قوالب واتساب حسب الغرض
+  Settings › WhatsApp now has its own approved template, in Arabic and English with its exact language code, for the onboarding link, the contract to review and sign (its link button carries the signing link) and the signing code (with a copy-code button). Admin sets what each variable holds and sends a test for each; if a template isn't ready yet the message still goes with the general template, which stays for all other notifications | أصبح في «الإعدادات › واتساب» قالب معتمد خاص، بالعربية والإنجليزية وبرمز لغته الدقيق، لكلٍّ من رابط التهيئة، والعقد للمراجعة والتوقيع (زر الرابط يحمل رابط التوقيع)، ورمز التوقيع (بزر نسخ الرمز). يحدد مسؤول النظام ما يوضع في كل متغير ويرسل تجربة لكل منها؛ وإن لم يكن القالب جاهزاً بعد تُرسل الرسالة بالقالب العام، الذي يبقى لباقي الإشعارات
+  key: wa-templates-by-purpose
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»

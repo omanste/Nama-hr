@@ -19,7 +19,7 @@ import { audit } from "./audit.mjs";
 import { notify, hrTeam, sendMail, mailReady } from "./notify.mjs";
 import { createEmployee, createUser, cleanEmployee, getEmployee } from "./employees.mjs";
 import { setPassword, checkNewPassword, startSession, ipOf, publicUser } from "./auth.mjs";
-import { waSend, waPublic } from "./whatsapp.mjs";
+import { waSendPurpose, waPublic } from "./whatsapp.mjs";
 import { rerouteFallbacks } from "./requests.mjs";
 import { isOmani } from "../public/js/countries.js";
 
@@ -161,8 +161,10 @@ export function registerOnboarding(api, ctx) {
         await sendMail(ctx, { to: e.email, subject: "مرحباً بك في نماء · Welcome to Nama", text: m.text, html });
       } else if (b.channel === "api") {
         if (!waPublic(ctx).ready) throw new HttpError(409, "wa_not_set_up", "WhatsApp is not set up in Settings");
-        await waSend(ctx, { to: e.mobile, lang: "ar", params: ["مرحباً بك في نماء · Welcome to Nama",
-          `اسم المستخدم / Username: ${u.username} — فعّل حسابك خلال ${LINK_HOURS} ساعة / Activate within ${LINK_HOURS} hours`, link] });
+        // the onboarding template (Settings › WhatsApp › Templates by purpose); not set up → the general template
+        await waSendPurpose(ctx, "onboarding", { to: e.mobile, lang: "ar",
+          values: { name: { ar: e.name_ar || e.name_en || "", en: e.name_en || e.name_ar || "" }, username: u.username, link, hours: String(LINK_HOURS) },
+          fallback: ["مرحباً بك في نماء · Welcome to Nama", `اسم المستخدم / Username: ${u.username} — فعّل حسابك خلال ${LINK_HOURS} ساعة / Activate within ${LINK_HOURS} hours`, link] });
       }
     } catch (er) {
       if (er instanceof HttpError) throw er;

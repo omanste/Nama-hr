@@ -1,6 +1,9 @@
 // Settings › WhatsApp (Admin): staff notifications by WhatsApp, through Meta's WhatsApp Cloud API or through iOmniHub —
 // choose one, switch at any time; each keeps its own settings. Step-by-step help for both, the template to create, who
 // receives them, and a test to your own mobile. Tokens and keys are sent once and never shown again.
+// Templates by purpose: the onboarding link, the contract to review and the signing code each have their own approved
+// template in Arabic and English (exact name + language code), what fills each {{n}} and the button; anything else
+// uses the general template.
 import { api } from "./api.js";
 import { t } from "./i18n.js";
 import { h, toast, errText, confirm, dateTime, field } from "./ui.js";
@@ -70,6 +73,8 @@ export function waTab() {
       h("h4", null, "1 · ", t("wa_settings")), form,
       h("h4", null, "2 · ", t("wa_test_title")), h("p", { class: "sub" }, t(inUse ? "wa_test_hint" : "wa_test_hint_switch")),
       h("div", { class: "ai-keyrow" }, to, lang, testBtn), out,
+      h("h4", null, "3 · ", t("wa_pp_title")), h("p", { class: "sub" }, t("wa_pp_hint")),
+      purposesBox(io, inUse),
       !inUse ? h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", disabled: !ready(P),
         onclick: () => put({ provider: P }, t("wa_now_via", { p: t("wa_p_" + P) })) }, "✓ ", t("wa_use_this", { p: t("wa_p_" + P) }))) : null);
   }
@@ -119,6 +124,63 @@ export function waTab() {
     return h("div", null, h("div", { class: "fields" }, key.row, field(t("wa_io_channel"), ch), field(t("wa_io_tpl_ar"), ar), field(t("wa_io_tpl_en"), en)), info,
       h("div", { class: "row end", style: { marginTop: "10px" } }, h("button", { class: "btn primary", type: "button", onclick: () =>
         put({ iomni: { ...(key.inp.value.trim() ? { key: key.inp.value.trim() } : {}), channelId: ch.value, channelName: label(ch), tplAr: ar.value, tplArName: label(ar), tplEn: en.value, tplEnName: label(en) } }) }, t("save"))));
+  }
+  function purposesBox(io, inUse) {
+    const wrap = h("div", { class: "wa-pps" });
+    const to = h("input", { name: "wa_pp_to", dir: "ltr", inputmode: "tel", placeholder: "+968 9xxxxxxx", "aria-label": t("wa_pp_test_to") });
+    let tpls = null; // iOmniHub: the channel's templates, to show whether each name is there
+    const cards = Object.entries(S.purposes || {}).map(([k, p]) => {
+      const inp = (name, value, ph) => h("input", { name, value: value || "", dir: "ltr", spellcheck: "false", placeholder: ph || "" });
+      const side = (l) => ({ name: inp(`${k}_${l}_name`, p[l].name, p.default[l].name), lang: inp(`${k}_${l}_lang`, p[l].lang, p.default[l].lang) });
+      const ar = side("ar"), en = side("en");
+      const vopt = (v, cur) => h("option", { value: v, selected: v === cur }, t("wa_v_" + v));
+      let body = [...p.body];
+      const vars = h("div", { class: "wa-pp-vars" });
+      const drawVars = () => vars.replaceChildren(...body.map((v, i) => h("label", { class: "wa-pp-var" }, h("span", { dir: "ltr" }, `{{${i + 1}}}`),
+        h("select", { name: `${k}_v${i + 1}`, onchange: (e) => { body[i] = e.target.value; } }, p.values.map((x) => vopt(x, v))))),
+        h("span", { class: "row" }, body.length < 6 ? h("button", { class: "btn small", type: "button", onclick: () => { body.push(p.values[0]); drawVars(); } }, "＋ ", t("wa_pp_add_var")) : null,
+          body.length ? h("button", { class: "btn small", type: "button", onclick: () => { body.pop(); drawVars(); } }, "－ ", t("wa_pp_remove_var")) : null));
+      drawVars();
+      const btn = h("select", { name: `${k}_button` }, h("option", { value: "", selected: !p.button }, t("wa_pp_no_button")), p.values.map((x) => vopt(x, p.button)));
+      const found = h("div", { class: "wa-pp-found" });
+      const showFound = () => {
+        if (!io) { found.replaceChildren(); return; }
+        if (!tpls) { found.replaceChildren(h("p", { class: "sub" }, S.iomni.channelId ? t("loading") : t("wa_pp_pick_channel"))); return; }
+        found.replaceChildren(...[["ar", ar], ["en", en]].map(([l, x]) => {
+          const n = x.name.value.trim(), m = n && tpls.find((y) => y.name === n);
+          return h("div", { class: "wa-pp-check" }, h("b", null, l === "ar" ? "العربية" : "English", ": "),
+            !n ? h("span", { class: "sub" }, t("wa_pp_general")) : m ? h("span", { class: "badge b-approved" }, "✓ ", t("wa_pp_found"), m.status ? ` · ${m.status}` : "") : h("span", { class: "badge b-rejected" }, "✗ ", t("wa_pp_missing")),
+            m ? h("pre", { class: "wa-pre", dir: "auto" }, m.body, ...(m.buttons || []).map((b) => `\n[${b.title || b.type}] ${b.value}`)) : null);
+        }));
+      };
+      ar.name.oninput = en.name.oninput = showFound;
+      const out = h("div", { class: "ai-test-out", "aria-live": "polite" });
+      const lang = h("select", { name: `${k}_test_lang`, "aria-label": t("gd_lang") }, h("option", { value: "ar" }, "العربية"), h("option", { value: "en" }, "English"));
+      const test = h("button", { class: "btn", type: "button", disabled: !ready(P) || !inUse, onclick: async () => {
+        test.disabled = true; out.replaceChildren(h("p", { class: "sub" }, "⏳ ", t("wa_sending")));
+        try { const r = await api.post("/api/settings/whatsapp/test", { to: to.value, lang: lang.value, purpose: k });
+          out.replaceChildren(r.ok ? h("div", { class: "note ai-ok" }, "✓ ", t("wa_pp_test_ok", { t: r.template === "general" ? t("wa_pp_general") : r.template })) : h("div", { class: "note bad" }, "✗ ", r.error));
+        } catch (e) { out.replaceChildren(h("div", { class: "note bad" }, errText(e))); }
+        test.disabled = false;
+      } }, "📨 ", t("wa_test"));
+      const save = () => put({ purposes: { [k]: { ar: { name: ar.name.value.trim(), lang: ar.lang.value.trim() }, en: { name: en.name.value.trim(), lang: en.lang.value.trim() }, body, button: btn.value } } });
+      const card = h("details", { class: "ai-guide wa-pp", "data-purpose": k },
+        h("summary", null, t("wa_pp_" + k), " ", h("span", { class: "sub", dir: "ltr" }, p.ar.name || "—", " / ", p.en.name || "—")),
+        h("p", { class: "sub" }, t(`wa_pp_${k}_hint`)),
+        h("div", { class: "fields wa-pp-side" }, field(t("wa_pp_ar_name"), ar.name), field(t("wa_pp_lang_code"), ar.lang)),
+        h("div", { class: "fields wa-pp-side" }, field(t("wa_pp_en_name"), en.name), field(t("wa_pp_lang_code"), en.lang)),
+        field(t("wa_pp_body"), vars, { full: true, hint: t("wa_pp_body_hint") }),
+        field(t("wa_pp_button"), btn, { hint: t(p.auth ? "wa_pp_button_auth" : "wa_pp_button_hint") }),
+        found,
+        h("div", { class: "row end", style: { marginTop: "10px" } }, h("button", { class: "btn primary", type: "button", onclick: save }, t("save"))),
+        h("div", { class: "ai-keyrow" }, lang, test), out);
+      return { card, showFound };
+    });
+    if (io && S.iomni.channelId && S.iomni.keyHint) api.get(`/api/settings/whatsapp/iomnihub/templates?channel=${encodeURIComponent(S.iomni.channelId)}`)
+      .then((r) => { tpls = r.items || []; cards.forEach((c) => c.showFound()); }).catch(() => { tpls = []; cards.forEach((c) => c.showFound()); });
+    cards.forEach((c) => c.showFound());
+    wrap.append(field(t("wa_pp_test_to"), to, { hint: t(inUse ? "wa_pp_test_hint" : "wa_test_hint_switch") }), ...cards.map((c) => c.card));
+    return wrap;
   }
   function logBox() {
     const L = S.log || [];

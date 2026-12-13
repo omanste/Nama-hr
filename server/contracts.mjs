@@ -22,7 +22,7 @@ import { audit } from "./audit.mjs";
 import { notify, hrTeam, sendMail, mailReady } from "./notify.mjs";
 import { createEmployee, createUser, getEmployee, nextEmpNo } from "./employees.mjs";
 import { setPassword, ipOf } from "./auth.mjs";
-import { waSend, waPublic } from "./whatsapp.mjs";
+import { waSendPurpose, waPublic } from "./whatsapp.mjs";
 import { rerouteFallbacks } from "./requests.mjs";
 import { waMeUrl } from "./onboarding.mjs";
 import { shiftDefs } from "./shifts.mjs";
@@ -306,7 +306,7 @@ async function sendOtp(ctx, c, code) {
   const p = (c.fields || {}).person || {}, m = recSettings(ctx.db).messages;
   const ar = messageText(m.otp_ar, { code }), en = messageText(m.otp_en, { code });
   if (waPublic(ctx).ready && p.mobile) {
-    try { await waSend(ctx, { to: p.mobile, lang: "ar", params: ["رمز توقيع العقد · Contract signing code", `${ar} / ${en}`, " "] }); return "whatsapp"; } catch (e) { console.error(`signing code by WhatsApp failed: ${e.message}`); }
+    try { await waSendPurpose(ctx, "otp", { to: p.mobile, lang: "ar", values: { code, minutes: String(OTP_MINUTES) }, fallback: ["رمز توقيع العقد · Contract signing code", `${ar} / ${en}`, " "] }); return "whatsapp"; } catch (e) { console.error(`signing code by WhatsApp failed: ${e.message}`); }
   }
   if (p.email && mailReady()) {
     try { await sendMail(ctx, { to: p.email, subject: "رمز توقيع العقد · Contract signing code", text: `${ar}\n\n${en}`, html: `<div dir="rtl" style="font-family:Tahoma,Arial">${esc(ar)}</div><hr><div dir="ltr" style="font-family:Arial">${esc(en)}</div>` }); return "email"; }
@@ -722,7 +722,11 @@ export function registerContracts(api, ctx) {
     const vars = { name: p.name_ar || p.name_en || "", link };
     const ar = messageText(m.sign_ar, vars), en = messageText(m.sign_en, { ...vars, name: p.name_en || p.name_ar || "" }), text = `${ar}\n\n${en}`;
     let via = null;
-    if (waPublic(ctx).ready && p.mobile) { try { await waSend(ctx, { to: p.mobile, lang: "ar", params: ["عقد العمل جاهز للتوقيع · Your contract is ready to sign", `${c.draft_ref}`, link] }); via = "whatsapp"; } catch (e) { console.error(`sign link by WhatsApp: ${e.message}`); } }
+    if (waPublic(ctx).ready && p.mobile) { try {
+      // the contract-review template: its URL button carries the signing token (the part after #/sign/)
+      const co = (companyFor(db, c).values || {}).company_name || {};
+      await waSendPurpose(ctx, "contract", { to: p.mobile, lang: "ar", values: { name: { ar: p.name_ar || p.name_en || "", en: p.name_en || p.name_ar || "" }, ref: `${c.draft_ref}`, company: co, link, token },
+        fallback: ["عقد العمل جاهز للتوقيع · Your contract is ready to sign", `${c.draft_ref}`, link] }); via = "whatsapp"; } catch (e) { console.error(`sign link by WhatsApp: ${e.message}`); } }
     if (!via && p.email && mailReady()) { try { await sendMail(ctx, { to: p.email, subject: "عقد العمل جاهز للتوقيع · Your contract is ready to sign", text, html: `<div dir="rtl" style="font-family:Tahoma,Arial;white-space:pre-line">${esc(ar)}</div><hr><div dir="ltr" style="font-family:Arial;white-space:pre-line">${esc(en)}</div>` }); via = "email"; } catch (e) { console.error(`sign link by e-mail: ${e.message}`); } }
     return { link, via, wa_url: waMeUrl(p.mobile, text), message: text };
   };

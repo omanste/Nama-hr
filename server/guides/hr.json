@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.35",
+ "version": "1.36",
  "updated": "2026-12-14",
- "hash": "7a7434b811fa0de7",
+ "hash": "f15e21d3b715969d",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "واتساب: قوالب حسب الغرض (رابط التهيئة، مراجعة العقد، رمز التوقيع)",
+   "en": "WhatsApp: templates by purpose (onboarding link, contract review, signing code)"
+  },
   {
    "ar": "التوظيف وعقود العمل",
    "en": "Recruitment and employment contracts"
@@ -31,10 +35,6 @@
   {
    "ar": "الدوام المرن الكامل (8): يُحكم على اليوم بالساعات فقط، والساعات الناقصة في التقارير",
    "en": "Fully flexible shift (8): judged on the hours only, short hours in reports"
-  },
-  {
-   "ar": "الأقسام: حفظ واحد للصفحة كلها، وحذف القسم أو أرشفته (مدير النظام)",
-   "en": "Departments: one Save for the whole page, and delete or archive a department (System Admin)"
   }
  ],
  "intro": [
@@ -1569,11 +1569,13 @@
        "items": {
         "ar": [
          "ميتا (WhatsApp Cloud API): تطبيق في ميتا للمطوّرين، ومعرّف رقم الهاتف، ورمز وصول دائم، وقالب «hr_notification» معتمد بالعربية والإنجليزية.",
-         "iOmniHub: مفتاح API من إعدادات الفريق (باقة Business أو Enterprise)، ثم اختيار قناة واتساب والقالب العربي والقالب الإنجليزي من القوائم."
+         "iOmniHub: مفتاح API من إعدادات الفريق (باقة Business أو Enterprise)، ثم اختيار قناة واتساب والقالب العربي والقالب الإنجليزي من القوائم.",
+         "«قوالب حسب الغرض»: لرابط التهيئة (nama_onboarding_link بـ ar_MA / nama_onboarding_link_en بـ en)، ومراجعة العقد (nama_contract_review / _en، وزر الرابط يحمل رمز التوقيع)، ورمز التوقيع (nama_signing_otp / _en، قالب مصادقة بزر نسخ الرمز) قالب خاص بكل منها: اسم القالب ورمز اللغة كما اعتُمدا، وما يوضع في كل متغير وفي الزر، و«تجربة» لكل غرض بقيم تجريبية. إن لم يوجد القالب في القناة تُرسل الرسالة بالقالب العام، وباقي الإشعارات تبقى على القالب العام."
         ],
         "en": [
          "Meta (WhatsApp Cloud API): an app in Meta for Developers, the phone number ID, a permanent access token and an approved “hr_notification” template in Arabic and English.",
-         "iOmniHub: an API key from Team settings (Business or Enterprise plan), then the WhatsApp channel and the Arabic and English templates chosen from lists."
+         "iOmniHub: an API key from Team settings (Business or Enterprise plan), then the WhatsApp channel and the Arabic and English templates chosen from lists.",
+         "“Templates by purpose”: the onboarding link (nama_onboarding_link in ar_MA / nama_onboarding_link_en in en), the contract review (nama_contract_review / _en, its URL button carries the signing token) and the signing code (nama_signing_otp / _en, an Authentication template with a copy-code button) each have their own template: the name and language code exactly as approved, what goes in each variable and on the button, and a “Test” per purpose with sample values. If the template isn't on the channel the message goes with the general template; other notifications stay on the general template."
         ]
        }
       },
