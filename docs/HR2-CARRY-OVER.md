@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · ab0be9e
+- EN: Settings page layout: the page title and the tabs bar are a fixed area at the top; only the tab's content below them scrolls, so nothing passes behind or under the tabs (phone, iPad and desktop; light and dark mode). Before, the tabs bar was "sticky" and the cards scrolled behind it.
+- AR: تخطيط صفحة الإعدادات: العنوان وشريط الأقسام منطقة ثابتة في الأعلى، ويتحرك محتوى القسم تحتهما فقط، فلا يمر شيء خلف الشريط أو تحته (الجوال والآيباد والكمبيوتر، الوضع الفاتح والداكن). سابقاً كان الشريط عائماً وتمر البطاقات خلفه.
+- Rule: on Settings the tabs never move and never cover content; the content area scrolls on its own and ends above the phone's bottom bar; links to a card (#/settings/<card>) still open at that card.
+- HR 2.0 phase: NEW — not in plan (UI: settings layout with a fixed tabs header and its own scrolling content area).
+- Migrate: none.
+
 ## 2026-12-14 · 88888b5
 - EN: WhatsApp through iOmniHub now uses iOmniHub's customer API exactly like Nama CRM v1 (omanste/nama `server/wa-iomni.mjs`): server `https://liveapi.iomnihub.ai` (configurable), headers `x-tenant-id` + `x-api-key`, "Load WABA from iOmni" (`GET /tenant-waba/client` → WABA id + sender = phoneCode + phone), templates from `POST /tenant/whatsapp-template/client/get-template` (wabaId, paged; name, exact language code, status, buttons), sending with `POST /tenant/whatsapp-message/client/send-template-message` `{whatsappNumber, to, templateName, bodyVariables}` (+ `buttonVariables` for the contract link token and the OTP copy-code button). The HR portal used to call the open API (`api.iomnihub.ai`, `api_key` in the URL), which refused the CRM's key with 401. Purpose templates are checked by exact name and language code before sending; otherwise the general template goes.
 - AR: أصبح الإرسال عبر iOmniHub يستخدم الواجهة البرمجية للعملاء (customer API) بنفس طريقة نظام CRM: الخادم liveapi.iomnihub.ai (قابل للتغيير)، ومعرّف المستأجر ومفتاح API في الترويسات، و«تحميل WABA من iOmni» لرقم WABA ورقم المرسل، والقوالب بالاسم ورمز اللغة الدقيق. كانت البوابة تستخدم الواجهة المفتوحة (api.iomnihub.ai) بالمفتاح في الرابط فرفضت مفتاح CRM بالخطأ 401.
