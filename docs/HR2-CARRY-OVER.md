@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · ab13324
+- EN: Settings › Companies and Document tracker › Companies now share one list: each company profile (letterhead, stamp, signatories) belongs to a row of the tracker's `companies` table; a company added or renamed in either place shows in both; a company archived in the tracker can't be chosen for a new contract.
+- AR: أصبحت «الإعدادات › الشركات» و«متابعة الوثائق › الشركات» قائمة واحدة: كل ملف شركة (الترويسة والختم والموقّعون) مربوط بصف في جدول شركات متابعة الوثائق؛ الشركة المضافة أو المعاد تسميتها في أيّ من المكانين تظهر في كليهما؛ والشركة المؤرشفة لا يمكن اختيارها لعقد جديد.
+- Rule: the company's name lives in one place (the tracker list); archiving happens only in the Document tracker; signed contracts keep the company values they were signed with; a profile saved before the link is linked by its name or by Admin.
+- HR 2.0 phase: 2 — one company record (CRM company / legal entity) should carry both the PRO documents and the contract details; NEW — not in plan as a merged record.
+- Migrate: `companies` table rows with their profile from the `companies` setting (company_id, key used by contracts, letterhead ticks, logo and stamp files, signatories and titles).
+
 ## 2026-12-14 · 4948aab, 7558ac2
 - EN: Recruitment and employment contracts without paper — candidates (civil ID / passport read automatically), interviews with blind 1–5 assessments, HR proposes and the CEO approves; the bilingual contract is filled from the approved Word template (kept on the server only) and Settings › Companies, converted with LibreOffice, signed by the candidate (link + code by WhatsApp then e-mail), the CEO and the Chairman, stamped automatically after the last company signature, locked as a PDF with SHA-256 and a Nama QR to a public verify page; the candidate becomes NAMA-NNN with the existing activation link; MoL contract read, mismatch-checked and linked (re-issued copy with both QRs); renewal C2 and addendum A1; profile Contracts tab with salary history.
 - AR: التوظيف وعقود العمل بدون ورق — المرشحون (تُقرأ البطاقة المدنية أو الجواز تلقائياً)، المقابلات مع تقييم من 1 إلى 5 دون رؤية تقييم الآخرين، تقترح الموارد البشرية ويوافق الرئيس التنفيذي؛ يُعبّأ العقد ثنائي اللغة من قالب Word المعتمد (محفوظ على الخادم فقط) ومن إعدادات الشركات، ويُحوَّل بـ LibreOffice، ويوقّعه المرشح (رابط ورمز عبر واتساب ثم البريد) ثم الرئيس التنفيذي ثم رئيس مجلس الإدارة، ويُختم تلقائياً بعد آخر توقيع للشركة، ويُقفل بملف PDF وبصمة SHA-256 ورمز QR لصفحة تحقق عامة؛ يصبح المرشح NAMA-NNN برابط التفعيل المعتاد؛ يُقرأ عقد الوزارة ويُفحص الاختلاف ويُربط (نسخة معاد إصدارها بالرمزين)؛ التجديد C2 والملحق A1؛ تبويب «العقود» في ملف الموظف مع سجل الراتب.
