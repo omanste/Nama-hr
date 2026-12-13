@@ -8,13 +8,17 @@
  *  - The company stamp (a transparent PNG): Admin only, private, never downloadable by others; the preview is watermarked.
  *  - Signatories: the Chairman and the CEO, picked from the staff list, with their titles in Arabic and English.
  *  - A contract takes these values when it is sent for signing and keeps them: changing Settings never alters a contract
- *    being signed or a locked one; drafts follow Settings. */
+ *    being signed or a locked one; drafts follow Settings.
+ *  - One list of companies: the PRO tracker's companies (table `companies`, Document tracker › Companies). Each profile
+ *    here belongs to one of them (`company_id`); the company's name is that row's name, so renaming or adding a company
+ *    in either place shows in both. A company archived in the tracker keeps its profile (signed contracts) but can't be
+ *    chosen for a new contract. A profile saved before the link existed is linked by its name, or Admin links it. */
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { tx, getSetting, setSetting } from "./db.mjs";
+import { tx, getSetting, setSetting, nowIso } from "./db.mjs";
 import { send, sendRaw, readJson, readBody, HttpError } from "./http.mjs";
 import { audit } from "./audit.mjs";
 import { storeRecFile, readRecFile } from "./recruitment.mjs";
@@ -38,11 +42,41 @@ export const BLANK = { key: "main", name_ar: "", name_en: "", legal_name_ar: "",
   ceo_employee_id: null, ceo_title_ar: "الرئيس التنفيذي", ceo_title_en: "Chief Executive Officer", chairman_employee_id: null, chairman_title_ar: "رئيس مجلس الإدارة", chairman_title_en: "Chairman",
   logo_file_id: null, stamp_file_id: null, show: Object.fromEntries(LETTERHEAD.map(([k, , , , d]) => [k, d])) };
 
-export function companies(db) {
-  const list = getSetting(db, "companies", null);
-  return (Array.isArray(list) && list.length ? list : [BLANK]).map((c) => ({ ...BLANK, ...c, show: { ...BLANK.show, ...(c.show || {}) } }));
+const fold = (v) => String(v || "").trim().toLowerCase();
+const stored = (db) => { const l = getSetting(db, "companies", null); return Array.isArray(l) ? l : []; };
+const trackerRows = (db) => db.prepare("SELECT id, name_ar, name_en, archived_at FROM companies ORDER BY id").all();
+/** Each saved profile with the tracker company it belongs to: its own company_id, else the tracker row with the same
+ * name (a profile saved before the link existed), never two profiles on one row. */
+function linked(db) {
+  const rows = trackerRows(db), list = stored(db).map((c) => ({ ...c }));
+  const taken = new Set(list.map((c) => c.company_id).filter((id) => id && rows.some((r) => r.id === id)));
+  for (const c of list) {
+    if (c.company_id && rows.some((r) => r.id === c.company_id)) continue;
+    const names = [fold(c.name_ar), fold(c.name_en)].filter(Boolean);
+    const r = rows.find((x) => !taken.has(x.id) && names.some((n) => n === fold(x.name_ar) || n === fold(x.name_en)));
+    c.company_id = r ? r.id : null;
+    if (r) taken.add(r.id);
+  }
+  return { rows, list };
 }
-export const companyOf = (db, key) => { const l = companies(db); return l.find((c) => c.key === key) || l[0]; };
+/** Every company: one per tracker company (its name from the tracker; blank details until Admin fills them), then any
+ * profile not linked yet; archived companies last. `archived`: can't be chosen for a new contract. */
+export function companies(db) {
+  const { rows, list } = linked(db);
+  const full = (c) => ({ ...BLANK, ...c, show: { ...BLANK.show, ...(c.show || {}) } });
+  const out = rows.map((r) => {
+    const p = list.find((c) => c.company_id === r.id);
+    return full({ ...(p || {}), key: (p && p.key) || `co${r.id}`, company_id: r.id, name_ar: r.name_ar, name_en: r.name_en, archived: !!r.archived_at, linked: true });
+  });
+  out.push(...list.filter((c) => !c.company_id).map((c) => full({ ...c, company_id: null, archived: false, linked: false })));
+  if (!out.length) out.push(full({ ...BLANK, company_id: null, archived: false, linked: false }));
+  return [...out.filter((c) => !c.archived), ...out.filter((c) => c.archived)];
+}
+/** The companies a new contract can be made for (not archived in the tracker). */
+export const activeCompanies = (db) => { const l = companies(db).filter((c) => !c.archived); return l.length ? l : companies(db).slice(0, 1); };
+/** A contract's company; the default (first active, preferring one whose details are filled) when the key is unknown. */
+export const companyOf = (db, key) => { const l = companies(db); return l.find((c) => c.key === key) || defaultCompany(db); };
+export const defaultCompany = (db) => { const a = activeCompanies(db); return a.find((c) => c.cr) || a[0]; };
 
 /** The letterhead / footer line in one language: only the ticked, filled details, each with its label, joined by " · ". */
 export function letterhead(co, lang) {
@@ -97,17 +131,22 @@ export function registerCompanies(api, ctx) {
   const pick = (db2, id) => { const e = id ? db2.prepare("SELECT id, name_ar, name_en FROM employees WHERE id=?").get(Number(id)) : null; return e; };
   api.get("/api/company-profiles", (req, res) => {
     if (!["admin", "hr"].includes(req.sess.user.role)) throw new HttpError(403, "forbidden", "You do not have permission for this");
-    send(req, res, 200, { items: companies(db).map((c) => ({ ...view(c), ceo: pick(db, c.ceo_employee_id), chairman: pick(db, c.chairman_employee_id) })), letterhead: LETTERHEAD.map(([k, bi, ar, en, d]) => ({ key: k, bi, ar, en, default: d })), admin: req.sess.user.role === "admin" });
+    send(req, res, 200, { items: companies(db).map((c) => ({ ...view(c), ceo: pick(db, c.ceo_employee_id), chairman: pick(db, c.chairman_employee_id) })), letterhead: LETTERHEAD.map(([k, bi, ar, en, d]) => ({ key: k, bi, ar, en, default: d })), admin: req.sess.user.role === "admin",
+      tracker: trackerRows(db).map((r) => ({ id: r.id, name_ar: r.name_ar, name_en: r.name_en, archived: !!r.archived_at })) });
   });
   api.put("/api/company-profiles", async (req, res) => {
     admin(req.sess);
-    const b = await readJson(req), cur = companies(db);
+    const b = await readJson(req), cur = companies(db), rows = trackerRows(db);
     if (!Array.isArray(b.items) || !b.items.length) throw bad("items", "Keep at least one company");
-    const next = b.items.slice(0, 10).map((x, i) => {
-      const was = cur.find((c) => c.key === x.key) || {};
+    const created = [], renamed = [];
+    const next = b.items.slice(0, 20).map((x, i) => {
+      // which company: a tracker company (company_id), a profile not linked yet (its key), or a new company
+      const cid = x.company_id ? Number(x.company_id) : null;
+      if (cid && !rows.some((r) => r.id === cid)) throw bad(`company_id_${i}`, "Unknown company");
+      const was = (cid && cur.find((c) => c.company_id === cid)) || cur.find((c) => !c.linked && c.key === String(x.key || "")) || {};
       const out = {};
       for (const k of TEXT) out[k] = String(x[k] ?? "").trim().slice(0, k.endsWith("address_ar") || k.endsWith("address_en") ? 300 : 160);
-      out.key = out.key.replace(/[^a-z0-9_]/gi, "").toLowerCase().slice(0, 20) || `co${i + 1}`;
+      if (!out.name_ar && !out.name_en) throw bad(`name_${i}`, "Enter the company name");
       if (out.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(out.email)) throw bad(`email_${i}`, "Check the e-mail");
       for (const r of ["ceo", "chairman"]) {
         const id = x[`${r}_employee_id`] ? Number(x[`${r}_employee_id`]) : null;
@@ -117,14 +156,34 @@ export function registerCompanies(api, ctx) {
       out.show = Object.fromEntries(LETTERHEAD.map(([k]) => [k, (x.show || {})[k] !== undefined ? !!x.show[k] : BLANK.show[k]]));
       // the stamp and the logo are changed only through their own uploads
       out.stamp_file_id = was.stamp_file_id || null; out.logo_file_id = was.logo_file_id || null;
+      // the key stays what contracts already use; a new company gets co<id> once its tracker row exists
+      out.key = was.key || null;
+      out.company_id = cid;
+      if (!cid && x.new) created.push(out);
+      else if (cid) { const r = rows.find((y) => y.id === cid); if (r.name_ar !== out.name_ar || r.name_en !== out.name_en) renamed.push([r, out]); }
+      else if (!was.key) throw bad(`company_id_${i}`, "Choose the company in the list");
       return out;
     });
-    if (new Set(next.map((c) => c.key)).size !== next.length) throw bad("key", "Two companies have the same key");
+    const ids = next.map((c) => c.company_id).filter(Boolean);
+    if (new Set(ids).size !== ids.length) throw bad("company_id", "Two profiles are linked to the same company");
+    // a tracker company is never removed here (archive it in Document tracker › Companies); only an unlinked profile can go
+    for (const c of cur) if (c.linked && !ids.includes(c.company_id)) next.push({ ...c, linked: undefined, archived: undefined });
     tx(db, () => {
-      setSetting(db, "companies", next);
+      for (const c of created) {
+        c.company_id = Number(db.prepare("INSERT INTO companies(name_ar,name_en,created_by,created_at) VALUES(?,?,?,?)").run(c.name_ar, c.name_en, req.sess.user.id, nowIso()).lastInsertRowid);
+        audit(db, req.sess.user.id, "company.create", "company", c.company_id, null, { name_ar: c.name_ar, name_en: c.name_en, from: "settings.companies" });
+      }
+      for (const [r, c] of renamed) {
+        db.prepare("UPDATE companies SET name_ar=?, name_en=? WHERE id=?").run(c.name_ar, c.name_en, r.id);
+        audit(db, req.sess.user.id, "company.update", "company", r.id, { name_ar: r.name_ar, name_en: r.name_en }, { name_ar: c.name_ar, name_en: c.name_en, from: "settings.companies" });
+      }
+      for (const c of next) if (!c.key) c.key = `co${c.company_id}`;
+      if (new Set(next.map((c) => c.key)).size !== next.length) throw bad("key", "Two companies have the same key");
+      // the names live in the tracker table; a profile keeps them only for an unlinked profile
+      setSetting(db, "companies", next.map(({ linked: _l, archived: _a, ...c }) => c));
       // every change, old → new, field by field
       const changes = {};
-      for (const c of next) { const was = cur.find((x) => x.key === c.key) || {}; for (const k of [...TEXT, "ceo_employee_id", "chairman_employee_id"]) if (String(was[k] ?? "") !== String(c[k] ?? "")) changes[`${c.key}.${k}`] = [was[k] ?? null, c[k] ?? null];
+      for (const c of next) { const was = cur.find((x) => x.key === c.key) || {}; for (const k of [...TEXT, "company_id", "ceo_employee_id", "chairman_employee_id"]) if (String(was[k] ?? "") !== String(c[k] ?? "")) changes[`${c.key}.${k}`] = [was[k] ?? null, c[k] ?? null];
         for (const k of Object.keys(c.show)) if (!!(was.show || BLANK.show)[k] !== c.show[k]) changes[`${c.key}.show.${k}`] = [!!(was.show || BLANK.show)[k], c.show[k]]; }
       for (const c of cur) if (!next.some((x) => x.key === c.key)) changes[`${c.key}`] = ["company", null];
       audit(db, req.sess.user.id, "settings.companies", "settings", null, Object.fromEntries(Object.entries(changes).map(([k, v]) => [k, v[0]])), Object.fromEntries(Object.entries(changes).map(([k, v]) => [k, v[1]])));
@@ -143,7 +202,7 @@ export function registerCompanies(api, ctx) {
     if (!co) throw new HttpError(404, "not_found", "Unknown company");
     const f = storeRecFile(ctx, { buf, mime, name: `${kind}-${co.key}.png`, kind: kind === "stamp" ? "stamp" : "logo", by: req.sess.user.id });
     tx(db, () => {
-      setSetting(db, "companies", list.map((c) => (c.key === co.key ? { ...c, [`${kind}_file_id`]: f.id } : c)));
+      setSetting(db, "companies", list.map(({ linked: _l, archived: _a, ...c }) => (c.key === co.key ? { ...c, [`${kind}_file_id`]: f.id } : c)));
       audit(db, req.sess.user.id, `settings.company_${kind}`, "settings", null, { company: co.key, file: co[`${kind}_file_id`] || null }, { company: co.key, file: f.id, sha256: f.sha256, reason: reason || null });
     });
     send(req, res, 201, { ok: true, sha256: f.sha256 });

@@ -59,20 +59,24 @@ function draw(box, data, emps) {
     try { await api.put("/api/company-profiles", { items: saved.filter((_, j) => j !== i) }); toast(t("saved")); rerender(); }
     catch (e) { toast(errText(e), "bad"); }
   };
-  const cards = saved.map((co, i) => companyCard({ co, i, isNew: false, list, people, isAdmin, save, remove: saved.length > 1 ? remove : null }));
+  // the PRO tracker's companies no profile is linked to yet (for a profile saved before the link existed)
+  const free = (data.tracker || []).filter((r) => !saved.some((c) => c.company_id === r.id));
+  // a tracker company is never removed here (archive it in Document tracker › Companies); only an unlinked profile
+  const cards = saved.map((co, i) => companyCard({ co, i, isNew: false, list, people, isAdmin, save, free, remove: !co.linked && saved.length > 1 ? remove : null }));
   const addBtn = isAdmin ? h("button", { class: "btn", type: "button", onclick: () => {
-    const blank = { key: "", show: Object.fromEntries(list.map((d) => [d.key, d.default])), ceo_title_ar: saved[0]?.ceo_title_ar || "", ceo_title_en: saved[0]?.ceo_title_en || "",
+    const blank = { new: true, show: Object.fromEntries(list.map((d) => [d.key, d.default])), ceo_title_ar: saved[0]?.ceo_title_ar || "", ceo_title_en: saved[0]?.ceo_title_en || "",
       chairman_title_ar: saved[0]?.chairman_title_ar || "", chairman_title_en: saved[0]?.chairman_title_en || "" };
-    const c = companyCard({ co: blank, i: saved.length, isNew: true, list, people, isAdmin, save, remove: null });
+    const c = companyCard({ co: blank, i: saved.length, isNew: true, list, people, isAdmin, save, free: [], remove: null });
     addBtn.replaceWith(c);
     c.querySelector("input")?.focus();
   } }, "＋ ", t("cs_add")) : null;
   box.replaceChildren(
     h("div", { class: "note cs-note" }, h("b", null, t("cs_ticks_title")), h("div", null, t("cs_ticks_note")), h("div", null, t("cs_locked_note"))),
+    h("p", { class: "sub cs-shared" }, t("cs_shared_list"), " ", h("a", { href: "#/doc-tracker?tab=company" }, t("cs_open_tracker"))),
     ...cards, addBtn ? h("div", { class: "row end" }, addBtn) : null);
 }
 
-function companyCard({ co, i, isNew, list, people, isAdmin, save, remove }) {
+function companyCard({ co, i, isNew, list, people, isAdmin, save, free, remove }) {
   const item = JSON.parse(JSON.stringify(co));
   item.show = { ...Object.fromEntries(list.map((d) => [d.key, d.default])), ...(item.show || {}) };
   const ro = !isAdmin;
@@ -111,11 +115,15 @@ function companyCard({ co, i, isNew, list, people, isAdmin, save, remove }) {
   // the logo and the stamp: their own uploads (Admin), once the company is saved
   const files = isNew ? h("p", { class: "sub" }, t("cs_save_first")) : filesBlock(item, isAdmin);
 
-  const keyIn = isNew ? field(t("cs_key"), inp("key", { required: true, pattern: "[a-z0-9_]{1,20}", placeholder: "opal" }), { hint: t("cs_key_hint"), req: true }) : null;
+  // a profile saved before the link existed: Admin picks its company in the PRO tracker's list
+  const linkSel = !isNew && !item.linked ? select("company_id", [["", t("cs_pick_company")], ...free.map((r) => [r.id, `${nm(r)}${r.archived ? ` (${t("cs_archived_short")})` : ""}`])], "",
+    { disabled: ro, onchange: () => { item.company_id = linkSel.value ? Number(linkSel.value) : null; } }) : null;
+  const linkBox = linkSel ? h("div", { class: "note bad" }, h("div", null, t("cs_unlinked")), field(t("cs_link_to"), linkSel)) : null;
+  const archivedNote = item.archived ? h("div", { class: "note" }, t("cs_archived_note")) : null;
   const err = h("div", { class: "form-error", role: "alert" });
   const card = h("section", { class: "card cs-card", "data-own-save": "", "data-company": item.key || "new" },
     h("h2", null, "🏛️ ", item.name_ar || item.name_en || (isNew ? t("cs_new") : t("cs_company")), item.key ? h("span", { class: "sub cs-key", dir: "ltr" }, ` · ${item.key}`) : null),
-    keyIn,
+    archivedNote, linkBox,
     h("h3", null, t("cs_identity")),
     pair("name", "cs_name"), pair("legal_name", "cs_legal_name"),
     h("div", { class: "cs-ones" }, one("cr", "cs_cr")),
@@ -134,13 +142,12 @@ function companyCard({ co, i, isNew, list, people, isAdmin, save, remove }) {
       remove ? h("button", { class: "btn danger", type: "button", onclick: () => remove(i) }, t("cs_remove")) : null,
       h("button", { class: "btn primary", type: "button", onclick: () => {
         err.textContent = "";
-        if (isNew && !/^[a-z0-9_]{1,20}$/.test(item.key || "")) { err.textContent = t("cs_key_hint"); return; }
         if (!(item.name_ar || item.name_en)) { err.textContent = t("cs_name_needed"); return; }
         const out = {};
         for (const [k] of BI) { out[`${k}_ar`] = item[`${k}_ar`] || ""; out[`${k}_en`] = item[`${k}_en`] || ""; }
         for (const [k] of ONE) out[k] = item[k] || "";
         for (const r of ["ceo", "chairman"]) { out[`${r}_employee_id`] = item[`${r}_employee_id`] || null; out[`${r}_title_ar`] = item[`${r}_title_ar`] || ""; out[`${r}_title_en`] = item[`${r}_title_en`] || ""; }
-        save(i, { ...out, key: item.key, show: item.show });
+        save(i, { ...out, key: item.key, company_id: item.company_id || null, ...(isNew ? { new: true } : {}), show: item.show });
       } }, t("save"))) : h("p", { class: "sub" }, t("cs_admin_only")));
   markDirty(card);
   return card;

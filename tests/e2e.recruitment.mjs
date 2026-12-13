@@ -34,7 +34,8 @@ try {
   const pass = (p) => "Passw0rd!" + p.emp.id;
 
   // set-up through the API: the company profile, the template (Admin's first upload is approved), the candidate
-  let r = await admin.put("/api/company-profiles", { items: [{ key: "main", name_ar: "شركة تجريبية", name_en: "Sample Test Co", legal_name_en: "Sample Test Co LLC", cr: "0000001",
+  const first = (await admin.get("/api/company-profiles")).data.tracker[0].id;
+  let r = await admin.put("/api/company-profiles", { items: [{ company_id: first, name_ar: "شركة تجريبية", name_en: "Sample Test Co", legal_name_en: "Sample Test Co LLC", cr: "0000001",
     registered_address_ar: "مسقط", registered_address_en: "Muscat", phone: "+968 2400 0000", email: "jobs@example.test", ceo_employee_id: ceo.emp.id, chairman_employee_id: chair.emp.id }] });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   r = await admin.upload("/api/recruitment/template", makeTemplate(), DOCX);

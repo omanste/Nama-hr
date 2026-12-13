@@ -31,7 +31,7 @@ import { makeZip } from "./zip.mjs";
 import { templateKeys, fillDocx, docxToPdf, pdfEngine } from "./docx.mjs";
 import { BI, BI_DEFAULTS, JD_KEYS, contractValues, valueFor, contractChecks, unknownKeys, salaryOf } from "./contract-fields.mjs";
 import { recSettings, contractSigners, waitingFor, allSigners, storeRecFile, readRecFile, removeRecFile, sha256, translateText, rememberTranslation, getCandidate, isHr, needHr, CLOSED } from "./recruitment.mjs";
-import { companySnapshot, companies as companiesList } from "./companies.mjs";
+import { companySnapshot, activeCompanies, defaultCompany } from "./companies.mjs";
 import { isOmani } from "../public/js/countries.js";
 import { dateBoth, omr } from "./words.mjs";
 import fs from "node:fs";
@@ -526,7 +526,7 @@ export function registerContracts(api, ctx) {
       terms: { department_id: cand.department_id, probation_months: 3, notice_days: 30, annual_leave_days: 30, induction_days: 5, nonrenewal_notice_days: 30, shift: null, job_id: jd ? jd.id : null, salary: {} }, text, extra: {} };
     const id = tx(db, () => {
       const r = db.prepare(`INSERT INTO contracts(candidate_id,company,kind,seq,draft_ref,status,contract_type,fields,translated,template_sha,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-        .run(cand.id, companiesList(db)[0].key, "contract", 1, draftRef(), "draft", "unlimited", JSON.stringify(fields), JSON.stringify(translated), template(ctx).sha, req.sess.user.id, nowIso(), nowIso());
+        .run(cand.id, defaultCompany(db).key, "contract", 1, draftRef(), "draft", "unlimited", JSON.stringify(fields), JSON.stringify(translated), template(ctx).sha, req.sess.user.id, nowIso(), nowIso());
       audit(db, req.sess.user.id, "contract.create", "contract", Number(r.lastInsertRowid), null, { candidate: cand.id });
       return Number(r.lastInsertRowid);
     });
@@ -593,7 +593,7 @@ export function registerContracts(api, ctx) {
       if (c.kind === "contract") { const t = template(ctx); keys = [...t.keys.keys()]; values = contractValues(c, context(ctx, c)); }
     } catch (e) { if (!(e instanceof HttpError)) throw e; checks = { error: e.code, message: e.message }; }
     const s = recSettings(db);
-    send(req, res, 200, { contract: view(c), checks, values, template_keys: keys, bi: BI, jd_keys: JD_KEYS, steps: s.steps, companies: companiesList(db).map((x) => ({ key: x.key, name_ar: x.name_ar, name_en: x.name_en })),
+    send(req, res, 200, { contract: view(c), checks, values, template_keys: keys, bi: BI, jd_keys: JD_KEYS, steps: s.steps, companies: activeCompanies(db).map((x) => ({ key: x.key, name_ar: x.name_ar, name_en: x.name_en })),
       shifts: shiftDefs(db), auto_translate: s.translate.auto, unknown: keys.length ? unknownKeys(keys, values || {}) : [] });
   });
 
@@ -639,7 +639,7 @@ export function registerContracts(api, ctx) {
     const cols = {};
     if (b.contract_type) { if (!["unlimited", "fixed"].includes(b.contract_type)) throw bad("contract_type", "Unlimited or fixed"); cols.contract_type = b.contract_type; }
     for (const k of ["start_date", "end_date", "effective_date"]) if (k in b) { if (b[k] && !isDate(b[k])) throw bad(k, "Check the date"); cols[k] = b[k] || null; }
-    if (b.company) { if (!companiesList(db).some((x) => x.key === b.company)) throw bad("company", "Unknown company"); cols.company = b.company; }
+    if (b.company && b.company !== c.company) { if (!activeCompanies(db).some((x) => x.key === b.company)) throw bad("company", "Choose a company that is not archived"); cols.company = b.company; }
     const ct = cols.contract_type || c.contract_type, sd = "start_date" in cols ? cols.start_date : c.start_date, ed = "end_date" in cols ? cols.end_date : c.end_date;
     if (ct === "fixed" && sd && ed && ed <= sd) throw bad("end_date", "The end date must be after the start date");
     if (ct === "unlimited") cols.end_date = null;

@@ -82,23 +82,66 @@ test("the text helpers: numbers and e-mails never leave; letterhead leaves untic
 });
 
 test("Settings › Companies: Admin edits (logged old → new); HR reads; the stamp is Admin-only and never downloadable", async () => {
-  assert.equal((await hr.c.put("/api/company-profiles", { items: [{ key: "main" }] })).status, 403);
-  const r = await admin.put("/api/company-profiles", { items: [{ key: "main", name_ar: "شركة تجريبية", name_en: "Sample Test Co", legal_name_en: "Sample Test Co LLC", cr: "0000001", registered_address_ar: "مسقط", registered_address_en: "Muscat",
+  // one list of companies: the PRO tracker's (two made-up rows come with the database)
+  const tracker = (await admin.get("/api/company-profiles")).data.tracker;
+  assert.ok(tracker.length >= 2);
+  const first = tracker[0].id;
+  assert.equal((await hr.c.put("/api/company-profiles", { items: [{ company_id: first, name_en: "X" }] })).status, 403);
+  const r = await admin.put("/api/company-profiles", { items: [{ company_id: first, name_ar: "شركة تجريبية", name_en: "Sample Test Co", legal_name_en: "Sample Test Co LLC", cr: "0000001", registered_address_ar: "مسقط", registered_address_en: "Muscat",
     po_box: "123", postal_code: "100", phone: "+968 2400 0000", email: "jobs@example.test", website: "example.test", ceo_employee_id: ceo.emp.id, chairman_employee_id: chair.emp.id, show: { postal_code: false } }] });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   const gr = await hr.c.get("/api/company-profiles"); assert.equal(gr.status, 200, JSON.stringify(gr.data)); const g = gr.data.items[0];
+  assert.equal(g.company_id, first); assert.equal(g.key, `co${first}`);
   assert.equal(g.letterhead_en, "C.R.: 0000001 · Registered address: Muscat · P.O. Box: 123 · Tel: +968 2400 0000 · E-mail: jobs@example.test");
   assert.equal(g.has_stamp, false);
+  assert.equal(gr.data.items.length, tracker.length, "every tracker company is listed (the others still blank); none is removed by leaving it out");
+  // the name is the tracker's: renamed here → renamed in the PRO tracker
+  const row = t.db.prepare("SELECT name_ar, name_en FROM companies WHERE id=?").get(first);
+  assert.deepEqual({ ...row }, { name_ar: "شركة تجريبية", name_en: "Sample Test Co" });
   const log = t.db.prepare("SELECT before b, after a FROM audit_log WHERE action='settings.companies' ORDER BY id DESC LIMIT 1").get();
-  assert.ok(log && log.a.includes("0000001") && log.a.includes("main.cr"), "the change is logged field by field");
+  assert.ok(log && log.a.includes("0000001") && log.a.includes(`co${first}.cr`), "the change is logged field by field");
+  assert.ok(t.db.prepare("SELECT 1 FROM audit_log WHERE action='company.update' AND entity_id=?").get(String(first)), "the rename is logged on the company");
   const png = await QR.toBuffer("STAMP", { type: "png", width: 200 });
-  assert.equal((await hr.c.upload("/api/company-profiles/main/stamp?reason=x", png, "image/png")).status, 403, "HR can't upload the stamp");
-  assert.equal((await admin.upload("/api/company-profiles/main/stamp", png, "image/png")).status, 400, "a reason is required");
-  assert.equal((await admin.upload("/api/company-profiles/main/stamp?reason=New%20stamp", png, "image/png")).status, 201);
-  for (const c of [hr.c, admin, ceo.c, interviewer.c]) assert.equal((await c.get("/api/company-profiles/main/stamp")).status, 403, "never downloadable");
-  assert.equal((await interviewer.c.get("/api/company-profiles/main/stamp/preview")).status, 403);
-  const pv = await raw(hr.c, "/api/company-profiles/main/stamp/preview");
+  const k = `co${first}`;
+  assert.equal((await hr.c.upload(`/api/company-profiles/${k}/stamp?reason=x`, png, "image/png")).status, 403, "HR can't upload the stamp");
+  assert.equal((await admin.upload(`/api/company-profiles/${k}/stamp`, png, "image/png")).status, 400, "a reason is required");
+  assert.equal((await admin.upload(`/api/company-profiles/${k}/stamp?reason=New%20stamp`, png, "image/png")).status, 201);
+  for (const c of [hr.c, admin, ceo.c, interviewer.c]) assert.equal((await c.get(`/api/company-profiles/${k}/stamp`)).status, 403, "never downloadable");
+  assert.equal((await interviewer.c.get(`/api/company-profiles/${k}/stamp/preview`)).status, 403);
+  const pv = await raw(hr.c, `/api/company-profiles/${k}/stamp/preview`);
   assert.equal(pv.status, 200); assert.equal(pv.type, "image/jpeg"); assert.notDeepEqual(pv.buf, png, "a watermarked copy, not the stamp");
+});
+
+test("Settings › Companies and the PRO tracker share one list: add, rename, archive; an old profile is linked by name", async () => {
+  // a company added in Settings is a company in the PRO tracker
+  let items = (await admin.get("/api/company-profiles")).data.items;
+  const keep = items.filter((c) => c.linked).map((c) => ({ ...c, ceo_employee_id: c.ceo && c.ceo.id, chairman_employee_id: c.chairman && c.chairman.id }));
+  let r = await admin.put("/api/company-profiles", { items: [...keep, { new: true, name_ar: "شركة ثالثة", name_en: "Third Test Co", cr: "0000003" }] });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const third = r.data.items.find((c) => c.name_en === "Third Test Co");
+  assert.ok(third.company_id && third.key === `co${third.company_id}`);
+  assert.ok((await admin.get("/api/companies")).data.items.some((c) => c.id === third.company_id && c.name_en === "Third Test Co"), "in the PRO tracker's list");
+  // renamed in the PRO tracker → the profile shows the new name; its details stay
+  assert.equal((await admin.put(`/api/companies/${third.company_id}`, { name_en: "Third Renamed Co" })).status, 200);
+  items = (await admin.get("/api/company-profiles")).data.items;
+  const t3 = items.find((c) => c.company_id === third.company_id);
+  assert.equal(t3.name_en, "Third Renamed Co"); assert.equal(t3.cr, "0000003");
+  // archived in the PRO tracker → still listed (signed contracts keep it), last, and not offered for a new contract
+  assert.equal((await admin.put(`/api/companies/${third.company_id}`, { archived: true })).status, 200);
+  items = (await admin.get("/api/company-profiles")).data.items;
+  assert.equal(items.at(-1).company_id, third.company_id); assert.equal(items.at(-1).archived, true);
+  const { activeCompanies, companies: all } = await import("../server/companies.mjs");
+  assert.ok(!activeCompanies(t.db).some((c) => c.company_id === third.company_id));
+  // a profile saved before the link existed (no company_id) is linked to the tracker company with its name
+  const { getSetting, setSetting } = await import("../server/db.mjs");
+  setSetting(t.db, "companies", getSetting(t.db, "companies").map((c) => (c.company_id === third.company_id ? { ...c, company_id: undefined, key: "old_key", name_en: "Third Renamed Co" } : c)));
+  const linkedOld = all(t.db).find((c) => c.key === "old_key");
+  assert.equal(linkedOld.company_id, third.company_id, "linked by its name"); assert.equal(linkedOld.cr, "0000003");
+  assert.equal(all(t.db).filter((c) => c.company_id === third.company_id).length, 1, "never two profiles on one company");
+  // leaving a tracker company out of a save doesn't remove it
+  r = await admin.put("/api/company-profiles", { items: [keep[0]] });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.ok(r.data.items.some((c) => c.company_id === third.company_id && c.cr === "0000003"));
 });
 
 test("the template: checked, versioned, the Admin approves a new version", async () => {
