@@ -31,6 +31,9 @@ are the dates of each change on dev.
 - [General · Improvement] WhatsApp templates by purpose | قوالب واتساب حسب الغرض
   Settings › WhatsApp now has its own approved template, in Arabic and English with its exact language code, for the onboarding link, the contract to review and sign (its link button carries the signing link) and the signing code (with a copy-code button). Admin sets what each variable holds and sends a test for each; if a template isn't ready yet the message still goes with the general template, which stays for all other notifications | أصبح في «الإعدادات › واتساب» قالب معتمد خاص، بالعربية والإنجليزية وبرمز لغته الدقيق، لكلٍّ من رابط التهيئة، والعقد للمراجعة والتوقيع (زر الرابط يحمل رابط التوقيع)، ورمز التوقيع (بزر نسخ الرمز). يحدد مسؤول النظام ما يوضع في كل متغير ويرسل تجربة لكل منها؛ وإن لم يكن القالب جاهزاً بعد تُرسل الرسالة بالقالب العام، الذي يبقى لباقي الإشعارات
   key: wa-templates-by-purpose
+- [General · Fix] WhatsApp through iOmniHub works with the same account as the CRM | واتساب عبر iOmniHub يعمل بنفس حساب نظام CRM
+  The portal now connects to iOmniHub the same way as the CRM: Settings › WhatsApp takes the tenant ID and the API key (both kept encrypted, only their last characters shown), the WABA id and the sender number filled by “Load WABA from iOmni”, and the approved templates are chosen by name and language. Before, the portal used iOmniHub's other address with the key only, so iOmniHub refused it | أصبحت البوابة تتصل بـ iOmniHub بنفس طريقة نظام CRM: تأخذ «الإعدادات › واتساب» معرّف المستأجر ومفتاح API (يُحفظان مشفّرين ولا تظهر إلا آخر أحرفهما)، ورقم WABA ورقم المرسل يُملآن بزر «تحميل WABA من iOmni»، وتُختار القوالب المعتمدة بالاسم واللغة. سابقاً كانت البوابة تستخدم عنواناً آخر لـ iOmniHub بالمفتاح وحده فكان يرفضه
+  key: wa-iomnihub-customer-api
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»

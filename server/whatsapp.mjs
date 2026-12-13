@@ -1,6 +1,11 @@
 /* WhatsApp for the portal's notifications (Settings › WhatsApp, Admin): the notifications that also go by e-mail (leave and
  * permission decisions, approvals waiting, HR matters…) are also sent by WhatsApp to the person's mobile, with one approved
  * template, through Meta's WhatsApp Cloud API or through iOmniHub — Admin chooses which, and can switch at any time.
+ *  - iOmniHub: its customer API, exactly as Nama CRM uses it — server liveapi.iomnihub.ai (can be changed), every call
+ *    carries the x-tenant-id and x-api-key headers (both sealed, never logged or sent back), the WABA id and the sender
+ *    number come from "Load WABA" (GET /tenant-waba/client), templates are read by name and language from
+ *    /tenant/whatsapp-template/client/get-template and sent with /tenant/whatsapp-message/client/send-template-message
+ *    {whatsappNumber, to, templateName, bodyVariables}.
  *  - The setting "whatsapp": {enabled, provider: "meta"|"iomnihub", audience: "all"|"managers", meta:{…}, iomni:{…}}.
  *    Tokens and keys are sealed (server/ai.mjs seal: AES-256-GCM, master key outside the database); never sent back.
  *  - Template ("hr_notification", Utility, Arabic and English): {{1}} the title, {{2}} the text, {{3}} the link to open.
@@ -16,8 +21,11 @@ import { audit } from "./audit.mjs";
 import { seal, unseal } from "./ai.mjs";
 
 export const WA_PROVIDERS = ["meta", "iomnihub"];
-const BASE = { meta: "https://graph.facebook.com", iomnihub: "https://api.iomnihub.ai" };
+export const IOMNI_BASE = "https://liveapi.iomnihub.ai";
+const BASE = { meta: "https://graph.facebook.com", iomnihub: IOMNI_BASE };
 const base = (ctx, p) => ((ctx.waBases && ctx.waBases[p]) || BASE[p]).replace(/\/$/, "");
+const ioBase = (ctx, s) => ((ctx.waBases && ctx.waBases.iomnihub) || s.iomni.base || IOMNI_BASE).replace(/\/$/, "");
+const digits = (x) => String(x || "").replace(/\D/g, "");
 const MANAGER_ROLES = ["hr", "admin", "ceo", "chairman", "manager"];
 export const TEMPLATE = {
   name: "hr_notification",
@@ -43,7 +51,7 @@ export function purposeOf(s, k) {
 }
 const raw = (db) => { const s = getSetting(db, "whatsapp", {}) || {}; return { enabled: !!s.enabled, provider: s.provider === "iomnihub" ? "iomnihub" : "meta", audience: s.audience === "managers" ? "managers" : "all", meta: s.meta || {}, iomni: s.iomni || {}, purposes: s.purposes || {} }; };
 const metaReady = (ctx, s) => !!(s.meta.phoneId && unseal(ctx, s.meta.token) && s.meta.template);
-const iomniReady = (ctx, s) => !!(unseal(ctx, s.iomni.key) && s.iomni.channelId && (s.iomni.tplAr || s.iomni.tplEn));
+const iomniReady = (ctx, s) => !!(unseal(ctx, s.iomni.tenant) && unseal(ctx, s.iomni.key) && digits(s.iomni.sender).length >= 8 && (s.iomni.tplArName || s.iomni.tplEnName));
 const readyOf = (ctx, s) => (s.provider === "iomnihub" ? iomniReady(ctx, s) : metaReady(ctx, s));
 const hint = (box) => (box && box.last4 ? `••••${box.last4}` : "");
 
@@ -52,7 +60,8 @@ export function waPublic(ctx) {
   const s = raw(ctx.db);
   return { enabled: s.enabled, provider: s.provider, audience: s.audience, ready: s.enabled && readyOf(ctx, s), metaReady: metaReady(ctx, s), iomniReady: iomniReady(ctx, s),
     meta: { phoneId: s.meta.phoneId || "", template: s.meta.template || "", langAr: s.meta.langAr ?? "ar", langEn: s.meta.langEn ?? "en", version: s.meta.version || "", tokenHint: hint(s.meta.token) },
-    iomni: { keyHint: hint(s.iomni.key), channelId: s.iomni.channelId || "", channelName: s.iomni.channelName || "", tplAr: s.iomni.tplAr || "", tplArName: s.iomni.tplArName || "", tplEn: s.iomni.tplEn || "", tplEnName: s.iomni.tplEnName || "" },
+    iomni: { tenantHint: hint(s.iomni.tenant), keyHint: hint(s.iomni.key), base: s.iomni.base || "", defaultBase: IOMNI_BASE, wabaId: s.iomni.wabaId || "", sender: s.iomni.sender || "",
+      tplArName: s.iomni.tplArName || "", tplArLang: s.iomni.tplArLang || "", tplEnName: s.iomni.tplEnName || "", tplEnLang: s.iomni.tplEnLang || "" },
     purposes: Object.fromEntries(Object.keys(PURPOSES).map((k) => [k, { ...purposeOf(s, k), values: PURPOSES[k].values, auth: !!PURPOSES[k].auth, default: PURPOSES[k].def }])),
     template: TEMPLATE, log: (getSetting(ctx.db, "whatsapp_log", []) || []).slice(0, 20) };
 }
@@ -69,18 +78,77 @@ async function call(url, opts, who) {
   return j || {};
 }
 const clean = (t) => String(t == null || t === "" ? "-" : t).replace(/[\n\t]+/g, " ").replace(/ {4,}/g, "   ").slice(0, 700);
+/** Take any secret out of a text before it is shown or logged. */
+const scrub = (t, secrets) => secrets.filter((x) => x && x.length >= 4).reduce((m, x) => m.split(x).join("…"), String(t || ""));
+
+/** One call to iOmniHub's customer API: the tenant ID and API key go in headers only (never in the address, the log or
+ * an error message). */
+async function ioCall(ctx, s, method, path, body) {
+  const tenant = unseal(ctx, s.iomni.tenant), key = unseal(ctx, s.iomni.key);
+  if (!tenant || !key) throw new WaError("not_set_up", "Save the iOmniHub tenant ID and API key first");
+  let r;
+  try {
+    r = await fetch(ioBase(ctx, s) + path, { method, signal: AbortSignal.timeout(30000), body: body === undefined ? undefined : JSON.stringify(body),
+      headers: { accept: "application/json", "x-tenant-id": tenant, "x-api-key": key, ...(body === undefined ? {} : { "content-type": "application/json" }) } });
+  } catch (e) { throw new WaError("network", `Could not reach iOmniHub: ${(e.cause && e.cause.code) || e.message}`); }
+  const text = await r.text(); let j = null; try { j = JSON.parse(text); } catch { j = null; }
+  const code = String((j && j.code) || ""), why = scrub((j && (j.description || j.message)) || text.slice(0, 160) || r.statusText, [tenant, key]);
+  const tag = `${r.status}${code ? " · " + code : ""}`;
+  if (r.status === 401 || r.status === 403 || /^AUTH|^Z4033|^ZAS/.test(code)) throw new WaError("bad_key", `iOmniHub refused the tenant ID and API key (${tag}): ${why} — check the tenant ID and API key`);
+  if (!r.ok) throw new WaError("refused", `iOmniHub refused (${tag}): ${why}${code === "Z4002" ? " — a required value is missing (check the template variables)" : code === "Z4042" ? " — not found (check the template name and the WABA id)" : ""}`);
+  return j == null ? {} : j;
+}
+const maxVar = (t) => { let m = 0; for (const x of String(t || "").matchAll(/\{\{\s*(\d+)\s*\}\}/g)) m = Math.max(m, Number(x[1])); return m; };
+function normTpl(t) {
+  const comps = Array.isArray(t.components) ? t.components : [], find = (re) => comps.find((c) => re.test(String(c.type || ""))) || {};
+  const body = find(/^BODY$/i), btn = find(/^BUTTONS$/i);
+  return { id: String(t.id ?? ""), name: String(t.name || ""), language: String(t.language || ""), status: String(t.status || "").toUpperCase(), category: String(t.messageType || ""),
+    active: t.active !== false, deleted: !(t.deleted == null || t.deleted === "" || t.deleted === "0" || t.deleted === 0 || t.deleted === false),
+    body: String(body.text || ""), vars: maxVar(body.text), buttons: (btn.buttons || []).map((b) => ({ type: String(b.type || ""), text: String(b.text || ""), url: String(b.url || "") })) };
+}
+const approved = (t) => t.status === "APPROVED" && t.active && !t.deleted;
+/** The WABA's templates (name, exact language code, status, body, buttons), read page by page; kept 10 minutes. */
+export async function ioTemplates(ctx, s, fresh = false) {
+  if (!s.iomni.wabaId) throw new WaError("no_waba", "Add the WABA id first (use “Load WABA from iOmni”)");
+  const cache = (ctx.waTplCache ||= new Map()), ck = `${ioBase(ctx, s)}|${s.iomni.wabaId}`, hit = cache.get(ck);
+  if (!fresh && hit && hit.at > Date.now() - 600e3) return hit.items;
+  const all = [];
+  for (let off = 0, guard = 0; guard < 20; guard++) {
+    const j = await ioCall(ctx, s, "POST", "/tenant/whatsapp-template/client/get-template", { wabaId: Number(s.iomni.wabaId) || s.iomni.wabaId, query: { count: true, size: 100, offset: off, orderBy: [{ property: "id", direction: "DESC" }] } });
+    const rows = Array.isArray(j.data) ? j.data : Array.isArray(j) ? j : [];
+    all.push(...rows); off += rows.length;
+    if (!rows.length || off >= (Number(j.count) || 0)) break;
+  }
+  const items = all.map(normTpl).filter((t) => t.name);
+  cache.set(ck, { at: Date.now(), items });
+  return items;
+}
+/** A template by its exact name and exact language code; it must be approved. */
+async function ioFind(ctx, s, name, lang) {
+  const same = (await ioTemplates(ctx, s)).filter((t) => t.name === name && !t.deleted);
+  if (!same.length) throw new WaError("no_template", `The template "${name}" is not on iOmniHub (WABA ${s.iomni.wabaId})`);
+  const t = same.find((x) => x.language === lang);
+  if (!t) throw new WaError("wrong_language", `The template "${name}" is on iOmniHub in ${same.map((x) => x.language || "?").join(", ")}, not in ${lang}`);
+  if (!approved(t)) throw new WaError("not_approved", `The template "${name}" (${lang}) is ${t.status || "not approved"}${t.active ? "" : ", inactive"} — only approved templates can be sent`);
+  return t;
+}
+async function ioSend(ctx, s, { phone, name, vars = [], buttons = [] }) {
+  if (digits(s.iomni.sender).length < 8) throw new WaError("not_set_up", "Add the iOmniHub sender number (use “Load WABA from iOmni”)");
+  const body = { whatsappNumber: digits(s.iomni.sender), to: phone, templateName: name };
+  if (vars.length) body.bodyVariables = vars;
+  if (buttons.length) body.buttonVariables = buttons;
+  const j = await ioCall(ctx, s, "POST", "/tenant/whatsapp-message/client/send-template-message", body);
+  return { id: String(j.referenceId || j.id || ""), via: "iomnihub" };
+}
 
 /** Send the template to one number ("+968…" or digits) in a language; params fill {{1}}, {{2}}, … Returns {id, via}. */
 export async function waSend(ctx, { to, lang = "ar", params = [] }, s = raw(ctx.db)) {
   const phone = String(to || "").replace(/\D/g, "");
   if (phone.length < 8) throw new WaError("no_phone", "No valid mobile number");
   if (s.provider === "iomnihub") {
-    const key = unseal(ctx, s.iomni.key);
-    if (!key || !s.iomni.channelId || !(s.iomni.tplAr || s.iomni.tplEn)) throw new WaError("not_set_up", "iOmniHub is not set up (API key, channel and template)");
-    const u = new URL(`${base(ctx, "iomnihub")}/stable/open/whatsapp/send-template-message`); u.searchParams.set("api_key", key);
-    const j = await call(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ template_id: lang === "en" ? s.iomni.tplEn || s.iomni.tplAr : s.iomni.tplAr || s.iomni.tplEn,
-      channel_id: s.iomni.channelId, customer_phone: "+" + phone, attributes: Object.fromEntries(params.map((p, i) => [String(i + 1), clean(p)])) }) }, "iOmniHub");
-    return { id: ((((j.extra || {}).report || {}).messages || [])[0] || {}).id || j.id || "", via: "iomnihub" };
+    const name = lang === "en" ? s.iomni.tplEnName || s.iomni.tplArName : s.iomni.tplArName || s.iomni.tplEnName;
+    if (!name) throw new WaError("not_set_up", "iOmniHub is not set up (choose the general template)");
+    return ioSend(ctx, s, { phone, name, vars: params.map(clean) });
   }
   const token = unseal(ctx, s.meta.token);
   if (!s.meta.phoneId || !token || !s.meta.template) throw new WaError("not_set_up", "Meta is not set up (phone number ID, token and template)");
@@ -91,21 +159,6 @@ export async function waSend(ctx, { to, lang = "ar", params = [] }, s = raw(ctx.
   return { id: ((j.messages || [])[0] || {}).id || "", via: "meta" };
 }
 
-/** iOmniHub knows a template by its id: look it up by its exact name (and language, when the list gives one) in the
- * channel's templates — cached 10 minutes. */
-async function ioTemplate(ctx, s, name, lang) {
-  const cache = (ctx.waTplCache ||= new Map()), ck = `${s.iomni.channelId}`;
-  let hit = cache.get(ck);
-  if (!hit || hit.at < Date.now() - 600e3) {
-    const u = new URL(`${base(ctx, "iomnihub")}/stable/open/whatsapp/get-template-list`); u.searchParams.set("api_key", unseal(ctx, s.iomni.key)); u.searchParams.set("platform_id", s.iomni.channelId);
-    const j = await call(u, { method: "GET" }, "iOmniHub");
-    hit = { at: Date.now(), items: Array.isArray(j) ? j : j.data || [] }; cache.set(ck, hit);
-  }
-  const same = hit.items.filter((x) => x.name === name);
-  const t = same.find((x) => !(x.language || x.lang) || (x.language || x.lang) === lang) || same[0];
-  if (!t) throw new WaError("no_template", `The template "${name}" is not in the iOmniHub channel`);
-  return t;
-}
 const pick = (v, lang) => (v && typeof v === "object" ? v[lang] ?? v.ar ?? v.en ?? "" : v);
 /** Send a purpose's own template (onboarding · contract · otp) in the person's language. values: {name, link, code…};
  * a value may be {ar, en}. When the purpose has no template for the provider in use, the general template is sent with
@@ -130,22 +183,12 @@ async function sendPurpose(ctx, s, p, side, to, values) {
   const body = p.body.map((k) => clean(pick(values[k], L))), button = p.button ? String(pick(values[p.button], L) ?? "").slice(0, 200) : "";
   if (p.button && !button) throw new WaError("no_button_value", `Nothing to put on the template's button (${p.button})`);
   if (s.provider === "iomnihub") {
-    const key = unseal(ctx, s.iomni.key);
-    if (!key || !s.iomni.channelId) throw new WaError("not_set_up", "iOmniHub is not set up (API key and channel)");
-    const tpl = await ioTemplate(ctx, s, side.name, side.lang);
-    const vars = Object.fromEntries(body.map((v, i) => [String(i + 1), v]));
-    if (!button) {
-      const u = new URL(`${base(ctx, "iomnihub")}/stable/open/whatsapp/send-template-message`); u.searchParams.set("api_key", key);
-      const j = await call(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ template_id: String(tpl.id), channel_id: s.iomni.channelId, customer_phone: "+" + phone, attributes: vars }) }, "iOmniHub");
-      return { id: ((((j.extra || {}).report || {}).messages || [])[0] || {}).id || j.id || "", via: "iomnihub", template: side.name };
-    }
-    // a button variable (the signing link's token, the copy-code button): iOmniHub's send with body and button variables
-    const f = new FormData();
-    f.set("template_id", String(tpl.id)); f.set("channel_id", s.iomni.channelId); f.set("customer_phone", "+" + phone); f.set("header_type", "none");
-    f.set("body_vars", JSON.stringify(vars)); f.set("button_vars", JSON.stringify({ 1: button }));
-    const u = new URL(`${base(ctx, "iomnihub")}/stable/open/whatsapp/send-template`); u.searchParams.set("api_key", key);
-    const j = await call(u, { method: "POST", body: f }, "iOmniHub");
-    return { id: j.id || "", via: "iomnihub", template: side.name };
+    if (!unseal(ctx, s.iomni.tenant) || !unseal(ctx, s.iomni.key)) throw new WaError("not_set_up", "iOmniHub is not set up (tenant ID and API key)");
+    // the exact name in the exact language code, approved — checked against the WABA's templates before sending
+    if (s.iomni.wabaId) await ioFind(ctx, s, side.name, side.lang);
+    // the URL button's variable (the signing token) or the copy-code button (the code)
+    const r = await ioSend(ctx, s, { phone, name: side.name, vars: body, buttons: button ? [button] : [] });
+    return { ...r, template: side.name };
   }
   const token = unseal(ctx, s.meta.token);
   if (!s.meta.phoneId || !token) throw new WaError("not_set_up", "Meta is not set up (phone number ID and token)");
@@ -210,10 +253,23 @@ export function registerWhatsapp(api, ctx) {
     if (m.token) { const tk = String(m.token).trim(); if (tk.length < 20 || /\s/.test(tk)) throw invalid("token", "This doesn't look like a Meta access token — copy it again"); next.meta.token = seal(ctx, tk); }
     if (m.clearToken) delete next.meta.token;
     const io = b.iomni || {};
-    for (const [k, n] of [["channelId", 30], ["channelName", 120], ["tplAr", 30], ["tplArName", 120], ["tplEn", 30], ["tplEnName", 120]]) if (k in io) next.iomni[k] = String(io[k] ?? "").trim().slice(0, n);
-    for (const k of ["channelId", "tplAr", "tplEn"]) if (next.iomni[k] && !/^\d{1,30}$/.test(next.iomni[k])) throw invalid(k, "Choose the iOmniHub channel and templates from the lists");
-    if (io.key) { const k = String(io.key).trim(); if (k.length < 8 || /\s/.test(k)) throw invalid("key", "This doesn't look like an iOmniHub API key — copy it again from Team settings"); next.iomni.key = seal(ctx, k); }
+    for (const k of ["channelId", "channelName", "tplAr", "tplEn"]) delete next.iomni[k]; // the old open-API settings (api.iomnihub.ai) are not used any more
+    if ("base" in io) {
+      const v = String(io.base ?? "").trim().replace(/\/+$/, "");
+      if (v && !/^https:\/\/[a-z0-9.-]+(:\d{2,5})?$/i.test(v)) throw invalid("base", `The server address is like ${IOMNI_BASE}`);
+      next.iomni.base = v === IOMNI_BASE ? "" : v;
+    }
+    if ("wabaId" in io) { const v = String(io.wabaId ?? "").trim(); if (v && !/^\d{1,20}$/.test(v)) throw invalid("wabaId", "The WABA id is a number (use “Load WABA from iOmni”)"); next.iomni.wabaId = v; }
+    if ("sender" in io) { const v = digits(io.sender).slice(0, 20); if (v && v.length < 8) throw invalid("sender", "The sender number is the WhatsApp number with its country code, e.g. 96824000000"); next.iomni.sender = v; }
+    for (const l of ["Ar", "En"]) {
+      if (`tpl${l}Name` in io) { const v = String(io[`tpl${l}Name`] ?? "").trim(); if (v && !NAME_RE.test(v)) throw invalid(`tpl${l}Name`, "Choose the template from the list"); next.iomni[`tpl${l}Name`] = v; }
+      if (`tpl${l}Lang` in io) { const v = String(io[`tpl${l}Lang`] ?? "").trim(); if (v && !/^[a-z]{2,3}([_-][A-Za-z]{2,4})?$/.test(v)) throw invalid(`tpl${l}Lang`, "Choose the template from the list"); next.iomni[`tpl${l}Lang`] = v; }
+    }
+    if (io.tenant) { const k = String(io.tenant).trim(); if (k.length < 4 || k.length > 100 || /\s/.test(k)) throw invalid("tenant", "This doesn't look like an iOmniHub tenant ID — copy it again"); next.iomni.tenant = seal(ctx, k); }
+    if (io.clearTenant) delete next.iomni.tenant;
+    if (io.key) { const k = String(io.key).trim(); if (k.length < 8 || /\s/.test(k)) throw invalid("key", "This doesn't look like an iOmniHub API key — copy it again"); next.iomni.key = seal(ctx, k); }
     if (io.clearKey) delete next.iomni.key;
+    if (Object.keys(io).length) ctx.waTplCache && ctx.waTplCache.clear();
     if (b.purposes && typeof b.purposes === "object") {
       next.purposes = { ...(cur.purposes || {}) };
       for (const [k, x] of Object.entries(b.purposes)) {
@@ -243,26 +299,25 @@ export function registerWhatsapp(api, ctx) {
     audit(db, req.sess.user.id, "settings.whatsapp", "settings", null, brief(before), brief(after));
     send(req, res, 200, after);
   });
-  // iOmniHub: the team's WhatsApp channels and a channel's templates, with the saved key
-  const ioGet = async (path, query) => {
-    const key = unseal(ctx, raw(db).iomni.key);
-    if (!key) throw new HttpError(400, "no_key", "Save the iOmniHub API key first");
-    const u = new URL(base(ctx, "iomnihub") + path); u.searchParams.set("api_key", key); for (const [k, v] of Object.entries(query || {})) u.searchParams.set(k, String(v));
-    try { return await call(u, { method: "GET" }, "iOmniHub"); } catch (e) { throw new HttpError(502, "iomnihub", e.message); }
-  };
-  const list = (j) => (Array.isArray(j) ? j : j.data || []);
-  api.get("/api/settings/whatsapp/iomnihub/channels", async (req, res) => {
+  // iOmniHub: "Load WABA from iOmni" (the tenant's WhatsApp accounts) and the WABA's templates, with the saved tenant ID and key
+  const ioErr = (e) => (e instanceof WaError ? new HttpError(e.code === "not_set_up" || e.code === "no_waba" ? 400 : 502, e.code === "not_set_up" ? "no_key" : "iomnihub", e.message) : e);
+  api.post("/api/settings/whatsapp/iomnihub/waba", async (req, res) => {
     need(req.sess);
-    const j = await ioGet("/stable/open/whatsapp/get-platform-list");
-    send(req, res, 200, { items: list(j).map((x) => ({ id: String(x.id), title: String(x.title || ""), number: String(x.number || "") })) });
+    let j; try { j = await ioCall(ctx, raw(db), "GET", "/tenant-waba/client"); } catch (e) { throw ioErr(e); }
+    const items = (Array.isArray(j) ? j : Array.isArray(j.data) ? j.data : []).map((w) => ({ id: String(w.id ?? ""), sender: digits(String(w.phoneCode || "") + String(w.phone || "")),
+      team: String(w.teamName || w.facebookBusinessName || ""), verification: String(w.whatsappVerificationStatus || ""), quality: String(w.whatsappQualityRatings || ""), limit: String(w.messagingLimit || "") })).filter((w) => /^\d+$/.test(w.id));
+    if (items.length === 1) { // one WhatsApp account: filled in straight away
+      const cur = getSetting(db, "whatsapp", {}) || {};
+      setSetting(db, "whatsapp", { ...cur, iomni: { ...(cur.iomni || {}), wabaId: items[0].id, sender: items[0].sender } });
+      ctx.waTplCache && ctx.waTplCache.clear();
+      audit(db, req.sess.user.id, "settings.whatsapp", "settings", null, { wabaId: (cur.iomni || {}).wabaId || null }, { wabaId: items[0].id, sender: items[0].sender });
+    }
+    send(req, res, 200, { items, settings: waPublic(ctx) });
   });
   api.get("/api/settings/whatsapp/iomnihub/templates", async (req, res) => {
     need(req.sess);
-    const ch = String(req.query.get("channel") || raw(db).iomni.channelId || "");
-    if (!/^\d+$/.test(ch)) throw new HttpError(400, "invalid", "Choose the channel first");
-    const j = await ioGet("/stable/open/whatsapp/get-template-list", { platform_id: ch });
-    send(req, res, 200, { items: list(j).map((x) => ({ id: String(x.id), name: String(x.name || ""), status: String(x.status || ""), body: String(x.body || ""), vars: (x.attributes || []).length,
-      language: String(x.language || x.lang || ""), buttons: (x.buttons || []).map((y) => ({ type: String(y.type || ""), title: String(y.title || ""), value: String(y.value || "") })) })) });
+    let items; try { items = await ioTemplates(ctx, raw(db), req.query.get("refresh") === "1"); } catch (e) { throw ioErr(e); }
+    send(req, res, 200, { items: items.filter((t) => !t.deleted).map((t) => ({ ...t, approved: approved(t) })) });
   });
   // a test message to one number through the provider in use (Admin's own mobile)
   api.post("/api/settings/whatsapp/test", async (req, res) => {
@@ -275,7 +330,7 @@ export function registerWhatsapp(api, ctx) {
     const purpose = PURPOSES[b.purpose] ? b.purpose : null;
     const sample = { name: { ar: "موظف تجريبي", en: "Test person" }, username: "test.user", link: url, hours: "48", ref: "DRAFT-0000-0000", company: { ar: "شركة تجريبية", en: "Test company" }, token: "TEST-TOKEN", code: "123456", minutes: "10" };
     try { const r = purpose ? await waSendPurpose(ctx, purpose, { to: b.to, lang, values: sample, fallback: params, strict: true }, s) : await waSend(ctx, { to: b.to, lang, params }, s); logSend(ctx, { user_id: req.sess.user.id, via: r.via, ok: true, id: r.id, title: purpose ? `${purpose} · ${r.template}` : params[0], test: true }); send(req, res, 200, { ok: true, via: r.via, id: r.id, template: r.template || null }); }
-    catch (e) { const key = unseal(ctx, s.provider === "iomnihub" ? s.iomni.key : s.meta.token) || "\u0000"; const msg = String(e.message || "").split(key).join("…"); logSend(ctx, { user_id: req.sess.user.id, via: s.provider, ok: false, error: msg.slice(0, 200), test: true }); send(req, res, 200, { ok: false, code: e.code || "error", error: msg.slice(0, 300) }); }
+    catch (e) { const msg = scrub(e.message, [unseal(ctx, s.iomni.key), unseal(ctx, s.iomni.tenant), unseal(ctx, s.meta.token)]); logSend(ctx, { user_id: req.sess.user.id, via: s.provider, ok: false, error: msg.slice(0, 200), test: true }); send(req, res, 200, { ok: false, code: e.code || "error", error: msg.slice(0, 300) }); }
   });
   // each person: WhatsApp for my notifications (on unless I turn it off)
   api.get("/api/me/whatsapp", (req, res) => {

@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.36",
+ "version": "1.37",
  "updated": "2026-12-14",
- "hash": "f15e21d3b715969d",
+ "hash": "93751a80f034cadb",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "واتساب: iOmniHub عبر الواجهة البرمجية للعملاء (معرّف المستأجر وWABA ورقم المرسل)",
+   "en": "WhatsApp: iOmniHub through the customer API (tenant ID, WABA, sender)"
+  },
   {
    "ar": "واتساب: قوالب حسب الغرض (رابط التهيئة، مراجعة العقد، رمز التوقيع)",
    "en": "WhatsApp: templates by purpose (onboarding link, contract review, signing code)"
@@ -31,10 +35,6 @@
   {
    "ar": "متابعة الوثائق ووثائق الشركات (PRO)، ومن يتولّى مهمة مسؤول العلاقات العامة",
    "en": "Document tracker and company documents (PRO), and who holds the PRO duty"
-  },
-  {
-   "ar": "الدوام المرن الكامل (8): يُحكم على اليوم بالساعات فقط، والساعات الناقصة في التقارير",
-   "en": "Fully flexible shift (8): judged on the hours only, short hours in reports"
   }
  ],
  "intro": [
@@ -1569,13 +1569,13 @@
        "items": {
         "ar": [
          "ميتا (WhatsApp Cloud API): تطبيق في ميتا للمطوّرين، ومعرّف رقم الهاتف، ورمز وصول دائم، وقالب «hr_notification» معتمد بالعربية والإنجليزية.",
-         "iOmniHub: مفتاح API من إعدادات الفريق (باقة Business أو Enterprise)، ثم اختيار قناة واتساب والقالب العربي والقالب الإنجليزي من القوائم.",
-         "«قوالب حسب الغرض»: لرابط التهيئة (nama_onboarding_link بـ ar_MA / nama_onboarding_link_en بـ en)، ومراجعة العقد (nama_contract_review / _en، وزر الرابط يحمل رمز التوقيع)، ورمز التوقيع (nama_signing_otp / _en، قالب مصادقة بزر نسخ الرمز) قالب خاص بكل منها: اسم القالب ورمز اللغة كما اعتُمدا، وما يوضع في كل متغير وفي الزر، و«تجربة» لكل غرض بقيم تجريبية. إن لم يوجد القالب في القناة تُرسل الرسالة بالقالب العام، وباقي الإشعارات تبقى على القالب العام."
+         "iOmniHub (الواجهة البرمجية للعملاء، مثل نظام CRM): عنوان الخادم (liveapi.iomnihub.ai)، ومعرّف المستأجر (Tenant ID) ومفتاح API — يُحفظان مشفّرين ولا تظهر إلا آخر أحرفهما — ثم «تحميل WABA من iOmni» ليُملأ رقم WABA ورقم المرسل، ثم اختيار القالب العربي والقالب الإنجليزي المعتمدين من القوائم.",
+         "«قوالب حسب الغرض»: لرابط التهيئة (nama_onboarding_link بـ ar_MA / nama_onboarding_link_en بـ en)، ومراجعة العقد (nama_contract_review / _en، وزر الرابط يحمل رمز التوقيع)، ورمز التوقيع (nama_signing_otp / _en، قالب مصادقة بزر نسخ الرمز) قالب خاص بكل منها: اسم القالب ورمز اللغة كما اعتُمدا، وما يوضع في كل متغير وفي الزر، و«تجربة» لكل غرض بقيم تجريبية. يُتحقق من اسم القالب ورمز لغته بالضبط في حساب WABA؛ وإن لم يوجد أو اختلفت لغته تُرسل الرسالة بالقالب العام، وباقي الإشعارات تبقى على القالب العام."
         ],
         "en": [
          "Meta (WhatsApp Cloud API): an app in Meta for Developers, the phone number ID, a permanent access token and an approved “hr_notification” template in Arabic and English.",
-         "iOmniHub: an API key from Team settings (Business or Enterprise plan), then the WhatsApp channel and the Arabic and English templates chosen from lists.",
-         "“Templates by purpose”: the onboarding link (nama_onboarding_link in ar_MA / nama_onboarding_link_en in en), the contract review (nama_contract_review / _en, its URL button carries the signing token) and the signing code (nama_signing_otp / _en, an Authentication template with a copy-code button) each have their own template: the name and language code exactly as approved, what goes in each variable and on the button, and a “Test” per purpose with sample values. If the template isn't on the channel the message goes with the general template; other notifications stay on the general template."
+         "iOmniHub (its customer API, as in the CRM): the server (liveapi.iomnihub.ai), the tenant ID and the API key — stored encrypted, only their last characters shown — then “Load WABA from iOmni” fills the WABA id and the sender number, then the approved Arabic and English templates are chosen from lists.",
+         "“Templates by purpose”: the onboarding link (nama_onboarding_link in ar_MA / nama_onboarding_link_en in en), the contract review (nama_contract_review / _en, its URL button carries the signing token) and the signing code (nama_signing_otp / _en, an Authentication template with a copy-code button) each have their own template: the name and language code exactly as approved, what goes in each variable and on the button, and a “Test” per purpose with sample values. The template's exact name and language code are checked on the WABA; if it isn't there or its language differs, the message goes with the general template; other notifications stay on the general template."
         ]
        }
       },

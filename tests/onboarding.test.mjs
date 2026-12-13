@@ -9,7 +9,7 @@ import { setTransport } from "../server/notify.mjs";
 import { runOnboardingReminders } from "../server/onboarding.mjs";
 
 const TODAY = "2026-12-11";
-const KEY = "IO-test-key-9876";
+const KEY = "IO-test-key-9876", TENANT = "T-test-tenant-3456";
 const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082", "hex");
 const PDF = Buffer.from("%PDF-1.4 test");
 let t, admin, hr, staff, mails = [], fake, seen = [], dept;
@@ -18,8 +18,8 @@ before(async () => {
     let b = ""; req.on("data", (c) => { b += c; });
     req.on("end", () => {
       const u = new URL(req.url, "http://x"), out = (code, o) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(o)); };
-      if (u.searchParams.get("api_key") !== KEY) return out(401, { detail: "Invalid api key provided." });
-      if (u.pathname.endsWith("/send-template-message")) { seen.push(JSON.parse(b)); return out(200, { id: "log1", status: "success", extra: { success: true, report: { messages: [{ id: "wamid.1" }] } } }); }
+      if (req.headers["x-tenant-id"] !== TENANT || req.headers["x-api-key"] !== KEY) return out(401, { code: "AUTH4012", message: "Token not found" });
+      if (u.pathname.endsWith("/send-template-message")) { seen.push(JSON.parse(b)); return out(200, { id: 1, referenceId: "wamid.1", messageStatus: "accepted" }); }
       out(404, { error: "not found" });
     });
   });
@@ -121,9 +121,10 @@ test("sending: the wa.me link and its message, e-mail, the WhatsApp API — each
   assert.ok(m && m.text.includes(a.link) && m.text.includes(user.username) && /Welcome to Nama/.test(m.subject));
   // the WhatsApp API: only when set up
   assert.equal((await hr.c.post(`/api/employees/${e.id}/activation/send`, { token: a.token, channel: "api" })).status, 409);
-  assert.equal((await admin.put("/api/settings/whatsapp", { provider: "iomnihub", iomni: { key: KEY, channelId: "1022", tplAr: "601" }, enabled: true })).data.ready, true);
+  assert.equal((await admin.put("/api/settings/whatsapp", { provider: "iomnihub", iomni: { tenant: TENANT, key: KEY, sender: "96890000099", tplArName: "hr_notification_ar", tplArLang: "ar" }, enabled: true })).data.ready, true);
   assert.equal((await hr.c.post(`/api/employees/${e.id}/activation/send`, { token: a.token, channel: "api" })).status, 200);
-  assert.equal(seen.at(-1).customer_phone, "+96890000777"); assert.equal(seen.at(-1).attributes["3"], a.link);
+  assert.equal(seen.at(-1).to, "96890000777"); assert.equal(seen.at(-1).whatsappNumber, "96890000099");
+  assert.equal(seen.at(-1).templateName, "nama_onboarding_link", "the onboarding template"); assert.equal(seen.at(-1).bodyVariables[1], a.link);
   // a wrong or old token can't be used to send
   assert.equal((await hr.c.post(`/api/employees/${e.id}/activation/send`, { token: "nope".repeat(10), channel: "whatsapp" })).status, 410);
   const s = (await hr.c.get(`/api/employees/${e.id}/onboarding`)).data.onboarding.sends;
