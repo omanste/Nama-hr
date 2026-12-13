@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · c006612
+- EN: Settings UI, no floating elements over content: (1) the Settings title and tabs are a fixed area and only the content below scrolls (ab0be9e); (2) the Departments “Save changes (n)” / “Cancel” bar is no longer sticky over the table — it is a normal footer at the bottom of the Departments box (Settings › Organization and the Departments page), with the same behaviour: one save for all changes, all-or-nothing, the count of changes, Cancel; (3) every Settings tab, the Departments page and the Users page were checked on phone, iPad and desktop in light and dark mode: no other sticky or fixed element sits over scrolling content (table headers stick only inside their own table box).
+- AR: واجهة الإعدادات بلا عناصر عائمة فوق المحتوى: (1) عنوان الإعدادات وشريط الأقسام منطقة ثابتة ويتحرك المحتوى تحتها فقط؛ (2) شريط «حفظ التغييرات (العدد)» و«إلغاء» في الأقسام لم يعد عائماً فوق الجدول، بل أصبح في أسفل مربع الأقسام كجزء منه (الإعدادات › المؤسسة وصفحة الأقسام) بنفس السلوك: حفظ واحد لكل التغييرات، كلها أو لا شيء، مع عدد التغييرات و«إلغاء»؛ (3) فُحصت كل تبويبات الإعدادات وصفحتا الأقسام والمستخدمين على الجوال والآيباد والكمبيوتر بالوضعين الفاتح والداكن: لا يوجد عنصر آخر عائم فوق المحتوى.
+- Rule: in Settings nothing floats over the content — the tabs are a fixed header area, and save bars are part of their box, after its content; the Departments save stays one save for all changes, all-or-nothing.
+- HR 2.0 phase: NEW — not in plan (UI: settings layout; bulk-edit tables with an in-box save footer).
+- Migrate: none.
+
 ## 2026-12-14 · ab0be9e
 - EN: Settings page layout: the page title and the tabs bar are a fixed area at the top; only the tab's content below them scrolls, so nothing passes behind or under the tabs (phone, iPad and desktop; light and dark mode). Before, the tabs bar was "sticky" and the cards scrolled behind it.
 - AR: تخطيط صفحة الإعدادات: العنوان وشريط الأقسام منطقة ثابتة في الأعلى، ويتحرك محتوى القسم تحتهما فقط، فلا يمر شيء خلف الشريط أو تحته (الجوال والآيباد والكمبيوتر، الوضع الفاتح والداكن). سابقاً كان الشريط عائماً وتمر البطاقات خلفه.
