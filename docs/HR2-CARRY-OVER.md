@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · 8cfc031
+- EN: Settings › WhatsApp has templates by purpose: the onboarding link (nama_onboarding_link, ar_MA / nama_onboarding_link_en, en), the contract review (nama_contract_review, ar / _en, en — the URL button variable is the signing token, the part after `#/sign/`) and the signing code (nama_signing_otp, ar / _en, en — Authentication, the code in {{1}} and on the copy-code button). Each has its body variable order and button variable, and a per-purpose test with sample values. Meta sends a `button` component (sub_type url, index 0); iOmniHub finds the template by exact name on the channel and uses `send-template` (multipart, `body_vars` + `button_vars`) when a button is set, else `send-template-message`. A missing or refused purpose template falls back to the general template; all other notifications stay on the general template.
+- AR: أصبح في «الإعدادات › واتساب» قوالب حسب الغرض: رابط التهيئة (nama_onboarding_link بـ ar_MA / nama_onboarding_link_en بـ en)، ومراجعة العقد (nama_contract_review بـ ar / _en بـ en — متغير زر الرابط هو رمز التوقيع)، ورمز التوقيع (nama_signing_otp بـ ar / _en بـ en — قالب مصادقة، الرمز في {{1}} وفي زر نسخ الرمز). لكل منها ترتيب متغيرات النص ومتغير الزر وتجربة بقيم تجريبية. إن لم يوجد القالب أو رُفض تُرسل الرسالة بالقالب العام، وباقي الإشعارات تبقى على القالب العام.
+- Rule: the onboarding link, the contract link and the signing code always go out — with their own approved template when it is set up, otherwise with the general one; the Settings test never sends a real link, token or code.
+- HR 2.0 phase: 1 foundation (notifications / WhatsApp provider) — NEW — not in plan as per-purpose templates.
+- Migrate: the `whatsapp` setting's `purposes` (per purpose: ar/en template name and language code, body variable order, button variable).
+
 ## 2026-12-14 · ab13324
 - EN: Settings › Companies and Document tracker › Companies now share one list: each company profile (letterhead, stamp, signatories) belongs to a row of the tracker's `companies` table; a company added or renamed in either place shows in both; a company archived in the tracker can't be chosen for a new contract.
 - AR: أصبحت «الإعدادات › الشركات» و«متابعة الوثائق › الشركات» قائمة واحدة: كل ملف شركة (الترويسة والختم والموقّعون) مربوط بصف في جدول شركات متابعة الوثائق؛ الشركة المضافة أو المعاد تسميتها في أيّ من المكانين تظهر في كليهما؛ والشركة المؤرشفة لا يمكن اختيارها لعقد جديد.
