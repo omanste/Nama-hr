@@ -107,7 +107,6 @@ nav.bottom .dot{position:absolute;top:-5px;inset-inline-end:-9px;background:var(
   html.has-shell[dir=rtl] nav.side>*{direction:rtl}html.has-shell[dir=ltr] nav.side>*{direction:ltr}
   html.has-shell main{max-width:none;margin:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-inline:max(28px,calc((100% - 1124px) / 2))}
   html.has-shell .home-tiles{top:0}
-  html.has-shell .st-tabs{top:0}
 }
 
 /* building blocks */
@@ -905,7 +904,23 @@ dl.facts.rq-facts>.rq-reason{flex:1 1 100%}dl.facts.rq-facts>.rq-reason dd{white
 .pt-notes{margin:0 0 12px;border-inline-start:5px solid var(--warn)}.pt-notes ul{margin:6px 0 0;padding-inline-start:20px}
 @media (max-width:600px){.pt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pt-tile{min-height:96px;padding:8px 4px;font-size:13px}.pt-qside{align-items:flex-start}.pt-doneline{flex-wrap:wrap}.pt-doneline .grow{white-space:normal;flex-basis:100%;order:3}}
 /* Settings: tabs */
-.st-tabs{display:flex;flex-wrap:wrap;gap:6px;scrollbar-width:none;margin:4px 0 14px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;position:sticky;top:calc(60px + env(safe-area-inset-top,0px));z-index:5}
+.st-tabs{display:flex;flex-wrap:wrap;gap:6px;scrollbar-width:none;margin:4px 0 14px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+/* Settings: the title and the tabs are a fixed area; only the content under them scrolls, so nothing passes behind the
+   tabs (phone, iPad and computer). html.st-fixed is set by app.js on the Settings page only. */
+html.st-fixed,html.st-fixed body{height:100%;overflow:hidden}
+html.st-fixed #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+html.st-fixed header.top{flex:none}
+html.st-fixed .shell{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+html.st-fixed main{flex:1 1 auto;width:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding-bottom:calc(var(--bottom) + env(safe-area-inset-bottom))}
+html.st-fixed main>.view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:16px}
+html.st-fixed main>.view>*{flex:none}
+html.st-fixed .st-tabs{margin:0}
+html.st-fixed main>.view>.st-panel{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 2px 24px;margin:-2px -2px 0}
+html.st-fixed .dept-savebar{bottom:0}
+@media (min-width:900px){
+  html.st-fixed .shell{display:grid}
+  html.st-fixed main{padding-bottom:24px}
+}
 .st-tabs::-webkit-scrollbar{display:none}
 .st-tab{flex:none;display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--fg);border-radius:10px;padding:9px 14px;min-height:42px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
 .st-tab:hover{background:var(--surface-2)}.st-tab.on{background:var(--brand);color:var(--brand-fg)}
@@ -934,7 +949,7 @@ section.card.dirty{border-color:var(--gold)}
 .ai-more{margin-top:10px}.ai-more summary{cursor:pointer;font-weight:600;margin-bottom:8px}.ai-more select{width:100%;margin-bottom:8px}
 .ai-test-out{margin-top:10px}.ai-found{margin:6px 0;padding-inline-start:20px}.ai-ok{border-color:var(--brand)}
 .read-by{margin-top:-4px}
-@media (max-width:640px){ .st-tabs{flex-wrap:nowrap;overflow-x:auto;top:calc(58px + env(safe-area-inset-top,0px));border-radius:12px} .st-tab{padding:8px 12px} .ai-provs{grid-template-columns:1fr} }
+@media (max-width:640px){ .st-tabs{flex-wrap:nowrap;overflow-x:auto;border-radius:12px} .st-tab{padding:8px 12px} .ai-provs{grid-template-columns:1fr} }
 .ai-prov-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .wa-pre{white-space:pre-wrap;unicode-bidi:plaintext;font-family:inherit;font-size:13px;line-height:1.55;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;overflow-wrap:anywhere}
 .wa-loglist{margin:6px 0;padding-inline-start:18px}.wa-loglist li{margin:4px 0;overflow-wrap:anywhere}.wa-tplinfo{margin-top:6px}

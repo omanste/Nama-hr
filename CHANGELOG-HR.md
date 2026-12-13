@@ -34,6 +34,9 @@ are the dates of each change on dev.
 - [General · Fix] WhatsApp through iOmniHub works with the same account as the CRM | واتساب عبر iOmniHub يعمل بنفس حساب نظام CRM
   The portal now connects to iOmniHub the same way as the CRM: Settings › WhatsApp takes the tenant ID and the API key (both kept encrypted, only their last characters shown), the WABA id and the sender number filled by “Load WABA from iOmni”, and the approved templates are chosen by name and language. Before, the portal used iOmniHub's other address with the key only, so iOmniHub refused it | أصبحت البوابة تتصل بـ iOmniHub بنفس طريقة نظام CRM: تأخذ «الإعدادات › واتساب» معرّف المستأجر ومفتاح API (يُحفظان مشفّرين ولا تظهر إلا آخر أحرفهما)، ورقم WABA ورقم المرسل يُملآن بزر «تحميل WABA من iOmni»، وتُختار القوالب المعتمدة بالاسم واللغة. سابقاً كانت البوابة تستخدم عنواناً آخر لـ iOmniHub بالمفتاح وحده فكان يرفضه
   key: wa-iomnihub-customer-api
+- [General · Fix] Settings: the tabs stay in place | الإعدادات: شريط الأقسام ثابت
+  On the Settings page the title and the tabs bar now stay fixed at the top and only the content under them scrolls, so nothing slides behind the tabs — on phone, iPad and computer, in light and dark mode | في صفحة الإعدادات أصبح العنوان وشريط الأقسام ثابتين في الأعلى، ويتحرك المحتوى تحتهما فقط، فلا يمر شيء خلف الشريط — على الجوال والآيباد والكمبيوتر، في الوضعين الفاتح والداكن
+  key: settings-fixed-tabs
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»

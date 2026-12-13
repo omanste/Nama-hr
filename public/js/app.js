@@ -265,6 +265,7 @@ export async function render() {
   if (route.opts.bare || !state.me) root.replaceChildren(h("div", { class: "bare" }, main));
   else root.replaceChildren(header(), h("div", { class: "shell" }, sidebar(path), main), bottomBar(path));
   document.documentElement.classList.toggle("has-shell", !(route.opts.bare || !state.me)); // the menu and the content scroll apart (computer)
+  document.documentElement.classList.toggle("st-fixed", route.page === "settings" && !!state.me && !route.opts.bare); // Settings: the tabs stay put, only the content under them scrolls
   document.title = `${t("app_name")} · ${t("company")}`;
   try {
     const mod = await import(`./pages/${route.page}.js`);
