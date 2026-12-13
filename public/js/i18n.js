@@ -178,7 +178,7 @@ const D = {
   needs_attention: ["بحاجة لاستكمال", "Needs attention"], missing_join: ["بدون تاريخ تعيين", "Missing join date"],
   no_profile: ["حسابك غير مرتبط بملف موظف.", "Your login is not linked to a staff profile."],
   // staff list / profile
-  staff_title: ["الموظفون", "Staff"], add_employee: ["إضافة موظف", "Add employee"], filter_dept: ["القسم", "Department"], filter_status: ["الحالة", "Status"],
+  staff_title: ["الموظفون", "Staff"], filter_dept: ["القسم", "Department"], filter_status: ["الحالة", "Status"],
   sec_personal: ["البيانات الشخصية", "Personal"], sec_contact: ["التواصل", "Contact"], sec_job: ["الوظيفة", "Job"], sec_contract: ["العقد", "Contract"],
   sec_documents: ["المستندات", "Documents"], sec_leave: ["الإجازات", "Leave"], sec_kpi: ["مؤشرات الأداء", "KPIs"],
   kpi_later: ["سيتوفر في مرحلة لاحقة", "Coming in a later phase"], sec_ledger: ["حركة الرصيد", "Balance history"], sec_requests: ["سجل الطلبات", "Request history"],

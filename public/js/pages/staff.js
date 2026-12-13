@@ -179,7 +179,7 @@ export async function render(el, _p, { can, query }) {
   };
   const report = await phoneReport();
   const miss = R.missing || {}, missList = [["department", "sl_miss_dept"], ["job_title", "sl_miss_job"], ["join_date", "sl_miss_join"], ["name_ar", "sl_miss_name_ar"], ["name_en", "sl_miss_name_en"]].filter(([k]) => miss[k]);
-  el.append(pageHead(t("staff_title"), h("div", { class: "row" }, xlsBtn, pdfBtn, h("a", { class: "btn primary", href: "#/staff/new" }, t("add_employee")))), report,
+  el.append(pageHead(t("staff_title"), h("div", { class: "row" }, xlsBtn, pdfBtn)), report,
     missList.length ? h("details", { class: "card sl-missing" }, h("summary", null, t("sl_missing_title")), h("p", { class: "sub" }, missList.map(([k, l]) => t(l, { n: num(miss[k]) })).join(" · "))) : null,
     h("div", { class: "toolbar" }, q, status, dept, job), famHint, out);
   draw(); famLookup();

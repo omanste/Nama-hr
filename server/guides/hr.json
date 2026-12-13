@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.38",
+ "version": "1.39",
  "updated": "2026-12-14",
- "hash": "98ae9bda554e39ac",
+ "hash": "816431c584b598ae",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الموظفون: طريقة واحدة لإضافة موظف — «＋ موظف جديد»",
+   "en": "Staff: one way to add an employee — “＋ New employee”"
+  },
   {
    "ar": "الإعدادات: شريط الأقسام ثابت، وشريط حفظ الأقسام في أسفل مربعها",
    "en": "Settings: the tabs stay in place; the Departments save bar is at the bottom of its box"
@@ -31,10 +35,6 @@
   {
    "ar": "موظفون جدد بدون ورق: رابط التفعيل ومراجعة الملف",
    "en": "New employees without paper: activation link, profile review"
-  },
-  {
-   "ar": "وثائق الشركات: يعدّلها مدير النظام ومسؤول العلاقات العامة، ويطّلع عليها الرئيس التنفيذي ورئيس مجلس الإدارة فقط، ولا تراها الموارد البشرية",
-   "en": "Company documents: Admin and the PRO edit, CEO and Chairman view only, HR does not see them"
   }
  ],
  "intro": [
@@ -367,15 +367,15 @@
       {
        "type": "p",
        "text": {
-        "ar": "يمكنك إضافة عائلة أي موظف من تبويب «العائلة» في ملفه، لا من «إضافة موظف»: فرد العائلة له ملف هوية فقط (صلة القرابة، الأسماء، الجواز، الرقم المدني / الإقامة، التأشيرة، الصورة، المستندات وتنبيهات الانتهاء) بلا حضور أو إجازات أو مناوبات أو دخول. في أعلى التبويب «شجرة العائلة»: الموظف ثم بطاقة لكل فرد برمزه وصلة قرابته وصورته وأقرب تاريخ انتهاء (التأشيرة / الإقامة / الجواز) والأيام المتبقية: الأخضر أكثر من 90 يوماً، الأصفر 31–90، الأحمر 30 أو أقل أو منتهٍ. اضغط البطاقة لفتح الفرد. رقم الفرد لا يتكرر ولا يُعاد ترقيمه، ويبقى في السجل بعد مغادرة الموظف. ما يضيفه الموظف بنفسه يظهر في «تحديثات الملفات» لتأكيده أو التراجع عنه. عند استقالة الموظف أو إنهاء خدمته يصلك تنبيه بتأشيرات عائلته السارية. أيام التنبيه في الإعدادات › القوائم.",
-        "en": "Add any employee's family from the “Family” tab on their profile, not with “Add employee”: a family member has an identity file only (relationship, names, passport, civil / residence number, visa, photo, documents and expiry alerts) — no attendance, leave, shifts or sign-in. At the top of the tab, the “Family tree”: the employee, then a card for each member with their code, relationship, photo and the nearest expiry (visa / residence / passport) with the days left: green over 90 days, amber 31–90, red 30 or less or expired. Tap a card to open that member. A member's number is never reused or renumbered, and stays on record after the employee leaves. What a person adds themself appears in “Profile updates” to confirm or undo. When an employee resigns or is dismissed you are told about their family's active visas. The reminder days are in Settings › Lists."
+        "ar": "يمكنك إضافة عائلة أي موظف من تبويب «العائلة» في ملفه، لا من «＋ موظف جديد»: فرد العائلة له ملف هوية فقط (صلة القرابة، الأسماء، الجواز، الرقم المدني / الإقامة، التأشيرة، الصورة، المستندات وتنبيهات الانتهاء) بلا حضور أو إجازات أو مناوبات أو دخول. في أعلى التبويب «شجرة العائلة»: الموظف ثم بطاقة لكل فرد برمزه وصلة قرابته وصورته وأقرب تاريخ انتهاء (التأشيرة / الإقامة / الجواز) والأيام المتبقية: الأخضر أكثر من 90 يوماً، الأصفر 31–90، الأحمر 30 أو أقل أو منتهٍ. اضغط البطاقة لفتح الفرد. رقم الفرد لا يتكرر ولا يُعاد ترقيمه، ويبقى في السجل بعد مغادرة الموظف. ما يضيفه الموظف بنفسه يظهر في «تحديثات الملفات» لتأكيده أو التراجع عنه. عند استقالة الموظف أو إنهاء خدمته يصلك تنبيه بتأشيرات عائلته السارية. أيام التنبيه في الإعدادات › القوائم.",
+        "en": "Add any employee's family from the “Family” tab on their profile, not with “＋ New employee”: a family member has an identity file only (relationship, names, passport, civil / residence number, visa, photo, documents and expiry alerts) — no attendance, leave, shifts or sign-in. At the top of the tab, the “Family tree”: the employee, then a card for each member with their code, relationship, photo and the nearest expiry (visa / residence / passport) with the days left: green over 90 days, amber 31–90, red 30 or less or expired. Tap a card to open that member. A member's number is never reused or renumbered, and stays on record after the employee leaves. What a person adds themself appears in “Profile updates” to confirm or undo. When an employee resigns or is dismissed you are told about their family's active visas. The reminder days are in Settings › Lists."
        }
       },
       {
        "type": "p",
        "text": {
-        "ar": "تحت القائمة: «سجلات في قائمة الموظفين قد تكون لأفراد عائلة» — من أُضيف بالخطأ عبر «إضافة موظف» (نفس جواز أو رقم مدني أو اسم فرد عائلة مسجل، كلمة عائلية في المسمى الوظيفي، أقل من 18 سنة، أو بلا بيانات عمل). القائمة للمراجعة فقط ولا يُنقل أو يُحذف شيء منها.",
-        "en": "Under the list: “Staff records that may be family members” — anyone added by mistake with “Add employee” (the same passport, civil number or name as a listed family member, a family word in the job title, under 18, or no work data). It is for review only; nothing is moved or deleted from it."
+        "ar": "تحت القائمة: «سجلات في قائمة الموظفين قد تكون لأفراد عائلة» — من أُضيف بالخطأ عبر «＋ موظف جديد» (نفس جواز أو رقم مدني أو اسم فرد عائلة مسجل، كلمة عائلية في المسمى الوظيفي، أقل من 18 سنة، أو بلا بيانات عمل). القائمة للمراجعة فقط ولا يُنقل أو يُحذف شيء منها.",
+        "en": "Under the list: “Staff records that may be family members” — anyone added by mistake with “＋ New employee” (the same passport, civil number or name as a listed family member, a family word in the job title, under 18, or no work data). It is for review only; nothing is moved or deleted from it."
        }
       },
       {

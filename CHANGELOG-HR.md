@@ -40,6 +40,9 @@ are the dates of each change on dev.
 - [General · Fix] Departments: the Save / Cancel bar is part of the box | الأقسام: شريط الحفظ والإلغاء جزء من المربع
   The “Save changes (n)” and “Cancel” bar no longer floats over the departments table: it sits at the bottom of the Departments box, under the table, in Settings and on the Departments page. Saving works as before — one save for all changes, all or nothing | لم يعد شريط «حفظ التغييرات (العدد)» و«إلغاء» يطفو فوق جدول الأقسام: أصبح في أسفل مربع الأقسام تحت الجدول، في الإعدادات وفي صفحة الأقسام. ويعمل الحفظ كما كان — حفظ واحد لكل التغييرات، إما كلها أو لا شيء
   key: dept-savebar-in-box
+- [Profiles · Improvement] Staff: one button to add an employee | الموظفون: زر واحد لإضافة موظف
+  The “Add employee” button is removed from the top of the Staff page because it repeated “＋ New employee” in New employees, which opens the same page; that page still has “Full form (no activation link)” for adding an existing employee directly. The Excel and PDF buttons stay | أُزيل زر «إضافة موظف» من أعلى صفحة الموظفين لأنه يكرر «＋ موظف جديد» في «الموظفون الجدد» ويفتح الصفحة نفسها؛ وتبقى في تلك الصفحة «النموذج الكامل (بدون رابط تفعيل)» لإضافة موظف حالي مباشرة. ويبقى زرا Excel وPDF
+  key: staff-one-add-button
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»
