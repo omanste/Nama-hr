@@ -124,6 +124,52 @@ async function ask(ctx, { provider, model, key }, buffer, mime, PROMPT = ID_PROM
   throw new AiError("bad_provider", "Unknown AI provider");
 }
 
+/** Ask the provider a text-only question (no file); returns the raw text of its answer. */
+async function askText(ctx, { provider, model, key }, prompt) {
+  if (provider === "openai" || provider === "openrouter") {
+    const headers = { "content-type": "application/json", authorization: `Bearer ${key}` };
+    if (provider === "openrouter") Object.assign(headers, { "HTTP-Referer": "https://hr.nama.omanste.com", "X-Title": "Nama HR" });
+    const body = await call(`${base(ctx, provider)}/chat/completions`, { method: "POST", headers,
+      body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }], response_format: { type: "json_object" } }) });
+    return body?.choices?.[0]?.message?.content || "";
+  }
+  if (provider === "gemini") {
+    const body = await call(`${base(ctx, provider)}/models/${encodeURIComponent(model)}:generateContent`, { method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } }) });
+    return (body?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  }
+  if (provider === "anthropic") {
+    const body = await call(`${base(ctx, provider)}/messages`, { method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2026-10-21" },
+      body: JSON.stringify({ model, max_tokens: 4000, messages: [{ role: "user", content: prompt }] }) });
+    if (body?.stop_reason === "refusal") throw new AiError("refused", "The AI declined to translate this text");
+    return (body?.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
+  }
+  throw new AiError("bad_provider", "Unknown AI provider");
+}
+
+/** Translate HR/legal wording between Arabic and English for the employment contract. Only the given text (and the
+ * glossary terms) is sent — the caller never passes names, ID numbers or amounts. `glossary`: [{ ar, en }].
+ * Returns the translated text; throws AiError (or `off` when no provider is set up). */
+export async function aiTranslate(ctx, text, from, to, glossary = [], active = aiActive(ctx)) {
+  if (!active) throw new AiError("off", "AI is not set up in Settings › AI");
+  const src = String(text || "").slice(0, 6000);
+  if (!src.trim()) return "";
+  const lang = { ar: "Arabic (Modern Standard, formal, as used in Omani employment contracts)", en: "English (formal, as used in employment contracts)" };
+  const terms = glossary.filter((g) => g && g.ar && g.en).slice(0, 200).map((g) => `- ${g[from]} => ${g[to]}`).join("\n");
+  const prompt = `Translate the text below from ${lang[from]} to ${lang[to]} for an HR employment contract in Oman.
+Keep the meaning exact, keep line breaks and list order, do not add or drop anything, do not explain.
+${terms ? `Always use these terms:\n${terms}\n` : ""}Return ONLY a JSON object: {"text": "<the translation>"}.
+
+TEXT:
+${src}`;
+  const ans = jsonFrom(await askText(ctx, active, prompt));
+  const out = ans && typeof ans.text === "string" ? ans.text.trim() : "";
+  if (!out) throw new AiError("bad_answer", "The AI did not return a translation");
+  return out.slice(0, 8000);
+}
+
 // ---------- checking what the AI says ----------
 const realDate = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
 const AR = /^[ء-ي]+$/, EN = /^[A-Za-z'’-]+$/;

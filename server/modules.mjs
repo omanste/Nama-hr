@@ -33,6 +33,9 @@ import { registerPantry } from "./pantry.mjs";
 import { registerGuides } from "./guides.mjs";
 import { registerAi } from "./ai.mjs";
 import { registerWhatsapp } from "./whatsapp.mjs";
+import { registerRecruitment } from "./recruitment.mjs";
+import { registerContracts } from "./contracts.mjs";
+import { registerCompanies } from "./companies.mjs";
 export async function registerModules(api, ctx) {
   registerAuth(api, ctx);
   registerEmployees(api, ctx);
@@ -68,4 +71,7 @@ export async function registerModules(api, ctx) {
   registerDocTracker(api, ctx);
   registerOnboarding(api, ctx);
   registerAccrual(api, ctx);
+  registerCompanies(api, ctx);
+  registerRecruitment(api, ctx);
+  registerContracts(api, ctx);
 }

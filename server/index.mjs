@@ -37,7 +37,10 @@ export async function startServer({ dataDir, port = 3000, env = process.env } = 
   // the time of day in Muscat, "HH:MM" (tests may pin it through ctx.fakeClock)
   ctx.clock = () => ctx.fakeClock || new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Muscat", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
   const api = router();
-  api.get("/api/health", (req, res) => send(req, res, 200, { ok: true, env: ctx.appEnv, version: ctx.appVersion ? ctx.appVersion() : null }));
+  // pdf: whether LibreOffice (the contract PDFs) is installed — checked once at start
+  let pdfOk = null;
+  import("./docx.mjs").then((m) => m.pdfEngine()).then((x) => { pdfOk = !!x; }).catch(() => { pdfOk = false; });
+  api.get("/api/health", (req, res) => send(req, res, 200, { ok: true, env: ctx.appEnv, version: ctx.appVersion ? ctx.appVersion() : null, pdf: pdfOk }));
   await registerModules(api, ctx);
   // once: phone numbers to the full international format, relationships to the list (after a full HR backup)
   try {
@@ -80,6 +83,8 @@ export async function startServer({ dataDir, port = 3000, env = process.env } = 
         return await m.handler(req, res, ctx);
       }
       if (req.method !== "GET" && req.method !== "HEAD") return fail(req, res, 405, "method_not_allowed");
+      // the Nama QR on a contract: the public verify page (valid · replaced · not valid)
+      if (url.pathname.startsWith("/v/") && ctx.verifyPage) return ctx.verifyPage(req, res, decodeURIComponent(url.pathname.slice(3)));
       return await serveStatic(req, res);
     } catch (e) {
       // an error answered while the request's file is still arriving: take in the rest first (up to the upload limit),

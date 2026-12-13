@@ -4,6 +4,9 @@ WORKDIR /app
 # pdftotext / pdftoppm: read passports, IDs and visas uploaded as PDF (text layer, else the page as a picture);
 # imagemagick: cleaned copies of a card (grey, more contrast) so the Arabic name reads through the security background
 RUN apk add --no-cache poppler-utils imagemagick
+# employment contracts: the approved Word template is filled and turned into a PDF by LibreOffice, with the Noto fonts
+# (Noto Kufi Arabic, as the template uses)
+RUN apk add --no-cache libreoffice-writer font-noto-arabic font-noto ttf-dejavu
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force

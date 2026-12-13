@@ -412,6 +412,58 @@ const MIGRATIONS = [
    CREATE TABLE activation_sends(id INTEGER PRIMARY KEY, employee_id INTEGER NOT NULL, token_id INTEGER, channel TEXT NOT NULL,
      by_user_id INTEGER, at TEXT NOT NULL, ok INTEGER NOT NULL DEFAULT 1, error TEXT);
    CREATE INDEX as_emp ON activation_sends(employee_id);`,
+  // 69: recruitment and employment contracts — candidates (not employees, no login), interviews with blind assessments,
+  // the hiring decision, contracts from the approved template signed by the candidate, the CEO and the Chairman and then
+  // stamped by the system, the salary section, the Ministry of Labour contract, and the translation memory/glossary
+  `CREATE TABLE rec_candidates(id INTEGER PRIMARY KEY, name_ar TEXT, name_en TEXT, mobile TEXT, email TEXT, nationality TEXT, dob TEXT, gender TEXT, civil_id TEXT, passport_no TEXT,
+     position_ar TEXT, position_en TEXT, department_id INTEGER REFERENCES departments(id), job_id INTEGER,
+     source TEXT NOT NULL DEFAULT 'other' CHECK(source IN ('ad','referral','walk_in','other')), source_note TEXT, notes TEXT,
+     status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','interviewing','shortlisted','offer','signed','hired','rejected','withdrawn')),
+     status_reason TEXT, employee_id INTEGER REFERENCES employees(id), purged_at TEXT,
+     created_by INTEGER, created_at TEXT NOT NULL, updated_at TEXT, closed_at TEXT);
+   CREATE INDEX rc_status ON rec_candidates(status);
+   CREATE TABLE rec_files(id INTEGER PRIMARY KEY, candidate_id INTEGER REFERENCES rec_candidates(id), contract_id INTEGER,
+     kind TEXT NOT NULL, name TEXT, mime TEXT, size INTEGER, sha256 TEXT, uploaded_by INTEGER, uploaded_at TEXT NOT NULL);
+   CREATE INDEX rf_cand ON rec_files(candidate_id);
+   CREATE TABLE rec_interviews(id INTEGER PRIMARY KEY, candidate_id INTEGER NOT NULL REFERENCES rec_candidates(id), at TEXT NOT NULL,
+     place TEXT, online_link TEXT, note TEXT, status TEXT NOT NULL DEFAULT 'scheduled' CHECK(status IN ('scheduled','done','cancelled')),
+     created_by INTEGER, created_at TEXT NOT NULL);
+   CREATE TABLE rec_panel(interview_id INTEGER NOT NULL REFERENCES rec_interviews(id), employee_id INTEGER NOT NULL REFERENCES employees(id),
+     PRIMARY KEY(interview_id, employee_id));
+   CREATE TABLE rec_assessments(id INTEGER PRIMARY KEY, interview_id INTEGER NOT NULL REFERENCES rec_interviews(id),
+     employee_id INTEGER NOT NULL REFERENCES employees(id), scores TEXT NOT NULL DEFAULT '{}', overall_note TEXT,
+     recommendation TEXT CHECK(recommendation IN ('hire','maybe','reject')), submitted_at TEXT, updated_at TEXT,
+     corrected_by INTEGER, corrected_at TEXT, correction_reason TEXT, UNIQUE(interview_id, employee_id));
+   CREATE TABLE rec_proposals(id INTEGER PRIMARY KEY, candidate_id INTEGER NOT NULL REFERENCES rec_candidates(id), summary TEXT NOT NULL,
+     by_user_id INTEGER, at TEXT NOT NULL, decision TEXT NOT NULL DEFAULT 'pending' CHECK(decision IN ('pending','approved','returned')),
+     decided_by INTEGER, decided_at TEXT, note TEXT);
+   CREATE TABLE job_descriptions(id INTEGER PRIMARY KEY, title_ar TEXT, title_en TEXT, department_id INTEGER,
+     data TEXT NOT NULL DEFAULT '{}', active INTEGER NOT NULL DEFAULT 1, updated_by INTEGER, updated_at TEXT);
+   CREATE TABLE contracts(id INTEGER PRIMARY KEY, candidate_id INTEGER REFERENCES rec_candidates(id), employee_id INTEGER REFERENCES employees(id),
+     company TEXT NOT NULL DEFAULT 'nama', kind TEXT NOT NULL DEFAULT 'contract' CHECK(kind IN ('contract','addendum')),
+     parent_id INTEGER REFERENCES contracts(id), seq INTEGER, number TEXT, draft_ref TEXT NOT NULL,
+     status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','signing','locked','returned','replaced','void')),
+     step TEXT, contract_type TEXT NOT NULL DEFAULT 'unlimited' CHECK(contract_type IN ('unlimited','fixed')),
+     start_date TEXT, end_date TEXT, effective_date TEXT, fields TEXT NOT NULL DEFAULT '{}', translated TEXT NOT NULL DEFAULT '{}',
+     changes TEXT, template_sha TEXT, signed_file_id INTEGER, signed_sha TEXT, reissued_file_id INTEGER, reissued_sha TEXT,
+     mol_file_id INTEGER, mol_qr TEXT, mol_data TEXT, verify_hash TEXT UNIQUE, stamp_file_id INTEGER, stamped_at TEXT,
+     locked_at TEXT, returned_note TEXT, paper INTEGER NOT NULL DEFAULT 0, reminded_on TEXT,
+     created_by INTEGER, created_at TEXT NOT NULL, updated_at TEXT);
+   CREATE INDEX ct_emp ON contracts(employee_id); CREATE INDEX ct_cand ON contracts(candidate_id);
+   CREATE TABLE contract_signatures(id INTEGER PRIMARY KEY, contract_id INTEGER NOT NULL REFERENCES contracts(id),
+     role TEXT NOT NULL CHECK(role IN ('candidate','ceo','chairman')), employee_id INTEGER, name TEXT, image_file_id INTEGER,
+     at TEXT NOT NULL, ip TEXT, ua TEXT, method TEXT NOT NULL CHECK(method IN ('otp_link','portal','paper')));
+   CREATE TABLE contract_sign_tokens(id INTEGER PRIMARY KEY, contract_id INTEGER NOT NULL REFERENCES contracts(id), token_hash TEXT NOT NULL UNIQUE,
+     otp_hash TEXT, otp_sent_at TEXT, otp_channel TEXT, otp_tries INTEGER NOT NULL DEFAULT 0, otp_verified_at TEXT,
+     created_by INTEGER, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT, revoked_at TEXT);
+   CREATE TABLE salaries(id INTEGER PRIMARY KEY, employee_id INTEGER NOT NULL REFERENCES employees(id), contract_id INTEGER,
+     basic REAL NOT NULL DEFAULT 0, housing REAL NOT NULL DEFAULT 0, transport REAL NOT NULL DEFAULT 0, phone REAL NOT NULL DEFAULT 0,
+     other REAL NOT NULL DEFAULT 0, other_name_ar TEXT, other_name_en TEXT, total REAL NOT NULL DEFAULT 0, effective_date TEXT,
+     created_by INTEGER, created_at TEXT NOT NULL);
+   CREATE INDEX sal_emp ON salaries(employee_id);
+   CREATE TABLE tr_memory(id INTEGER PRIMARY KEY, src_lang TEXT NOT NULL CHECK(src_lang IN ('ar','en')), src TEXT NOT NULL, dst TEXT NOT NULL,
+     term INTEGER NOT NULL DEFAULT 0, confirmed_by INTEGER, updated_at TEXT NOT NULL, UNIQUE(src_lang, src));
+   ALTER TABLE employees ADD COLUMN work_licence_no TEXT; ALTER TABLE employees ADD COLUMN work_licence_expiry TEXT;`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

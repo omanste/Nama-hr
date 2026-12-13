@@ -149,7 +149,8 @@ export function registerAuth(api, ctx) {
   });
 
   ctx.guard = (req, res, pathname) => {
-    if (PUBLIC.has(pathname)) return true;
+    // the candidate signing a contract (a link and a code, no login) and the public contract verification
+    if (PUBLIC.has(pathname) || pathname.startsWith("/api/sign/") || pathname === "/api/verify/hash") return true;
     const sess = getSession(ctx, req);
     if (!sess) { fail(req, res, 401, "unauthorized", "Please sign in"); return false; }
     if (sess.user.must_change && !ALLOWED_WHILE_MUST_CHANGE.has(pathname)) { fail(req, res, 403, "must_change_password", "Choose a new password first"); return false; }
@@ -225,7 +226,7 @@ export function registerAuth(api, ctx) {
     // a new person completing their own profile (paperless onboarding): the banner on every page until it is submitted
     const ob = s.employee ? db.prepare("SELECT state, note FROM onboarding WHERE employee_id=?").get(s.employee.id) : null;
     const pendingOnboarding = ["hr", "admin"].includes(s.user.role) ? db.prepare("SELECT count(*) n FROM onboarding WHERE state='submitted' AND employee_id<>?").get(own).n : 0;
-    send(req, res, 200, { onboarding: ob ? { state: ob.state, note: ob.state === "returned" ? ob.note : null } : null, pendingOnboarding, user: publicUser(s.user), employee: s.employee, isApprover: s.isApprover, pro: isPro(s), docs: docAccess(s), pendingApprovals: pendingApprovals + pendingCheckins, pendingCheckins, pendingCapReviews, pendingHr, pendingProfileChanges, hasTeam, voiceInbox: voiceInboxCount(db, s), env: ctx.appEnv, noLeave, attendanceExempt, orgChart: orgAccess(db, s) });
+    send(req, res, 200, { onboarding: ob ? { state: ob.state, note: ob.state === "returned" ? ob.note : null } : null, pendingOnboarding, user: publicUser(s.user), employee: s.employee, isApprover: s.isApprover, pro: isPro(s), docs: docAccess(s), pendingApprovals: pendingApprovals + pendingCheckins, pendingCheckins, pendingCapReviews, pendingHr, pendingProfileChanges, hasTeam, voiceInbox: voiceInboxCount(db, s), env: ctx.appEnv, noLeave, attendanceExempt, orgChart: orgAccess(db, s), recruitment: ctx.recruitmentSummary ? ctx.recruitmentSummary(s) : null });
   });
 
   api.post("/api/me/password", async (req, res) => {

@@ -123,6 +123,19 @@ export function registerFiles(api, ctx) {
   /** Read a stored ID, passport or visa (image or PDF) on our server; keeps what was read on the file. Returns the values, or null. */
   // the family pages read a family member's civil ID / residence card or passport with the same reader
   ctx.readIdFile = (file, docType) => readStored({ ...file, doc_type: docType });
+  /** Read an ID or passport that isn't on a profile yet (a candidate's), with the same readers; nothing is stored. */
+  ctx.readIdBuffer = async (body, mime, docType) => {
+    const pdf = mime === "application/pdf", ai = aiActive(ctx);
+    if (!ai && ctx.env.OCR === "off") return null;
+    const useful = (f) => f && Object.keys(f).some((k) => !["verified", "kind", "read_by"].includes(k));
+    let r = null;
+    if (ai) { try { const a = await aiReadDocument(ctx, body, mime, ai); if (useful(a.found)) r = { found: { ...a.found, read_by: a.by } }; } catch (e) { console.error(`AI reading failed (${e.code || "error"}): ${e.message}`); } }
+    if (!r && ctx.env.OCR !== "off") {
+      try { r = pdf ? await readPdf(body, ctx.readDocument || readDocument, { arabic: true }) : await (ctx.readDocument || readDocument)(body, { arabic: true }); if (r && r.found) r.found.read_by = "local"; }
+      catch (e) { console.error(`reading failed: ${e.message}`); }
+    }
+    return r && useful(r.found) ? forDoc(docType, r.found) : null;
+  };
   async function readStored(file) {
     const pdf = file.mime === "application/pdf";
     if (!READABLE.includes(file.doc_type) || !(file.mime.startsWith("image/") || pdf)) return null;
