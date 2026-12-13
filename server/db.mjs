@@ -464,6 +464,22 @@ const MIGRATIONS = [
    CREATE TABLE tr_memory(id INTEGER PRIMARY KEY, src_lang TEXT NOT NULL CHECK(src_lang IN ('ar','en')), src TEXT NOT NULL, dst TEXT NOT NULL,
      term INTEGER NOT NULL DEFAULT 0, confirmed_by INTEGER, updated_at TEXT NOT NULL, UNIQUE(src_lang, src));
    ALTER TABLE employees ADD COLUMN work_licence_no TEXT; ALTER TABLE employees ADD COLUMN work_licence_expiry TEXT;`,
+  // recruitment: job vacancies, the public application link (source «public_link»), interview places
+  (db) => {
+    rebuildWithCheck(db, "rec_candidates", "CHECK(source IN ('ad','referral','walk_in','other'))", "CHECK(source IN ('ad','referral','walk_in','other','public_link'))");
+    db.exec(`CREATE TABLE rec_vacancies(id INTEGER PRIMARY KEY, job_id INTEGER, title_ar TEXT, title_en TEXT, department_id INTEGER REFERENCES departments(id),
+       needed INTEGER NOT NULL DEFAULT 1, desc_ar TEXT, desc_en TEXT, quals_ar TEXT, quals_en TEXT, closes_on TEXT,
+       status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','open','closed')), closed_reason TEXT, closed_at TEXT,
+       token TEXT UNIQUE, questions TEXT, created_by INTEGER, created_at TEXT NOT NULL, updated_at TEXT);
+     ALTER TABLE rec_candidates ADD COLUMN vacancy_id INTEGER REFERENCES rec_vacancies(id);
+     ALTER TABLE rec_candidates ADD COLUMN ref_no TEXT;
+     ALTER TABLE rec_candidates ADD COLUMN answers TEXT;
+     ALTER TABLE rec_candidates ADD COLUMN online INTEGER NOT NULL DEFAULT 0;
+     CREATE INDEX rc_vacancy ON rec_candidates(vacancy_id);
+     ALTER TABLE rec_files ADD COLUMN upload_key TEXT;
+     ALTER TABLE rec_files ADD COLUMN upload_expires TEXT;
+     ALTER TABLE rec_interviews ADD COLUMN place_id TEXT;`);
+  },
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

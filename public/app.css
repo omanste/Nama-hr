@@ -165,6 +165,13 @@ a.tile:hover{border-color:var(--brand)}
 .field.full{grid-column:1/-1}
 .field label{font-size:13px;font-weight:500}
 .field .req{color:var(--bad)}
+/* required fields: the note at the top of a form, and a field left empty or refused (red until it is changed) */
+.req-note{font-size:13px;color:var(--muted);margin:0 0 10px}.req-note .req{color:var(--bad);font-weight:700}
+.field.invalid>label{color:var(--bad)}
+.field.invalid input,.field.invalid select,.field.invalid textarea,.field.invalid .rc-panel,.field.invalid .ap-file{border-color:var(--bad)!important;box-shadow:0 0 0 1px var(--bad)}
+.card.invalid{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.rc-empty-list{margin:4px 0 0;font-size:13px}
+.rc-rec.invalid{outline:2px solid var(--bad);outline-offset:4px;border-radius:8px}
 .field .hint{font-size:12px;color:var(--muted)}
 .field-err{font-size:12px;color:var(--bad);min-height:0}
 .field-err:empty{display:none}
@@ -1334,8 +1341,11 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
 .rset-rows{display:grid;gap:8px;margin-bottom:8px}
 .rset-row{display:grid;gap:6px;grid-template-columns:110px 1fr 1fr auto;align-items:center}
 .rset-row.two{grid-template-columns:1fr 1fr auto}
+.rset-row.rset-place{grid-template-columns:1fr 1fr auto auto}.rset-mini{gap:6px;font-size:13px;white-space:nowrap}
+.rset-row.invalid input:not([type=checkbox]):not([type=radio]){border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
 .rset-has{display:flex;flex-wrap:wrap;gap:6px}
 .rset-actions{display:flex;gap:6px;flex-wrap:wrap}
+@media (max-width:640px){.rset-row.rset-place{grid-template-columns:1fr 1fr}.rset-row.rset-place input:not([type=checkbox]):not([type=radio]){grid-column:1/-1}}
 @media (max-width:640px){.rset-row{grid-template-columns:1fr auto}.rset-row .rset-key{grid-column:1/-1}.rset-row.two{grid-template-columns:1fr auto}.rset-row.two input:nth-child(2){grid-column:1}}
 
 /* contracts (fork B) */
@@ -1381,3 +1391,32 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 .wa-pp-check .badge{margin-inline-start:4px}
 .fields.wa-pp-side{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .wa-pp .ai-keyrow select{max-width:180px}
+
+/* Recruitment › Vacancies: cards that wrap from one column (phone) to several, the public link with its QR code */
+.vac-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));margin-top:10px}
+.vac-card{margin:0;display:flex;flex-direction:column}
+.vac-stage{text-decoration:none}
+.vac-link{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px;background:var(--surface-2)}
+.vac-link-row{display:flex;gap:10px;align-items:flex-start}.vac-link input{width:100%;font-size:13px}
+.vac-qr{width:96px;height:96px;border-radius:6px;background:#fff;padding:4px;flex:none}
+@media (max-width:420px){.vac-link-row{flex-direction:column;align-items:stretch}.vac-qr{align-self:center}}
+.vac-pair{display:flex;flex-direction:column;gap:6px}
+.vac-pair-cols{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.rset-row.vac-q{grid-template-columns:1fr 1fr auto auto}
+@media (max-width:640px){.rset-row.vac-q{grid-template-columns:1fr auto}.rset-row.vac-q input[name^=q_]{grid-column:1/-1}}
+.rc-answers{display:grid;gap:4px 12px;grid-template-columns:minmax(120px,max-content) 1fr;margin:6px 0}.rc-answers dt{color:var(--muted)}.rc-answers dd{margin:0}
+@media (max-width:520px){.rc-answers{grid-template-columns:1fr}.rc-answers dd{margin-bottom:6px}}
+
+/* the public application page (#/apply/<token>): phone first, one column */
+.ap-shell{max-width:640px}
+.ap-company{color:var(--head-gold);font-family:var(--font-display);margin-top:6px;font-size:15px}
+.ap-card h1{font-size:22px;margin:0 0 6px}.ap-card h2{font-size:17px;margin:16px 0 6px}.ap-card h3{font-size:15px;margin:14px 0 6px;color:var(--muted)}
+.ap-text{white-space:pre-line;line-height:1.7}
+.ap-form{margin-top:18px;border-top:1px solid var(--line);padding-top:6px}
+.ap-file{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border:1px dashed var(--line);border-radius:10px}
+.ap-file select{width:auto;min-width:150px}.ap-file-state{flex-basis:100%;font-size:13px}
+.field.ap-read input{background:color-mix(in srgb,var(--surface-2) 70%,transparent)}
+.ap-honey{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none}
+.ap-privacy{font-size:13px;line-height:1.7;white-space:pre-line}
+.ap-captcha{min-height:78px;overflow-x:auto}
+.ap-done{text-align:center;padding:12px 0}.ap-done-icon{font-size:44px}.ap-ref{font-size:18px}.ap-ref b{letter-spacing:.04em}

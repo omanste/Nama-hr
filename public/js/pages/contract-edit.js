@@ -10,6 +10,7 @@ import { h, field, select, toast, errText, confirm, pageHead, backLink, dmy, dat
 import { render as rerender } from "../app.js";
 import { countryOptions, isOmani } from "../countries.js";
 import { statusBadge, stepText, signersProgress, fieldLabel, pdfDialog, contractNo, omr } from "../contract-ui.js";
+import { reqNote, liveMarks, fieldError } from "../rec-common.js";
 
 const GROUPS = ["person", "job", "jd", "induction", "pay", "commission"];
 const SALARY = ["basic", "housing", "transport", "phone", "other"];
@@ -161,11 +162,14 @@ export async function render(el, params, { can }) {
         rerender();
         return true;
       } catch (e) {
-        const box = e.field && form.querySelector(`[name="${e.field}"]`);
-        if (box) box.focus();
-        toast(errText(e), "bad"); return false;
+        // the field the server refused: named and marked red (else focused)
+        const msg = fieldError(form, e);
+        if (!form.querySelector(".field.invalid")) { const box = e.field && form.querySelector(`[name="${e.field}"]`); if (box) box.focus(); }
+        toast(msg, "bad"); return false;
       } finally { saveBtn.disabled = false; }
     }
+    if (form.querySelector(".field > label .req")) form.prepend(reqNote());
+    liveMarks(form);
     // a draft's actions use the saved draft: unsaved changes are saved first
     actions.saveFirst = async () => (dirty ? save(true) : true);
     actions.save = save;

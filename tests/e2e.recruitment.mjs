@@ -77,11 +77,75 @@ try {
   await h.goto(`${t.base}/#/recruitment`);
   await h.waitForSelector("[data-act=add-candidate]");
   await h.waitForSelector(`text=Test Candidate`);
-  for (const k of ["candidates", "interviews", "contracts", "settings"]) assert.ok(await h.isVisible(`[data-tab=${k}]`), k);
+  for (const k of ["vacancies", "candidates", "interviews", "contracts", "settings"]) assert.ok(await h.isVisible(`[data-tab=${k}]`), k);
   await shot(h, "en-desktop-1-candidates");
   await h.goto(`${t.base}/#/candidate/${cand.id}`);
   await h.waitForSelector("text=Sales officer");
   await shot(h, "en-desktop-2-candidate");
+
+  // 1b. required fields: the red * and the note from the start; a missed field is named and marked red
+  await h.goto(`${t.base}/#/recruitment`);
+  await h.click("[data-act=add-candidate]");
+  await h.waitForSelector("dialog[open] [data-req-note]");
+  assert.ok(await h.isVisible("dialog[open] [data-field=mobile] label .req"), "the red * on the mobile");
+  await h.fill("dialog[open] input[name=name_en]", "Form Check");
+  await h.click("dialog[open] button[type=submit]");
+  await h.waitForSelector("dialog[open] [data-field=mobile].invalid");
+  assert.match(await h.textContent("dialog[open] .form-error"), /Enter the mobile/);
+  await shot(h, "en-desktop-2b-required");
+  await h.click("dialog[open] button.btn:not(.primary)");
+
+  // 1c. Vacancies (before Candidates): a vacancy from the job titles list, opened → its link and QR code
+  r = await hr.c.post("/api/job-descriptions", { title_ar: "محاسب", title_en: "Accountant", department_id: deptId, data: {} });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  await h.goto(`${t.base}/#/recruitment?tab=vacancies`);
+  await h.click("[data-act=new-vacancy]");
+  await h.waitForSelector("dialog[open] select[name=job_id]");
+  await h.click("dialog[open] button[type=submit]");
+  await h.waitForSelector("dialog[open] [data-field=job_id].invalid");
+  assert.match(await h.textContent("dialog[open] .form-error"), /Choose the job/);
+  await h.selectOption("dialog[open] select[name=job_id]", String(r.data.item.id));
+  assert.equal(await h.inputValue("dialog[open] input[name=title_en]"), "Accountant", "the job fills the title");
+  await h.fill("dialog[open] input[name=closes_on]", "2027-01-31");
+  await h.fill("dialog[open] textarea[name=desc_en]", "Keep the books (made-up description).");
+  await h.fill("dialog[open] textarea[name=quals_en]", "A made-up degree.");
+  await h.selectOption("dialog[open] select[name=status]", "open");
+  await h.click("dialog[open] button[type=submit]");
+  await h.waitForSelector("[data-vacancy] [data-link] input");
+  const link = await h.inputValue("[data-vacancy] [data-link] input");
+  assert.match(link, /#\/apply\/[\w-]+$/);
+  await shot(h, "en-desktop-2c-vacancies");
+
+  // 1d. the applicant, Arabic, phone, dark mode: the public link — the ID read fills the details, then the thank-you screen
+  t.app.ctx.readIdBuffer = async () => ({ name_ar: "متقدم تجريبي", name_en: "TEST APPLICANT", civil_id: "11111111", nationality: "OM", dob: "1995-01-01" });
+  {
+    const ctx = await browser.newContext({ viewport: phone, colorScheme: "dark" });
+    await ctx.addInitScript(() => localStorage.setItem("hr_lang", "ar"));
+    const ap = await ctx.newPage();
+    ap.on("pageerror", (e) => pageErrors.push(e.message));
+    await ap.goto(link.replace(/^https?:\/\/[^/]+/, t.base));
+    await ap.waitForSelector(".ap-form [data-req-note]");
+    assert.match(await ap.textContent(".ap-job h1"), /محاسب/);
+    await ap.click("[data-act=submit]");
+    await ap.waitForSelector("[data-field=id_doc].invalid");
+    await ap.setInputFiles("[data-up=id] input[type=file]", { name: "id.png", mimeType: "image/png", buffer: Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex") });
+    await ap.waitForFunction(() => document.querySelector("input[name=civil_id]").value === "11111111");
+    await ap.setInputFiles("[data-up=cv] input[type=file]", { name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 made-up") });
+    await ap.waitForSelector("[data-field=cv] .badge.b-approved");
+    await ap.fill("input[name=mobile]", "91000001");
+    await ap.fill("input[name=email]", "applicant@example.test");
+    await ap.check("input[name=privacy]");
+    await shot(ap, "ar-phone-2d-apply");
+    await ap.click("[data-act=submit]");
+    await ap.waitForSelector("[data-apply=done] [data-ref]");
+    assert.match(await ap.textContent("[data-ref]"), /^APP-2026-\d{4}$/);
+    await shot(ap, "ar-phone-2e-apply-done");
+    await ctx.close();
+  }
+  const online = (await hr.c.get("/api/candidates?source=public_link")).data.items;
+  assert.equal(online.length, 1); assert.equal(online[0].online, 1); assert.equal(online[0].civil_id, "11111111");
+  await h.goto(`${t.base}/#/recruitment?tab=candidates`);
+  await h.waitForSelector("[data-status=new][data-online='1']");
 
   // 2. the interviewer, Arabic, phone: scores 1–5 for each criterion and submits
   const i = await open("ar", phone);

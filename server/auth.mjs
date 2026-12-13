@@ -149,8 +149,9 @@ export function registerAuth(api, ctx) {
   });
 
   ctx.guard = (req, res, pathname) => {
-    // the candidate signing a contract (a link and a code, no login) and the public contract verification
-    if (PUBLIC.has(pathname) || pathname.startsWith("/api/sign/") || pathname === "/api/verify/hash") return true;
+    // the candidate signing a contract (a link and a code, no login), the public contract verification and the public
+    // job application (a vacancy's link)
+    if (PUBLIC.has(pathname) || pathname.startsWith("/api/sign/") || pathname === "/api/verify/hash" || pathname.startsWith("/api/apply/")) return true;
     const sess = getSession(ctx, req);
     if (!sess) { fail(req, res, 401, "unauthorized", "Please sign in"); return false; }
     if (sess.user.must_change && !ALLOWED_WHILE_MUST_CHANGE.has(pathname)) { fail(req, res, 403, "must_change_password", "Choose a new password first"); return false; }

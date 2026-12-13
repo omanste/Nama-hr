@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.39",
+ "version": "1.40",
  "updated": "2026-12-14",
- "hash": "816431c584b598ae",
+ "hash": "99e29a5fd1c52b3d",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "التوظيف: الوظائف الشاغرة ورابط تقديم عام مع QR وأماكن المقابلات وتسمية الحقول الإلزامية",
+   "en": "Recruitment: vacancies, a public application link with QR, interview places, required fields named"
+  },
   {
    "ar": "الموظفون: طريقة واحدة لإضافة موظف — «＋ موظف جديد»",
    "en": "Staff: one way to add an employee — “＋ New employee”"
@@ -31,10 +35,6 @@
   {
    "ar": "التوظيف وعقود العمل",
    "en": "Recruitment and employment contracts"
-  },
-  {
-   "ar": "موظفون جدد بدون ورق: رابط التفعيل ومراجعة الملف",
-   "en": "New employees without paper: activation link, profile review"
   }
  ],
  "intro": [
@@ -1689,6 +1689,74 @@
     },
     {
      "title": {
+      "ar": "التوظيف: الوظائف الشاغرة",
+      "en": "Recruitment: vacancies"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "«التوظيف» ← «الوظائف الشاغرة» ← «وظيفة شاغرة جديدة»: اختر الوظيفة من قائمة المسميات (تملأ المسمى والقسم)، العدد المطلوب، الوصف الوظيفي والمؤهلات بالعربية والإنجليزية («ترجمة» ثم «تأكيد الترجمة»)، تاريخ الإغلاق، والأسئلة الاختيارية للمتقدّم. الحالة: مسودة ← مفتوحة ← مغلقة.",
+        "en": "«Recruitment» › “Vacancies” › “New vacancy”: choose the job from the job titles list (it fills the title and department), the number needed, the job description and qualifications in Arabic and English (“Translate”, then “Confirm translation”), the closing date, and optional questions for the applicant. Status: Draft → Open → Closed."
+       }
+      },
+      {
+       "type": "chips",
+       "arrow": true,
+       "items": {
+        "ar": [
+         "مسودة",
+         "مفتوحة",
+         "مغلقة"
+        ],
+        "en": [
+         "Draft",
+         "Open",
+         "Closed"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "كل وظيفة تعرض المتقدّمين حسب المرحلة مع العدد (اضغط العدد لفتح القائمة). تُغلق تلقائياً عند توظيف العدد المطلوب أو انتهاء تاريخ الإغلاق، ويمكن «إعادة الفتح» (بتاريخ لاحق أو عدد أكبر). المرشحون القدامى بلا وظيفة يبقون ويمكن ربطهم لاحقاً.",
+        "en": "Each vacancy shows its applicants by stage with counts (press a count to open the list). It closes by itself when the number needed is hired or the closing date passes; “Reopen” it with a later date or a higher number. Older candidates without a vacancy stay and can be linked later."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "التوظيف: رابط التقديم العام",
+      "en": "Recruitment: the public application link"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "لكل وظيفة مفتوحة «رابط التقديم» ورمز QR: «نسخ الرابط» و«تنزيل رمز QR» و«فتح الصفحة» — للنشر في وسائل التواصل وموقع الشركة والملصقات. المتقدّم يملأ بياناته بنفسه: الاسم، الهاتف، البريد، السيرة الذاتية، البطاقة المدنية أو الجواز (تُقرأ تلقائياً ويراجعها)، الأسئلة، ويوافق على إشعار الخصوصية.",
+        "en": "Each open vacancy has an “Application link” and a QR code: “Copy link”, “Download QR” and “Open the page” — for social media, the company website and posters. The applicant fills in their own details: name, mobile, e-mail, CV, civil ID or passport (read automatically; they check it), the questions, and accepts the privacy notice."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد الإرسال يرى المتقدّم رقماً مرجعياً (APP-…)، ويظهر الطلب في الوظيفة بحالة «جديد — تقديم إلكتروني» ومصدر «الرابط العام»، ويصلك إشعار. الرابط يتوقف ويعرض «انتهى التقديم» عند إغلاق الوظيفة. يمكنك دائماً إضافة مرشح يدوياً.",
+        "en": "After sending, the applicant sees a reference number (APP-…); the application appears in the vacancy as “New — online application” with source “Public link”, and you get a notification. The link stops and shows “Applications closed” once the vacancy is closed. You can still add candidates by hand."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "الحماية: مفاتيح reCAPTCHA في «التوظيف» ← «الإعدادات» (لا تُحفظ في الكود)، وحدود للمحاولات لكل جهاز ورقم، وفحص للملفات (حتى 10 ميجابايت) وللتكرار. أماكن المقابلات في البطاقة «أماكن المقابلات» في الإعدادات نفسها: عربي وإنجليزي، تفعيل أو تعطيل، ومكان افتراضي واحد.",
+        "en": "Protection: the reCAPTCHA keys in «Recruitment» › “Settings” (never in the code), limits on attempts per device and number, and checks on files (up to 10 MB) and duplicates. Interview places are in the “Interview places” card in the same Settings: Arabic and English, active or not, one default."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
       "ar": "التوظيف: المرشحون والمقابلات",
       "en": "Recruitment: candidates and interviews"
      },
@@ -1698,6 +1766,13 @@
        "text": {
         "ar": "من القائمة «التوظيف»: «إضافة مرشح» (الاسم بالعربية والإنجليزية، الجوال، البريد، الوظيفة، القسم، المصدر). في ملف المرشح ارفع السيرة الذاتية، وارفع البطاقة المدنية أو الجواز فتُقرأ الأسماء والرقم المدني ورقم الجواز والجنسية وتاريخ الميلاد تلقائياً — راجعها وصحّحها قبل الحفظ.",
         "en": "From the menu «Recruitment»: “Add candidate” (name in Arabic and English, mobile, e-mail, position, department, source). On the candidate's page upload the CV, and upload the civil ID or passport: the names, civil no., passport no., nationality and date of birth are read automatically — check and correct them before saving."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في كل نماذج التوظيف تظهر علامة * حمراء بجانب الحقل الإلزامي. إذا نسيت حقلاً تُسمّيه الرسالة (مثل «اختر الوظيفة») ويُعلَّم بالأحمر. اربط المرشح بوظيفة شاغرة مفتوحة من «الوظيفة الشاغرة» فيأخذ منها المسمى والقسم. عند جدولة مقابلة اختر المكان من القائمة أو «مكان آخر» واكتبه؛ رابط Teams أو Zoom أو Meet يُلصق في حقل منفصل.",
+        "en": "In every recruitment form a red * marks a required field. If you miss one, the message names it (e.g. “Choose the job”) and marks it red. Link the candidate to an open vacancy in «Vacancy»: the title and department come from it. When scheduling an interview, choose the place from the list, or “Other place” and type it; a Teams, Zoom or Meet link goes in its own field."
        }
       },
       {

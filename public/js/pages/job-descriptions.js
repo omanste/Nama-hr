@@ -4,6 +4,7 @@
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { h, select, field, toast, errText, empty, pageHead, backLink } from "../ui.js";
+import { rfield, reqNote, checkRequired, fieldError, liveMarks } from "../rec-common.js";
 
 export async function render(el, params, { me }) {
   if (!(me.recruitment && me.recruitment.is_hr)) throw { status: 403 };
@@ -23,7 +24,7 @@ export async function render(el, params, { me }) {
 
   function edit(j) {
     const data = JSON.parse(JSON.stringify((j && j.data) || {}));
-    const tAr = h("input", { value: (j && j.title_ar) || "", dir: "rtl" }), tEn = h("input", { value: (j && j.title_en) || "", dir: "ltr" });
+    const tAr = h("input", { name: "title_ar", value: (j && j.title_ar) || "", dir: "rtl" }), tEn = h("input", { name: "title_en", value: (j && j.title_en) || "", dir: "ltr" });
     const dep = select("department_id", [["", "—"], ...deps.items.map((x) => [x.id, nm(x)])], (j && j.department_id) || "");
     const active = h("input", { type: "checkbox", checked: !j || j.active !== 0, style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } });
     const err = h("div", { class: "form-error", role: "alert" });
@@ -52,19 +53,22 @@ export async function render(el, params, { me }) {
         h("div", { class: "row" }, h("label", { class: "grow" }, h("b", null, t("rc_jdk_" + k))), mark, tr, ok),
         h("div", { class: "grid", style: { gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,260px),1fr))", gap: "8px" } }, ar, en));
     });
-    const dlg = h("dialog", { class: "dialog wide" }, h("form", { class: "form", onsubmit: async (ev) => {
+    const form = liveMarks(h("form", { class: "form", novalidate: true, onsubmit: async (ev) => {
       ev.preventDefault(); err.textContent = "";
+      const miss = checkRequired(form);
+      if (miss) { err.textContent = miss; return; }
       try {
         const b = { title_ar: tAr.value, title_en: tEn.value, department_id: dep.value || null, data, active: active.checked };
         const r = j ? await api.put(`/api/job-descriptions/${j.id}`, b) : await api.post("/api/job-descriptions", b);
         const at = d.items.findIndex((x) => x.id === r.item.id);
         if (at >= 0) d.items[at] = r.item; else d.items.push(r.item);
         dlg.close(); toast(t("saved")); list();
-      } catch (e) { err.textContent = errText(e); }
-    } }, h("h2", null, j ? nm(j, "title") : t("rc_jd_new")),
-      h("div", { class: "fields" }, field(t("rc_jd_title_ar"), tAr), field(t("rc_jd_title_en"), tEn), field(t("rc_department"), dep),
+      } catch (e) { err.textContent = fieldError(form, e); }
+    } }, h("h2", null, j ? nm(j, "title") : t("rc_jd_new")), reqNote(),
+      h("div", { class: "fields" }, rfield(t("rc_jd_title_ar"), tAr, { req: true, either: "title_en", hint: t("rc_either_hint") }), field(t("rc_jd_title_en"), tEn), field(t("rc_department"), dep),
         h("label", { class: "row", style: { gap: "8px" } }, active, t("rc_jd_active")), rows),
       err, h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary", type: "submit" }, t("save")))));
+    const dlg = h("dialog", { class: "dialog wide" }, form);
     dlg.addEventListener("close", () => dlg.remove());
     document.body.append(dlg); dlg.showModal();
   }

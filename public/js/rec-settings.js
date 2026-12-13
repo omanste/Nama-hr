@@ -26,8 +26,8 @@ export function recruitmentTab() {
   (async () => {
     try {
       const [S, T] = await Promise.all([api.get("/api/recruitment/settings"), api.get("/api/recruitment/template")]);
-      box.replaceChildren(templateCard(T, S.admin), stepsCard(S.settings), viewersCard(S.settings), criteriaCard(S.settings), contractCard(S.settings),
-        messagesCard(S.settings), translateCard(S));
+      box.replaceChildren(templateCard(T, S.admin), stepsCard(S.settings), placesCard(S.settings), viewersCard(S.settings), criteriaCard(S.settings), contractCard(S.settings),
+        messagesCard(S.settings), translateCard(S), recaptchaCard(S.settings));
     } catch (e) { box.replaceChildren(h("div", { class: "note bad" }, errText(e))); }
   })();
   return box;
@@ -89,6 +89,53 @@ function stepsCard(s) {
   return markDirty(h("section", { class: "card", id: "rec-steps" }, h("h2", null, "🪜 ", t("rset_steps")), h("p", { class: "sub" }, t("rset_steps_hint")),
     h("div", { class: "rset-list" }, boxes.map(([k, b]) => h("label", { class: "rset-check" }, b, h("span", null, h("b", null, t(`rset_step_${k}`)), h("span", { class: "sub" }, t(`rset_step_${k}_hint`)))))),
     saveRow(() => put({ steps: Object.fromEntries(boxes.map(([k, b]) => [k, b.checked])) }))));
+}
+
+// the interview places: Arabic and English, active or not (no delete: a place in use stays readable), one default
+function placesCard(s) {
+  const list = h("div", { class: "rset-rows", "data-places": "" });
+  const row = (p = {}) => {
+    const def = h("input", { type: "radio", name: "place_default", checked: !!p.default, "aria-label": t("rset_place_default"), style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } });
+    const act = check("active", p.active !== false);
+    const r = h("div", { class: "rset-row rset-place", "data-place": p.id || "" },
+      h("input", { name: "ar", value: p.ar || "", placeholder: t("rset_place_ar"), "aria-label": t("rset_place_ar"), dir: "rtl" }),
+      h("input", { name: "en", value: p.en || "", placeholder: t("rset_place_en"), "aria-label": t("rset_place_en"), dir: "ltr" }),
+      h("label", { class: "row rset-mini" }, act, t("rset_place_active")),
+      h("label", { class: "row rset-mini" }, def, t("rset_place_default")));
+    r.addEventListener("input", () => r.classList.remove("invalid"));
+    list.append(r);
+    return r;
+  };
+  (s.places || []).forEach((p) => row(p));
+  const err = h("div", { class: "form-error", role: "alert" });
+  const save = () => {
+    err.textContent = "";
+    const rows = [...list.children], read = rows.map((r) => ({ id: r.dataset.place || undefined, ar: r.querySelector("[name=ar]").value.trim(), en: r.querySelector("[name=en]").value.trim(),
+      active: r.querySelector("[name=active]").checked, default: r.querySelector("[name=place_default]").checked }));
+    // a row left empty: named and marked red (a new empty row is just dropped)
+    const bad = read.findIndex((p, i) => !p.ar && !p.en && rows[i].dataset.place);
+    if (bad >= 0) { rows[bad].classList.add("invalid"); err.textContent = t("rset_place_need"); rows[bad].querySelector("input").focus(); return; }
+    put({ places: read.filter((p) => p.ar || p.en) });
+  };
+  return markDirty(h("section", { class: "card", id: "rec-places" }, h("h2", null, "📍 ", t("rset_places")), h("p", { class: "sub" }, t("rset_places_hint")),
+    list.children.length ? null : h("p", { class: "sub", "data-no-places": "" }, t("rset_places_none")), list,
+    h("button", { class: "btn small", type: "button", "data-act": "add-place", onclick: () => row({ active: true, default: !list.children.length }).querySelector("input").focus() }, "＋ ", t("rset_place_add")),
+    err, saveRow(save)));
+}
+
+// reCAPTCHA for the public application form: the keys are kept here (the secret encrypted, shown by its last characters),
+// never in the repository
+function recaptchaCard(s) {
+  const rc = s.recaptcha || {};
+  const site = h("input", { name: "site_key", value: rc.site_key || "", dir: "ltr", autocomplete: "off", spellcheck: "false" });
+  const secret = h("input", { name: "secret", type: "password", dir: "ltr", autocomplete: "new-password", placeholder: rc.secret_saved ? `•••• ${rc.secret_last4 || ""}` : "" });
+  const ready = rc.site_key && rc.secret_saved;
+  return markDirty(h("section", { class: "card", id: "rec-recaptcha" }, h("h2", null, "🛡 ", t("rset_recaptcha")), h("p", { class: "sub" }, t("rset_recaptcha_hint")),
+    h("div", { class: `note ${ready ? "" : "warn"}`, "data-recaptcha": ready ? "on" : "off" }, t(ready ? "rset_recaptcha_on" : "rset_recaptcha_off")),
+    h("div", { class: "fields" }, field(t("rset_recaptcha_site"), site), field(t("rset_recaptcha_secret"), secret, { hint: rc.secret_saved ? t("rset_recaptcha_saved", { n: rc.secret_last4 || "" }) : t("rset_recaptcha_secret_hint") })),
+    h("div", { class: "row end", style: { marginTop: "12px", gap: "8px" } },
+      ready ? h("button", { class: "btn", type: "button", onclick: () => put({ recaptcha: { clear: true } }) }, t("rset_recaptcha_clear")) : null,
+      h("button", { class: "btn primary", type: "button", onclick: () => put({ recaptcha: { site_key: site.value.trim(), ...(secret.value.trim() ? { secret: secret.value.trim() } : {}) } }) }, t("save")))));
 }
 
 // 3. who sees the assessments · 4. retention

@@ -73,6 +73,7 @@ const ROUTES = [
   ["/contract/:id", "contract-edit"],
   ["/contract-sign/:id", "contract-sign"],
   ["/sign/:token", "contract-sign", { bare: true, public: true, candidate: true }],
+  ["/apply/:token", "apply", { bare: true, public: true }], // a vacancy's public application link
 ].map(([pattern, page, opts = {}]) => {
   const keys = [];
   const re = new RegExp("^" + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return "([^/]+)"; }) + "$");

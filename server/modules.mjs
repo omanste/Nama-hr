@@ -35,6 +35,7 @@ import { registerAi } from "./ai.mjs";
 import { registerWhatsapp } from "./whatsapp.mjs";
 import { registerRecruitment } from "./recruitment.mjs";
 import { registerContracts } from "./contracts.mjs";
+import { registerVacancies } from "./vacancies.mjs";
 import { registerCompanies } from "./companies.mjs";
 export async function registerModules(api, ctx) {
   registerAuth(api, ctx);
@@ -74,4 +75,5 @@ export async function registerModules(api, ctx) {
   registerCompanies(api, ctx);
   registerRecruitment(api, ctx);
   registerContracts(api, ctx);
+  registerVacancies(api, ctx);
 }

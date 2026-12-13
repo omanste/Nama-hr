@@ -6,7 +6,7 @@ import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { h, select, field, toast, errText, empty, pageHead, backLink, dmy, dateTime, confirm } from "../ui.js";
 import { render as redraw } from "../app.js";
-import { SOURCES, candName, posName, deptName, statusBadge, contractState, contractNo, whenText, recDialog, fileButton, messageNote, resultsView } from "../rec-common.js";
+import { HAND_SOURCES, candName, posName, deptName, statusBadge, contractState, contractNo, whenText, recDialog, fileButton, messageNote, resultsView, rfield, emptyList, withNote, vacName } from "../rec-common.js";
 
 const DOC_ACCEPT = ".pdf,.doc,.docx,image/jpeg,image/png,image/webp";
 const ID_ACCEPT = ".pdf,image/jpeg,image/png,image/webp";
@@ -20,7 +20,7 @@ export async function render(el, params, { me }) {
   const msgBox = h("div");
 
   el.append(backLink(hr ? "#/recruitment" : "#/recruitment"),
-    pageHead(candName(c), statusBadge(c.status)),
+    pageHead(candName(c), statusBadge(c.status, c.online)),
     h("p", { class: "sub" }, [posName(c), deptName(c)].filter(Boolean).join(" · ")),
     c.status === "hired" && c.emp_no ? h("div", { class: "note", "data-hired": c.emp_no }, t("rc_hired_as"), " ",
       c.employee_id ? h("a", { href: `#/staff/${c.employee_id}`, dir: "ltr" }, h("b", null, c.emp_no)) : h("b", { dir: "ltr" }, c.emp_no)) : null,
@@ -38,9 +38,12 @@ export async function render(el, params, { me }) {
         row("rc_mobile", c.mobile, { dir: "ltr" }), row("rc_email", c.email, { dir: "ltr" }),
         row("rc_position_ar", c.position_ar, { dir: "rtl" }), row("rc_position_en", c.position_en, { dir: "ltr" }),
         row("rc_department", deptName(c)), row("rc_source", `${t("rc_src_" + c.source)}${c.source_note ? ` · ${c.source_note}` : ""}`),
+        row("rc_vacancy", c.vacancy_id ? vacName({ title_ar: c.vacancy_ar, title_en: c.vacancy_en }) : t("rc_vac_none")), c.ref_no ? row("rc_ref_no", c.ref_no, { dir: "ltr" }) : null,
         row("rc_civil_id", c.civil_id, { dir: "ltr" }), row("rc_passport_no", c.passport_no, { dir: "ltr" }),
         row("rc_nationality", c.nationality), row("rc_dob", c.dob ? dmy(c.dob) : ""), row("rc_gender", c.gender ? t("rc_g_" + c.gender) : "")),
       c.notes ? h("p", { dir: "auto", style: { whiteSpace: "pre-line" } }, c.notes) : null,
+      c.answers && c.answers.length ? h("div", { "data-answers": "" }, h("h3", null, t("rc_answers")), h("dl", { class: "rc-answers" }, c.answers.map((a) =>
+        [h("dt", null, nm({ name_ar: a.ar, name_en: a.en })), h("dd", { dir: "auto", style: { whiteSpace: "pre-line" } }, a.answer || "—")]))) : null,
       c.status_reason ? h("p", { class: "note" }, t("rc_reason"), ": ", h("span", { dir: "auto" }, c.status_reason)) : null,
       !closed && !["signed"].includes(c.status) && !c.purged_at ? statusRow(c, reload, msgBox) : null));
   }
@@ -110,15 +113,23 @@ export async function render(el, params, { me }) {
 
 function editDialog(c, done) {
   const inp = (name, attrs = {}) => h("input", { name, value: c[name] || "", dir: "auto", ...attrs });
-  Promise.all([api.get("/api/departments").catch(() => ({ items: [] })), api.get("/api/job-descriptions").catch(() => ({ items: [] }))]).then(([deps, jds]) => {
+  Promise.all([api.get("/api/departments").catch(() => ({ items: [] })), api.get("/api/job-descriptions").catch(() => ({ items: [] })), api.get("/api/vacancies").catch(() => ({ items: [] }))]).then(([deps, jds, vacs]) => {
     const notes = h("textarea", { name: "notes", rows: 3, dir: "auto" }, c.notes || "");
+    // linked to an open vacancy (the one it has stays in the list even when it is closed)
+    const vlist = vacs.items.filter((v) => v.status === "open" || Number(v.id) === Number(c.vacancy_id));
+    const srcs = HAND_SOURCES.includes(c.source) ? HAND_SOURCES : [...HAND_SOURCES, c.source];
+    const jobs = jds.items.filter((j) => j.active !== 0);
     recDialog(t("rc_edit_candidate"), [
-      field(t("rc_name_ar"), inp("name_ar", { dir: "rtl" })), field(t("rc_name_en"), inp("name_en", { dir: "ltr" })),
-      field(t("rc_mobile"), inp("mobile", { type: "tel", dir: "ltr", required: true }), { req: true }), field(t("rc_email"), inp("email", { type: "email", dir: "ltr" })),
-      field(t("rc_position_ar"), inp("position_ar", { dir: "rtl" })), field(t("rc_position_en"), inp("position_en", { dir: "ltr" })),
-      field(t("rc_department"), select("department_id", [["", "—"], ...deps.items.map((x) => [x.id, nm(x)])], c.department_id || "")),
-      field(t("rc_job"), select("job_id", [["", "—"], ...jds.items.filter((j) => j.active !== 0).map((j) => [j.id, nm(j, "title")])], c.job_id || "")),
-      field(t("rc_source"), select("source", SOURCES.map((s) => [s, t("rc_src_" + s)]), c.source)), field(t("rc_source_note"), inp("source_note")),
+      rfield(t("rc_name_ar"), inp("name_ar", { dir: "rtl" }), { req: true, either: "name_en", hint: t("rc_either_hint") }), field(t("rc_name_en"), inp("name_en", { dir: "ltr" })),
+      field(t("rc_mobile"), inp("mobile", { type: "tel", dir: "ltr" }), { req: true }), field(t("rc_email"), inp("email", { type: "email", dir: "ltr" })),
+      withNote(field(t("rc_vacancy"), select("vacancy_id", [["", t("rc_vac_none")], ...vlist.map((v) => [v.id, vacName(v)])], c.vacancy_id || ""), { hint: t("rc_vacancy_hint"), full: true }),
+        !vlist.length && emptyList("rc_no_open_vac", "#/recruitment?tab=vacancies", "rc_go_vacancies")),
+      rfield(t("rc_position_ar"), inp("position_ar", { dir: "rtl" }), { req: true, either: "position_en", hint: t("rc_either_hint") }), field(t("rc_position_en"), inp("position_en", { dir: "ltr" })),
+      withNote(field(t("rc_department"), select("department_id", [["", "—"], ...deps.items.map((x) => [x.id, nm(x)])], c.department_id || "")),
+        !deps.items.length && emptyList("rc_no_depts", "#/departments", "rc_go_departments")),
+      withNote(field(t("rc_job"), select("job_id", [["", "—"], ...jobs.map((j) => [j.id, nm(j, "title")])], c.job_id || "")),
+        !jobs.length && emptyList("rc_no_jobs", "#/recruitment/jobs", "rc_go_jobs")),
+      field(t("rc_source"), select("source", srcs.map((s) => [s, t("rc_src_" + s)]), c.source)), field(t("rc_source_note"), inp("source_note")),
       field(t("rc_civil_id"), inp("civil_id", { dir: "ltr" })), field(t("rc_passport_no"), inp("passport_no", { dir: "ltr" })),
       field(t("rc_nationality"), inp("nationality")), field(t("rc_dob"), inp("dob", { type: "date" })),
       field(t("rc_gender"), select("gender", [["", "—"], ["male", t("rc_g_male")], ["female", t("rc_g_female")]], c.gender || "")),
@@ -168,9 +179,16 @@ async function readId(c, file, type, done) {
 }
 
 async function scheduleDialog(c, msgBox, done) {
-  const emps = await api.get("/api/employees?status=active");
-  const at = h("input", { type: "datetime-local", name: "at", required: true });
-  const place = h("input", { name: "place", dir: "auto" });
+  const [emps, S] = await Promise.all([api.get("/api/employees?status=active"), api.get("/api/recruitment/settings").catch(() => ({ settings: { places: [] } }))]);
+  const at = h("input", { type: "datetime-local", name: "at" });
+  // the place: one from Settings › Recruitment, or «Other place» (typed); the remote meeting link is a separate field
+  const places = (S.settings.places || []).filter((p) => p.active !== false);
+  const def = places.find((p) => p.default) || places[0];
+  const placeSel = select("place_id", [...places.map((p) => [p.id, [p.ar, p.en].filter(Boolean).join(" · ")]), ["other", t("rc_place_other")]], def ? def.id : "other");
+  const place = h("input", { name: "place", dir: "auto", placeholder: t("rc_place_type") });
+  const placeField = field(t("rc_place_other_box"), place, { req: true, full: true });
+  const showOther = () => { placeField.hidden = placeSel.value !== "other"; };
+  placeSel.addEventListener("change", showOther); showOther();
   const link = h("input", { name: "online_link", type: "url", dir: "ltr", placeholder: "https://" });
   const note = h("textarea", { name: "note", rows: 2, dir: "auto" });
   const q = h("input", { type: "search", placeholder: t("search"), dir: "auto" });
@@ -179,11 +197,14 @@ async function scheduleDialog(c, msgBox, done) {
     panelBoxes.map(({ e, box }) => h("label", { class: "row", style: { gap: "8px" }, "data-emp": e.id }, box, `${nm(e)} (${e.emp_no})`)));
   q.addEventListener("input", () => { const s = q.value.trim().toLowerCase(); for (const el of panelList.children) el.hidden = !!s && !el.textContent.toLowerCase().includes(s); });
   const invite = h("input", { type: "checkbox", name: "invite_candidate", checked: true, style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } });
-  recDialog(t("rc_schedule"), [field(t("rc_c_when"), at, { req: true }), field(t("rc_c_place"), place), field(t("rc_online_link"), link), field(t("rc_iv_note"), note),
-    field(t("rc_panel"), h("div", null, q, panelList), { full: true, hint: t("rc_panel_hint") }),
+  recDialog(t("rc_schedule"), [field(t("rc_c_when"), at, { req: true }),
+    withNote(rfield(t("rc_c_place"), placeSel, { req: true, hint: places.length ? null : t("rc_no_places_hint") }), !places.length && emptyList("rc_no_places", "#/recruitment?tab=settings", "rc_go_places")),
+    placeField, field(t("rc_online_link"), link, { hint: t("rc_online_link_hint") }), field(t("rc_iv_note"), note),
+    withNote(rfield(t("rc_panel"), h("div", null, q, panelList), { name: "panel", req: true, choice: true, full: true, hint: t("rc_panel_hint") }),
+      !emps.items.length && emptyList("rc_no_staff", "#/staff", "rc_go_staff")),
     h("label", { class: "row", style: { gap: "8px" } }, invite, t("rc_invite_candidate"))], async () => {
     const panel = panelBoxes.filter((x) => x.box.checked).map((x) => Number(x.e.id));
-    const r = await api.post(`/api/candidates/${c.id}/interviews`, { at: at.value, place: place.value, online_link: link.value, note: note.value, panel, invite_candidate: invite.checked });
+    const r = await api.post(`/api/candidates/${c.id}/interviews`, { at: at.value, place_id: placeSel.value, place: placeSel.value === "other" ? place.value : "", online_link: link.value, note: note.value, panel, invite_candidate: invite.checked });
     done();
     if (r.message) setTimeout(() => document.querySelector("main .view")?.prepend(messageNote(r.message)), 300);
   });
@@ -234,7 +255,7 @@ function proposeDialog(c, d, done) {
 
 function decide(p, decision, done) {
   const note = h("textarea", { name: "note", rows: 3, dir: "auto", required: decision === "returned" });
-  recDialog(t(decision === "approved" ? "rc_approve" : "rc_return"), [field(t(decision === "approved" ? "rc_note_optional" : "rc_return_why"), note, { full: true })], async () => {
+  recDialog(t(decision === "approved" ? "rc_approve" : "rc_return"), [field(t(decision === "approved" ? "rc_note_optional" : "rc_return_why"), note, { full: true, req: decision === "returned" })], async () => {
     await api.post(`/api/proposals/${p.id}/decide`, { decision, note: note.value });
     done();
   }, { okText: t(decision === "approved" ? "rc_approve" : "rc_return"), wide: false });
@@ -243,7 +264,7 @@ function decide(p, decision, done) {
 async function newContract(c) {
   const jds = await api.get("/api/job-descriptions").catch(() => ({ items: [] }));
   const job = select("job_id", [["", t("rc_no_job")], ...jds.items.filter((j) => j.active !== 0).map((j) => [j.id, nm(j, "title")])], c.job_id || "");
-  recDialog(t("rc_new_contract"), [field(t("rc_job"), job, { hint: t("rc_job_hint") })], async () => {
+  recDialog(t("rc_new_contract"), [withNote(field(t("rc_job"), job, { hint: t("rc_job_hint") }), !jds.items.some((j) => j.active !== 0) && emptyList("rc_no_jobs", "#/recruitment/jobs", "rc_go_jobs"))], async () => {
     const r = await api.post(`/api/candidates/${c.id}/contracts`, job.value ? { job_id: Number(job.value) } : {});
     location.hash = `#/contract/${r.contract.id}`;
   }, { okText: t("rc_create"), wide: false });

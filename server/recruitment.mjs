@@ -20,13 +20,13 @@ import { notify, hrTeam, sendMail, mailReady } from "./notify.mjs";
 import { waSend, waPublic } from "./whatsapp.mjs";
 import { cleanPhone } from "./phone.mjs";
 import { cleanEmail, EMAIL_RE, getEmployee } from "./employees.mjs";
-import { aiActive, aiTranslate, AiError } from "./ai.mjs";
+import { aiActive, aiTranslate, AiError, seal } from "./ai.mjs";
 import { BI, JD_KEYS } from "./contract-fields.mjs";
 import { companies, companyOf } from "./companies.mjs";
 
 export const STATUSES = ["new", "interviewing", "shortlisted", "offer", "signed", "hired", "rejected", "withdrawn"];
 export const CLOSED = ["rejected", "withdrawn"];
-export const SOURCES = ["ad", "referral", "walk_in", "other"];
+export const SOURCES = ["ad", "referral", "walk_in", "other", "public_link"]; // public_link: the applicant applied by the vacancy's link
 const OPEN_MOVES = ["new", "interviewing", "shortlisted"]; // HR moves a candidate between these by hand
 
 /** Settings › Recruitment, with the defaults (everything ON). */
@@ -58,11 +58,16 @@ export const REC_DEFAULTS = {
   glossary: [{ ar: "صاحب العمل", en: "the Employer" }, { ar: "العامل", en: "the Employee" }, { ar: "فترة التجربة", en: "probation period" }, { ar: "الأجر الأساسي", en: "basic salary" }],
   template_file_id: null, // the approved version in use
   template_versions: [], // [{ file_id, version, sha256, uploaded_by, uploaded_at, approved_by, approved_at, status: pending|approved|retired }]
+  places: [], // the interview places: [{ id, ar, en, active, default }] (one default)
+  recaptcha: { site_key: "", secret: null }, // the public application form's reCAPTCHA (v2): the secret sealed, never in the repository
 };
+/** An interview place's text: «نماء HQ - المكتب الرئيسي · Nama HQ - Head office». */
+export const placeText = (p) => [p.ar, p.en].filter(Boolean).join(" · ");
 export function recSettings(db) {
   const s = getSetting(db, "recruitment", {}) || {};
   return { ...REC_DEFAULTS, ...s, steps: { ...REC_DEFAULTS.steps, ...(s.steps || {}) },
-    messages: { ...REC_DEFAULTS.messages, ...(s.messages || {}) }, translate: { ...REC_DEFAULTS.translate, ...(s.translate || {}) }, translate_contracts_confirm: true };
+    messages: { ...REC_DEFAULTS.messages, ...(s.messages || {}) }, translate: { ...REC_DEFAULTS.translate, ...(s.translate || {}) }, translate_contracts_confirm: true,
+    places: Array.isArray(s.places) ? s.places : [], recaptcha: { ...REC_DEFAULTS.recaptcha, ...(s.recaptcha || {}) } };
 }
 /** The CEO and the Chairman who sign for a company (Settings › Companies; empty → those of Settings › Organisation). */
 export function signatories(db, key = null) {
@@ -182,12 +187,25 @@ function cleanCandidate(db, b, cur = null) {
     if (out.department_id && !db.prepare("SELECT 1 FROM departments WHERE id=?").get(out.department_id)) throw bad("department_id", "Unknown department");
   }
   if ("job_id" in b) out.job_id = b.job_id ? Number(b.job_id) : null;
+  if ("vacancy_id" in b) {
+    out.vacancy_id = b.vacancy_id ? Number(b.vacancy_id) : null;
+    if (out.vacancy_id && out.vacancy_id !== (cur && cur.vacancy_id)) {
+      const v = db.prepare("SELECT * FROM rec_vacancies WHERE id=?").get(out.vacancy_id);
+      if (!v) throw bad("vacancy_id", "Unknown vacancy");
+      if (v.status !== "open") throw bad("vacancy_id", "Choose an open vacancy", "vacancy_closed");
+      // the vacancy gives the position and the department when they are empty
+      const m0 = { ...(cur || {}), ...out };
+      if (!m0.position_ar && !m0.position_en) { out.position_ar = v.title_ar; out.position_en = v.title_en; }
+      if (!m0.department_id && v.department_id) out.department_id = v.department_id;
+      if (!m0.job_id && v.job_id) out.job_id = v.job_id;
+    }
+  }
   if ("dob" in b) { if (b.dob && !/^\d{4}-\d{2}-\d{2}$/.test(b.dob)) throw bad("dob", "Check the date of birth"); out.dob = b.dob || null; }
   if ("gender" in b) out.gender = ["male", "female"].includes(b.gender) ? b.gender : null;
   const m = { ...(cur || {}), ...out };
-  if (!m.name_ar && !m.name_en) throw bad("name_ar", "Enter the name in Arabic or English");
-  if (!m.mobile) throw bad("mobile", "Required");
-  if (!m.position_ar && !m.position_en) throw bad("position_ar", "Enter the position");
+  if (!m.name_ar && !m.name_en) throw bad("name_ar", "Enter the name in Arabic or English", "required");
+  if (!m.mobile) throw bad("mobile", "Enter the mobile number", "required");
+  if (!m.position_ar && !m.position_en) throw bad("position_ar", "Enter the position or choose the vacancy", "required");
   return out;
 }
 
@@ -250,7 +268,9 @@ export function registerRecruitment(api, ctx) {
   const candView = (c) => {
     const dept = c.department_id ? db.prepare("SELECT name_ar, name_en FROM departments WHERE id=?").get(c.department_id) : null;
     const emp = c.employee_id ? nameOf(db, c.employee_id) : null;
-    return { ...c, dept_ar: dept && dept.name_ar, dept_en: dept && dept.name_en, emp_no: emp && emp.emp_no };
+    const vac = c.vacancy_id ? db.prepare("SELECT title_ar, title_en, status FROM rec_vacancies WHERE id=?").get(c.vacancy_id) : null;
+    return { ...c, answers: c.answers ? parse(c.answers, []) : null, dept_ar: dept && dept.name_ar, dept_en: dept && dept.name_en, emp_no: emp && emp.emp_no,
+      vacancy_ar: vac && vac.title_ar, vacancy_en: vac && vac.title_en };
   };
 
   // ---------- the menu's counts ----------
@@ -278,6 +298,7 @@ export function registerRecruitment(api, ctx) {
     const q = req.query, where = ["1=1"], args = [];
     if (q.get("status")) { where.push("status=?"); args.push(q.get("status")); }
     if (q.get("source")) { where.push("source=?"); args.push(q.get("source")); }
+    if (q.get("vacancy")) { if (q.get("vacancy") === "none") where.push("vacancy_id IS NULL"); else { where.push("vacancy_id=?"); args.push(Number(q.get("vacancy"))); } }
     if (q.get("open") === "1") where.push("status NOT IN ('rejected','withdrawn','hired')");
     if (q.get("q")) { where.push("(name_ar LIKE ? OR name_en LIKE ? OR mobile LIKE ? OR position_ar LIKE ? OR position_en LIKE ?)"); const like = `%${q.get("q")}%`; args.push(like, like, like, like, like); }
     if (q.get("position")) { where.push("(position_ar=? OR position_en=?)"); args.push(q.get("position"), q.get("position")); }
@@ -390,6 +411,19 @@ export function registerRecruitment(api, ctx) {
   });
 
   // ---------- interviews ----------
+  /** The place: one from Settings › Recruitment (place_id), or «Other place» (place_id "other" and the typed text). The
+   * remote meeting link is a separate field. Without the list (place only) the typed text is kept as before. */
+  const interviewPlace = (b) => {
+    const id = b.place_id ? String(b.place_id) : "";
+    if (id && id !== "other") {
+      const p = recSettings(db).places.find((x) => String(x.id) === id && x.active !== false);
+      if (!p) throw bad("place_id", "Choose the interview place");
+      return { place: placeText(p), place_id: id };
+    }
+    const typed = str(b.place, 200);
+    if (!typed && !(id === "" && str(b.online_link, 300))) throw bad(id === "other" ? "place" : "place_id", id === "other" ? "Type the place" : "Choose the interview place", "required");
+    return { place: typed, place_id: id === "other" ? "other" : null };
+  };
   const panelOf = (b) => [...new Set((Array.isArray(b.panel) ? b.panel : []).map(Number).filter(Boolean))];
   api.post("/api/candidates/:id/interviews", async (req, res) => {
     needHr(req.sess);
@@ -399,9 +433,11 @@ export function registerRecruitment(api, ctx) {
     const panel = panelOf(b);
     if (!panel.length) throw bad("panel", "Choose at least one interviewer");
     for (const id of panel) if (!db.prepare("SELECT 1 FROM employees WHERE id=? AND status IN ('active','on_leave')").get(id)) throw bad("panel", "Unknown interviewer");
+    const pl = interviewPlace(b);
+    b.place = pl.place;
     const iid = tx(db, () => {
-      const r = db.prepare("INSERT INTO rec_interviews(candidate_id,at,place,online_link,note,created_by,created_at) VALUES(?,?,?,?,?,?,?)")
-        .run(c.id, String(b.at).slice(0, 16), str(b.place), str(b.online_link, 300), str(b.note, 1000), req.sess.user.id, nowIso());
+      const r = db.prepare("INSERT INTO rec_interviews(candidate_id,at,place,place_id,online_link,note,created_by,created_at) VALUES(?,?,?,?,?,?,?,?)")
+        .run(c.id, String(b.at).slice(0, 16), pl.place, pl.place_id, str(b.online_link, 300), str(b.note, 1000), req.sess.user.id, nowIso());
       const id = Number(r.lastInsertRowid);
       for (const e of panel) db.prepare("INSERT INTO rec_panel(interview_id,employee_id) VALUES(?,?)").run(id, e);
       if (c.status === "new") db.prepare("UPDATE rec_candidates SET status='interviewing', updated_at=? WHERE id=?").run(nowIso(), c.id);
@@ -422,7 +458,8 @@ export function registerRecruitment(api, ctx) {
     tx(db, () => {
       if (b.status && ["scheduled", "done", "cancelled"].includes(b.status)) db.prepare("UPDATE rec_interviews SET status=? WHERE id=?").run(b.status, i.id);
       if (b.at && !Number.isNaN(Date.parse(b.at))) db.prepare("UPDATE rec_interviews SET at=? WHERE id=?").run(String(b.at).slice(0, 16), i.id);
-      for (const k of ["place", "online_link", "note"]) if (k in b) db.prepare(`UPDATE rec_interviews SET ${k}=? WHERE id=?`).run(str(b[k], 1000), i.id);
+      if ("place_id" in b) { const pl = interviewPlace(b); db.prepare("UPDATE rec_interviews SET place=?, place_id=? WHERE id=?").run(pl.place, pl.place_id, i.id); }
+      for (const k of ["place", "online_link", "note"]) if (k in b && !(k === "place" && "place_id" in b)) db.prepare(`UPDATE rec_interviews SET ${k}=? WHERE id=?`).run(str(b[k], 1000), i.id);
       if (Array.isArray(b.panel)) {
         const want = panelOf(b), have = db.prepare("SELECT employee_id FROM rec_panel WHERE interview_id=?").all(i.id).map((r) => r.employee_id);
         for (const e of want) if (!have.includes(e)) db.prepare("INSERT INTO rec_panel(interview_id,employee_id) VALUES(?,?)").run(i.id, e);
@@ -609,7 +646,8 @@ export function registerRecruitment(api, ctx) {
   // ---------- Settings › Recruitment (HR and Admin; the template versions: contracts.mjs; the companies: companies.mjs) ----------
   api.get("/api/recruitment/settings", (req, res) => {
     needHr(req.sess);
-    const s = recSettings(db);
+    const s = recSettings(db), rc = s.recaptcha;
+    s.recaptcha = { site_key: rc.site_key || "", secret_saved: !!rc.secret, secret_last4: rc.secret ? rc.secret.last4 : null };
     send(req, res, 200, { settings: s, ai: !!aiActive(ctx), memory: db.prepare("SELECT COUNT(*) n FROM tr_memory").get().n, admin: req.sess.user.role === "admin" });
   });
   api.put("/api/recruitment/settings", async (req, res) => {
@@ -628,8 +666,28 @@ export function registerRecruitment(api, ctx) {
     if (Array.isArray(b.policies)) next.policies = Array.from({ length: 8 }, (_, i) => str(b.policies[i], 40) || "");
     if (b.messages) next.messages = Object.fromEntries(Object.keys(REC_DEFAULTS.messages).map((k) => [k, str(b.messages[k], 1000) || REC_DEFAULTS.messages[k]]));
     if (b.translate) next.translate = { auto: b.translate.auto !== false };
+    if (Array.isArray(b.places)) {
+      const seen = new Set(), list = [];
+      for (const [i, p] of b.places.entries()) {
+        const ar = str(p.ar, 120), en = str(p.en, 120);
+        if (!ar && !en) throw Object.assign(bad(`place_${i}`, "Enter the place in Arabic or English", "required"), { index: i });
+        let id = String(p.id || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 20);
+        if (!id || seen.has(id)) { do id = "p" + crypto.randomBytes(3).toString("hex"); while (seen.has(id)); }
+        seen.add(id);
+        list.push({ id, ar, en, active: p.active !== false, default: !!p.default && p.active !== false });
+      }
+      if (list.filter((p) => p.default).length > 1) throw bad("places", "Only one place can be the default");
+      next.places = list.slice(0, 50);
+    }
+    if (b.recaptcha) {
+      const rc = { ...REC_DEFAULTS.recaptcha, ...(next.recaptcha || {}) };
+      if ("site_key" in b.recaptcha) { const k = String(b.recaptcha.site_key || "").trim(); if (k && !/^[\w-]{20,100}$/.test(k)) throw bad("site_key", "Check the site key"); rc.site_key = k; }
+      if (b.recaptcha.secret) { const k = String(b.recaptcha.secret).trim(); if (!/^[\w-]{20,100}$/.test(k)) throw bad("secret", "Check the secret key"); rc.secret = seal(ctx, k); }
+      if (b.recaptcha.clear) { rc.site_key = ""; rc.secret = null; }
+      next.recaptcha = rc;
+    }
     if (Array.isArray(b.glossary)) next.glossary = b.glossary.map((g) => ({ ar: str(g.ar, 120), en: str(g.en, 120) })).filter((g) => g.ar && g.en).slice(0, 300);
-    tx(db, () => { setSetting(db, "recruitment", next); audit(db, req.sess.user.id, "settings.recruitment", "settings", null, null, Object.keys(b)); });
+    tx(db, () => { setSetting(db, "recruitment", next); audit(db, req.sess.user.id, "settings.recruitment", "settings", null, null, Object.keys(b)); }); // (keys only: never the secret)
     send(req, res, 200, { ok: true });
   });
 }
