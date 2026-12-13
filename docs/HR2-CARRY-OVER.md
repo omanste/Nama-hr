@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · 834925f
+- EN: Staff page: the “Add employee” button in the page header is removed — it duplicated “＋ New employee” in New employees, which opens the same page (#/staff/new); that page keeps “Full form (no activation link)” for adding an existing employee directly. The Excel and PDF buttons stay. The `add_employee` text is removed (nothing else used it); the HR guide now names “＋ New employee”.
+- AR: صفحة الموظفين: أُزيل زر «إضافة موظف» من أعلى الصفحة لأنه يكرر «＋ موظف جديد» في «الموظفون الجدد» ويفتح الصفحة نفسها؛ وتبقى فيها «النموذج الكامل (بدون رابط تفعيل)» لإضافة موظف حالي مباشرة. ويبقى زرا Excel وPDF.
+- Rule: one way to add an employee — “＋ New employee” (with the activation link), or its “Full form (no activation link)” for an existing employee.
+- HR 2.0 phase: 2 (employees & organisation — staff list and adding an employee).
+- Migrate: none.
+
 ## 2026-12-14 · c006612
 - EN: Settings UI, no floating elements over content: (1) the Settings title and tabs are a fixed area and only the content below scrolls (ab0be9e); (2) the Departments “Save changes (n)” / “Cancel” bar is no longer sticky over the table — it is a normal footer at the bottom of the Departments box (Settings › Organization and the Departments page), with the same behaviour: one save for all changes, all-or-nothing, the count of changes, Cancel; (3) every Settings tab, the Departments page and the Users page were checked on phone, iPad and desktop in light and dark mode: no other sticky or fixed element sits over scrolling content (table headers stick only inside their own table box).
 - AR: واجهة الإعدادات بلا عناصر عائمة فوق المحتوى: (1) عنوان الإعدادات وشريط الأقسام منطقة ثابتة ويتحرك المحتوى تحتها فقط؛ (2) شريط «حفظ التغييرات (العدد)» و«إلغاء» في الأقسام لم يعد عائماً فوق الجدول، بل أصبح في أسفل مربع الأقسام كجزء منه (الإعدادات › المؤسسة وصفحة الأقسام) بنفس السلوك: حفظ واحد لكل التغييرات، كلها أو لا شيء، مع عدد التغييرات و«إلغاء»؛ (3) فُحصت كل تبويبات الإعدادات وصفحتا الأقسام والمستخدمين على الجوال والآيباد والكمبيوتر بالوضعين الفاتح والداكن: لا يوجد عنصر آخر عائم فوق المحتوى.
