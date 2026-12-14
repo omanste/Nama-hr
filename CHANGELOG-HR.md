@@ -118,6 +118,9 @@ are the dates of each change on dev.
 - [General · Fix] Phone: the bottom bar is part of the screen, only the page content scrolls | الجوال: الشريط السفلي جزء ثابت من الشاشة، والمحتوى وحده يتحرك
   On a phone the top bar stays at the top, the bottom bar at the bottom, and only the page content between them scrolls, so closing the iPhone keyboard can no longer leave the bottom bar in the middle of the screen | على الجوال يبقى الشريط العلوي في الأعلى والشريط السفلي في الأسفل، ويتحرك محتوى الصفحة بينهما فقط، فلم يعد إغلاق لوحة المفاتيح على الآيفون يترك الشريط السفلي في وسط الشاشة
   key: phone-app-layout
+- [Profiles · Fix] Profile updates show "Experience before Nama" by name | تحديثات الملفات تعرض «الخبرة قبل نماء» باسمها
+  In the profile updates HR verifies, a change to the years of experience before Nama showed the code "f_prior_exp_months" as the field name; it now reads "Experience before Nama" | في تحديثات الملفات التي تتحقق منها الموارد البشرية كان تعديل سنوات الخبرة قبل نماء يظهر باسم برمجي «f_prior_exp_months»؛ أصبح يظهر «الخبرة قبل نماء»
+  key: prior-exp-label
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»

@@ -22,3 +22,13 @@ test("no text key is defined twice (the second would silently replace the first)
   const keys = [...D.matchAll(/(?:^|[\s,{])([a-z0-9_]+):\s*\[/g)].map((m) => m[1]);
   assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);
 });
+
+test("every field staff can change in their own profile has a name in both languages (never its code, e.g. f_prior_exp_months)", async () => {
+  globalThis.document ||= { documentElement: { setAttribute() {} } };
+  globalThis.localStorage ||= { getItem() {}, setItem() {} };
+  const { has, t, setLang } = await import("../public/js/i18n.js");
+  const { SELF_FIELDS } = await import("../server/employees.mjs");
+  const missing = SELF_FIELDS().filter((k) => !has(`f_${k}`));
+  assert.deepEqual(missing, []);
+  for (const lang of ["ar", "en"]) { setLang(lang); for (const k of SELF_FIELDS()) assert.ok(t(`f_${k}`) && t(`f_${k}`) !== `f_${k}`, `${lang}: f_${k}`); }
+});

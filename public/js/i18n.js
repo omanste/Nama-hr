@@ -885,7 +885,7 @@ add_cover: ["تعيين نائب", "Set deputy"], covering_for: ["تنوب عن 
   dl_general: ["دبلوم التعليم العام", "General Education Diploma"], dl_professional: ["شهادة مهنية معتمدة", "Professional certificate"],
   q_grad_date: ["تاريخ التخرج", "Graduation date"], q_other_langs: ["لغات أخرى (افصل بفاصلة)", "Other languages (separate with commas)"], q_add_lang: ["إضافة لغة", "Add a language"], q_lang_pick: ["اختر اللغة", "Choose a language"], q_lang_other: ["أخرى…", "Other…"], q_lang_other_name: ["اسم اللغة", "Language name"],
   lang_ar: ["العربية", "Arabic"], lang_en: ["الإنجليزية", "English"], f_experience_join: ["الخبرة في نماء (من تاريخ التعيين)", "Experience at Nama (from the join date)"],
-  f_prior_exp: ["الخبرة قبل نماء", "Experience before Nama"], f_total_exp: ["إجمالي الخبرة", "Total experience"], q_years: ["سنوات", "Years"], q_months: ["أشهر", "Months"],
+  f_prior_exp: ["الخبرة قبل نماء", "Experience before Nama"], f_prior_exp_months: ["الخبرة قبل نماء", "Experience before Nama"], f_total_exp: ["إجمالي الخبرة", "Total experience"], q_years: ["سنوات", "Years"], q_months: ["أشهر", "Months"],
   q_exp_hint: ["تُحسب تلقائياً من تاريخ التعيين.", "Worked out from the join date."], q_before: ["المكتوب سابقاً:", "Typed before:"],
   dl_diploma: ["دبلوم", "Diploma"], dl_higher_diploma: ["دبلوم عالٍ", "Higher diploma"], dl_bachelor: ["بكالوريوس", "Bachelor"], dl_master: ["ماجستير", "Master"], dl_phd: ["دكتوراه", "PhD"], dl_other: ["أخرى", "Other"],
   // the PDF preview

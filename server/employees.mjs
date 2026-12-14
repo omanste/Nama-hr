@@ -20,8 +20,8 @@ import { presenceNow } from "./attendance.mjs";
 import { familyOnLeaving } from "./family.mjs";
 import { cleanJob } from "./jobtitles.mjs";
 
-const CONTACT = ["mobile", "personal_phone", "personal_email", "perm_wilayat", "current_area", "address", "emergency_name", "emergency_relation", "emergency_phone"];
-const BANK = ["bank_name", "bank_account", "bank_iban"];
+export const CONTACT = ["mobile", "personal_phone", "personal_email", "perm_wilayat", "current_area", "address", "emergency_name", "emergency_relation", "emergency_phone"];
+export const BANK = ["bank_name", "bank_account", "bank_iban"];
 /** A consultant sees how the company is organised, not people's private papers: these stay out of what they're sent. */
 const PRIVATE = ["civil_id", "civil_id_expiry", "passport_no", "passport_expiry", "visa_expiry", "visa_no", "arrival_date", "work_permit_no", "work_permit_expiry", "work_licence_no", "work_licence_expiry", "dob", "personal_email", "personal_phone", "address",
   "perm_wilayat", "current_area", "emergency_name", "emergency_relation", "emergency_phone", ...BANK];
@@ -45,6 +45,10 @@ export const LONG = ["education", "specialization", "experience", "languages", "
  * [{level, field, year}], courses [{name, year}]; stored as JSON. */
 export const QUAL_LISTS = ["degrees", "courses"];
 export const DEGREE_LEVELS = ["general", "diploma", "higher_diploma", "bachelor", "master", "phd", "professional", "other"];
+/** ID numbers and dates staff may type themselves (when a document couldn't be read); HR verifies them. */
+export const SELF_IDENTITY = ["civil_id", "civil_id_expiry", "passport_no", "passport_expiry", "visa_expiry", "visa_no", "arrival_date", "work_permit_no", "work_permit_expiry", "work_licence_no", "work_licence_expiry"];
+/** Every field staff can change in their own profile (each one is verified by HR in "Profile updates"). */
+export const SELF_FIELDS = () => [...CONTACT, "email", ...LONG, ...QUAL_LISTS, "prior_exp_months", ...BANK, ...SELF_IDENTITY];
 export const FIELDS = ["emp_no", ...TEXT, ...LONG, ...QUAL_LISTS, "prior_exp_months", "email", ...DATES, "department_id", "manager_employee_id", "status", "gender", "shift", "shift_locked", "faceid_exempt", "pro_duty", "verify_photo", "verify_faceid", "verify_location", "att_mode", "reports_to_top", "personal_email", "personal_phone", "perm_wilayat", "current_area", ...BANK];
 export const GENDERS = ["male", "female"];
 const EXPIRIES = ["civil_id_expiry", "passport_expiry", "visa_expiry", "work_permit_expiry", "work_licence_expiry"];
@@ -352,7 +356,7 @@ export function registerEmployees(api, ctx) {
   selfSection("qualifications", [...LONG, ...QUAL_LISTS, "prior_exp_months"]);
   selfSection("bank", BANK);
   // ID numbers and dates typed by hand (when a document couldn't be read) — HR verifies them like the rest
-  selfSection("identity", ["civil_id", "civil_id_expiry", "passport_no", "passport_expiry", "visa_expiry", "visa_no", "arrival_date", "work_permit_no", "work_permit_expiry", "work_licence_no", "work_licence_expiry"]);
+  selfSection("identity", SELF_IDENTITY);
 
   // staff choose their own shift while the company allows it and HR hasn't fixed theirs (policy §3: HR assigns it in writing)
   api.put("/api/employees/:id/shift", async (req, res) => {
