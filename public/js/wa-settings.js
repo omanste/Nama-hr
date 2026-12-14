@@ -40,7 +40,7 @@ export function waTab() {
       h("div", { class: `ai-status ${on ? "on" : "off"}` }, h("b", null, on ? `💬 ${t("wa_status_on", { p: t("wa_p_" + S.provider) })}` : `⏸ ${t("wa_status_off")}`),
         h("div", { class: "sub" }, t("wa_what_hint"))),
       h("div", { class: "fields" }, field(t("wa_audience"), aud, { hint: t("wa_audience_hint") })),
-      h("h3", null, t("wa_choose")), cards, panel(), logBox());
+      h("h3", null, t("wa_choose")), cards, panel()); // the log: one for WhatsApp and e-mail, below (msg-settings.js)
   }
 
   function panel() {
@@ -59,7 +59,7 @@ export function waTab() {
       testBtn.disabled = true; out.replaceChildren(h("p", { class: "sub" }, "⏳ ", t("wa_sending")));
       try { const r = await api.post("/api/settings/whatsapp/test", { to: to.value, lang: lang.value });
         out.replaceChildren(r.ok ? h("div", { class: "note ai-ok" }, "✓ ", t("wa_test_ok", { p: t("wa_p_" + r.via) })) : h("div", { class: "note bad" }, "✗ ", r.error));
-        S = await api.get("/api/settings/whatsapp"); box.querySelector(".wa-log")?.replaceWith(logBox());
+        S = await api.get("/api/settings/whatsapp");
       } catch (e) { out.replaceChildren(h("div", { class: "note bad" }, errText(e))); }
       testBtn.disabled = false;
     } }, "📨 ", t("wa_test"));
@@ -206,12 +206,6 @@ export function waTab() {
     cards.forEach((c) => c.showFound());
     wrap.append(field(t("wa_pp_test_to"), to, { hint: t(inUse ? "wa_pp_test_hint" : "wa_test_hint_switch") }), ...cards.map((c) => c.card));
     return wrap;
-  }
-  function logBox() {
-    const L = S.log || [];
-    return h("details", { class: "ai-more wa-log" }, h("summary", null, t("wa_log", { n: L.length })),
-      L.length ? h("ul", { class: "wa-loglist" }, L.map((x) => h("li", null, x.ok ? "✓ " : "✗ ", h("span", { class: "sub" }, dateTime(x.at), " · ", t("wa_p_" + x.via), x.test ? ` · ${t("wa_test_title")}` : ""), " ", x.title || "", x.error ? h("div", { class: "sub" }, x.error) : null)))
-        : h("p", { class: "sub" }, t("wa_log_empty")));
   }
   load().catch((e) => box.replaceChildren(h("div", { class: "note bad" }, errText(e))));
   return box;

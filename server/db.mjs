@@ -492,6 +492,10 @@ const MIGRATIONS = [
   // job titles: one fixed list (job_descriptions); the old free text kept read-only
   `ALTER TABLE employees ADD COLUMN job_id INTEGER REFERENCES job_descriptions(id);
    ALTER TABLE employees ADD COLUMN job_title_old TEXT;`,
+  // one message log for WhatsApp and e-mail: to whom, by which channel, what, when, sent or failed and why
+  `CREATE TABLE message_log(id INTEGER PRIMARY KEY, at TEXT NOT NULL, type TEXT NOT NULL, channel TEXT NOT NULL CHECK(channel IN ('whatsapp','email')),
+     to_addr TEXT, to_name TEXT, lang TEXT, ok INTEGER NOT NULL, reason TEXT, via TEXT, title TEXT, template TEXT, ref TEXT, by_user_id INTEGER, test INTEGER NOT NULL DEFAULT 0);
+   CREATE INDEX message_log_at ON message_log(at);`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

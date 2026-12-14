@@ -63,6 +63,9 @@ const raw = (db) => { const s = getSetting(db, "whatsapp", {}) || {}; return { e
 const metaReady = (ctx, s) => !!(s.meta.phoneId && unseal(ctx, s.meta.token) && s.meta.template);
 const iomniReady = (ctx, s) => !!(unseal(ctx, s.iomni.tenant) && unseal(ctx, s.iomni.key) && digits(s.iomni.sender).length >= 8 && (s.iomni.tplArName || s.iomni.tplEnName));
 const readyOf = (ctx, s) => (s.provider === "iomnihub" ? iomniReady(ctx, s) : metaReady(ctx, s));
+/** The saved settings and whether WhatsApp can send now (Settings › WhatsApp & E-mail). */
+export const waRaw = (db) => raw(db);
+export const waReady = (ctx) => { try { const s = raw(ctx.db); return s.enabled && readyOf(ctx, s); } catch { return false; } };
 const hint = (box) => (box && box.last4 ? `••••${box.last4}` : "");
 
 /** What the browser may see: never a token or key. */
@@ -73,7 +76,7 @@ export function waPublic(ctx) {
     iomni: { tenantHint: hint(s.iomni.tenant), keyHint: hint(s.iomni.key), base: s.iomni.base || "", defaultBase: IOMNI_BASE, wabaId: s.iomni.wabaId || "", sender: s.iomni.sender || "",
       tplArName: s.iomni.tplArName || "", tplArLang: s.iomni.tplArLang || "", tplEnName: s.iomni.tplEnName || "", tplEnLang: s.iomni.tplEnLang || "" },
     purposes: Object.fromEntries(Object.keys(PURPOSES).map((k) => [k, { ...purposeOf(s, k), values: PURPOSES[k].values, auth: !!PURPOSES[k].auth, default: PURPOSES[k].def }])),
-    template: TEMPLATE, log: (getSetting(ctx.db, "whatsapp_log", []) || []).slice(0, 20) };
+    template: TEMPLATE, log: waLog(ctx.db) };
 }
 
 export class WaError extends Error { constructor(code, message) { super(message); this.code = code; } }
@@ -173,7 +176,7 @@ const pick = (v, lang) => (v && typeof v === "object" ? v[lang] ?? v.ar ?? v.en 
 /** Send a purpose's own template (onboarding · contract · otp) in the person's language. values: {name, link, code…};
  * a value may be {ar, en}. When the purpose has no template for the provider in use, the general template is sent with
  * `fallback` (what the general notification shows) — exactly as before. Returns {id, via, template}. */
-export async function waSendPurpose(ctx, purpose, { to, lang = "ar", values = {}, fallback = [], strict = false }, s = raw(ctx.db)) {
+export async function waSendPurpose(ctx, purpose, { to, lang = "ar", values = {}, fallback = [], strict = false, noGeneral = false }, s = raw(ctx.db)) {
   // a candidate purpose (interview invitation and reminder): only the template in the person's own language — never the
   // other language, never the general template; when it can't go, the caller uses e-mail
   const only = !!PURPOSES[purpose].only;
@@ -185,7 +188,8 @@ export async function waSendPurpose(ctx, purpose, { to, lang = "ar", values = {}
   catch (e) {
     // the purpose template isn't on the channel yet, or the provider refused it: the message still goes, with the
     // general template (the Settings test is strict, so it shows the real reason); never for a candidate purpose
-    if (strict || only || e.code === "no_phone" || e.code === "not_set_up") throw e;
+    // with noGeneral (a message that also goes by e-mail): the reason is logged and e-mail takes over
+    if (strict || only || noGeneral || e.code === "no_phone" || e.code === "not_set_up") throw e;
     console.error(`WhatsApp ${purpose} template "${side.name}" failed (${e.message}) — sent with the general template`);
     return general();
   }
@@ -216,9 +220,16 @@ async function sendPurpose(ctx, s, p, side, to, values) {
   return { id: ((j.messages || [])[0] || {}).id || "", via: "meta", template: side.name };
 }
 
+/** The WhatsApp rows of the one message log (server/messages.mjs), newest first, as the WhatsApp card shows them. */
+function waLog(db) {
+  try { return db.prepare("SELECT at, ok, via, title, reason error, test FROM message_log WHERE channel='whatsapp' ORDER BY id DESC LIMIT 20").all().map((r) => ({ ...r, ok: !!r.ok, test: !!r.test })); }
+  catch { return []; }
+}
 function logSend(ctx, row) {
-  const L = getSetting(ctx.db, "whatsapp_log", []) || [];
-  setSetting(ctx.db, "whatsapp_log", [{ at: new Date().toISOString(), ...row }, ...L].slice(0, 100));
+  try {
+    ctx.db.prepare("INSERT INTO message_log(at,type,channel,to_addr,ok,reason,via,title,by_user_id,test) VALUES(?,?,?,?,?,?,?,?,?,?)")
+      .run(new Date().toISOString(), row.type || (row.test ? "test" : "general"), "whatsapp", row.to || null, row.ok ? 1 : 0, row.error || null, row.via || null, row.title || null, row.user_id || null, row.test ? 1 : 0);
+  } catch (e) { console.error(`message log: ${e.message}`); }
 }
 /** Who is sent WhatsApp: on, set up, the person hasn't turned it off, has a mobile, and is in the audience Admin chose. */
 export function waRecipient(ctx, userId, s = raw(ctx.db)) {
@@ -230,7 +241,7 @@ export function waRecipient(ctx, userId, s = raw(ctx.db)) {
   return to.length >= 8 ? { to, lang: r.lang === "en" ? "en" : "ar" } : null;
 }
 /** Called by notify() for the notifications that also go by e-mail. Never throws; failures are logged. */
-export function waNotify(ctx, ids, msg) {
+export function waNotify(ctx, ids, msg) { // (kept for compatibility; server/messages.mjs delivers notifications now)
   let s; try { s = raw(ctx.db); } catch { return; }
   if (!s.enabled || !readyOf(ctx, s)) return;
   const url = (ctx.env.PUBLIC_URL || "").replace(/\/$/, "") + "/" + (msg.link || "");
@@ -248,7 +259,6 @@ export function waNotify(ctx, ids, msg) {
 
 export function registerWhatsapp(api, ctx) {
   const { db } = ctx;
-  ctx.whatsapp = (ids, msg) => waNotify(ctx, ids, msg);
   const need = (sess) => { if (!can(sess, "settings.edit")) throw new HttpError(403, "forbidden", "You do not have permission for this"); };
   const invalid = (field, message) => Object.assign(new HttpError(400, "invalid", message), { field });
 
@@ -344,8 +354,9 @@ export function registerWhatsapp(api, ctx) {
     const purpose = PURPOSES[b.purpose] ? b.purpose : null;
     const sample = { job: { ar: "وظيفة تجريبية", en: "Test position" }, when: { ar: whenText("2026-12-14T10:00", "ar"), en: whenText("2026-12-14T10:00", "en") },
       place: { ar: "مكان تجريبي — https://maps.google.com/?q=23.58,58.38", en: "Test place — https://maps.google.com/?q=23.58,58.38" }, name: { ar: "موظف تجريبي", en: "Test person" }, username: "test.user", link: url, hours: "48", ref: "DRAFT-0000-0000", company: { ar: "شركة تجريبية", en: "Test company" }, token: "TEST-TOKEN", code: "123456", minutes: "10" };
-    try { const r = purpose ? await waSendPurpose(ctx, purpose, { to: b.to, lang, values: sample, fallback: params, strict: true }, s) : await waSend(ctx, { to: b.to, lang, params }, s); logSend(ctx, { user_id: req.sess.user.id, via: r.via, ok: true, id: r.id, title: purpose ? `${purpose} · ${r.template}` : params[0], test: true }); send(req, res, 200, { ok: true, via: r.via, id: r.id, template: r.template || null }); }
-    catch (e) { const msg = scrub(e.message, [unseal(ctx, s.iomni.key), unseal(ctx, s.iomni.tenant), unseal(ctx, s.meta.token)]); logSend(ctx, { user_id: req.sess.user.id, via: s.provider, ok: false, error: msg.slice(0, 200), test: true }); send(req, res, 200, { ok: false, code: e.code || "error", error: msg.slice(0, 300) }); }
+    const to = String(b.to || "").replace(/\D/g, "");
+    try { const r = purpose ? await waSendPurpose(ctx, purpose, { to: b.to, lang, values: sample, fallback: params, strict: true }, s) : await waSend(ctx, { to: b.to, lang, params }, s); logSend(ctx, { user_id: req.sess.user.id, to, via: r.via, ok: true, id: r.id, title: purpose ? `${purpose} · ${r.template}` : params[0], test: true }); send(req, res, 200, { ok: true, via: r.via, id: r.id, template: r.template || null }); }
+    catch (e) { const msg = scrub(e.message, [unseal(ctx, s.iomni.key), unseal(ctx, s.iomni.tenant), unseal(ctx, s.meta.token)]); logSend(ctx, { user_id: req.sess.user.id, to, via: s.provider, ok: false, error: msg.slice(0, 200), test: true }); send(req, res, 200, { ok: false, code: e.code || "error", error: msg.slice(0, 300) }); }
   });
   // each person: WhatsApp for my notifications (on unless I turn it off)
   api.get("/api/me/whatsapp", (req, res) => {

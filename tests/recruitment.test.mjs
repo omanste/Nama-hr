@@ -277,12 +277,20 @@ test("signing: the link, the code (e-mail here), wrong codes, then CEO and Chair
   assert.equal(s.status, 200, JSON.stringify(s.data));
   assert.equal(s.data.via, "email");
   const token = s.data.token, pub = client(t.base);
+  // “Send by e-mail” again: the same open link, in the candidate's language only (Arabic here)
+  mails = [];
+  const le = await hr.c.post(`/api/contracts/${S.c.id}/link/email`, { token });
+  assert.equal(le.status, 200, JSON.stringify(le.data)); assert.equal(le.data.email, "cand@example.test");
+  const lm = mails.find((m) => m.to === "cand@example.test");
+  assert.ok(lm && lm.html.includes(`#/sign/${token}`) && /عقد العمل جاهز للتوقيع$/.test(lm.subject) && !/ready to sign/i.test(lm.text), lm && lm.subject);
+  assert.equal((await hr.c.post(`/api/contracts/${S.c.id}/link/email`, { token: "y".repeat(43) })).status, 410, "only the open link");
   assert.equal((await pub.post("/api/sign/check", { token: "x".repeat(40) })).status, 410, "a forged link");
   const ck = await pub.post("/api/sign/check", { token });
   assert.equal(ck.status, 200); assert.equal(ck.data.verified, false); assert.equal(ck.data.company_en, "Sample Test Co");
+  assert.equal(ck.data.email_hint, "c•••@example.test"); assert.equal(ck.data.email_ok, true);
   assert.equal((await raw(pub, `/api/sign/pdf?token=${token}`)).status, 401, "the code first");
   mails = [];
-  const o = await pub.post("/api/sign/otp", { token });
+  const o = await pub.post("/api/sign/otp", { token, channel: "email" }); // “Send the code by e-mail”
   assert.equal(o.status, 200); assert.equal(o.data.channel, "email");
   assert.equal((await pub.post("/api/sign/otp", { token })).status, 429, "not again within a minute");
   const code = /(\d{6})/.exec(mails.find((m) => m.to === "cand@example.test").text)[1];

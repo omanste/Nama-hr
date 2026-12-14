@@ -274,7 +274,7 @@ function actionsCard(c, D, checks, editable) {
     const send = B(["✉️ ", t("ct_send")], async () => {
       if (!(await actions.saveFirst())) return;
       if (!(await confirm(t("ct_send_q")))) return;
-      try { const r = await api.post(`/api/contracts/${id}/send`, {}); linkDialog(r); }
+      try { const r = await api.post(`/api/contracts/${id}/send`, {}); linkDialog({ ...r, contract_id: id }); }
       catch (e) { toast(errText(e), "bad"); if (e.checks) rerender(); }
     }, "btn primary");
     send.disabled = !(checks && checks.ok);
@@ -288,7 +288,7 @@ function actionsCard(c, D, checks, editable) {
   }));
   if (c.status === "signing") {
     if (c.step === "candidate") {
-      btns.push(B(["🔗 ", t("ct_new_link")], async () => { try { linkDialog(await api.post(`/api/contracts/${id}/link`, {})); } catch (e) { toast(errText(e), "bad"); } }));
+      btns.push(B(["🔗 ", t("ct_new_link")], async () => { try { linkDialog({ ...(await api.post(`/api/contracts/${id}/link`, {})), contract_id: id }); } catch (e) { toast(errText(e), "bad"); } }));
       btns.push(B(["🔢 ", t("ct_reveal")], async () => {
         if (!(await confirm(t("ct_reveal_q")))) return;
         try { const r = await api.post(`/api/contracts/${id}/otp/reveal`, {}); codeDialog(r); } catch (e) { toast(errText(e), "bad"); }
@@ -325,16 +325,25 @@ function uploadButton(label, onFile) {
 /** After sending: the link went by WhatsApp / e-mail, or HR sends it (copy, WhatsApp). */
 function linkDialog(r) {
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); toast(t("ct_copied")); } catch { toast(t("ct_copy_failed"), "bad"); } };
+  // "Send by e-mail": the same link, straight from the HR mailbox to the candidate's e-mail, in their language
+  const mail = h("button", { class: "btn", type: "button", "data-act": "link-email", disabled: !r.email_ok, title: r.email_ok ? r.email : t(r.email ? "em_why_no_mailbox" : "msg_no_email"), onclick: async () => {
+    mail.disabled = true;
+    try { const x = await api.post(`/api/contracts/${r.contract_id}/link/email`, { token: r.token }); toast(t("msg_email_sent", { e: x.email })); } catch (e) { toast(errText(e), "bad"); }
+    finally { mail.disabled = !r.email_ok; }
+  } }, "✉️ ", t("msg_send_email"));
   const dlg = h("dialog", { class: "dialog" },
     h("h2", null, t("ct_link_title")),
     h("p", null, r.via ? t("ct_link_sent", { via: t("ct_ch_" + r.via) }) : t("ct_link_not_sent")),
+    r.whatsapp_error && r.via ? h("p", { class: "sub" }, t("msg_wa_failed_mail"), " ", r.whatsapp_error) : null,
     h("input", { readonly: true, value: r.link, dir: "ltr", "aria-label": t("ct_link"), onfocus: (e) => e.target.select() }),
     h("p", { class: "sub" }, t("ct_link_valid", { d: dmy(r.expires_at) })),
     h("div", { class: "row end wrap" },
       h("button", { class: "btn", type: "button", onclick: () => copy(r.link) }, "📋 ", t("ct_copy_link")),
       h("button", { class: "btn", type: "button", onclick: () => copy(r.message) }, "📋 ", t("ct_copy_message")),
       r.wa_url ? h("a", { class: "btn", href: r.wa_url, target: "_blank", rel: "noopener" }, "💬 WhatsApp") : null,
-      h("button", { class: "btn primary", type: "button", onclick: () => dlg.close() }, t("close"))));
+      mail,
+      h("button", { class: "btn primary", type: "button", onclick: () => dlg.close() }, t("close"))),
+    h("p", { class: "sub", dir: "auto" }, "✉️ ", r.email ? (r.email_ok ? r.email : `${r.email} — ${t("em_why_no_mailbox")}`) : t("msg_no_email")));
   dlg.addEventListener("close", () => { dlg.remove(); rerender(); });
   document.body.append(dlg); dlg.showModal();
 }

@@ -16,10 +16,11 @@ import { tx, nowIso } from "./db.mjs";
 import { send, readJson, HttpError } from "./http.mjs";
 import { can } from "./perm.mjs";
 import { audit } from "./audit.mjs";
-import { notify, hrTeam, sendMail, mailReady } from "./notify.mjs";
+import { notify, hrTeam } from "./notify.mjs";
 import { createEmployee, createUser, cleanEmployee, getEmployee } from "./employees.mjs";
 import { setPassword, checkNewPassword, startSession, ipOf, publicUser } from "./auth.mjs";
-import { waSendPurpose, waPublic } from "./whatsapp.mjs";
+import { waSendPurpose, waReady } from "./whatsapp.mjs";
+import { deliver, emailState } from "./messages.mjs";
 import { rerouteFallbacks } from "./requests.mjs";
 import { isOmani } from "../public/js/countries.js";
 
@@ -73,6 +74,7 @@ export function activationMessage(emp, username, link) {
   const en = `Welcome to Nama${emp.name_en ? `, ${emp.name_en}` : ""} 🌿\nUsername: ${username}\nActivate your account and choose your password with this link (valid for ${LINK_HOURS} hours):\n${link}\nIf the link expires, contact HR.`;
   return { ar, en, text: `${ar}\n\n${en}` };
 }
+const langOf = (u) => (u && u.lang === "en" ? "en" : "ar");
 export const waMeUrl = (mobile, text) => { const d = String(mobile || "").replace(/\D/g, ""); return d.length >= 8 ? `https://wa.me/${d}?text=${encodeURIComponent(text)}` : null; };
 
 /** Daily: remind a person who activated their account but hasn't submitted their profile — after 3 days, then weekly. */
@@ -141,7 +143,7 @@ export function registerOnboarding(api, ctx) {
     });
     const link = linkFor(req, token), m = activationMessage(e, u.username, link);
     send(req, res, 201, { token, token_id: id, link, expires_at: expires, username: u.username, message_ar: m.ar, message_en: m.en, message: m.text,
-      wa_url: waMeUrl(e.mobile, m.text), email: e.email || null, email_ok: !!e.email && mailReady(), api_ok: !!waPublic(ctx).ready && !!e.mobile });
+      wa_url: waMeUrl(e.mobile, m.text), ...emailState(ctx, e.email), api_ok: waReady(ctx) && !!e.mobile, lang: langOf(u) });
   });
 
   api.post("/api/employees/:id/activation/send", async (req, res) => {
@@ -153,30 +155,27 @@ export function registerOnboarding(api, ctx) {
     if (!u || !tok || tok.user_id !== u.id) throw new HttpError(410, "link_invalid", "This link is no longer valid — create a new one");
     const link = linkFor(req, b.token), m = activationMessage(e, u.username, link);
     let ok = 1, error = null;
-    try {
-      if (b.channel === "email") {
-        if (!e.email) throw bad("email", "No e-mail address on this profile");
-        if (!mailReady()) throw new HttpError(409, "no_mail", "E-mail is not set up on this portal");
-        const html = `<div dir="rtl" style="font-family:Tahoma,Arial;white-space:pre-line">${esc(m.ar)}</div><hr><div dir="ltr" style="font-family:Arial;white-space:pre-line">${esc(m.en)}</div>
-<p><a href="${esc(link)}" style="background:#154540;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none">تفعيل الحساب · Activate your account</a></p>`;
-        await sendMail(ctx, { to: e.email, subject: "مرحباً بك في نماء · Welcome to Nama", text: m.text, html });
-      } else if (b.channel === "api") {
-        if (!waPublic(ctx).ready) throw new HttpError(409, "wa_not_set_up", "WhatsApp is not set up in Settings");
-        // the onboarding template (Settings › WhatsApp › Templates by purpose); not set up → the general template
-        await waSendPurpose(ctx, "onboarding", { to: e.mobile, lang: "ar",
-          values: { name: { ar: e.name_ar || e.name_en || "", en: e.name_en || e.name_ar || "" }, username: u.username, link, hours: String(LINK_HOURS) },
-          fallback: ["مرحباً بك في نماء · Welcome to Nama", `اسم المستخدم / Username: ${u.username} — فعّل حسابك خلال ${LINK_HOURS} ساعة / Activate within ${LINK_HOURS} hours`, link] });
-      }
-    } catch (er) {
-      if (er instanceof HttpError) throw er;
-      ok = 0; error = String(er.message || er).slice(0, 200);
+    // one way for both: the e-mail in the person's language only, from the HR mailbox; "api" follows Settings ›
+    // WhatsApp & E-mail (WhatsApp, E-mail or Both — e-mail when WhatsApp can't go)
+    if (b.channel === "email") { const st = emailState(ctx, e.email); if (!st.email_ok) throw st.email_why === "no_email" ? bad("email", "No e-mail address on this profile") : new HttpError(409, "no_mail", "The HR mailbox isn't connected (Settings › WhatsApp & E-mail)"); }
+    if (b.channel === "api" && !waReady(ctx)) throw new HttpError(409, "wa_not_set_up", "WhatsApp is not set up in Settings");
+    let out = null;
+    if (b.channel !== "whatsapp") {
+      const L = langOf(u), name = { ar: e.name_ar || e.name_en || "", en: e.name_en || e.name_ar || "" };
+      out = await deliver(ctx, { type: "onboarding", lang: L, name: name[L], phone: e.mobile, email: e.email, ref: `employee:${e.id}`, by: req.sess.user.id,
+        force: b.channel === "email" ? "email" : null,
+        // the onboarding template (Settings › WhatsApp › Templates by purpose), in the person's language
+        wa: () => waSendPurpose(ctx, "onboarding", { to: e.mobile, lang: L, noGeneral: true, values: { name, username: u.username, link, hours: String(LINK_HOURS) },
+          fallback: ["مرحباً بك في نماء · Welcome to Nama", `اسم المستخدم / Username: ${u.username} — فعّل حسابك خلال ${LINK_HOURS} ساعة / Activate within ${LINK_HOURS} hours`, link] }),
+        mail: { title: L === "en" ? "Welcome to Nama" : "مرحباً بك في نماء", text: L === "en" ? m.en : m.ar, button: { url: link, label: L === "en" ? "Activate your account" : "تفعيل الحساب" } } });
+      if (!out.via) { ok = 0; error = [out.whatsapp && out.whatsapp.error, out.email && out.email.error].filter(Boolean).join(" · ").slice(0, 200) || "Nothing could be sent"; }
     }
     tx(db, () => {
       db.prepare("INSERT INTO activation_sends(employee_id,token_id,channel,by_user_id,at,ok,error) VALUES(?,?,?,?,?,?,?)").run(e.id, tok.id, b.channel, req.sess.user.id, nowIso(), ok, error);
       audit(db, req.sess.user.id, "user.activation_sent", "employee", e.id, null, { channel: b.channel, token_id: tok.id, ok: !!ok });
     });
     if (!ok) throw new HttpError(502, "send_failed", `Could not send: ${error}`);
-    send(req, res, 200, { ok: true });
+    send(req, res, 200, { ok: true, via: out ? out.via : "whatsapp", email_to: out && out.email && out.email.ok ? out.email.to : null });
   });
 
   api.get("/api/employees/:id/onboarding", (req, res) => {
@@ -186,7 +185,7 @@ export function registerOnboarding(api, ctx) {
     const sends = db.prepare(`SELECT s.channel, s.at, s.ok, s.error, u.username by_username, be.name_ar by_ar, be.name_en by_en FROM activation_sends s
       LEFT JOIN users u ON u.id=s.by_user_id LEFT JOIN employees be ON be.id=u.employee_id WHERE s.employee_id=? ORDER BY s.id DESC LIMIT 30`).all(e.id);
     send(req, res, 200, { onboarding: { status: st.status, state: st.state, username: st.username, expires_at: st.expires_at, activated_at: st.activated_at,
-      submitted_at: st.submitted_at, note: st.note, sends }, mobile: e.mobile, email: e.email, email_ok: !!e.email && mailReady(), api_ok: !!waPublic(ctx).ready && !!e.mobile });
+      submitted_at: st.submitted_at, note: st.note, sends }, mobile: e.mobile, ...emailState(ctx, e.email), api_ok: waReady(ctx) && !!e.mobile });
   });
 
   // ---------- activating (no sign-in) ----------

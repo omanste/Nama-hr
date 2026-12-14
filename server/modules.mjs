@@ -33,6 +33,8 @@ import { registerPantry } from "./pantry.mjs";
 import { registerGuides } from "./guides.mjs";
 import { registerAi } from "./ai.mjs";
 import { registerWhatsapp } from "./whatsapp.mjs";
+import { registerMsMail } from "./msmail.mjs";
+import { registerMessages } from "./messages.mjs";
 import { registerRecruitment } from "./recruitment.mjs";
 import { registerContracts } from "./contracts.mjs";
 import { registerVacancies } from "./vacancies.mjs";
@@ -64,6 +66,8 @@ export async function registerModules(api, ctx) {
   registerGuides(api, ctx);
   registerAi(api, ctx);
   registerWhatsapp(api, ctx);
+  registerMsMail(api, ctx);
+  registerMessages(api, ctx);
   registerWebauthn(api, ctx);
   registerBackup(api, ctx);
   registerHrBackup(api, ctx);

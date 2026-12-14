@@ -32,7 +32,9 @@ before(async () => {
   const ar = await hr.c.post("/api/candidates", { name_ar: "مرشحة تجريبية", name_en: "Test Candidate A", mobile: "+96891000101", email: "a@example.test", position_ar: "محاسبة", position_en: "Accountant" });
   const en = await hr.c.post("/api/candidates", { name_ar: "مرشح تجريبي", name_en: "Test Candidate B", mobile: "+96891000102", email: "b@example.test", position_ar: "مهندس", position_en: "Engineer", lang: "en" });
   S.ar = ar.data.candidate; S.en = en.data.candidate;
-  assert.equal(S.en.lang, "en");
+  assert.equal(S.en.lang, "en");  // these tests check WhatsApp on its own (Settings › WhatsApp & E-mail: "WhatsApp"); "Both" is checked at the end
+  const ch = await admin.put("/api/settings/messages", { channels: { interview_invite: "whatsapp", interview_reminder: "whatsapp", interview_cancelled: "whatsapp", application_update: "whatsapp" } });
+  assert.equal(ch.status, 200, JSON.stringify(ch.data));
 });
 after(async () => { setTransport(undefined); await t.close(); fake.close(); });
 const iv = (cand, b) => hr.c.post(`/api/candidates/${cand.id}/interviews`, { at: "2026-12-14T10:00", panel: [panel.emp.id], ...b });
@@ -199,4 +201,38 @@ test("rejection: its own template in the candidate's language, never the general
   assert.equal(r.data.message.via, "email"); assert.equal(seen.length, 0);
   const mail = mails.find((x) => x.to === "a@example.test");
   assert.ok(mail.text.includes("محاسبة") && !/Dear|position/i.test(mail.text), mail.text);
+});
+
+test("Both (the default): WhatsApp and the same text by e-mail in the candidate's language; “Send by e-mail” again; one log", async () => {
+  await admin.put("/api/settings/messages", { channels: { interview_invite: "both", interview_reminder: "both", interview_cancelled: "both", application_update: "both" } });
+  const c = (await hr.c.post("/api/candidates", { name_ar: "مرشح ثالث تجريبي", name_en: "Test Candidate C", mobile: "+96891000103", email: "c@example.test", position_ar: "مصمم", position_en: "Designer", lang: "en" })).data.candidate;
+  seen = []; mails = [];
+  let r = await iv(c, { at: "2026-12-21T09:00", kind: "place", place_id: S.place.id, invite_candidate: true });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  assert.equal(r.data.message.via, "both");
+  assert.equal(seen.find((x) => x.to === "96891000103").template.name, "nama_interview_invite_en");
+  const mail = mails.find((x) => x.to === "c@example.test");
+  assert.match(mail.subject, /Interview invitation$/);
+  assert.ok(mail.text.includes("Monday 21 December 2026, 9:00 AM") && mail.html.includes('dir="ltr"') && !/[؀-ۿ]/.test(mail.text + mail.html), "English only, left to right");
+  assert.equal(r.data.message.email, "c@example.test"); assert.equal(r.data.message.email_ok, true);
+  // “Send by e-mail”: the same invitation, by e-mail only
+  seen = []; mails = [];
+  r = await hr.c.post(`/api/candidates/${c.id}/message`, { kind: "invite", interview_id: r.data.id });
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.message.via, "email");
+  assert.equal(seen.length, 0, "no WhatsApp"); assert.equal(mails.filter((x) => x.to === "c@example.test").length, 1);
+  // WhatsApp can't go (Meta refuses): the e-mail goes and the log says why
+  await admin.put("/api/settings/messages", { channels: { application_update: "whatsapp" } });
+  t.app.ctx.waBases = { meta: "http://127.0.0.1:9/nowhere" };
+  mails = [];
+  r = await hr.c.post(`/api/candidates/${c.id}/status`, { status: "rejected", reason: "Made-up reason", send_message: true });
+  assert.equal(r.data.message.via, "email");
+  assert.ok(mails.find((x) => x.to === "c@example.test"), "e-mail instead of WhatsApp");
+  t.app.ctx.waBases = { meta: `http://127.0.0.1:${fake.address().port}/meta` };
+  const log = (await admin.get("/api/settings/messages/log?type=application_update")).data.items;
+  assert.ok(log.find((x) => x.channel === "whatsapp" && !x.ok && /reach|refused/i.test(x.reason)), JSON.stringify(log));
+  assert.ok(log.find((x) => x.channel === "email" && x.ok && x.to === "c@example.test" && /instead/.test(x.reason)), "the e-mail row says why");
+  // no address: “Send by e-mail” refuses with a clear reason
+  const d = (await hr.c.post("/api/candidates", { name_en: "Test Candidate D", mobile: "+96891000104", position_en: "Driver", lang: "en" })).data.candidate;
+  r = await hr.c.post(`/api/candidates/${d.id}/message`, { kind: "reject" });
+  assert.equal(r.status, 400); assert.equal(r.data.field, "email");
 });

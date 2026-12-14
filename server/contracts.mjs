@@ -19,10 +19,11 @@ import { createRequire } from "node:module";
 import { tx, nowIso, getSetting, setSetting } from "./db.mjs";
 import { send, sendRaw, readJson, readBody, HttpError } from "./http.mjs";
 import { audit } from "./audit.mjs";
-import { notify, hrTeam, sendMail, mailReady } from "./notify.mjs";
+import { notify, hrTeam } from "./notify.mjs";
+import { deliver, emailState, okEmail } from "./messages.mjs";
 import { createEmployee, createUser, getEmployee, nextEmpNo } from "./employees.mjs";
 import { setPassword, ipOf } from "./auth.mjs";
-import { waSendPurpose, waPublic } from "./whatsapp.mjs";
+import { waSendPurpose } from "./whatsapp.mjs";
 import { rerouteFallbacks } from "./requests.mjs";
 import { waMeUrl } from "./onboarding.mjs";
 import { shiftDefs } from "./shifts.mjs";
@@ -30,7 +31,7 @@ import { decodeQr, pdfText } from "./idread.mjs";
 import { makeZip } from "./zip.mjs";
 import { templateKeys, fillDocx, docxToPdf, pdfEngine } from "./docx.mjs";
 import { BI, BI_DEFAULTS, JD_KEYS, contractValues, valueFor, contractChecks, unknownKeys, salaryOf, bothSides } from "./contract-fields.mjs";
-import { recSettings, contractSigners, waitingFor, allSigners, storeRecFile, readRecFile, removeRecFile, sha256, translateText, rememberTranslation, getCandidate, isHr, needHr, CLOSED } from "./recruitment.mjs";
+import { recSettings, contractSigners, waitingFor, allSigners, storeRecFile, readRecFile, removeRecFile, sha256, translateText, rememberTranslation, getCandidate, isHr, needHr, CLOSED, candLang } from "./recruitment.mjs";
 import { companySnapshot, activeCompanies, defaultCompany } from "./companies.mjs";
 import { isOmani } from "../public/js/countries.js";
 import { dateBoth, omr } from "./words.mjs";
@@ -314,18 +315,23 @@ function nextStep(db, after) {
 }
 function messageText(tpl, vars) { return String(tpl || "").replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)); }
 
-/** Send the signing code to the candidate: the WhatsApp API when set up, else e-mail; "none" when neither. */
-async function sendOtp(ctx, c, code) {
-  const p = (c.fields || {}).person || {}, m = recSettings(ctx.db).messages;
-  const ar = messageText(m.otp_ar, { code }), en = messageText(m.otp_en, { code });
-  if (waPublic(ctx).ready && p.mobile) {
-    try { await waSendPurpose(ctx, "otp", { to: p.mobile, lang: "ar", values: { code, minutes: String(OTP_MINUTES) }, fallback: ["رمز توقيع العقد · Contract signing code", `${ar} / ${en}`, " "] }); return "whatsapp"; } catch (e) { console.error(`signing code by WhatsApp failed: ${e.message}`); }
-  }
-  if (p.email && mailReady()) {
-    try { await sendMail(ctx, { to: p.email, subject: "رمز توقيع العقد · Contract signing code", text: `${ar}\n\n${en}`, html: `<div dir="rtl" style="font-family:Tahoma,Arial">${esc(ar)}</div><hr><div dir="ltr" style="font-family:Arial">${esc(en)}</div>` }); return "email"; }
-    catch (e) { console.error(`signing code by e-mail failed: ${e.message}`); }
-  }
-  return "none";
+/** The language of the person who signs: the candidate's (as set on the candidate), else the employee's portal language. */
+export function personLang(db, c) {
+  try {
+    if (c.candidate_id) return candLang(getCandidate(db, c.candidate_id));
+    if (c.employee_id) { const u = db.prepare("SELECT lang FROM users WHERE employee_id=?").get(c.employee_id); return u && u.lang === "en" ? "en" : "ar"; }
+  } catch {}
+  return "ar";
+}
+/** Send the signing code: WhatsApp and/or e-mail as chosen for "otp" (Settings › WhatsApp & E-mail), in the person's
+ * language; force "email" for "Send the code by e-mail". Returns the channel: "whatsapp" | "email" | "both" | "none". */
+async function sendOtp(ctx, c, code, force = null) {
+  const p = (c.fields || {}).person || {}, m = recSettings(ctx.db).messages, L = personLang(ctx.db, c);
+  const text = messageText(m[`otp_${L}`], { code });
+  const out = await deliver(ctx, { type: "otp", lang: L, name: L === "en" ? p.name_en || p.name_ar : p.name_ar || p.name_en, phone: p.mobile, email: p.email, ref: `contract:${c.id}`, force,
+    wa: () => waSendPurpose(ctx, "otp", { to: p.mobile, lang: L, noGeneral: true, values: { code, minutes: String(OTP_MINUTES) }, fallback: ["رمز توقيع العقد · Contract signing code", text, " "] }),
+    mail: { title: L === "en" ? "Contract signing code" : "رمز توقيع العقد", text } });
+  return out.via || "none";
 }
 const newOtp = () => String(crypto.randomInt(0, 1000000)).padStart(6, "0");
 
@@ -735,18 +741,19 @@ export function registerContracts(api, ctx) {
     audit(db, by, "contract.sign_link", "contract", c.id, null, { token_id: id, expires_at: expires }); // never the token
     return { token, expires };
   };
-  const deliverLink = async (req, c, token) => {
-    const p = c.fields.person || {}, m = recSettings(db).messages, link = `${origin(ctx, req)}/#/sign/${token}`;
+  const deliverLink = async (req, c, token, force = null) => {
+    const p = c.fields.person || {}, m = recSettings(db).messages, link = `${origin(ctx, req)}/#/sign/${token}`, L = personLang(db, c);
     const vars = { name: p.name_ar || p.name_en || "", link };
     const ar = messageText(m.sign_ar, vars), en = messageText(m.sign_en, { ...vars, name: p.name_en || p.name_ar || "" }), text = `${ar}\n\n${en}`;
-    let via = null;
-    if (waPublic(ctx).ready && p.mobile) { try {
-      // the contract-review template: its URL button carries the signing token (the part after #/sign/)
-      const co = (companyFor(db, c).values || {}).company_name || {};
-      await waSendPurpose(ctx, "contract", { to: p.mobile, lang: "ar", values: { name: { ar: p.name_ar || p.name_en || "", en: p.name_en || p.name_ar || "" }, ref: `${c.draft_ref}`, company: co, link, token },
-        fallback: ["عقد العمل جاهز للتوقيع · Your contract is ready to sign", `${c.draft_ref}`, link] }); via = "whatsapp"; } catch (e) { console.error(`sign link by WhatsApp: ${e.message}`); } }
-    if (!via && p.email && mailReady()) { try { await sendMail(ctx, { to: p.email, subject: "عقد العمل جاهز للتوقيع · Your contract is ready to sign", text, html: `<div dir="rtl" style="font-family:Tahoma,Arial;white-space:pre-line">${esc(ar)}</div><hr><div dir="ltr" style="font-family:Arial;white-space:pre-line">${esc(en)}</div>` }); via = "email"; } catch (e) { console.error(`sign link by e-mail: ${e.message}`); } }
-    return { link, via, wa_url: waMeUrl(p.mobile, text), message: text };
+    const co = (companyFor(db, c).values || {}).company_name || {};
+    // WhatsApp and/or e-mail as chosen for "contract", in the person's language; the contract-review template's URL
+    // button carries the signing token (the part after #/sign/)
+    const out = await deliver(ctx, { type: "contract", lang: L, name: L === "en" ? p.name_en || p.name_ar : p.name_ar || p.name_en, phone: p.mobile, email: p.email, ref: `contract:${c.id}`, by: req.sess ? req.sess.user.id : null, force,
+      wa: () => waSendPurpose(ctx, "contract", { to: p.mobile, lang: L, noGeneral: true, values: { name: { ar: p.name_ar || p.name_en || "", en: p.name_en || p.name_ar || "" }, ref: `${c.draft_ref}`, company: co, link, token },
+        fallback: ["عقد العمل جاهز للتوقيع · Your contract is ready to sign", `${c.draft_ref}`, link] }),
+      mail: { title: L === "en" ? "Your contract is ready to sign" : "عقد العمل جاهز للتوقيع", text: L === "en" ? en : ar, button: { url: link, label: L === "en" ? "Review and sign" : "مراجعة العقد وتوقيعه" } } });
+    return { link, via: out.via, wa_url: waMeUrl(p.mobile, L === "en" ? en : ar), message: text, lang: L, ...emailState(ctx, p.email),
+      whatsapp_error: out.whatsapp && !out.whatsapp.ok ? out.whatsapp.error : null, email_error: out.email && !out.email.ok ? out.email.error : null };
   };
   api.post("/api/contracts/:id/send", async (req, res) => {
     needHr(req.sess);
@@ -779,6 +786,18 @@ export function registerContracts(api, ctx) {
     if (c.status !== "signing" || c.step !== "candidate") throw new HttpError(409, "not_waiting", "The contract isn't waiting for the candidate");
     const { token, expires } = tx(db, () => issueLink(c, req.sess.user.id));
     send(req, res, 200, { ok: true, ...(await deliverLink(req, c, token)), token, expires_at: expires });
+  });
+  /** "Send by e-mail": the signing link HR has on screen, to the candidate's e-mail only (the same open link). */
+  api.post("/api/contracts/:id/link/email", async (req, res) => {
+    needHr(req.sess);
+    const c = getContract(db, req.params.id), b = await readJson(req), r = liveToken(db, b.token);
+    if (!r || r.c.id !== c.id) throw new HttpError(410, "link_invalid", "This link is no longer valid — create a new one");
+    const st = emailState(ctx, (c.fields.person || {}).email);
+    if (!st.email_ok) throw st.email_why === "no_email" ? bad("email", "No e-mail address for this person") : new HttpError(409, "no_mail", "The HR mailbox isn't connected (Settings › WhatsApp & E-mail)");
+    const d = await deliverLink(req, c, b.token, "email");
+    audit(db, req.sess.user.id, "contract.link_email", "contract", c.id, null, { ok: d.via === "email" });
+    if (d.via !== "email") throw new HttpError(502, "send_failed", `Could not send: ${d.email_error || "e-mail failed"}`);
+    send(req, res, 200, { ok: true, via: "email", email: st.email });
   });
   /** HR gives the code by phone when it can't be sent: a new code, shown once, logged. */
   api.post("/api/contracts/:id/otp/reveal", (req, res) => {
@@ -831,7 +850,9 @@ export function registerContracts(api, ctx) {
     const co = companyFor(db, c).values, p = c.fields.person || {};
     const m = String(p.mobile || "").replace(/\D/g, "");
     return { name_ar: p.name_ar, name_en: p.name_en, ref: c.draft_ref, kind: c.kind, company_ar: co.company_name.ar, company_en: co.company_name.en, verified: !!verified(t),
-      mobile_hint: m ? `•••• ${m.slice(-3)}` : "", otp_sent_at: t.otp_sent_at, channel: t.otp_channel, expires_at: t.expires_at };
+      mobile_hint: m ? `•••• ${m.slice(-3)}` : "", otp_sent_at: t.otp_sent_at, channel: t.otp_channel, expires_at: t.expires_at,
+      // "Send the code by e-mail": a hidden address (a•••@example.com) and whether it can go now
+      email_hint: okEmail(p.email) ? String(p.email).trim().replace(/^(.)[^@]*(@.*)$/, "$1•••$2") : "", email_ok: emailState(ctx, p.email).email_ok };
   };
   api.post("/api/sign/check", async (req, res) => {
     limit(req);
@@ -841,11 +862,12 @@ export function registerContracts(api, ctx) {
   });
   api.post("/api/sign/otp", async (req, res) => {
     limit(req, 20);
-    const r = liveToken(db, (await readJson(req)).token);
+    const b = await readJson(req), r = liveToken(db, b.token), byMail = b.channel === "email";
     if (!r) throw invalid();
+    if (byMail && !emailState(ctx, (r.c.fields.person || {}).email).email_ok) throw new HttpError(409, "no_email", "The code can't be sent by e-mail — ask HR");
     if (r.t.otp_sent_at && Date.parse(r.t.otp_sent_at) > Date.now() - OTP_RESEND_S * 1000 && r.t.otp_channel !== "hr") throw new HttpError(429, "wait", `Wait a minute before asking for a new code`);
     const code = newOtp();
-    const channel = await sendOtp(ctx, r.c, code);
+    const channel = await sendOtp(ctx, r.c, code, byMail ? "email" : null);
     db.prepare("UPDATE contract_sign_tokens SET otp_hash=?, otp_sent_at=?, otp_channel=?, otp_tries=0 WHERE id=?").run(channel === "none" ? null : hashOf(`${r.t.id}:${code}`), nowIso(), channel, r.t.id);
     audit(db, null, "contract.otp_sent", "contract", r.c.id, null, { channel, ip: ipOf(req) });
     if (channel === "none") notify(ctx, hrTeam(db), { title_ar: "المرشح يطلب رمز التوقيع", title_en: "The candidate needs the signing code", body_ar: `${r.c.draft_ref} — لا واتساب ولا بريد: أعطه الرمز من صفحة العقد`, body_en: `${r.c.draft_ref} — no WhatsApp or e-mail: give the code from the contract page`, link: `#/contract/${r.c.id}` });

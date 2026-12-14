@@ -90,7 +90,7 @@ function cookie(req, token, maxAgeSec) {
 
 export const publicUser = (u) => ({ id: u.id, username: u.username, role: u.role, lang: u.lang, mustChange: !!u.must_change, employeeId: u.employee_id });
 
-const PUBLIC = new Set(["/api/health", "/api/login", "/api/login-options", "/api/activate", "/api/activate/check"]);
+const PUBLIC = new Set(["/api/health", "/api/login", "/api/login-options", "/api/activate", "/api/activate/check", "/api/ms/callback"]);
 
 /** The password rule (choosing one: the activation link, changing it): 8 characters or more. */
 export function checkNewPassword(next) {

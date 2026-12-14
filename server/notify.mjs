@@ -1,10 +1,13 @@
-/* Notifications: always in-app; e-mail too when SMTP is configured (Nama's own mail server), and WhatsApp when Admin set it up.
- * A failed e-mail is logged and never blocks the action that caused it. */
+/* Notifications: always in-app; WhatsApp and e-mail as Admin chose for each message type (Settings › WhatsApp & E-mail:
+ * WhatsApp, E-mail or Both — server/messages.mjs). E-mail goes from the HR mailbox connected with Microsoft
+ * (server/msmail.mjs); the server's SMTP (SMTP_HOST…) is only the last fallback. A failed message is logged and never
+ * blocks the action that caused it. */
 import { createRequire } from "node:module";
 import { nowIso } from "./db.mjs";
 import { send, readJson } from "./http.mjs";
+import { msReady, msSend, fromName } from "./msmail.mjs";
 
-let transport = null;      // async ({to, subject, text, html}) => void
+let transport = null;      // async ({to, subject, text, html, attachments, fromName}) => void
 let override = undefined;  // tests inject a transport with setTransport()
 
 export function setTransport(fn) { override = fn; }
@@ -16,21 +19,28 @@ export function configureMail(env) {
     host: env.SMTP_HOST, port: Number(env.SMTP_PORT || 587), secure: env.SMTP_SECURE === "1",
     auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
   });
-  const from = env.SMTP_FROM || env.SMTP_USER;
-  transport = (m) => t.sendMail({ from, ...m });
+  const addr = env.SMTP_FROM || env.SMTP_USER;
+  transport = ({ fromName: n, ...m }) => t.sendMail({ from: n && addr && !/</.test(addr) ? `"${String(n).replace(/"/g, "")}" <${addr}>` : addr, ...m });
 }
 
-/** Is e-mail set up (SMTP, or a test transport)? */
-export const mailReady = () => !!(override !== undefined ? override : transport);
-/** Send one e-mail now (the activation link); throws when e-mail isn't set up. Returns the transport's promise. */
-export function sendMail(ctx, m) {
-  const fn = override !== undefined ? override : transport;
-  if (!fn) throw Object.assign(new Error("E-mail is not set up"), { code: "no_mail" });
+const smtp = () => (override !== undefined ? override : transport);
+/** Can e-mail be sent: the Microsoft mailbox is connected, or SMTP (or a test transport) is set up? */
+export const mailReady = (ctx) => !!((ctx && msReady(ctx)) || smtp());
+/** Why e-mail can't go right now (null when it can). */
+export const mailWhy = (ctx) => (mailReady(ctx) ? null : "The HR mailbox isn't connected (Settings › WhatsApp & E-mail)");
+/** Send one e-mail now; throws when it can't go. The Microsoft mailbox first; SMTP only when it isn't connected or failed.
+ * Returns {via: "microsoft" | "smtp"}. */
+export async function sendMail(ctx, m) {
   const tag = ctx.appEnv === "production" ? "" : `[${ctx.appEnv}] `;
-  return Promise.resolve(fn({ ...m, subject: tag + m.subject }));
+  const msg = { ...m, subject: tag + m.subject };
+  let msErr = null;
+  if (msReady(ctx)) { try { return await msSend(ctx, msg); } catch (e) { msErr = e; } }
+  const fn = smtp();
+  if (!fn) { if (msErr) throw msErr; throw Object.assign(new Error("E-mail is not set up (connect the HR mailbox in Settings › WhatsApp & E-mail)"), { code: "no_mail" }); }
+  try { await fn({ ...msg, fromName: fromName(ctx.db) }); }
+  catch (e) { if (msErr) throw Object.assign(new Error(`${msErr.message} — and the server's SMTP failed too: ${e.message}`), { code: "refused" }); throw e; }
+  return { via: "smtp" };
 }
-
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /** Who gets HR's notifications: the HR accounts and the system Admin (active), minus the person the matter is about and the
  * one who acted — nobody is told "as HR" about their own case. */
@@ -49,24 +59,8 @@ export function notify(ctx, userIds, msg) {
   for (const id of ids) ins.run(id, msg.title_ar, msg.title_en, msg.body_ar || "", msg.body_en || "", msg.link || null, nowIso(), msg.action ? 1 : 0, ref);
   if (ctx.push && ids.length) ctx.push(ids, msg); // a pop-up on the devices they turned notifications on for
   if (msg.inAppOnly) return;
-  // WhatsApp too, when Admin set it up (Settings › WhatsApp: Meta or iOmniHub); never blocks the action
-  if (ctx.whatsapp && ids.length) { try { ctx.whatsapp(ids, msg); } catch (e) { console.error(`WhatsApp failed: ${e.message}`); } }
-  const fn = override !== undefined ? override : transport;
-  if (!fn) return;
-  const tag = ctx.appEnv === "production" ? "" : `[${ctx.appEnv}] `;
-  const url = (ctx.env.PUBLIC_URL || "").replace(/\/$/, "") + "/" + (msg.link || "");
-  for (const id of ids) {
-    const r = db.prepare("SELECT e.email FROM users u JOIN employees e ON e.id=u.employee_id WHERE u.id=? AND u.active=1").get(id);
-    if (!r || !r.email) continue;
-    const text = `${msg.title_ar}\n${msg.body_ar || ""}\n\n${msg.title_en}\n${msg.body_en || ""}\n\n${url}`;
-    const html = `<div dir="rtl" style="font-family:Tahoma,Arial;color:#122421"><h3 style="color:#154540">${esc(msg.title_ar)}</h3><p>${esc(msg.body_ar)}</p></div>
-<hr style="border:0;border-top:1px solid #D3DDD9"><div dir="ltr" style="font-family:Arial;color:#122421"><h3 style="color:#154540">${esc(msg.title_en)}</h3><p>${esc(msg.body_en)}</p></div>
-<p><a href="${esc(url)}" style="background:#154540;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none">فتح · Open</a></p>`;
-    try {
-      Promise.resolve(fn({ to: r.email, subject: `${tag}${msg.title_ar} · ${msg.title_en}`, text, html }))
-        .catch((e) => console.error(`e-mail to user ${id} failed: ${e.message}`));
-    } catch (e) { console.error(`e-mail to user ${id} failed: ${e.message}`); }
-  }
+  // WhatsApp and e-mail as Admin chose for general notifications (Both by default); never blocks the action
+  if (ctx.deliverNotice && ids.length) { try { ctx.deliverNotice(ids, msg); } catch (e) { console.error(`notification delivery failed: ${e.message}`); } }
 }
 
 // what a notification is about, from its link: the filter chips on the Notifications page

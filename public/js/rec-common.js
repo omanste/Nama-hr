@@ -1,4 +1,5 @@
 // التوظيف · Recruitment: what the recruitment screens share — the status badges, names, a form dialog and the file picker.
+import { api } from "./api.js";
 import { t, getLang } from "./i18n.js";
 import { h, toast, errText, field } from "./ui.js";
 
@@ -149,9 +150,17 @@ export function fileButton(label, accept, onFile, { primary = false, camera = fa
 /** What was sent to the candidate: WhatsApp / e-mail, or a WhatsApp link for HR to send by hand. */
 export function messageNote(m) {
   if (!m) return null;
+  // "Send by e-mail" next to WhatsApp: the same message, straight from the HR mailbox, in the candidate's language
+  const mail = m.candidate_id ? h("button", { class: "btn small", type: "button", "data-act": "msg-email", disabled: !m.email_ok,
+    title: m.email_ok ? m.email : t(m.email ? "em_why_no_mailbox" : "msg_no_email"), onclick: async () => {
+      mail.disabled = true;
+      try { await api.post(`/api/candidates/${m.candidate_id}/message`, { kind: m.kind, interview_id: m.interview_id }); toast(t("msg_email_sent", { e: m.email })); }
+      catch (e) { toast(errText(e), "bad"); } finally { mail.disabled = !m.email_ok; }
+    } }, "✉️ ", t("msg_send_email")) : null;
   return h("div", { class: `note ${m.via ? "" : "warn"}`, "data-msg": m.via || "manual" },
-    m.via ? t(m.via === "whatsapp" ? "rc_msg_wa" : "rc_msg_email") : t("rc_msg_manual"), " ",
-    m.wa_url ? h("a", { class: "btn small", href: m.wa_url, target: "_blank", rel: "noopener" }, "💬 ", t("rc_msg_open_wa")) : null);
+    m.via ? t(m.via === "whatsapp" ? "rc_msg_wa" : m.via === "both" ? "rc_msg_both" : "rc_msg_email") : t("rc_msg_manual"), " ",
+    m.wa_url ? h("a", { class: "btn small", href: m.wa_url, target: "_blank", rel: "noopener" }, "💬 ", t("rc_msg_open_wa")) : null, " ", mail,
+    m.candidate_id ? h("div", { class: "sub", dir: "auto" }, "✉️ ", m.email ? (m.email_ok ? m.email : `${m.email} — ${t("em_why_no_mailbox")}`) : t("msg_no_email")) : null);
 }
 
 /** Averages per criterion, the recommendations and the forms side by side. */

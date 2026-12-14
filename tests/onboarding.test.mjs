@@ -115,10 +115,11 @@ test("sending: the wa.me link and its message, e-mail, the WhatsApp API — each
   assert.equal(a.email_ok, true); assert.equal(a.api_ok, false);
   // WhatsApp (HR's own): recorded
   assert.equal((await hr.c.post(`/api/employees/${e.id}/activation/send`, { token: a.token, channel: "whatsapp" })).status, 200);
-  // e-mail: the same message through the mail set-up
+  // e-mail: the same message, in the person's language only (Arabic here), with the activation button
   assert.equal((await hr.c.post(`/api/employees/${e.id}/activation/send`, { token: a.token, channel: "email" })).status, 200);
   const m = mails.find((x) => x.to === "new.starter@example.test");
-  assert.ok(m && m.text.includes(a.link) && m.text.includes(user.username) && /Welcome to Nama/.test(m.subject));
+  assert.ok(m && m.text.includes(a.link) && m.text.includes(user.username) && /مرحباً بك في نماء$/.test(m.subject), m && m.subject);
+  assert.ok(!m.text.includes("Welcome to Nama") && m.html.includes('dir="rtl"') && m.html.includes(a.link), "Arabic only, right to left");
   // the WhatsApp API: only when set up
   assert.equal((await hr.c.post(`/api/employees/${e.id}/activation/send`, { token: a.token, channel: "api" })).status, 409);
   assert.equal((await admin.put("/api/settings/whatsapp", { provider: "iomnihub", iomni: { tenant: TENANT, key: KEY, sender: "96890000099", tplArName: "hr_notification_ar", tplArLang: "ar" }, enabled: true })).data.ready, true);

@@ -17,8 +17,9 @@ import path from "node:path";
 import { tx, nowIso, getSetting, setSetting } from "./db.mjs";
 import { send, sendRaw, readJson, readBody, HttpError } from "./http.mjs";
 import { audit } from "./audit.mjs";
-import { notify, hrTeam, sendMail, mailReady } from "./notify.mjs";
-import { waSendPurpose, waPublic } from "./whatsapp.mjs";
+import { notify, hrTeam } from "./notify.mjs";
+import { deliver, emailState } from "./messages.mjs";
+import { waSendPurpose } from "./whatsapp.mjs";
 import { whenText } from "./when-text.mjs";
 import { addDays } from "./leave.mjs";
 import { cleanPhone } from "./phone.mjs";
@@ -174,24 +175,19 @@ export function interviewWhere(db, iv, lang) {
 const PURPOSE_OF = { invite: "interview_invite", reminder: "interview_reminder", cancel: "interview_cancelled", reject: "application_update" };
 const TITLES = { invite: { ar: "دعوة لمقابلة", en: "Interview invitation" }, reminder: { ar: "تذكير بالمقابلة", en: "Interview reminder" },
   cancel: { ar: "إلغاء المقابلة", en: "Interview cancelled" }, reject: { ar: "طلب التوظيف", en: "Your application" } };
-export async function messageInterview(ctx, cand, iv, kind = "invite") {
+export async function messageInterview(ctx, cand, iv, kind = "invite", { force = null, by = null } = {}) {
   const L = candLang(cand), m = recSettings(ctx.db).messages;
   const name = L === "en" ? cand.name_en || cand.name_ar || "" : cand.name_ar || cand.name_en || "";
   const job = L === "en" ? cand.position_en || cand.position_ar || "" : cand.position_ar || cand.position_en || "";
   const when = iv ? whenText(iv.at, L) : "", place = iv ? interviewWhere(ctx.db, iv, L) : "";
   const text = fillMsg(m[`${kind}_${L}`], { name, position: job, when, place });
   const title = TITLES[kind][L];
-  let via = null;
-  if (waPublic(ctx).ready && cand.mobile) {
-    try { await waSendPurpose(ctx, PURPOSE_OF[kind], { to: cand.mobile, lang: L, values: { name, job, when, place } }); via = "whatsapp"; }
-    catch (e) { console.error(`candidate ${kind} by WhatsApp: ${e.message}`); }
-  }
-  if (!via && cand.email && mailReady()) {
-    try { await sendMail(ctx, { to: cand.email, subject: title, text, html: `<div dir="${L === "ar" ? "rtl" : "ltr"}" style="font-family:${L === "ar" ? "Tahoma," : ""}Arial;white-space:pre-line">${escHtml(text)}</div>` }); via = "email"; }
-    catch (e) { console.error(`candidate ${kind} by e-mail: ${e.message}`); }
-  }
+  // WhatsApp and/or e-mail as chosen for this message (Settings › WhatsApp & E-mail); force "email" for "Send by e-mail"
+  const out = await deliver(ctx, { type: PURPOSE_OF[kind], lang: L, name, phone: cand.mobile, email: cand.email, ref: `candidate:${cand.id}`, by, force,
+    wa: () => waSendPurpose(ctx, PURPOSE_OF[kind], { to: cand.mobile, lang: L, values: { name, job, when, place } }), mail: { title, text } });
   const d = String(cand.mobile || "").replace(/\D/g, "");
-  return { via, text, lang: L, wa_url: d.length >= 8 ? `https://wa.me/${d}?text=${encodeURIComponent(text)}` : null };
+  return { via: out.via, kind, candidate_id: cand.id, interview_id: iv ? iv.id : null, text, lang: L, wa_url: d.length >= 8 ? `https://wa.me/${d}?text=${encodeURIComponent(text)}` : null,
+    ...emailState(ctx, cand.email), whatsapp_error: out.whatsapp && !out.whatsapp.ok ? out.whatsapp.error : null, email_error: out.email && !out.email.ok ? out.email.error : null };
 }
 /** One day before: the reminder to the candidate (when they were invited) and to the interviewers. Not for a cancelled
  * or done interview, nor a closed candidate; a moved interview is reminded for its new day. Once per interview. */
@@ -558,6 +554,23 @@ export function registerRecruitment(api, ctx) {
     }
     // cancelled: the candidate is told (in their language) when HR ticks it
     if (i.status === "scheduled" && now.status === "cancelled" && b.notify_candidate) msg = await messageInterview(ctx, cand, now, "cancel");
+    send(req, res, 200, { ok: true, message: msg });
+  });
+  /** "Send by e-mail": an interview invitation, reminder or cancellation, or the rejection, again — by e-mail only. */
+  api.post("/api/candidates/:id/message", async (req, res) => {
+    needHr(req.sess);
+    const c = getCandidate(db, req.params.id), b = await readJson(req);
+    if (!PURPOSE_OF[b.kind]) throw bad("kind", "Choose the message");
+    let iv = null;
+    if (b.kind !== "reject") {
+      iv = db.prepare("SELECT * FROM rec_interviews WHERE id=? AND candidate_id=?").get(Number(b.interview_id), c.id);
+      if (!iv) throw new HttpError(404, "not_found", "Interview not found");
+    }
+    const st = emailState(ctx, c.email);
+    if (!st.email_ok) throw st.email_why === "no_email" ? bad("email", "No e-mail address for this candidate") : new HttpError(409, "no_mail", "The HR mailbox isn't connected (Settings › WhatsApp & E-mail)");
+    const msg = await messageInterview(ctx, c, iv, b.kind, { force: "email", by: req.sess.user.id });
+    audit(db, req.sess.user.id, "candidate.message_email", "candidate", c.id, null, { kind: b.kind, interview: iv ? iv.id : null, ok: msg.via === "email" });
+    if (msg.via !== "email") throw new HttpError(502, "send_failed", `Could not send: ${msg.email_error || "e-mail failed"}`);
     send(req, res, 200, { ok: true, message: msg });
   });
   /** The interviews: HR sees all; an interviewer sees theirs. */

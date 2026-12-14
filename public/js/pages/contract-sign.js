@@ -52,15 +52,20 @@ async function candidate(el, token) {
       const tick = () => { const n = left(); sendBtn.disabled = n > 0; sendBtn.textContent = n > 0 ? t("ct_resend_in", { n: num(n) }) : t("ct_resend"); if (!n) clearInterval(timer); };
       tick(); timer = setInterval(tick, 1000);
     };
-    const channelText = (r) => r.channel === "whatsapp" ? t("ct_code_sent_wa", { m: r.mobile_hint }) : r.channel === "email" ? t("ct_code_sent_email") : r.channel === "hr" ? t("ct_code_from_hr") : t("ct_code_none");
-    sendBtn.onclick = async () => {
-      err.textContent = ""; sendBtn.disabled = true;
-      try { const r = await pub("/api/sign/otp", { token }); status.textContent = channelText(r); if (r.otp_sent_at) wait(r.otp_sent_at); code.focus(); }
+    const channelText = (r) => r.channel === "whatsapp" ? t("ct_code_sent_wa", { m: r.mobile_hint }) : r.channel === "email" ? t("ct_code_sent_email") : r.channel === "both" ? t("ct_code_sent_both", { m: r.mobile_hint }) : r.channel === "hr" ? t("ct_code_from_hr") : t("ct_code_none");
+    // "Send the code by e-mail" (next to the WhatsApp code): only when there is an address and the HR mailbox is connected
+    const mailBtn = info.email_hint ? h("button", { class: "btn block", type: "button", "data-act": "code-email", disabled: !info.email_ok }, "✉️ ", t("ct_code_by_email", { e: info.email_hint })) : null;
+    const ask = (channel) => async () => {
+      err.textContent = ""; sendBtn.disabled = true; if (mailBtn) mailBtn.disabled = true;
+      try { const r = await pub("/api/sign/otp", { token, ...(channel ? { channel } : {}) }); status.textContent = channelText(r); if (r.otp_sent_at) wait(r.otp_sent_at); code.focus(); }
       catch (e) { err.textContent = errMsg(e); sendBtn.disabled = false; }
+      finally { if (mailBtn) mailBtn.disabled = !info.email_ok; }
     };
+    sendBtn.onclick = ask(null);
+    if (mailBtn) mailBtn.onclick = ask("email");
     if (info.otp_sent_at) { status.textContent = channelText(info); wait(info.otp_sent_at); }
     const verify = h("button", { class: "btn primary block", type: "submit" }, t("ct_verify"));
-    card.replaceChildren(...head(), h("p", null, t("ct_code_intro", { m: info.mobile_hint || "" })), sendBtn, status,
+    card.replaceChildren(...head(), h("p", null, t("ct_code_intro", { m: info.mobile_hint || "" })), sendBtn, mailBtn, info.email_hint && !info.email_ok ? h("p", { class: "sub" }, t("ct_code_email_off")) : null, status,
       h("form", { class: "form", onsubmit: async (e) => {
         e.preventDefault(); err.textContent = "";
         if (!/^\d{6}$/.test(code.value.trim())) { err.textContent = t("ct_code_six"); code.focus(); return; }

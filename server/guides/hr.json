@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.46",
+ "version": "1.47",
  "updated": "2026-12-14",
- "hash": "75d0651fd1492f88",
+ "hash": "330e5358da142102",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "واتساب والبريد: بريد الموارد البشرية والقناة لكل رسالة وإرسال بالبريد",
+   "en": "WhatsApp & E-mail: the HR mailbox, the channel for each message, Send by e-mail"
+  },
   {
    "ar": "الختم يظهر مرة واحدة في صفحة توقيع الإدارة",
    "en": "Contract stamp appears once, on the management signature page"
@@ -31,10 +35,6 @@
   {
    "ar": "تغيير موعد المقابلة أو مكانها، ورسائل الإلغاء والاعتذار بلغة المرشح",
    "en": "Change an interview's time or place; cancellation and rejection messages in the candidate's language"
-  },
-  {
-   "ar": "دعوات المقابلات: نوع المقابلة إلزامي، روابط الخرائط، لغة المرشح فقط، وتذكير قبلها بيوم",
-   "en": "Interview invitations: required interview type, Maps links, the candidate's language only, a reminder the day before"
   }
  ],
  "intro": [
@@ -264,8 +264,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "بعد الحفظ تُفتح نافذة «إرسال رابط التفعيل»: «إرسال بواتساب» يفتح واتساب المفتوح على جهازك (التطبيق أو واتساب ويب) برسالة جاهزة بالعربية والإنجليزية فيها اسم المستخدم والرابط؛ «إرسال بالبريد» إن كان للموظف بريد؛ و«إرسال عبر iOmniHub» يظهر فقط إن كان قالب واتساب المعتمد مضبوطاً في الإعدادات. الرابط لمرة واحدة وصالح 48 ساعة، وكل رابط جديد يُبطل السابق. يُسجَّل في الملف متى أُرسل، وبأي طريقة، ومن أرسله.",
-        "en": "After saving, the “Send activation link” window opens: “Send by WhatsApp” opens the WhatsApp you have open on this computer (the app or WhatsApp Web) with a ready Arabic and English message holding the username and the link; “Send by email” when the person has an email; “Send via iOmniHub” shows only when the approved WhatsApp template is set up in Settings. The link works once and for 48 hours, and a new link cancels the old one. The profile records when it was sent, how, and by whom."
+        "ar": "بعد الحفظ تُفتح نافذة «إرسال رابط التفعيل»: «إرسال بواتساب» يفتح واتساب المفتوح على جهازك (التطبيق أو واتساب ويب) برسالة جاهزة بالعربية والإنجليزية فيها اسم المستخدم والرابط؛ «إرسال بالبريد الإلكتروني» يرسل الرسالة نفسها بلغة الموظف مباشرة من بريد الموارد البشرية (يظهر العنوان، أو سبب التعطيل: لا بريد أو الصندوق غير متصل)؛ و«إرسال عبر iOmniHub» يظهر فقط إن كان واتساب مُعدّاً، ويتبع القناة المختارة في «واتساب والبريد». الرابط لمرة واحدة وصالح 48 ساعة، وكل رابط جديد يُبطل السابق. يُسجَّل في الملف متى أُرسل، وبأي طريقة، ومن أرسله.",
+        "en": "After saving, the “Send activation link” window opens: “Send by WhatsApp” opens the WhatsApp you have open on this computer (the app or WhatsApp Web) with a ready Arabic and English message holding the username and the link; “Send by e-mail” sends the same message in the person's language straight from the HR mailbox (the address shows, or why it's off: no address, or the mailbox isn't connected); “Send via iOmniHub” shows only when WhatsApp is set up, and follows the channel chosen under “WhatsApp & E-mail”. The link works once and for 48 hours, and a new link cancels the old one. The profile records when it was sent, how, and by whom."
        }
       },
       {
@@ -1516,7 +1516,7 @@
          "📅 العطل والقوائم",
          "☕ الضيافة",
          "🤖 الذكاء الاصطناعي وقارئ الهوية",
-         "💬 واتساب",
+         "💬 واتساب والبريد",
          "💾 النسخ الاحتياطي"
         ],
         "en": [
@@ -1525,7 +1525,7 @@
          "📅 Holidays & lists",
          "☕ Hospitality",
          "🤖 AI & ID reader",
-         "💬 WhatsApp",
+         "💬 WhatsApp & E-mail",
          "💾 Backup"
         ]
        }
@@ -1620,15 +1620,15 @@
     },
     {
      "title": {
-      "ar": "إشعارات واتساب — ميتا أو iOmniHub (لمسؤول النظام)",
-      "en": "WhatsApp notifications — Meta or iOmniHub (system admin)"
+      "ar": "واتساب والبريد — بريد الموارد البشرية والقناة لكل رسالة (لمسؤول النظام)",
+      "en": "WhatsApp & E-mail — the HR mailbox and the channel for each message (system admin)"
      },
      "blocks": [
       {
        "type": "p",
        "text": {
-        "ar": "الإشعارات التي تُرسل بالبريد (القرارات، والطلبات التي تنتظر، وأمور الموارد البشرية) يمكن أن تصل أيضاً بالواتساب إلى جوال الموظف، بلغته في البوابة. يختار مسؤول النظام طريقة الإرسال ويبدّلها في أي وقت، ولكل طريقة إعداداتها المحفوظة:",
-        "en": "Notifications that go by e-mail (decisions, requests waiting, HR matters) can also reach the person's mobile by WhatsApp, in their portal language. The system admin chooses how they are sent and can switch at any time; each option keeps its own saved settings:"
+        "ar": "كل رسالة من البوابة (رابط التفعيل، ورابط مراجعة العقد، ورمز التوقيع، ودعوة المقابلة وتذكيرها وتغييرها وإلغاؤها، والاعتذار عن الطلب، والإشعارات العامة) تصل بالواتساب أو بالبريد الإلكتروني أو بكليهما، بلغة الشخص فقط. البريد يُرسل من صندوق بريد واحد للموارد البشرية عبر «تسجيل الدخول بحساب مايكروسوفت» (لا كلمات مرور SMTP) ويظهر في «العناصر المرسلة» لذلك الصندوق:",
+        "en": "Every message from the portal (the activation link, the contract review link, the signing code, the interview invitation, reminder, change and cancellation, the application update, and general notifications) goes by WhatsApp, by e-mail or both, in the person's language only. E-mail goes from one HR mailbox through “Sign in with Microsoft” (no SMTP passwords) and appears in that mailbox's Sent Items:"
        }
       },
       {
@@ -1637,7 +1637,9 @@
        "items": {
         "ar": [
          "الإعدادات",
-         "💬 واتساب",
+         "💬 واتساب والبريد",
+         "تسجيل الدخول بحساب مايكروسوفت",
+         "القناة لكل رسالة",
          "ميتا أو iOmniHub",
          "الإعدادات والقالب",
          "رسالة تجريبية",
@@ -1646,7 +1648,9 @@
         ],
         "en": [
          "Settings",
-         "💬 WhatsApp",
+         "💬 WhatsApp & E-mail",
+         "Sign in with Microsoft",
+         "Channel per message",
          "Meta or iOmniHub",
          "Settings and template",
          "Test message",
@@ -1659,16 +1663,20 @@
        "type": "list",
        "items": {
         "ar": [
+         "بريد الموارد البشرية (مايكروسوفت 365): «تسجيل الدخول بحساب مايكروسوفت» بحساب صندوق الموارد البشرية (مثل hr@alnama-om.com) — يظهر الصندوق المتصل، و«اسم المرسل في الرسائل» (الافتراضي «الموارد البشرية - نماء · Nama HR»)، و«إرسال رسالة تجريبية لي»، و«تسجيل الدخول مرة أخرى» إن انتهت الصلاحية، و«فصل الصندوق». لا يُحفظ إلا رمز التجديد مشفّراً. يحتاج الخادم أولاً قيم تطبيق مايكروسوفت (تُضاف في Dokploy).",
+         "القناة لكل رسالة: واتساب أو البريد أو كلاهما (الافتراضي: كلاهما). إن تعذّر واتساب (غير مُعدّ، أو لا رقم، أو القالب غير معتمد، أو رفض المزوّد) يُرسل البريد تلقائياً ويذكر السجل السبب. «فحص القوالب» يعرض كل قالب واتساب باسمه ورمز لغته: معتمد، أو بانتظار الاعتماد، أو غير موجود (في iOmniHub).",
          "ميتا (WhatsApp Cloud API): تطبيق في ميتا للمطوّرين، ومعرّف رقم الهاتف، ورمز وصول دائم، وقالب «hr_notification» معتمد بالعربية والإنجليزية.",
          "iOmniHub (الواجهة البرمجية للعملاء، مثل نظام CRM): عنوان الخادم (liveapi.iomnihub.ai)، ومعرّف المستأجر (Tenant ID) ومفتاح API — يُحفظان مشفّرين ولا تظهر إلا آخر أحرفهما — ثم «تحميل WABA من iOmni» ليُملأ رقم WABA ورقم المرسل، ثم اختيار القالب العربي والقالب الإنجليزي المعتمدين من القوائم.",
-         "«قوالب حسب الغرض»: لرابط التهيئة (nama_onboarding_link بـ ar_MA / nama_onboarding_link_en بـ en)، ومراجعة العقد (nama_contract_review / _en، وزر الرابط يحمل رمز التوقيع)، ورمز التوقيع (nama_signing_otp / _en، قالب مصادقة بزر نسخ الرمز) قالب خاص بكل منها: اسم القالب ورمز اللغة كما اعتُمدا، وما يوضع في كل متغير وفي الزر، و«تجربة» لكل غرض بقيم تجريبية. يُتحقق من اسم القالب ورمز لغته بالضبط في حساب WABA؛ وإن لم يوجد أو اختلفت لغته تُرسل الرسالة بالقالب العام، وباقي الإشعارات تبقى على القالب العام.",
+         "«قوالب حسب الغرض»: لرابط التهيئة (nama_onboarding_link بـ ar_MA / nama_onboarding_link_en بـ en)، ومراجعة العقد (nama_contract_review / _en، وزر الرابط يحمل رمز التوقيع)، ورمز التوقيع (nama_signing_otp / _en، قالب مصادقة بزر نسخ الرمز) قالب خاص بكل منها: اسم القالب ورمز اللغة كما اعتُمدا، وما يوضع في كل متغير وفي الزر، و«تجربة» لكل غرض بقيم تجريبية. يُتحقق من اسم القالب ورمز لغته بالضبط في حساب WABA؛ وإن لم يوجد أو لم يُعتمد بعد تُرسل الرسالة بالبريد ويذكر السجل السبب، وباقي الإشعارات تبقى على القالب العام.",
          "دعوة المقابلة (nama_interview_invite / nama_interview_invite_en) وتذكيرها قبلها بيوم (nama_interview_reminder / nama_interview_reminder_en): أربعة متغيرات — {{1}} اسم المرشح و{{2}} الوظيفة بلغته، {{3}} التاريخ والوقت مكتوبين (مثل «الاثنين 14 ديسمبر 2026، الساعة 10:00 صباحاً»)، {{4}} المكان مع رابط خرائط Google أو رابط الاجتماع. تُرسل للمرشح بلغته فقط ولا تُرسل بالقالب العام أبداً (لا رابط للبوابة)؛ إن لم يوجد قالب بلغته تذهب بالبريد الإلكتروني بالمحتوى نفسه. ولكل منهما «تجربة».",
          "إلغاء المقابلة (nama_interview_cancelled / _en: {{1}} الاسم، {{2}} الوظيفة، {{3}} موعد المقابلة) والاعتذار عن الطلب عند الرفض (nama_application_update / _en: {{1}} الاسم، {{2}} الوظيفة): بلغة المرشح فقط، ولا تُرسل بالقالب العام أبداً؛ وإلا فبالبريد بالمحتوى نفسه. ولكل منهما «تجربة»."
         ],
         "en": [
+         "The HR mailbox (Microsoft 365): “Sign in with Microsoft” with the HR mailbox account (e.g. hr@alnama-om.com) — the connected mailbox shows, with “Display name for e-mails” (default “الموارد البشرية - نماء · Nama HR”), “Send a test to me”, “Sign in again” when the sign-in expires, and “Disconnect”. Only the refresh token is kept, encrypted. The server first needs the Microsoft app's values (added in Dokploy).",
+         "The channel for each message: WhatsApp, E-mail or Both (default Both). If WhatsApp can't go (not set up, no number, template not approved, the provider refused) the e-mail goes automatically and the log says why. “Check the templates” shows each WhatsApp template by name and language code: approved, waiting for approval or not found (on iOmniHub).",
          "Meta (WhatsApp Cloud API): an app in Meta for Developers, the phone number ID, a permanent access token and an approved “hr_notification” template in Arabic and English.",
          "iOmniHub (its customer API, as in the CRM): the server (liveapi.iomnihub.ai), the tenant ID and the API key — stored encrypted, only their last characters shown — then “Load WABA from iOmni” fills the WABA id and the sender number, then the approved Arabic and English templates are chosen from lists.",
-         "“Templates by purpose”: the onboarding link (nama_onboarding_link in ar_MA / nama_onboarding_link_en in en), the contract review (nama_contract_review / _en, its URL button carries the signing token) and the signing code (nama_signing_otp / _en, an Authentication template with a copy-code button) each have their own template: the name and language code exactly as approved, what goes in each variable and on the button, and a “Test” per purpose with sample values. The template's exact name and language code are checked on the WABA; if it isn't there or its language differs, the message goes with the general template; other notifications stay on the general template.",
+         "“Templates by purpose”: the onboarding link (nama_onboarding_link in ar_MA / nama_onboarding_link_en in en), the contract review (nama_contract_review / _en, its URL button carries the signing token) and the signing code (nama_signing_otp / _en, an Authentication template with a copy-code button) each have their own template: the name and language code exactly as approved, what goes in each variable and on the button, and a “Test” per purpose with sample values. The template's exact name and language code are checked on the WABA; if it isn't there or isn't approved yet, the message goes by e-mail and the log says why; other notifications stay on the general template.",
          "The interview invitation (nama_interview_invite / nama_interview_invite_en) and its reminder the day before (nama_interview_reminder / nama_interview_reminder_en): four variables — {{1}} the candidate's name and {{2}} the job in their language, {{3}} the date and time written out (e.g. “Monday 14 December 2026, 10:00 AM”), {{4}} the place with its Google Maps link, or the meeting link. They go to the candidate in their language only, never with the general template (no portal link); without a template in their language they go by e-mail with the same content. Each has a “Test”.",
          "Interview cancelled (nama_interview_cancelled / _en: {{1}} name, {{2}} job, {{3}} the interview's date and time) and the rejection (nama_application_update / _en: {{1}} name, {{2}} job): in the candidate's language only, never with the general template; otherwise by e-mail with the same content. Each has a “Test”."
         ]
@@ -1678,8 +1686,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "الخطوات المفصّلة ونص القالب في الصفحة نفسها. «من يستلم»: كل الموظفين، أو الموارد البشرية والمدراء والإدارة فقط. ويمكن لكل موظف إيقافها لنفسه من «الإشعارات». الرموز والمفاتيح تُحفظ مشفّرة ولا تظهر مرة أخرى، وتعذّر الإرسال لا يوقف أي إجراء ويظهر في «آخر الرسائل».",
-        "en": "The detailed steps and the template text are on the page itself. “Who receives them”: all staff, or only HR, managers and management. Each person can turn it off for themselves under “Notifications”. Tokens and keys are stored encrypted and never shown again; a message that can't be sent never stops anything and shows under “Latest messages”."
+        "ar": "الخطوات المفصّلة ونص القالب في الصفحة نفسها. «من يستلم»: كل الموظفين، أو الموارد البشرية والمدراء والإدارة فقط. ويمكن لكل موظف إيقافها لنفسه من «الإشعارات». الرموز والمفاتيح تُحفظ مشفّرة ولا تظهر مرة أخرى، وتعذّر الإرسال لا يوقف أي إجراء ويظهر في «سجل الرسائل» (واتساب والبريد معاً: إلى من، والقناة، والنوع، والوقت، وأُرسلت أم فشلت ولماذا).",
+        "en": "The detailed steps and the template text are on the page itself. “Who receives them”: all staff, or only HR, managers and management. Each person can turn it off for themselves under “Notifications”. Tokens and keys are stored encrypted and never shown again; a message that can't be sent never stops anything and shows in the “Message log” (WhatsApp and e-mail together: to whom, channel, type, time, sent or failed and why)."
        }
       }
      ]
@@ -1895,8 +1903,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "حدّد المقابلة (الموعد، المكان أو رابط الاجتماع، وأعضاء اللجنة) فيصل إشعار لكل عضو، ويمكن دعوة المرشح برسالة بلغته فقط (واتساب بقالب الدعوة، أو البريد). قبل المقابلة بيوم (صباحاً) يصل تذكير للمرشح الذي دُعي وللجنة، ولا يُرسل إذا أُلغيت المقابلة؛ ولتغيير موعد مقابلة أو مكانها أو لجنتها: «تغيير الموعد أو المكان» في بطاقة المقابلة — يصل إشعار للجنة، ودعوة جديدة للمرشح (يمكن إلغاء علامتها). «إلغاء المقابلة» يسأل هل يُبلَّغ المرشح بلغته. يقيّم كل عضو من 1 إلى 5 لكل معيار دون أن يرى تقييم غيره حتى يرسل تقييمه، ثم يُقفل. لتصحيح تقييم: «تصحيح» مع ذكر السبب (يُسجَّل). الرفض أو الانسحاب يحتاج سبباً، ويمكن إرسال رسالة اعتذار مهذبة بلغة المرشح فقط.",
-        "en": "Schedule the interview (time, place or online link, and the panel): each member is notified, and the candidate can be invited by message in their language only (WhatsApp with the invitation template, or e-mail). The morning before the interview a reminder goes to the invited candidate and to the panel; none if the interview was cancelled; To change an interview's time, place or panel: “Change time or place” on the interview card — the panel is told, and the candidate gets a new invitation (it can be unticked). “Cancel interview” asks whether to tell the candidate, in their language. Each member scores 1–5 per criterion without seeing the others until they submit; then it is locked. To correct a score: “Correct” with a reason (logged). Rejected or withdrawn needs a reason, and a polite rejection message can be sent, in the candidate's language only."
+        "ar": "حدّد المقابلة (الموعد، المكان أو رابط الاجتماع، وأعضاء اللجنة) فيصل إشعار لكل عضو، ويمكن دعوة المرشح برسالة بلغته فقط (واتساب بقالب الدعوة و/أو البريد حسب «واتساب والبريد»)، وبجانب زر واتساب «إرسال بالبريد الإلكتروني» لإرسال الرسالة نفسها بالبريد. قبل المقابلة بيوم (صباحاً) يصل تذكير للمرشح الذي دُعي وللجنة، ولا يُرسل إذا أُلغيت المقابلة؛ ولتغيير موعد مقابلة أو مكانها أو لجنتها: «تغيير الموعد أو المكان» في بطاقة المقابلة — يصل إشعار للجنة، ودعوة جديدة للمرشح (يمكن إلغاء علامتها). «إلغاء المقابلة» يسأل هل يُبلَّغ المرشح بلغته. يقيّم كل عضو من 1 إلى 5 لكل معيار دون أن يرى تقييم غيره حتى يرسل تقييمه، ثم يُقفل. لتصحيح تقييم: «تصحيح» مع ذكر السبب (يُسجَّل). الرفض أو الانسحاب يحتاج سبباً، ويمكن إرسال رسالة اعتذار مهذبة بلغة المرشح فقط.",
+        "en": "Schedule the interview (time, place or online link, and the panel): each member is notified, and the candidate can be invited by message in their language only (WhatsApp with the invitation template and/or e-mail, as set under “WhatsApp & E-mail”), with “Send by e-mail” next to the WhatsApp button to send the same message by e-mail. The morning before the interview a reminder goes to the invited candidate and to the panel; none if the interview was cancelled; To change an interview's time, place or panel: “Change time or place” on the interview card — the panel is told, and the candidate gets a new invitation (it can be unticked). “Cancel interview” asks whether to tell the candidate, in their language. Each member scores 1–5 per criterion without seeing the others until they submit; then it is locked. To correct a score: “Correct” with a reason (logged). Rejected or withdrawn needs a reason, and a polite rejection message can be sent, in the candidate's language only."
        }
       }
      ]
@@ -1942,8 +1950,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "«إرسال للتوقيع» يرسل الرابط إلى المرشح، ويصله رمز التحقق عبر واتساب ثم البريد. إن لم يصله: «إظهار الرمز» وأبلغه هاتفياً (يُسجَّل). لكل موقّع أن يعيد العقد بملاحظة، ويصل تذكير بعد يومين. بعد آخر توقيع يُختم العقد (ختم واحد في صفحة توقيع الإدارة) ويُقفل بملف PDF ورمز QR للتحقق، ويصبح المرشح موظفاً برقم NAMA ويُرسل له رابط التفعيل المعتاد. بديل ورقي: «طباعة» ثم رفع النسخة الموقّعة.",
-        "en": "“Send for signature” sends the link to the candidate; the code goes by WhatsApp, then e-mail. If it doesn't arrive: “Show code” and give it by phone (logged). Each signer can return the contract with a note; a reminder goes after 2 days. After the last signature the contract is stamped (once, on the management signature page) and locked as a PDF with a QR to verify it, and the candidate becomes an employee with a NAMA number and gets the usual activation link. Paper fallback: “Print”, then upload the signed copy."
+        "ar": "«إرسال للتوقيع» يرسل الرابط إلى المرشح بلغته (واتساب و/أو البريد)، وفي نافذة الرابط «إرسال بالبريد الإلكتروني». يصله رمز التحقق عبر واتساب و/أو البريد، وفي صفحة التوقيع زر «أرسل الرمز إلى بريدي». إن لم يصله: «إظهار الرمز» وأبلغه هاتفياً (يُسجَّل). لكل موقّع أن يعيد العقد بملاحظة، ويصل تذكير بعد يومين. بعد آخر توقيع يُختم العقد (ختم واحد في صفحة توقيع الإدارة) ويُقفل بملف PDF ورمز QR للتحقق، ويصبح المرشح موظفاً برقم NAMA ويُرسل له رابط التفعيل المعتاد. بديل ورقي: «طباعة» ثم رفع النسخة الموقّعة.",
+        "en": "“Send for signature” sends the link to the candidate in their language (WhatsApp and/or e-mail), and the link window has “Send by e-mail”. The code goes by WhatsApp and/or e-mail, and the signing page has “Send the code to my e-mail”. If it doesn't arrive: “Show code” and give it by phone (logged). Each signer can return the contract with a note; a reminder goes after 2 days. After the last signature the contract is stamped (once, on the management signature page) and locked as a PDF with a QR to verify it, and the candidate becomes an employee with a NAMA number and gets the usual activation link. Paper fallback: “Print”, then upload the signed copy."
        }
       }
      ]

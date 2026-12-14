@@ -198,6 +198,6 @@ test("a provider failure is logged and never breaks the action", async () => {
   down = false;
   const audit = t.db.prepare("SELECT before AS b, after AS a FROM audit_log WHERE action='settings.whatsapp'").all();
   assert.ok(audit.length >= 4 && audit.every((x) => !String(x.b + x.a).includes(TOKEN) && !String(x.b + x.a).includes(KEY) && !String(x.b + x.a).includes(TENANT)), "the audit log never holds a token, key or tenant ID");
-  const log = t.db.prepare("SELECT value FROM settings WHERE key='whatsapp_log'").get().value;
+  const log = JSON.stringify(t.db.prepare("SELECT * FROM message_log WHERE channel='whatsapp'").all());
   assert.ok(!log.includes(KEY) && !log.includes(TENANT), "the WhatsApp log never holds the key or tenant ID");
 });

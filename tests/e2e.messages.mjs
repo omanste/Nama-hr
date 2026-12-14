@@ -1,0 +1,102 @@
+// End-to-end (Playwright): Settings › WhatsApp & E-mail. Admin (Arabic, phone) presses “Sign in with Microsoft” — a fake
+// Microsoft sends the browser back — and the HR mailbox shows as connected; sends a test e-mail (through the fake
+// /me/sendMail); sets “E-mail” for the signing code; the one message log shows the test. Admin (English, computer)
+// disconnects the mailbox. No sideways scroll. Every address and token is made up.
+// Run: npm run test:e2e   (SHOTS=<dir> also saves screenshots)
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import { createRequire } from "node:module";
+import { boot, adminClient } from "./helpers.mjs";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const SHOTS = process.env.SHOTS || "";
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const sent = [];
+const fake = http.createServer((req, res) => {
+  let b = ""; req.on("data", (c) => { b += c; });
+  req.on("end", () => {
+    const u = new URL(req.url, "http://x"), json = (o) => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(o)); };
+    if (u.pathname.endsWith("/oauth2/v2.0/authorize")) { // the person signs in at Microsoft; it sends the browser back
+      res.writeHead(302, { Location: `${u.searchParams.get("redirect_uri")}?code=made-up-code&state=${encodeURIComponent(u.searchParams.get("state"))}` }); return res.end();
+    }
+    if (u.pathname.endsWith("/oauth2/v2.0/token")) return json({ access_token: "made-up-access", refresh_token: "made-up-refresh-0123456789", expires_in: 3600 });
+    if (u.pathname === "/graph/v1.0/me") return json({ mail: "hr.box@example.test", displayName: "Test HR mailbox" });
+    if (u.pathname === "/graph/v1.0/me/sendMail") { sent.push(JSON.parse(b)); res.writeHead(202); return res.end(); }
+    res.writeHead(404); res.end();
+  });
+});
+await new Promise((r) => fake.listen(0, r));
+const fb = `http://127.0.0.1:${fake.address().port}`;
+const t = await boot({ FAKE_TODAY: "2026-12-14", MS_CLIENT_ID: "made-up-client-id", MS_TENANT_ID: "made-up-tenant", MS_CLIENT_SECRET: "made-up-secret" });
+t.app.ctx.msBases = { login: `${fb}/login`, graph: `${fb}/graph` };
+const browser = await chromium.launch();
+const pageErrors = [];
+try {
+  await adminClient(t.base);
+  const open = async (lang, viewport) => {
+    const ctx = await browser.newContext({ viewport });
+    await ctx.addInitScript((l) => localStorage.setItem("hr_lang", l), lang);
+    const p = await ctx.newPage();
+    p.on("pageerror", (e) => pageErrors.push(e.message));
+    return p;
+  };
+  const signIn = async (p, lang) => {
+    await p.goto(`${t.base}/#/login`);
+    await p.fill("#u", "admin"); await p.fill("#p", "NewAdmin#2026"); await p.click("button[type=submit]");
+    await p.waitForSelector("header.top");
+    if ((await p.getAttribute("html", "lang")) !== lang) { await p.click("header button.lang-btn"); await p.waitForFunction((l) => document.documentElement.lang === l, lang); }
+  };
+  const noSideScroll = async (p, where) => {
+    const [sw, w] = await p.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    assert.ok(sw <= w + 1, `${where}: page wider than the screen (${sw} > ${w})`);
+  };
+  const shot = async (p, name) => { if (SHOTS) { await p.waitForTimeout(300); await p.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); } };
+
+  // 1. Admin, Arabic, phone: connect the HR mailbox
+  const p = await open("ar", { width: 390, height: 844 });
+  await signIn(p, "ar");
+  await p.goto(`${t.base}/#/settings/whatsapp`);
+  await p.waitForSelector("#email [data-em=off]");
+  await p.waitForSelector("#channels tr[data-type=general]");
+  assert.equal(await p.locator("#channels tbody tr").count(), 8, "one row per message type");
+  await shot(p, "ar-phone-1-not-connected");
+  await p.click("#email [data-act=ms-sign-in]");
+  await p.waitForSelector("#email [data-em=on]");
+  assert.ok((await p.textContent("#email")).includes("hr.box@example.test"));
+  await noSideScroll(p, "settings whatsapp & e-mail (phone)");
+  // a test e-mail
+  await p.fill("#email input[name=em_test_to]", "me@example.test");
+  await p.click("#email [data-act=em-test]");
+  await p.waitForSelector("#email .ai-test-out .ai-ok");
+  assert.equal(sent.length, 1); assert.equal(sent[0].message.toRecipients[0].emailAddress.address, "me@example.test");
+  // the signing code: e-mail only
+  await p.selectOption("#channels select[name=ch_otp]", "email");
+  await p.click("#channels button.primary");
+  await p.waitForFunction(() => document.querySelector("#channels select[name=ch_otp]")?.value === "email");
+  // the one log shows the test
+  await p.reload();
+  await p.waitForSelector("#message-log li[data-channel=email][data-ok='1']");
+  await shot(p, "ar-phone-2-connected");
+
+  // 2. Admin, English, computer: disconnect
+  const d = await open("en", { width: 1366, height: 900 });
+  await signIn(d, "en");
+  await d.goto(`${t.base}/#/settings/whatsapp`);
+  await d.waitForSelector("#email [data-em=on]");
+  assert.equal(await d.inputValue("#channels select[name=ch_otp]"), "email");
+  await shot(d, "en-desktop-3-settings");
+  if (SHOTS) { // the app scrolls inside its own panel: scroll each card into view, then take the screen
+    for (const [sel, name] of [["#channels", "4-channels"], ["#message-log", "5-log"]]) { await d.locator(sel).scrollIntoViewIfNeeded(); await d.waitForTimeout(300); await d.screenshot({ path: `${SHOTS}/en-desktop-${name}.png` }); }
+  }
+  await d.click("#email [data-act=ms-disconnect]");
+  await d.click("dialog[open] button.danger, dialog[open] button[value=ok], dialog[open] .btn.primary");
+  await d.waitForSelector("#email [data-em=off]");
+  await noSideScroll(d, "settings whatsapp & e-mail (desktop)");
+  assert.deepEqual(pageErrors, []);
+  console.log("e2e messages: OK");
+} finally {
+  await browser.close();
+  await t.close();
+  fake.close();
+}

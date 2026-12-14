@@ -38,8 +38,10 @@ export async function sendDialog(e, info, onChange = () => {}) {
   try { L = await api.post(`/api/employees/${e.id}/activation`); } catch (er) { toast(errText(er), "bad"); return; }
   const done = h("div", { class: "sub ob-sent" });
   const record = async (channel) => {
-    await api.post(`/api/employees/${e.id}/activation/send`, { token: L.token, channel });
-    done.append(h("div", null, "✓ ", t("ob_ch_" + channel), " — ", t("ob_sent_ok")));
+    const r = await api.post(`/api/employees/${e.id}/activation/send`, { token: L.token, channel });
+    // "api" follows Settings › WhatsApp & E-mail: say which way(s) it went
+    const how = channel === "api" && r.via && r.via !== "whatsapp" ? ` (${t("msg_via_" + r.via)})` : "";
+    done.append(h("div", null, "✓ ", t("ob_ch_" + channel), how, " — ", t("ob_sent_ok"), r.email_to ? ` · ${r.email_to}` : ""));
   };
   const run = (btn, fn) => async () => { btn.disabled = true; try { await fn(); } catch (er) { toast(errText(er), "bad"); } finally { btn.disabled = false; } };
   const wa = h("button", { class: "btn primary", type: "button", "data-act": "wa", disabled: !L.wa_url });
@@ -57,7 +59,8 @@ export async function sendDialog(e, info, onChange = () => {}) {
     h("pre", { class: "ob-msg", dir: "auto" }, L.message),
     h("div", { class: "ob-send-btns" },
       h("div", null, wa, h("div", { class: "hint" }, L.wa_url ? t("ob_by_whatsapp_hint") : t("ob_no_mobile"))),
-      h("div", null, mail, h("div", { class: "hint" }, L.email ? L.email : t("ob_no_email"))),
+      // the address it goes to, or why it can't go (no address · the HR mailbox isn't connected)
+      h("div", null, mail, h("div", { class: "hint", dir: "auto" }, L.email ? (L.email_ok ? L.email : `${L.email} — ${t("em_why_no_mailbox")}`) : t("ob_no_email"))),
       apiBtn ? h("div", null, apiBtn) : null),
     done,
     h("div", { class: "row end" }, copy, h("button", { class: "btn", type: "submit" }, t("close")))));
