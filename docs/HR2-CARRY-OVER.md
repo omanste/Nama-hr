@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · aeeebfb (company-doc-read)
+- EN: Document tracker › Company documents: choosing the file in "Add document" or "Renew" reads it (CR, municipality licence, Chamber of Commerce, lease, insurance …) and fills its type, number, issue and expiry dates for checking before saving.
+- AR: متابعة الوثائق › وثائق الشركات: اختيار الملف في «إضافة وثيقة» أو «تجديد» يقرؤه (السجل التجاري، رخصة البلدية، غرفة التجارة، عقد الإيجار، التأمين …) ويعبّئ نوعه ورقمه وتاريخَي الإصدار والانتهاء لمراجعتها قبل الحفظ.
+- Rule: Read values are suggestions, never saved by themselves; a field the user changed is never overwritten. Order: PDF text → AI (if on) → server OCR. Only fields of the form are filled (doc_type, number, issue_date, expiry_date, description from a named branch).
+- HR 2.0 phase: NEW — not in plan (document tracker: company documents).
+- Migrate: nothing (no new columns; the reader is stateless).
+
 ## 2026-12-15 · ee664a7 (company-phone-country-code)
 - EN: Settings › Companies: the company phone has the country picker and is saved as the full number (+96880008555); the letterhead prints it "+968 8000 8555". The Arabic letterhead preview keeps numbers, e-mail and website left to right (they were shown reversed, 8555 8000 968+).
 - AR: الإعدادات › الشركات: لهاتف الشركة اختيار الدولة ويُحفظ كاملاً (‎+96880008555)، وتطبعه الترويسة «‎+968 8000 8555». ومعاينة الترويسة العربية تُبقي الأرقام والبريد والموقع من اليسار إلى اليمين (كانت تظهر معكوسة 8555 8000 968+).
