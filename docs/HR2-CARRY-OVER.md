@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · 7545b3e (contract stamp once)
+- EN: The signed employment contract carries the company stamp once, under the CEO's signature on the management signature page ({{company_stamp}} in the template). The default number of annexes stamped beside the company signature is now 0 (was 3); HR can still set it in Recruitment settings.
+- AR: يحمل عقد العمل الموقّع ختم الشركة مرة واحدة تحت توقيع الرئيس التنفيذي في صفحة توقيع الإدارة، والعدد الافتراضي للملاحق المختومة أصبح 0 بدلاً من 3، ويمكن تغييره من إعدادات التوظيف.
+- Rule: One stamp per contract, on the management signature page, unless HR asks for annex stamps.
+- HR 2.0 phase: Recruitment & contracts (e-signature).
+- Migrate: rec settings stamp_annexes (default 0); template placeholder company_stamp.
+
 ## 2026-12-14 · 01f5231 (contract font and letterhead)
 - EN: Contract PDFs use the portal's font, Google's Noto Kufi Arabic (with Latin letters), bundled in fonts/ and installed in the server image in place of the Alpine package build. In the Arabic letterhead (Settings › Companies: C.R., phone, e-mail, website) these values keep left-to-right order. The template can carry the letterhead with {{letterhead_en}} and {{letterhead_ar}} (and the C.R. with {{company_cr}}).
 - AR: تُطبع العقود بخط البوابة Noto Kufi Arabic (مع الحروف الإنجليزية)، وفي سطر بيانات الشركة بالعربي تبقى الأرقام والبريد والموقع بترتيبها الصحيح.
