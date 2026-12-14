@@ -124,6 +124,9 @@ are the dates of each change on dev.
 - [Profiles · Fix] ID reader: the full English name when the card cuts the family name to one letter | قارئ البطاقة: الاسم الإنجليزي كاملاً حين تقطع البطاقة اسم العائلة إلى حرف واحد
   On the electronic ID copy, the coded line can end at "AL<H" while the card prints the name over two lines ("… HAMED AL" / "HARTHY"). The reader now joins the second line, so the English name reads "… Al Harthy" instead of "… Al H". | في النسخة الإلكترونية من البطاقة قد ينتهي السطر المرمّز عند «AL<H» بينما تطبع البطاقة الاسم على سطرين («… HAMED AL» / «HARTHY»). أصبح القارئ يضم السطر الثاني، فيظهر الاسم الإنجليزي «… Al Harthy» بدلاً من «… Al H».
   key: id-name-wrap-cut
+- [Contracts · Fix] Arabic dates in the contract read day, month, year | التواريخ العربية في العقد: اليوم ثم الشهر ثم السنة
+  Dates in the contract's Arabic column now read «3 يناير 2027», in the same order as the English «3 January 2027», instead of «يناير 2027 3». This covers every date (start, end, service, birth, signatures) and other Arabic values with numbers, in the preview, the signed PDF and the Word file. | أصبحت التواريخ في العمود العربي من العقد تظهر «3 يناير 2027» بنفس ترتيب الإنجليزي «3 January 2027» بدلاً من «يناير 2027 3»، في كل التواريخ (البداية والنهاية والخدمة والميلاد والتوقيعات) وباقي القيم العربية التي فيها أرقام، في المعاينة وفي الـPDF الموقّع وملف Word.
+  key: contract-ar-date-order
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»

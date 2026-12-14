@@ -150,8 +150,12 @@ export function fillDocx(template, fields, { images = {}, drop = [], cut = [], o
       const filled = text.replace(PH, (ph, key, at) => {
         // a value may differ by side: the template wraps the Arabic column's placeholders in U+2066 … U+2069
         let v = fields[key];
-        if (v && typeof v === "object") v = text[at - 1] === "\u2066" ? v.ar : v.en;
+        const arSide = text[at - 1] === "\u2066";
+        if (v && typeof v === "object") v = arSide ? v.ar : v.en;
         if (v === undefined || v === null || v === "") { if (optional.includes(key)) return ""; if (markMissing) return "[ … ]"; missing.add(key); return ""; }
+        // U+2066 also lays the value out left to right — right for numbers and English, wrong for Arabic with numbers
+        // («3 يناير 2027» would read «يناير 2027 3»): Arabic is put back right to left inside it (U+2067 … U+2069), line by line
+        if (arSide && /[\u0600-\u06FF]/.test(String(v))) v = String(v).split("\n").map((l) => (/[\u0600-\u06FF]/.test(l) ? `\u2067${l}\u2069` : l)).join("\n");
         return textXml(v);
       });
       return `${open.includes("xml:space") ? open : open.replace("<w:t", '<w:t xml:space="preserve"')}${filled}${close}`;

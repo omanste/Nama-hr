@@ -40,3 +40,13 @@ test("a paragraph holding a picture (signature, stamp, QR) grows to the picture:
   assert.match(paras[1], /<w:spacing w:line="200" w:lineRule="auto"\/>/);
   assert.match(paras[2], /<w:spacing w:line="240"\/>/, "a paragraph without a picture keeps its spacing");
 });
+
+test("an Arabic date in the Arabic column reads day, month, year (right to left inside the column's left-to-right mark)", () => {
+  const doc = '<w:document><w:body><w:p><w:r><w:t>⁦{{start_date}}⁩ · ⁦{{civil_id}}⁩ · {{start_date}}</w:t></w:r></w:p></w:body></w:document>';
+  const out = fillDocx(makeZip([{ name: "word/document.xml", data: Buffer.from(doc) }, { name: "[Content_Types].xml", data: Buffer.from("<Types></Types>") }]),
+    { start_date: { ar: "3 يناير 2027", en: "3 January 2027" }, civil_id: "12345678" });
+  const xml = readZip(out).get("word/document.xml").toString("utf8");
+  assert.ok(xml.includes("⁦⁧3 يناير 2027⁩⁩"), "Arabic side: right to left inside the mark");
+  assert.ok(xml.includes("⁦12345678⁩"), "numbers only: left as they were");
+  assert.ok(xml.includes("· 3 January 2027<"), "English side: unchanged");
+});
