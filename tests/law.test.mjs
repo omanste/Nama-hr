@@ -243,3 +243,51 @@ test("Art. 76: the nursing hour — 1 hour a day for the year after maternity le
   await hr.c.put(`/api/employees/${w.id}`, { nursing_when: null });
   t.db.prepare("DELETE FROM leave_requests WHERE employee_id=? AND type='maternity' AND created_at='x'").run(w.id);
 });
+
+test("Art. 98–100: a worker under 18 — at most 6 hours, no extra time or rest-day work; under 15 can't be contracted", async () => {
+  const { ageOn, isJuvenile } = await import("../server/law.mjs");
+  assert.equal(ageOn("2009-12-01", "2026-11-30"), 16); assert.equal(ageOn("2008-11-30", "2026-11-30"), 18);
+  assert.equal(isJuvenile("2009-12-01", "2026-11-30"), true); assert.equal(isJuvenile(null, "2026-11-30"), false);
+  const kid = await makePerson(t.base, admin, { emp_no: "J1", name_ar: "حدث تجريبي", gender: "male", dob: "2010-01-15", join_date: "2026-06-01", shift: 7 }, "staff");
+  const sh = shiftFor(t.db, { id: kid.emp.id, shift: 7 }, "2026-11-02");
+  assert.equal(sh.juvenile, true); assert.equal(sh.expected, 360);
+  const { fileForPerson } = await import("../server/requests.mjs");
+  assert.throws(() => fileForPerson(t.app.ctx, { ...kid.emp, dob: "2010-01-15" }, kid.user.id, { type: "overtime", start_date: "2026-11-02", end_date: "2026-11-02", early_time: "18:00", end_time: "19:00", minutes: 60 }), (e) => e.code === "juvenile");
+  const { lawChecks } = await import("../server/contract-fields.mjs");
+  const c = (dob) => ({ kind: "contract", contract_type: "unlimited", start_date: "2026-12-01", fields: { person: { dob }, terms: {} } });
+  assert.deepEqual(lawChecks(c("2012-05-01")).law.map((x) => x.code), ["under_15"]);
+  assert.deepEqual(lawChecks(c("2009-05-01")).warnings.map((x) => x.code), ["juvenile"]);
+  assert.deepEqual(lawChecks(c("1990-05-01")).warnings, []);
+});
+
+test("Art. 12: ending the contract of a woman on maternity leave needs the lawful reason, kept in the log", async () => {
+  const w = await makePerson(t.base, admin, { emp_no: "W9", name_ar: "موظفة محمية", gender: "female", join_date: "2022-01-10" }, "staff");
+  t.db.prepare("INSERT INTO leave_requests(employee_id,type,start_date,end_date,minutes,status,created_at) VALUES(?,?,?,?,?,?,?)").run(w.emp.id, "maternity", "2026-10-01", "2027-01-06", days(98), "approved", "x");
+  const no = await hr.c.put(`/api/employees/${w.emp.id}`, { status: "terminated", last_working_day: "2026-10-26" });
+  assert.equal(no.status, 409); assert.equal(no.data.error, "protected"); assert.deepEqual(no.data.reasons, ["maternity"]);
+  assert.equal((await hr.c.put(`/api/employees/${w.emp.id}`, { status: "terminated", last_working_day: "2026-10-26", termination_reason: "قصير" })).status, 409);
+  const ok = await hr.c.put(`/api/employees/${w.emp.id}`, { status: "terminated", last_working_day: "2026-10-26", termination_reason: "انتهاء المشروع بقرار مكتوب من الإدارة (اختبار)" });
+  assert.equal(ok.status, 200, JSON.stringify(ok.data));
+  const log = t.db.prepare("SELECT after FROM audit_log WHERE action='employee.status' AND entity_id=? ORDER BY id DESC").get(String(w.emp.id));
+  assert.match(log.after, /termination_reason/);
+  // someone not protected: no reason asked
+  const m = await makePerson(t.base, admin, { emp_no: "W8", name_ar: "موظف عادي", gender: "male", join_date: "2022-01-10" }, "staff");
+  assert.equal((await hr.c.put(`/api/employees/${m.emp.id}`, { status: "terminated", last_working_day: "2026-10-26" })).status, 200);
+});
+
+test("Art. 70–71 settings: shifts at most 8 h with an hour's rest past 6 h; Ramadan at most 6 h; multipliers ≥ 1.25 / 1.5", async () => {
+  const sh = (d) => admin.put("/api/settings", { shifts: { 7: { start: "10:00", work_hours: d.w, break_min: d.b } } });
+  assert.equal((await sh({ w: 9, b: 60 })).status, 400);
+  assert.equal((await sh({ w: 7, b: 0 })).data.field, "shifts.7.break_min");
+  assert.equal((await sh({ w: 7, b: 60 })).status, 200);
+  assert.equal((await sh({ w: 6, b: 0 })).status, 200, "6 hours in a row is allowed");
+  await sh({ w: 7, b: 60 });
+  assert.equal((await admin.put("/api/settings", { ramadan_hours: 7 })).data.field, "ramadan_hours");
+  assert.equal((await admin.put("/api/settings", { ramadan_hours: 6 })).status, 200);
+  assert.equal((await hr.c.put("/api/settings/overtime", { overtime_rate_day: 1 })).data.field, "overtime_rate_day");
+  assert.equal((await hr.c.put("/api/settings/overtime", { overtime_rate_night: 1.25 })).data.field, "overtime_rate_night");
+  assert.equal((await hr.c.put("/api/settings/overtime", { overtime_rate_day: 1.25, overtime_rate_night: 1.5 })).status, 200);
+  // the default 10–5 / 10–6: same end times, with the hour's rest
+  const { SHIFT_DEFS } = await import("../server/shifts.mjs");
+  assert.deepEqual([SHIFT_DEFS[6].work_hours, SHIFT_DEFS[6].break_min, SHIFT_DEFS[7].work_hours, SHIFT_DEFS[7].break_min], [6, 60, 7, 60]);
+});

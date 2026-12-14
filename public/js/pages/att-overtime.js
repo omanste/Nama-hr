@@ -16,8 +16,8 @@ export async function render(el, _p, { me, query }) {
   const csv = h("a", { class: "btn", href: "#" }, "⬇ ", t("download_excel"));
   const out = h("div");
 
-  const day = h("input", { type: "number", min: "1", max: "5", step: "0.05", inputmode: "decimal", value: settings.overtime_rate_day ?? 1.25 });
-  const night = h("input", { type: "number", min: "1", max: "5", step: "0.05", inputmode: "decimal", value: settings.overtime_rate_night ?? 1.5 });
+  const day = h("input", { type: "number", min: "1.25", max: "5", step: "0.05", inputmode: "decimal", value: settings.overtime_rate_day ?? 1.25 });
+  const night = h("input", { type: "number", min: "1.5", max: "5", step: "0.05", inputmode: "decimal", value: settings.overtime_rate_night ?? 1.5 });
   const nightStart = h("input", { type: "time", value: settings.overtime_night_start || "21:00" });
   const rates = h("section", { class: "card" }, h("h2", null, t("ot_rates")), h("p", { class: "sub" }, t("ot_rates_hint")),
     mayRates
@@ -51,6 +51,7 @@ export async function render(el, _p, { me, query }) {
           h("tbody", null, r.rows.map((x) => h("tr", null,
             h("td", null, nm(x.employee), h("div", { class: "muted" }, x.employee.emp_no)),
             h("td", null, h("a", { href: `#/leave/${x.id}` }, dmy(x.date)), h("div", { class: "muted" }, `${x.from}–${x.to}`), x.off_day ? h("div", { class: "muted" }, t("ot_off_day")) : null,
+              x.unused_comp ? h("div", { class: "badge b-pending" }, t("ot_unused_comp")) : null,
               x.over_12h ? h("div", { class: "badge b-rejected", title: t("ot_over12_hint") }, t("ot_over12", { n: (x.day_span_min / 60).toFixed(1) })) : null),
             h("td", { class: "num" }, hrs(x.day_min), h("div", { class: "muted" }, `×${x.rates.day}`)),
             h("td", { class: "num" }, hrs(x.night_min), h("div", { class: "muted" }, `×${x.rates.night}`)),

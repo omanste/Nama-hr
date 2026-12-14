@@ -21,23 +21,24 @@ export function tripSettingsCard() {
 function draw(card, d) {
   const r = d.rules, ro = !d.editable;
   const chainIn = sw("chain_inside_ceo", r.chain.inside_ceo, ro), chainOut = sw("chain_outside_ceo", r.chain.outside_ceo, ro);
-  const opt = Object.fromEntries(["leave", "pay", "none"].map((k) => [k, sw(`opt_${k}`, r.options[k], ro)]));
-  const def = select("default_option", ["leave", "pay", "none"].map((k) => [k, t("ck_" + k)]), r.default_option, { disabled: ro });
+  // Labour Law Art. 71–72: "no compensation" is not offered; rest days worked inside a trip always count (Art. 72)
+  const opt = Object.fromEntries(["leave", "pay"].map((k) => [k, sw(`opt_${k}`, r.options[k], ro)]));
+  const def = select("default_option", ["leave", "pay"].map((k) => [k, t("ck_" + k)]), r.default_option, { disabled: ro });
   const unit = select("leave_unit", [["days", t("ts_unit_days")], ["hours", t("ts_unit_hours")]], r.leave_unit, { disabled: ro });
   const months = h("input", { type: "number", name: "leave_valid_months", min: 0, max: 36, step: 1, value: r.leave_valid_months, disabled: ro, style: { maxWidth: "120px" } });
-  const rest = sw("rest_counts", r.rest_counts, ro), auto = sw("auto_accept", r.auto_accept, ro);
+  const auto = sw("auto_accept", r.auto_accept, ro);
   const checkin = select("checkin_required", [["no", t("ts_checkin_no")], ["yes", t("ts_checkin_yes")]], r.checkin_required ? "yes" : "no", { disabled: ro });
   const limit = h("input", { type: "number", name: "pay_limit", min: 0, step: "0.001", inputmode: "decimal", value: r.pay_limit, disabled: ro, style: { maxWidth: "160px" } });
   const limitBy = select("pay_limit_approver", [["chairman", t("role_chairman")], ["ceo", t("role_ceo")]], r.pay_limit_approver, { disabled: ro });
   const who = {};
   const decRows = ["inside", "outside", "overtime"].map((c) => h("tr", null, h("th", { scope: "row" }, t("ts_case_" + c)),
-    ...["leave", "pay", "none"].map((k) => { who[`${c}.${k}`] = select(`dec_${c}_${k}`, d.choices[k].map((v) => [v, t((k === "pay" ? "ts_prop_" : "ts_who_") + v)]), r.deciders[c][k], { disabled: ro, "aria-label": `${t("ts_case_" + c)} · ${t("ck_" + k)}` }); return h("td", { "data-label": t("ck_" + k) }, who[`${c}.${k}`]); })));
+    ...["leave", "pay"].map((k) => { who[`${c}.${k}`] = select(`dec_${c}_${k}`, d.choices[k].map((v) => [v, t((k === "pay" ? "ts_prop_" : "ts_who_") + v)]), r.deciders[c][k], { disabled: ro, "aria-label": `${t("ts_case_" + c)} · ${t("ck_" + k)}` }); return h("td", { "data-label": t("ck_" + k) }, who[`${c}.${k}`]); })));
   const err = h("div", { class: "form-error" });
   const save = h("button", { class: "btn primary", type: "button", onclick: async () => {
     err.textContent = "";
-    const body = { chain: { inside_ceo: chainIn.checked, outside_ceo: chainOut.checked }, options: Object.fromEntries(Object.entries(opt).map(([k, b]) => [k, b.checked])), default_option: def.value,
-      leave_unit: unit.value, leave_valid_months: Number(months.value), rest_counts: rest.checked, checkin_required: checkin.value === "yes", auto_accept: auto.checked, pay_limit: Number(limit.value || 0), pay_limit_approver: limitBy.value,
-      deciders: Object.fromEntries(["inside", "outside", "overtime"].map((c) => [c, Object.fromEntries(["leave", "pay", "none"].map((k) => [k, who[`${c}.${k}`].value]))])) };
+    const body = { chain: { inside_ceo: chainIn.checked, outside_ceo: chainOut.checked }, options: { ...Object.fromEntries(Object.entries(opt).map(([k, b]) => [k, b.checked])), none: false }, default_option: def.value,
+      leave_unit: unit.value, leave_valid_months: Number(months.value), checkin_required: checkin.value === "yes", auto_accept: auto.checked, pay_limit: Number(limit.value || 0), pay_limit_approver: limitBy.value,
+      deciders: Object.fromEntries(["inside", "outside", "overtime"].map((c) => [c, Object.fromEntries(["leave", "pay"].map((k) => [k, who[`${c}.${k}`].value]))])) };
     try { const o = await api.put("/api/settings/trips", body); toast(o.changed.length ? t("saved") : t("ts_nothing")); card.classList.remove("dirty"); card.querySelector(".st-dirty")?.remove(); draw(card, await api.get("/api/settings/trips")); }
     catch (e) { err.textContent = errText(e); }
   } }, t("save"));
@@ -46,13 +47,13 @@ function draw(card, d) {
     ro ? h("p", { class: "note" }, t("ts_view_only")) : null,
     sub("ts_chain"), h("p", { class: "sub" }, t("ts_chain_hint")),
     h("div", { class: "verify-list" }, swRow(chainIn, t("ts_chain_inside"), t("ts_chain_base")), swRow(chainOut, t("ts_chain_outside"), t("ts_chain_base"))),
-    sub("ts_options"), h("div", { class: "verify-list" }, swRow(opt.pay, t("ck_pay")), swRow(opt.leave, t("ck_leave")), swRow(opt.none, t("ck_none"))),
+    sub("ts_options"), h("div", { class: "verify-list" }, swRow(opt.pay, t("ck_pay")), swRow(opt.leave, t("ck_leave"))), h("p", { class: "sub" }, t("ts_no_none")),
     h("div", { class: "fields" }, field(t("ts_default"), def)),
     sub("ts_deciders"), h("p", { class: "sub" }, t("ts_deciders_hint")),
-    h("div", { class: "table-wrap" }, h("table", { class: "ts-table" }, h("thead", null, h("tr", null, h("th", null, ""), ...["leave", "pay", "none"].map((k) => h("th", null, t("ck_" + k))))), h("tbody", null, decRows))),
+    h("div", { class: "table-wrap" }, h("table", { class: "ts-table" }, h("thead", null, h("tr", null, h("th", null, ""), ...["leave", "pay"].map((k) => h("th", null, t("ck_" + k))))), h("tbody", null, decRows))),
     h("div", { class: "fields" }, field(t("ts_limit"), limit, { hint: t("ts_limit_hint") }), field(t("ts_limit_by"), limitBy)),
     sub("ts_leave"), h("div", { class: "fields" }, field(t("ts_unit"), unit), field(t("ts_months"), months, { hint: t("ts_months_hint") })),
-    sub("ts_trip"), h("div", { class: "verify-list" }, swRow(rest, t("ts_rest"), t("ts_rest_hint")), swRow(auto, t("ts_auto"), t("ts_auto_hint"))),
+    sub("ts_trip"), h("div", { class: "verify-list" }, h("p", { class: "sub" }, t("ts_rest_always")), swRow(auto, t("ts_auto"), t("ts_auto_hint"))),
     h("div", { class: "fields" }, field(t("ts_checkin"), checkin)),
     sub("allow_rates"), h("p", null, t("allow_day_rate"), ": ", h("b", null, `${Number(d.rates.day).toFixed(3)} ${t("omr")}`), " · ", t("allow_night_rate"), ": ", h("b", null, `${Number(d.rates.night).toFixed(3)} ${t("omr")}`),
       " · ", h("a", { href: "#/attendance/allowances" }, t("ts_rates_link"))),

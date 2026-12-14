@@ -1,5 +1,6 @@
 /* Work schedules (attendance policy §3), Sunday–Thursday; in Ramadan the day is shorter (6 hours by default, no break). */
 import { getSetting } from "./db.mjs";
+import { isJuvenile, JUVENILE } from "./law.mjs";
 
 /* Shifts (Admin › Settings › Shifts) — exactly three are offered:
  *   5 Flexible (the default): arrive 08:30–09:15 (on time), the day ends work hours + break after the arrival
@@ -27,11 +28,15 @@ export const SELF_SHIFTS = []; // staff don't choose their shift: HR / Admin ass
 export const SHIFT_DEFAULTS = { 1: ["08:30", "17:30"], 2: ["09:00", "18:00"], 3: ["10:00", "17:00"], 4: ["10:00", "18:00"] };
 export const SHIFT_DEFS = {
   5: { kind: "flex", start: "08:30", end: "17:30", flex_from: "08:30", flex_to: "09:15", work_hours: 8, break_min: 60 },
-  6: { kind: "late_start", start: "10:00", flex_from: null, flex_to: null, work_hours: 7, break_min: 0 },
-  7: { kind: "late_start", start: "10:00", flex_from: null, flex_to: null, work_hours: 8, break_min: 0 },
+  // Labour Law Art. 70: at most 8 actual hours, an hour's rest not counted, no more than 6 hours in a row — 10–5 and
+  // 10–6 keep their end times with a 1-hour break (the owner's decision, 2026-12-15)
+  6: { kind: "late_start", start: "10:00", flex_from: null, flex_to: null, work_hours: 6, break_min: 60 },
+  7: { kind: "late_start", start: "10:00", flex_from: null, flex_to: null, work_hours: 7, break_min: 60 },
   8: { kind: "hours_only", start: null, flex_from: null, flex_to: null, work_hours: 8, break_min: 60, window_from: "06:00", window_to: "22:00" },
 };
 export const REST_DAYS = [5, 6]; // Friday, Saturday
+/** Labour Law Art. 70: the most actual work hours a day, the most in a row, and the rest that must break a longer day. */
+export const LAW_DAY = { max_hours: 8, max_in_row: 6, min_break: 60, ramadan_max: 6 };
 const hm = (s) => { const [h, m] = String(s).split(":").map(Number); return h * 60 + m; };
 
 /** The older shifts' times (for past attendance and the older tests). */
@@ -76,8 +81,19 @@ export function shiftFor(db, emp, date, inMin = null, opts = {}) {
   const no = shiftOn(db, emp, date);
   // exempt that day: the Flexible shift's times (so nothing breaks), marked exempt — the day isn't judged
   if (no === EXEMPT_SHIFT) return { ...shiftForNo(db, FLEX_SHIFT, date, inMin, opts), exempt: true, no: EXEMPT_SHIFT };
-  const sh = shiftForNo(db, no, date, inMin, opts);
-  return withNursing(sh, nursingOn(db, emp, date));
+  const sh = withNursing(shiftForNo(db, no, date, inMin, opts), nursingOn(db, emp, date));
+  return withJuvenile(sh, juvenileOn(db, emp, date));
+}
+/** Labour Law Art. 99: a worker under 18 works at most 6 actual hours a day (the day ends earlier). */
+export function juvenileOn(db, emp, date) {
+  if (!emp || !emp.id || !date) return false;
+  const e = "dob" in emp ? emp : db.prepare("SELECT dob FROM employees WHERE id=?").get(emp.id);
+  return !!e && isJuvenile(e.dob, date);
+}
+function withJuvenile(sh, on) {
+  const max = JUVENILE.max_hours * 60;
+  if (!on || sh.expected <= max) return on ? { ...sh, juvenile: true } : sh;
+  return { ...sh, end: sh.end - (sh.expected - max), expected: max, juvenile: true };
 }
 
 /** Oman Labour Law Art. 76: a nursing mother has 1 hour a day, counted as working time, for the year after her maternity

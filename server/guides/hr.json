@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.51",
+ "version": "1.52",
  "updated": "2026-12-15",
- "hash": "952a33b7dc14ff7b",
+ "hash": "e904701af0210a03",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "ورديات بساعة راحة، لا «بلا تعويض»، صرف الإجازة البديلة غير المستخدمة، الأحداث وإنهاء الخدمة المحمي (قانون العمل)",
+   "en": "Shifts with a 1-hour break, no \"no compensation\", unused replacement leave paid, juveniles and protected termination (Labour Law)"
+  },
   {
    "ar": "قانون العمل: أجر يوم الراحة، سقف 12 ساعة، شروط العقد، ساعة الرضاعة",
    "en": "Labour Law: rest-day pay, 12-hour day, contract terms, nursing hour"
@@ -31,10 +35,6 @@
   {
    "ar": "واتساب والبريد: بريد الموارد البشرية والقناة لكل رسالة وإرسال بالبريد",
    "en": "WhatsApp & E-mail: the HR mailbox, the channel for each message, Send by e-mail"
-  },
-  {
-   "ar": "الختم يظهر مرة واحدة في صفحة توقيع الإدارة",
-   "en": "Contract stamp appears once, on the management signature page"
   }
  ],
  "intro": [
@@ -1072,8 +1072,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "افتح الملف لتعديل أي قسم أو ضبط الرصيد («تعيين الرصيد إلى» عدد أيام). في بطاقة «الوظيفة» اختر المدير المباشر والوردية: المرن (حضور 08:30–09:15، الانصراف بعد 9 ساعات)، أو 10–5 (من 10:00، الانصراف بعد 7 ساعات)، أو 10–6 (من 10:00، الانصراف بعد 8 ساعات)؛ في هذين الحضور قبل 10:00 يُحتسب 10:00، والتأخير يُحسب من 10:00 والانصراف يتأخر معه، ولا استراحة. يسري تغيير الوردية من اليوم التالي. سجّل الجنس لكل موظف (يحدد ظهور إجازة الأمومة أو الأبوة). الرقم الوظيفي بصيغة NAMA-007.",
-        "en": "Open a profile to edit any section or set the balance (“Set balance to” N days). On the “Job” card choose the direct manager and the shift: Flexible (in 08:30–09:15, out 9 hours later), 10–5 (from 10:00, out 7 hours later) or 10–6 (from 10:00, out 8 hours later); on these two an arrival before 10:00 counts as 10:00, late counts from 10:00 and the check-out moves with it, and there is no break. A shift change applies from the next day. Record everyone's gender (it decides whether maternity or paternity leave shows). Staff IDs are written NAMA-007."
+        "ar": "افتح الملف لتعديل أي قسم أو ضبط الرصيد («تعيين الرصيد إلى» عدد أيام). في بطاقة «الوظيفة» اختر المدير المباشر والوردية: المرن (حضور 08:30–09:15، الانصراف بعد 9 ساعات)، أو 10–5 (من 10:00، 6 ساعات عمل وساعة راحة، الانصراف بعد 7 ساعات)، أو 10–6 (من 10:00، 7 ساعات عمل وساعة راحة، الانصراف بعد 8 ساعات)؛ في هذين الحضور قبل 10:00 يُحتسب 10:00، والتأخير يُحسب من 10:00 والانصراف يتأخر معه. في كل وردية ساعة راحة، والعمل لا يزيد على 8 ساعات (قانون العمل، المادة 70). يسري تغيير الوردية من اليوم التالي. سجّل الجنس لكل موظف (يحدد ظهور إجازة الأمومة أو الأبوة). الرقم الوظيفي بصيغة NAMA-007.",
+        "en": "Open a profile to edit any section or set the balance (“Set balance to” N days). On the “Job” card choose the direct manager and the shift: Flexible (in 08:30–09:15, out 9 hours later), 10–5 (from 10:00, 6 work hours + a 1-hour break, out 7 hours later) or 10–6 (from 10:00, 7 work hours + a 1-hour break, out 8 hours later); on these two an arrival before 10:00 counts as 10:00, late counts from 10:00 and the check-out moves with it. Every shift has an hour's rest and at most 8 work hours (Labour Law, Art. 70). A shift change applies from the next day. Record everyone's gender (it decides whether maternity or paternity leave shows). Staff IDs are written NAMA-007."
        }
       },
       {
@@ -1111,6 +1111,14 @@
        "text": {
         "ar": "ساعة الرضاعة (قانون العمل، المادة 76): بعد إجازة أمومة معتمدة تحصل الموظفة على ساعة يومياً لمدة سنة، لا تُحسب تأخيراً أو خروجاً مبكراً. في ملفها اختر «الحضور بعد بداية الدوام بساعة» أو «الخروج قبل نهايته بساعة»، و«ساعة الرضاعة حتى» فقط لولادة إجازتها ليست في البوابة.",
         "en": "The nursing hour (Labour Law, Art. 76): after an approved maternity leave the employee has 1 hour a day for a year, never counted as late or early. On her profile choose “Arrive an hour after the start” or “Leave an hour before the end”; “Nursing hour until” is only for a birth whose leave isn't in the portal."
+       },
+       "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الموظف دون 18 سنة (المواد 98–100): دوامه 6 ساعات عمل كحد أقصى، ولا يُسجَّل له عمل إضافي ولا عمل في يوم راحة أو عطلة. ولا يُرسل عقد لمن هو دون 15 سنة. وإنهاء خدمة موظفة في إجازة أمومة أو في سنة الرضاعة، أو موظف في إجازة مرضية، يطلب منك السبب القانوني مكتوباً، ويُحفظ في سجل النشاط (المادة 12).",
+        "en": "A worker under 18 (Art. 98–100) has at most 6 work hours a day, and no extra time or rest-day / holiday work is recorded for them; no contract can be sent to anyone under 15. Ending the service of a woman on maternity leave or in her nursing year, or of someone on sick leave, asks you for the lawful reason in writing, kept in the activity log (Art. 12)."
        },
        "small": true
       }
@@ -1199,8 +1207,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تغيّر الموارد البشرية الأسعار والمعاملات في أعلى الصفحة، ويحتفظ كل طلب بسعره عند اعتماده.",
-        "en": "HR changes the rates and multipliers at the top of the page; each request keeps the rate it was confirmed at."
+        "ar": "تغيّر الموارد البشرية الأسعار والمعاملات في أعلى الصفحة، ويحتفظ كل طلب بسعره عند اعتماده. ولا يقل المعامل عن ×1.25 نهاراً و×1.5 ليلاً (المادة 71)، وساعات رمضان بين 4 و6 ساعات يومياً (المادة 70). والإجازة البديلة غير المستخدمة حتى نهاية مدتها تظهر في التقرير «تُصرف أجراً».",
+        "en": "HR changes the rates and multipliers at the top of the page; each request keeps the rate it was confirmed at. The multipliers can't go below ×1.25 daytime and ×1.5 night (Art. 71), and Ramadan hours are 4–6 a day (Art. 70). Replacement leave not used by the end of its period shows in the report as “paid instead”."
        },
        "small": true
       }
@@ -1245,8 +1253,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "لأيام الراحة والعطل داخل الرحلة وللعمل الإضافي: يختار الموظف ما يفضّله، ويقرّر كل معتمد «كما طلب» أو بديلاً (لا رفض مجرّد). الإجازة البديلة تقرّرها الموارد البشرية وتُضاف للرصيد وتنتهي بعد المدة المحددة. الأجر: تقترح الموارد البشرية المبلغ ويعتمده الرئيس التنفيذي، وفوق الحد يعتمده رئيس مجلس الإدارة أيضاً؛ ولا يصل للحسابات إلا بعد ذلك.",
-        "en": "For rest days and holidays inside a trip, and for overtime: the employee states a preference and each approver decides “as requested” or an alternative (never a bare no). Replacement leave is HR's call; it is added to the balance and expires after the set period. Pay: HR proposes the amount and the CEO approves it, and above the limit the Chairman too; only then does it reach Accounts."
+        "ar": "لأيام الراحة والعطل داخل الرحلة وللعمل الإضافي: يختار الموظف ما يفضّله، ويقرّر كل معتمد «كما طلب» أو بديلاً — إجازة بديلة أو أجر؛ ولا يوجد «بلا تعويض» عن عمل تمّ (قانون العمل، المادتان 71–72: إن لم يتم العمل فارفض الطلب). الإجازة البديلة تقرّرها الموارد البشرية وتُضاف للرصيد، وما لا يُستخدم حتى نهاية المدة المحددة يُصرف أجراً بدلاً منه (يظهر في تقرير العمل الإضافي)، مع تذكير قبلها بأسبوع. وأيام الراحة داخل الرحلة تُحتسب دائماً. الأجر: تقترح الموارد البشرية المبلغ ويعتمده الرئيس التنفيذي، وفوق الحد يعتمده رئيس مجلس الإدارة أيضاً؛ ولا يصل للحسابات إلا بعد ذلك.",
+        "en": "For rest days and holidays inside a trip, and for overtime: the employee states a preference and each approver decides “as requested” or an alternative — replacement leave or pay; there is no “no compensation” for work done (Labour Law, Art. 71–72: if it didn't happen, reject the request). Replacement leave is HR's call; it is added to the balance, and what isn't used by the end of the set period is paid instead (it goes to the overtime report), with a reminder a week before. Rest days inside a trip always count. Pay: HR proposes the amount and the CEO approves it, and above the limit the Chairman too; only then does it reach Accounts."
        }
       },
       {

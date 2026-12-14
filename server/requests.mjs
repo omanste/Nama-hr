@@ -13,6 +13,7 @@ import { storeUpload } from "./files.mjs";
 import { blockedOverlap } from "./calendar.mjs";
 import { dayShift, isRestDay } from "./shifts.mjs";
 import { overtimeRates, longDay } from "./overtime.mjs";
+import { isJuvenile } from "./law.mjs";
 import { runLeaveReminders } from "./leave-remind.mjs";
 import { availableFor } from "./accrual.mjs";
 import { paSettings, ruleOn, monthUsage, reallocate, ledgerMinutes } from "./perm-allowance.mjs";
@@ -225,6 +226,7 @@ export function validateRequest(db, emp, body, today) {
     catch (e) { if (e instanceof RuleError) throw err(RULE_STATUS[e.code] || 409, e.code, e.message, e.field); throw e; }
   }
   if (type === "comp_day" && start > today) throw err(400, "invalid", "The worked day cannot be in the future", "date");
+  if (type === "comp_day" && isJuvenile(emp.dob, start)) throw err(403, "juvenile", "A worker under 18 can't work on a rest day or holiday (Labour Law, Art. 100)", "date");
 
   if (type === "comp_day") {
     if (db.prepare(`SELECT 1 FROM leave_requests WHERE employee_id=? AND type='comp_day' AND start_date=? AND status IN ${ACTIVE}`).get(emp.id, start))
@@ -325,6 +327,8 @@ export function missionAllowance(db, details) {
  * approver is told. v: {type, start_date, end_date, early_time, end_time, minutes, reason, details}. Returns the row. */
 export function fileForPerson(ctx, emp, byUserId, v) {
   const { db } = ctx;
+  // Labour Law Art. 100: no extra time for a worker under 18
+  if (v.type === "overtime" && isJuvenile(emp.dob, v.start_date)) throw err(403, "juvenile", "A worker under 18 can't work extra time (Labour Law, Art. 100)");
   if (v.type === "overtime") v = { ...v, details: { ...(v.details || {}), comp: overtimeComp(db, v.start_date) } }; // its compensation (Settings › Business trips & compensation)
   const route = routeFor(db, emp, ctx.today());
   const id = Number(db.prepare(`INSERT INTO leave_requests(employee_id,type,start_date,end_date,early_time,minutes,reason,status,approver_user_id,route_reason,created_by,created_at,end_time,details,alt_approver_user_id)

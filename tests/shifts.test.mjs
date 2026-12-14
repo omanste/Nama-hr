@@ -30,11 +30,11 @@ before(async () => {
 });
 after(async () => { await t.close(); });
 
-test("three shifts in Settings (Admin only): Flexible 08:30–09:15 + 8 h + 1 h break, 10–5 (7 h), 10–6 (8 h) with no break; new staff start on Flexible", async () => {
+test("three shifts in Settings (Admin only): Flexible 08:30–09:15 + 8 h + 1 h break, 10–5 (6 h + 1 h break), 10–6 (7 h + 1 h break) — Labour Law Art. 70; new staff start on Flexible", async () => {
   const sh = (await admin.get("/api/settings")).data.shifts;
   assert.deepEqual(Object.keys(sh), ["5", "6", "7", "8"]);
   assert.deepEqual([sh[5].flex_from, sh[5].flex_to, sh[5].work_hours, sh[5].break_min], ["08:30", "09:15", 8, 60]);
-  assert.deepEqual([sh[6].start, sh[6].work_hours, sh[6].break_min, sh[7].start, sh[7].work_hours, sh[7].break_min], ["10:00", 7, 0, "10:00", 8, 0]);
+  assert.deepEqual([sh[6].start, sh[6].work_hours, sh[6].break_min, sh[7].start, sh[7].work_hours, sh[7].break_min], ["10:00", 6, 60, "10:00", 7, 60]);
   assert.equal((await hr.c.put("/api/settings", { shifts: { 5: { flex_to: "09:30" } } })).status, 403);
   assert.equal((await admin.put("/api/settings", { shifts: { 5: { flex_to: "08:00" } } })).status, 400, "before the window opens");
   assert.equal((await admin.put("/api/settings", { shifts: { 9: { start: "08:00" } } })).status, 400);
@@ -73,7 +73,7 @@ test("Flexible: leaving before one's time is warned and counts as early exit; re
   assert.equal((await ci(s, "out")).data.early, 75);
 });
 
-test("10–5 and 10–6 (from the day after HR's change): out = arrival + 7 / 8 hours, late from 10:00, before 10:00 counts as 10:00", async () => {
+test("10–5 and 10–6 (from the day after HR's change): out = arrival + 7 / 8 hours (6 / 7 work + 1 h break), late from 10:00, before 10:00 counts as 10:00", async () => {
   at("2026-11-02", "10:20"); assert.equal((await ci(f5, "in")).data.expected_out, "17:20", "10–5: in 10:20 → out 17:20");
   at("2026-11-02", "17:20"); assert.equal((await ci(f5, "out")).data.early, 0, "leaving at 17:20 is on time");
   at("2026-11-02", "10:20"); assert.equal((await ci(f6, "in")).data.expected_out, "18:20", "10–6: in 10:20 → out 18:20");
@@ -97,8 +97,8 @@ test("the month by these rules: late, early, after hours, expected check-out, ho
   assert.deepEqual([d.summary.workDays, d.summary.onTime, d.summary.compliance, d.summary.absent], [5, 2, 40, 1], "5 Nov: no check-in");
   assert.equal(d.summary.worked, 8 * 60 + (9 * 60 - 60) + 9 * 60 + (7 * 60 + 45 - 60));
   const a = await sheet(f5, hr), b = await sheet(f6, hr);
-  assert.deepEqual([day(a, "2026-11-02").shift.no, day(a, "2026-11-02").late, day(a, "2026-11-02").early, day(a, "2026-11-02").expectedOut, day(a, "2026-11-02").worked], [6, 20, 0, 17 * 60 + 20, 7 * 60], "10–5: 20 minutes late, full 7 hours, no break");
-  assert.deepEqual([day(a, "2026-11-03").late, day(a, "2026-11-03").expectedOut, day(a, "2026-11-03").after, day(a, "2026-11-02").shift.brk], [0, 17 * 60, 30, 0]);
+  assert.deepEqual([day(a, "2026-11-02").shift.no, day(a, "2026-11-02").late, day(a, "2026-11-02").early, day(a, "2026-11-02").expectedOut, day(a, "2026-11-02").worked], [6, 20, 0, 17 * 60 + 20, 6 * 60], "10–5: 20 minutes late, full 6 work hours after the 1-hour break");
+  assert.deepEqual([day(a, "2026-11-03").late, day(a, "2026-11-03").expectedOut, day(a, "2026-11-03").after, day(a, "2026-11-02").shift.brk], [0, 17 * 60, 30, 60]);
   assert.deepEqual([day(b, "2026-11-03").late, day(b, "2026-11-03").early, day(b, "2026-11-03").expectedOut], [0, 0, 18 * 60], "in 09:40 counts as 10:00");
   assert.deepEqual([day(a, "2026-11-01").shift.no, day(a, "2026-11-01").late], [5, 45], "the day of the change: still Flexible (10:00 is 45 minutes late)");
   assert.deepEqual([day(b, "2026-11-02").shift.no, day(b, "2026-11-02").late, day(b, "2026-11-02").early, day(b, "2026-11-02").expectedOut], [7, 20, 50, 18 * 60 + 20]);

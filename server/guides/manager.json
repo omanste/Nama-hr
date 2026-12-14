@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.22",
+ "version": "1.23",
  "updated": "2026-12-15",
- "hash": "e4efd666a85d1f4f",
+ "hash": "daeaa0ccb0e21c37",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "لا خيار «بلا تعويض»؛ الإجازة البديلة غير المستخدمة تُصرف أجراً",
+   "en": "No \"no compensation\" option; unused replacement leave is paid"
+  },
   {
    "ar": "قانون العمل: العمل في يوم الراحة وسقف 12 ساعة",
    "en": "Labour Law: rest-day overtime and the 12-hour day"
@@ -31,10 +35,6 @@
   {
    "ar": "الدوام المرن الكامل: ساعات ناقصة بدلاً من التأخير",
    "en": "Fully flexible shift: short hours instead of late"
-  },
-  {
-   "ar": "أحداث اليوم أسفل التقويم",
-   "en": "A day's events under the calendar"
   }
  ],
  "intro": [
@@ -441,8 +441,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "عند الموافقة على رحلة فيها أيام راحة أو على عمل إضافي ترى «طلب الموظف» أعلى النافذة: «موافقة كما طلب» أو «تعويض مختلف» (إجازة بديلة بالأيام/الساعات، أجر بمبلغ مقترح، أو بلا تعويض مع سبب إلزامي)، أو «إعادة» للنقاش. رفض الطلب نفسه زر منفصل.",
-        "en": "When approving a trip with rest days, or overtime, you see the “Employee's preference” at the top: “Approve as requested” or “A different compensation” (replacement leave in days/hours, pay with a proposed amount, or none with a required reason), or “Return” to discuss. Rejecting the request itself is a separate button."
+        "ar": "عند الموافقة على رحلة فيها أيام راحة أو على عمل إضافي ترى «طلب الموظف» أعلى النافذة: «موافقة كما طلب» أو «تعويض مختلف» (إجازة بديلة بالأيام/الساعات، أو أجر بمبلغ مقترح)، أو «إعادة» للنقاش. لا يوجد «بلا تعويض»: العمل الذي تمّ يُعوَّض دائماً (قانون العمل، المادتان 71–72)، فإن لم يتم العمل فارفض الطلب. رفض الطلب نفسه زر منفصل.",
+        "en": "When approving a trip with rest days, or overtime, you see the “Employee's preference” at the top: “Approve as requested” or “A different compensation” (replacement leave in days/hours, or pay with a proposed amount), or “Return” to discuss. There is no “no compensation”: work done is always paid or given as time off (Labour Law, Art. 71–72); if it didn't happen, reject the request. Rejecting the request itself is a separate button."
        }
       },
       {
@@ -451,12 +451,12 @@
         "ar": [
          "الإجازة البديلة: الموارد البشرية",
          "الأجر: الموارد البشرية تقترح ← الرئيس التنفيذي يعتمد",
-         "بلا تعويض: المدير أو الموارد البشرية مع السبب"
+         "الإجازة البديلة غير المستخدمة حتى نهاية مدتها تُصرف أجراً"
         ],
         "en": [
          "Replacement leave: HR",
          "Pay: HR proposes → CEO approves",
-         "None: manager or HR, with the reason"
+         "Unused replacement leave is paid at the end of its period"
         ]
        }
       }

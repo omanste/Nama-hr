@@ -40,6 +40,15 @@ are the dates of each change on dev.
 - [Attendance · New feature] The nursing hour | ساعة الرضاعة
   After an approved maternity leave, the employee has one hour a day for a year, at the start or the end of the day as HR sets on her profile; it is counted as working time and never as late or early (Labour Law, Article 76) | بعد إجازة الأمومة المعتمدة للموظفة ساعة يومياً لمدة سنة، في أول الدوام أو آخره حسب ما تحدده الموارد البشرية في ملفها؛ تُحسب من ساعات العمل ولا تُعدّ تأخيراً أو خروجاً مبكراً (قانون العمل، المادة 76)
   key: law-nursing-hour
+- [Attendance · Change] Every shift has a 1-hour break; hours within the law | كل وردية فيها ساعة راحة؛ الساعات ضمن القانون
+  10–5 is now 6 work hours + a 1-hour break and 10–6 is 7 + 1 (the end times stay); Settings no longer accept more than 8 work hours, a day over 6 hours without an hour's break, Ramadan hours over 6, or overtime multipliers under ×1.25 day / ×1.5 night (Labour Law, Art. 70–71) | دوام 10–5 أصبح 6 ساعات عمل وساعة راحة و10–6 أصبح 7 وساعة (أوقات الانصراف كما هي)؛ ولم تعد الإعدادات تقبل أكثر من 8 ساعات عمل، أو يوماً فوق 6 ساعات بلا ساعة راحة، أو ساعات رمضان فوق 6، أو معامل عمل إضافي أقل من ×1.25 نهاراً و×1.5 ليلاً (قانون العمل، المادتان 70–71)
+  key: law-shift-hours
+- [Compensation · Change] Work done is always compensated | العمل الذي تمّ يُعوَّض دائماً
+  "No compensation" is gone for overtime and rest days inside a trip, rest days worked always count, and replacement leave not used by the end of its period is paid instead (it shows in the overtime report), with a reminder to the person and the manager a week before (Labour Law, Art. 71–72) | أُلغي خيار «بلا تعويض» للعمل الإضافي ولأيام الراحة داخل الرحلة، وأيام الراحة التي عُمل فيها تُحتسب دائماً، والإجازة البديلة غير المستخدمة حتى نهاية مدتها تُصرف أجراً (تظهر في تقرير العمل الإضافي) مع تذكير للموظف والمدير قبلها بأسبوع (قانون العمل، المادتان 71–72)
+  key: law-comp-always
+- [Staff · New feature] Juveniles and protected termination | الأحداث وإنهاء الخدمة المحمي
+  A worker under 18 has at most 6 work hours a day and can't be given extra time or rest-day work, and a contract can't be sent to anyone under 15 (Art. 98–100); ending the service of a woman on maternity leave or in her nursing year, or of someone on sick leave, asks HR for the lawful reason, which is logged (Art. 12) | الموظف دون 18 سنة دوامه 6 ساعات عمل كحد أقصى ولا يُكلَّف بعمل إضافي أو عمل في يوم الراحة، ولا يُرسل عقد لمن هو دون 15 سنة (المواد 98–100)؛ وإنهاء خدمة موظفة في إجازة الأمومة أو سنة الرضاعة، أو موظف في إجازة مرضية، يطلب من الموارد البشرية السبب القانوني ويُسجَّل (المادة 12)
+  key: law-juvenile-protected
 
 ## 2026-12-14
 - [Profiles · New feature] Recruitment and employment contracts without paper | التوظيف وعقود العمل بدون ورق

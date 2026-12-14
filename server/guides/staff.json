@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.31",
+ "version": "1.32",
  "updated": "2026-12-15",
- "hash": "ecf0d627d9e2607a",
+ "hash": "3ea7036e4dbf37e6",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "دوام 10–5 و10–6 فيه ساعة استراحة",
+   "en": "10–5 and 10–6 include a 1-hour break"
+  },
   {
    "ar": "إجازة الزواج لكل زواج؛ ساعة الرضاعة",
    "en": "Marriage leave for each marriage; the nursing hour"
@@ -31,10 +35,6 @@
   {
    "ar": "موظف جديد: فعّل حسابك وأكمل ملفك",
    "en": "New here: activate your account and complete your profile"
-  },
-  {
-   "ar": "الرئيس التنفيذي ورئيس مجلس الإدارة: وثائق الشركات عرضاً وتنزيلاً فقط",
-   "en": "CEO and Chairman: company documents, view and download only"
   }
  ],
  "intro": [],
@@ -382,14 +382,14 @@
        "items": {
         "ar": [
          "المرن · حضور 08:30–09:15، الانصراف بعد 9 ساعات (8 عمل + ساعة استراحة)",
-         "10–5 · من 10:00، الانصراف بعد 7 ساعات",
-         "10–6 · من 10:00، الانصراف بعد 8 ساعات",
+         "10–5 · من 10:00، الانصراف بعد 7 ساعات (6 عمل + ساعة استراحة)",
+         "10–6 · من 10:00، الانصراف بعد 8 ساعات (7 عمل + ساعة استراحة)",
          "دوام مرن كامل · بلا وقت بداية، 9 ساعات حضور في اليوم"
         ],
         "en": [
          "Flexible · in 08:30–09:15, out 9 hours later (8 work + 1 hour break)",
-         "10–5 · from 10:00, out 7 hours later",
-         "10–6 · from 10:00, out 8 hours later",
+         "10–5 · from 10:00, out 7 hours later (6 work + 1 hour break)",
+         "10–6 · from 10:00, out 8 hours later (7 work + 1 hour break)",
          "Fully flexible · no start time, 9 hours of presence a day"
         ]
        }
@@ -398,8 +398,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "في دوام 10–5 و10–6 الحضور قبل 10:00 يُحتسب 10:00، والحضور بعدها يُسجَّل تأخيراً لكن الانصراف يتأخر معه لتكمل ساعاتك (حضور 10:20 ← انصراف 17:20 في 10–5). ولا استراحة محتسبة فيهما.",
-        "en": "On 10–5 and 10–6 an arrival before 10:00 counts as 10:00; arriving later is recorded as late, but your check-out moves with it so you still work your hours (in 10:20 → out 17:20 on 10–5). They have no break."
+        "ar": "في دوام 10–5 و10–6 الحضور قبل 10:00 يُحتسب 10:00، والحضور بعدها يُسجَّل تأخيراً لكن الانصراف يتأخر معه لتكمل ساعاتك (حضور 10:20 ← انصراف 17:20 في 10–5). وفيهما ساعة استراحة محتسبة تلقائياً (قانون العمل، المادة 70).",
+        "en": "On 10–5 and 10–6 an arrival before 10:00 counts as 10:00; arriving later is recorded as late, but your check-out moves with it so you still work your hours (in 10:20 → out 17:20 on 10–5). Both include a one-hour break, counted automatically (Labour Law, Art. 70)."
        }
       },
       {

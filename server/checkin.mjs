@@ -10,6 +10,7 @@ import { send, sendRaw, readJson, readBody, HttpError } from "./http.mjs";
 import { isIsoDate, addDays, clockMin, TYPES } from "./leave.mjs";
 import { shiftFor, dayShift, isRestDay } from "./shifts.mjs";
 import { fileForPerson } from "./requests.mjs";
+import { isJuvenile } from "./law.mjs";
 import { audit } from "./audit.mjs";
 import { notify, hrTeam } from "./notify.mjs";
 import { storeUpload, MAX_FILE } from "./files.mjs";
@@ -462,7 +463,7 @@ export function registerCheckin(api, ctx) {
         body_ar: reason ? `السبب: ${reason}` : "راجع التسجيل واقبله أو لا تقبله", body_en: reason ? `Reason: ${reason}` : "Review it: accept it or not", link: "#/approvals" });
     }
     let extra = null;
-    if (lateOut) {
+    if (lateOut && !isJuvenile(emp.dob, today)) { // no extra time under 18 (Labour Law, Art. 100)
       const v = { start_date: today, end_date: today, early_time: pad2(shift.end), end_time: pad2(now), minutes: now - shift.end };
       if (open) { // they said "I'm still working": the request gets its end now
         db.prepare("UPDATE leave_requests SET end_time=?, minutes=?, reason=? WHERE id=?").run(v.end_time, v.minutes, extraReason, open.id);
@@ -523,6 +524,7 @@ export function registerCheckin(api, ctx) {
     if (!reason) throw bad("reason", "Say why you're staying after your working hours");
     const today = ctx.today(), last = db.prepare("SELECT kind FROM att_checkins WHERE employee_id=? AND substr(at,1,10)=? ORDER BY at DESC, id DESC LIMIT 1").get(emp.id, today);
     if (!last || last.kind !== "in") throw new HttpError(409, "not_checked_in", "You haven't checked in today");
+    if (isJuvenile(emp.dob, today)) throw new HttpError(403, "juvenile", "A worker under 18 can't work extra time (Labour Law, Art. 100)");
     const shift = dayShift(db, emp, today), open = openExtra(db, emp.id, today);
     const r = open
       ? (db.prepare("UPDATE leave_requests SET reason=? WHERE id=?").run(reason, open.id), db.prepare("SELECT * FROM leave_requests WHERE id=?").get(open.id))

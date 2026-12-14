@@ -38,7 +38,7 @@ export async function render(el, p, { can, me, query }) {
   const attStart = h("input", { type: "date", value: settings.attendance_start || "" });
   const rStart = h("input", { type: "date", value: settings.ramadan_start || "" });
   const rEnd = h("input", { type: "date", value: settings.ramadan_end || "" });
-  const rHours = select("ramadan_hours", [[5, "5"], [5.5, "5.5"], [6, "6"], [6.5, "6.5"], [7, "7"]], settings.ramadan_hours);
+  const rHours = select("ramadan_hours", [[4, "4"], [4.5, "4.5"], [5, "5"], [5.5, "5.5"], [6, "6"]], settings.ramadan_hours); // at most 6 (Labour Law, Art. 70)
   const hol = holidayEditor(settings.official_holidays || []);
   const pantrySwitch = h("input", { type: "checkbox", name: "pantry_daily_email", checked: settings.pantry_daily_email === true, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
   const orgSwitch = h("input", { type: "checkbox", name: "org_chart_staff", checked: settings.org_chart_staff === true, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
@@ -214,13 +214,13 @@ function shiftsCard(settings, save) {
   const blocks = [5, 6, 7, 8].map((n) => {
     const d = S[n] || {};
     if (n === 8) { // Fully flexible: work hours, break and the check-in safety window (no start time)
-      const r = rows[8] = { work_hours: nb("s8_work", d.work_hours ?? 8, { min: 1, max: 12, step: 0.25 }), break_min: nb("s8_break", d.break_min ?? 60, { min: 0, max: 180, step: 5 }),
+      const r = rows[8] = { work_hours: nb("s8_work", d.work_hours ?? 8, { min: 1, max: 8, step: 0.25 }), break_min: nb("s8_break", d.break_min ?? 60, { min: 0, max: 180, step: 5 }),
         window_from: tm("s8_win_from", d.window_from || "06:00"), window_to: tm("s8_win_to", d.window_to || "22:00") };
       return h("div", { class: "shift-def card" }, h("h3", null, t("shift_8")), h("p", { class: "sub" }, t("shift_8_hint")),
         h("div", { class: "fields" }, field(t("flex_hours"), r.work_hours), field(t("shift_break"), r.break_min),
           field(t("shift_window_from"), r.window_from), field(t("shift_window_to"), r.window_to, { hint: t("shift_window_hint") })));
     }
-    const r = rows[n] = { start: tm(`s${n}_start`, d.start), end: tm(`s${n}_end`, d.end), work_hours: nb(`s${n}_work`, d.work_hours, { min: 1, max: 12, step: 0.25 }), break_min: nb(`s${n}_break`, d.break_min, { min: 0, max: 180, step: 5 }) };
+    const r = rows[n] = { start: tm(`s${n}_start`, d.start), end: tm(`s${n}_end`, d.end), work_hours: nb(`s${n}_work`, d.work_hours, { min: 1, max: 8, step: 0.25 }), break_min: nb(`s${n}_break`, d.break_min, { min: 0, max: 180, step: 5 }) };
     if (n === 5) { r.flex_from = tm("s5_from", d.flex_from); r.flex_to = tm("s5_to", d.flex_to); }
     return h("div", { class: "shift-def card" }, h("h3", null, t(`shift_${n}`)), h("p", { class: "sub" }, t(`shift_${n}_hint`)),
       h("div", { class: "fields" },

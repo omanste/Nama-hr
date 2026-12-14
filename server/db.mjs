@@ -499,6 +499,26 @@ const MIGRATIONS = [
   // Oman Labour Law Art. 76: the nursing hour — which end of the day, and an end date HR sets for a birth not in the portal
   `ALTER TABLE employees ADD COLUMN nursing_when TEXT;
    ALTER TABLE employees ADD COLUMN nursing_until TEXT;`,
+  // Oman Labour Law Art. 70–71 (the owner's decision 2026-12-15): a saved shift over 6 hours with less than an hour's rest
+  // gets the hour, keeping its end time (10–5: 6 h + 1 h; 10–6: 7 h + 1 h); at most 8 hours; Ramadan at most 6 hours;
+  // overtime multipliers at least 1.25 (day) and 1.5 (night)
+  (db) => {
+    const get = (k) => { const r = db.prepare("SELECT value FROM settings WHERE key=?").get(k); if (!r) return undefined; try { return JSON.parse(r.value); } catch { return undefined; } };
+    const put = (k, v) => db.prepare("UPDATE settings SET value=? WHERE key=?").run(JSON.stringify(v), k);
+    const s = get("shifts");
+    if (s && typeof s === "object") {
+      for (const n of Object.keys(s)) {
+        const d = s[n]; if (!d || typeof d !== "object") continue;
+        let w = Number(d.work_hours) || 8, b = Number(d.break_min) || 0;
+        if (w > 6 && b < 60) { w = Math.max(1, w - (60 - b) / 60); b = 60; }
+        d.work_hours = Math.min(8, w); d.break_min = b;
+      }
+      put("shifts", s);
+    }
+    const rh = get("ramadan_hours"); if (typeof rh === "number" && rh > 6) put("ramadan_hours", 6);
+    const od = get("overtime_rate_day"); if (typeof od === "number" && od < 1.25) put("overtime_rate_day", 1.25);
+    const on = get("overtime_rate_night"); if (typeof on === "number" && on < 1.5) put("overtime_rate_night", 1.5);
+  },
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

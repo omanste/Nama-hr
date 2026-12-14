@@ -306,7 +306,9 @@ export function registerAdmin(api, ctx) {
     for (const k of ["overtime_rate_day", "overtime_rate_night"]) {
       if (!(k in b)) continue;
       const v = Number(b[k]);
-      if (!Number.isFinite(v) || v < 1 || v > 5) throw invalid(k, "Enter a multiplier from 1 to 5");
+      // Labour Law Art. 71: at least +25% for daytime hours and +50% for night hours
+      const min = k === "overtime_rate_day" ? 1.25 : 1.5;
+      if (!Number.isFinite(v) || v < min || v > 5) throw invalid(k, `Enter a multiplier from ${min} to 5 (Labour Law, Art. 71)`);
       out[k] = Math.round(v * 100) / 100;
     }
     if ("overtime_night_start" in b) {
@@ -333,7 +335,7 @@ export function registerAdmin(api, ctx) {
       const s1 = a in b ? b[a] : shiftTimes(db)[n].start, e1 = z in b ? b[z] : shiftTimes(db)[n].end;
       if (e1 <= s1) throw invalid(z, "the shift must end after it starts");
     }
-    if ("ramadan_hours" in b && !(typeof b.ramadan_hours === "number" && b.ramadan_hours >= 4 && b.ramadan_hours <= 8 && (b.ramadan_hours * 2) % 1 === 0)) throw invalid("ramadan_hours", "Ramadan hours must be 4–8");
+    if ("ramadan_hours" in b && !(typeof b.ramadan_hours === "number" && b.ramadan_hours >= 4 && b.ramadan_hours <= 6 && (b.ramadan_hours * 2) % 1 === 0)) throw invalid("ramadan_hours", "Ramadan hours must be 4–6 (Labour Law, Art. 70)");
     if ("attendance_start" in b && !isIsoDate(b.attendance_start)) throw invalid("attendance_start", "must be a date");
     if ("shift_self_select" in b && typeof b.shift_self_select !== "boolean") throw invalid("shift_self_select", "must be true or false");
     if ("org_chart_staff" in b && typeof b.org_chart_staff !== "boolean") throw invalid("org_chart_staff", "must be true or false");
@@ -407,8 +409,10 @@ export function registerAdmin(api, ctx) {
           for (const f of ["flex_from", "flex_to"]) if (!T.test(String(d[f]))) throw invalid(`shifts.${n}.${f}`, "time must be HH:MM");
           if (d.flex_to < d.flex_from) throw invalid(`shifts.${n}.flex_to`, "the latest on-time arrival can't be before the earliest");
         } else { d.flex_from = null; d.flex_to = null; }
-        if (!(typeof d.work_hours === "number" && d.work_hours >= 1 && d.work_hours <= 12 && (d.work_hours * 4) % 1 === 0)) throw invalid(`shifts.${n}.work_hours`, "work hours must be 1–12 (in quarter hours)");
+        // Labour Law Art. 70: at most 8 actual hours a day; over 6 hours, an hour's rest (not counted) breaks the day
+        if (!(typeof d.work_hours === "number" && d.work_hours >= 1 && d.work_hours <= 8 && (d.work_hours * 4) % 1 === 0)) throw invalid(`shifts.${n}.work_hours`, "Work hours must be 1–8 (Labour Law, Art. 70)");
         if (!(Number.isInteger(d.break_min) && d.break_min >= 0 && d.break_min <= 180)) throw invalid(`shifts.${n}.break_min`, "break must be 0–180 minutes");
+        if (d.work_hours > 6 && d.break_min < 60) throw invalid(`shifts.${n}.break_min`, "Over 6 hours of work needs a break of at least 60 minutes (Labour Law, Art. 70)");
         out[n] = { start: d.start, end: d.end ?? null, flex_from: d.flex_from, flex_to: d.flex_to, work_hours: d.work_hours, break_min: d.break_min, ...(d.kind === "hours_only" ? { window_from: d.window_from, window_to: d.window_to } : {}) };
       }
       const keep = (n) => ({ start: cur[n].start, end: cur[n].end ?? null, flex_from: cur[n].flex_from, flex_to: cur[n].flex_to, work_hours: cur[n].work_hours, break_min: cur[n].break_min,

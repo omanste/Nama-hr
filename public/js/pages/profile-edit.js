@@ -2,7 +2,7 @@ import { api } from "../api.js";
 import { relations, relationInput } from "../relation.js";
 import { t, nm, getLang, splitLangs, joinLangs, tx } from "../i18n.js";
 import { countryOptions, countryName } from "../countries.js";
-import { h, field, select, toast, errText, showFieldError, backLink, emailInput, saveWithExpiryCheck } from "../ui.js";
+import { h, field, select, toast, errText, showFieldError, backLink, emailInput, saveWithExpiryCheck, confirm } from "../ui.js";
 import { languagesEditor } from "../quals.js";
 import { jobTitles, jobPicker } from "../job-titles.js";
 
@@ -112,7 +112,17 @@ async function save(ev, form, isNew, e, langs) {
   if (data.job_id) data.job_id = Number(data.job_id); else if (!e.job_id) delete data.job_id; else data.job_id = null;
   const btn = form.querySelector("button[type=submit]"); btn.disabled = true;
   try {
-    const r = await saveWithExpiryCheck((ok) => (isNew ? api.post("/api/employees", { ...data, confirm_past: ok }) : api.put(`/api/employees/${e.id}`, { ...data, confirm_past: ok })));
+    const put = (extra) => saveWithExpiryCheck((ok) => (isNew ? api.post("/api/employees", { ...data, confirm_past: ok }) : api.put(`/api/employees/${e.id}`, { ...data, ...extra, confirm_past: ok })));
+    let r;
+    try { r = await put({}); }
+    catch (er) {
+      // Labour Law Art. 12: ending the contract of someone protected (maternity, nursing year, sick leave) needs the lawful reason
+      if (!er || er.error !== "protected") throw er;
+      const why = (er.reasons || []).map((k) => t("prot_" + k)).join("، ");
+      const reason = await confirm(`${t("prot_q")} ${why}.`, { input: t("prot_reason"), required: true, danger: true, okText: t("prot_ok") });
+      if (!reason) { btn.disabled = false; return; }
+      r = await put({ termination_reason: reason });
+    }
     toast(t("saved"));
     location.hash = isNew ? `#/staff/${r.employee.id}` : form.dataset.home || `#/staff/${r.employee.id}`;
   } catch (er) {

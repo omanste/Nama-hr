@@ -42,6 +42,10 @@ test("Settings › Business trips & compensation: Admin edits, HR views, each ch
   assert.equal(v.data.rules.default_option, "leave"); assert.equal(v.data.rules.leave_valid_months, 3); assert.equal(v.data.rules.chain.outside_ceo, true);
   assert.equal((await s.c.get("/api/settings/trips")).status, 403);
   assert.equal((await hr.c.put("/api/settings/trips", { pay_limit: 5 })).status, 403, "HR views only");
+  // Labour Law Art. 71–72: no "no compensation", and rest days inside a trip always count
+  assert.equal((await admin.put("/api/settings/trips", { options: { none: true } })).data.field, "options.none");
+  assert.equal((await admin.put("/api/settings/trips", { rest_counts: false })).data.field, "rest_counts");
+  assert.equal(v.data.rules.options.none, false); assert.equal(v.data.rules.rest_counts, true);
   const bad = await admin.put("/api/settings/trips", { options: { leave: false }, default_option: "leave" });
   assert.equal(bad.status, 400); assert.equal(bad.data.field, "default_option");
   const ok = await admin.put("/api/settings/trips", { pay_limit: 100, leave_valid_months: 2 });
@@ -61,8 +65,9 @@ test("a trip outside Oman: one request, manager → HR → CEO; the allowance pe
   let d = det(r.id);
   assert.equal(d.days, 7); assert.equal(d.nights, 6); assert.deepEqual(d.rest_days, ["2026-11-06", "2026-11-07"]);
   assert.equal(d.comp.needed, true); assert.equal(d.comp.pref.choice, "leave");
-  // not accepting the preference is never a bare "no": no compensation needs its reason
-  assert.equal((await mgr.c.post(`/api/requests/${r.id}/approve`, { comp: { kind: "none" } })).data.field, "comp_reason");
+  // never "no compensation" for work done (Labour Law Art. 71–72): if it didn't happen, the request is rejected
+  const none = await mgr.c.post(`/api/requests/${r.id}/approve`, { comp: { kind: "none", reason: "ضمن المهام" } });
+  assert.equal(none.status, 400); assert.equal(none.data.field, "comp"); assert.match(none.data.message, /Labour Law/);
   // overlapping dates refused
   assert.equal((await s.c.post("/api/requests", trip({ start: "2026-11-05", end: "2026-11-06" }))).status, 409);
   let a = await mgr.c.post(`/api/requests/${r.id}/approve`, { comp: { kind: "as_requested" } });
@@ -171,16 +176,25 @@ test("overtime: HR proposes the pay, the CEO approves it (the Chairman above the
   assert.equal((await ceo.c.post(`/api/requests/${o2.id}/comp`, { action: "approve" })).status, 403);
   assert.equal((await chair.c.post(`/api/requests/${o2.id}/comp`, { action: "reject" })).status, 400, "a reason to send it back");
   assert.equal((await chair.c.post(`/api/requests/${o2.id}/comp`, { action: "approve" })).data.stage, "final");
-  // replacement leave instead, in the hours or days set; it expires unused
-  const o3 = file();
-  await mgr.c.post(`/api/requests/${o3.id}/approve`, { comp: { kind: "none", reason: "ضمن المهام" } });
-  assert.equal(det(o3.id).comp.stage, "final", "none: the manager may decide");
+  // replacement leave instead, in the hours or days set; unused by its expiry, it is paid instead (Art. 71–72)
   const o4 = file();
   await mgr.c.post(`/api/requests/${o4.id}/approve`, {});
   await hr.c.post(`/api/requests/${o4.id}/comp`, { comp: { kind: "leave", qty: 0.5 } });
   assert.deepEqual(ledger(o4.id), [{ kind: "comp_credit", minutes: 240 }]);
-  assert.equal(runCompExpiry(t.app.ctx, "2027-03-01"), 2, "the trip's 2 days and this half day, unused");
+  const exp = det(o4.id).comp.final.expires;
+  // a week before: the person and the manager are reminded (once)
+  const before = t.db.prepare("SELECT count(*) n FROM notifications").get().n;
+  const early = runCompExpiry(t.app.ctx, new Date(Date.parse(exp) - 5 * 864e5).toISOString().slice(0, 10));
+  assert.ok(det(o4.id).comp.expiry_reminded); assert.ok(t.db.prepare("SELECT count(*) n FROM notifications").get().n > before);
+  assert.equal(early + runCompExpiry(t.app.ctx, "2027-03-01"), 2, "the trip's 2 days and this half day, unused");
   assert.equal(ledger(o4.id).reduce((a, x) => a + x.minutes, 0), 0);
+  assert.equal(det(o4.id).comp.expired.to_pay, true);
+  // … and it reaches Accounts in the overtime report of the month it expired
+  const months = [...new Set(t.db.prepare("SELECT details FROM leave_requests WHERE details LIKE '%\"to_pay\":true%'").all().map((x) => JSON.parse(x.details).comp.expired.date.slice(0, 7)))];
+  const otRep = (await Promise.all(months.map((m) => acc.c.get(`/api/reports/overtime?month=${m}`)))).flatMap((x) => x.data.rows);
+  const row = otRep.find((x) => x.id === o4.id);
+  assert.ok(row && row.unused_comp); assert.equal(row.minutes, 180, "all of the 3 h, unused"); assert.ok(row.paid_min >= 180);
+  assert.ok(otRep.some((x) => x.unused_comp && x.type === "trip" && x.paid_min === 960), "the trip's 2 rest days: 2 daily basic wages");
   await admin.put("/api/settings/trips", { pay_limit: 0 });
 });
 

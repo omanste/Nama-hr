@@ -12,7 +12,8 @@ import { tempPassword, hashPassword } from "./auth.mjs";
 import { toCountryCode } from "../public/js/countries.js";
 import { permissionSummary } from "./permissions.mjs";
 import { rerouteFallbacks, rerouteFor } from "./requests.mjs";
-import { SHIFTS, SELF_SHIFTS, EXEMPT_SHIFT, HOURS_SHIFT, defaultShiftNo, shiftOn } from "./shifts.mjs";
+import { SHIFTS, SELF_SHIFTS, EXEMPT_SHIFT, HOURS_SHIFT, defaultShiftNo, shiftOn, nursingOn } from "./shifts.mjs";
+import { protectedNow } from "./law.mjs";
 import { PHONE_FIELDS, cleanPhone, cleanRelation } from "./phone.mjs";
 import { recordSelfChange, pendingChangesOf } from "./profile-changes.mjs";
 import { removeUpload } from "./files.mjs";
@@ -379,7 +380,18 @@ export function registerEmployees(api, ctx) {
     need(req.sess, "employee.edit");
     const cur = getEmployee(db, req.params.id);
     if (!cur) throw new HttpError(404, "not_found", "Employee not found");
-    const values = cleanEmployee(db, await readJson(req), cur, { today: ctx.today(), form: true });
+    const body = await readJson(req);
+    const values = cleanEmployee(db, body, cur, { today: ctx.today(), form: true });
+    // Labour Law Art. 12: ending the contract of a woman on maternity leave or in her nursing year, or of someone on sick
+    // leave, can be arbitrary dismissal — it needs HR's written reason (kept in the activity log)
+    let terminationReason = null;
+    if (values.status === "terminated" && cur.status !== "terminated") {
+      const why = protectedNow(db, cur.id, ctx.today());
+      if (nursingOn(db, cur, ctx.today())) why.push("nursing");
+      terminationReason = String(body.termination_reason || "").trim().slice(0, 1000) || null;
+      if (why.length && (!terminationReason || terminationReason.length < 10))
+        throw Object.assign(new HttpError(409, "protected", "This person is protected by the Labour Law (Art. 12) — write the lawful reason for ending the contract"), { field: "termination_reason", extra: { reasons: why } });
+    }
     // "Exempt from attendance" (the last Shift choice): set or removed by HR (the HR Manager) and Admin only
     if ("shift" in values && Number(values.shift) !== Number(cur.shift) && (Number(values.shift) === EXEMPT_SHIFT || Number(cur.shift) === EXEMPT_SHIFT)
       && !["hr", "admin"].includes(req.sess.user.role)) throw new HttpError(403, "forbidden", "Only the HR Manager or Admin can set or remove Exempt from attendance");
@@ -414,7 +426,7 @@ export function registerEmployees(api, ctx) {
         postLedger(db, e, { kind: "annual_credit", minutes: ANNUAL, date: today, yearStart: yearStartFor(e, today), note: "Yearly entitlement", by: req.sess.user.id });
       }
       audit(db, req.sess.user.id, "employee.update", "employee", e.id, cur, e);
-      if (e.status !== cur.status) audit(db, req.sess.user.id, "employee.status", "employee", e.id, { status: cur.status }, { status: e.status, last_working_day: e.last_working_day || null });
+      if (e.status !== cur.status) audit(db, req.sess.user.id, "employee.status", "employee", e.id, { status: cur.status }, { status: e.status, last_working_day: e.last_working_day || null, ...(terminationReason ? { termination_reason: terminationReason } : {}) });
       return e;
     });
     // a new direct manager: their waiting requests go to them

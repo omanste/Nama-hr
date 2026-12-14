@@ -1,3 +1,4 @@
+import { ageOn, JUVENILE } from "./law.mjs";
 /* The employment contract's fields: what each {{placeholder}} of the approved template holds, in Arabic and English.
  *
  * Three kinds of field:
@@ -201,6 +202,10 @@ export function lawChecks(c) {
   if (n("notice_days") && n("notice_days") < LAW_LIMITS.notice_min) law.push({ key: "notice_days", art: 38, code: "notice_min" });
   if (n("annual_leave_days") && n("annual_leave_days") < LAW_LIMITS.annual_min) law.push({ key: "annual_leave_days", art: 78, code: "annual_min" });
   if (c.contract_type === "fixed" && n("nonrenewal_notice_days") && n("nonrenewal_notice_days") < LAW_LIMITS.nonrenewal_min) law.push({ key: "nonrenewal_notice_days", art: 36, code: "nonrenewal_min" });
+  // Art. 98–100: no work under 15; under 18 a juvenile — at most 6 hours, no night, no extra time
+  const age = ageOn(((c.fields || {}).person || {}).dob, c.start_date || new Date().toISOString().slice(0, 10));
+  if (age !== null && age < JUVENILE.min_age) law.push({ key: "dob", art: 98, code: "under_15" });
+  else if (age !== null && age < JUVENILE.adult) warnings.push({ key: "dob", art: 99, code: "juvenile" });
   // a fixed-term contract: at most 5 years, renewals included (from the first contract); longer, it counts as unlimited
   const from = t.service_from || c.start_date;
   if (c.contract_type === "fixed" && from && c.end_date) {

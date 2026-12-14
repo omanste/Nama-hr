@@ -8,10 +8,11 @@
  *
  * Compensation (an overtime request, a trip's rest days / holidays): the employee says what they would like (a request,
  * not a decision); each approver approves it as asked or picks another compensation (replacement leave with days / hours,
- * overtime pay with an amount, or none with a reason) — never a bare "no". Who makes the final decision is set in
+ * or overtime pay with an amount) — never a bare "no", and never "no compensation" for work done (Labour Law Art. 71–72:
+ * if the extra time didn't happen, the request is rejected; "none" survives only on old records). Who makes the final decision is set in
  * Settings › Business trips & compensation: replacement leave (HR), overtime pay (HR proposes the amount, the CEO
- * approves it; over a limit the Chairman too — only then does Accounts see it), no compensation (manager or HR, with a
- * reason). Every step is kept on the request: who, when, what, the amount or days, and why.
+ * approves it; over a limit the Chairman too — only then does Accounts see it). Replacement leave not used by its expiry
+ * date is paid instead (it goes to the overtime report), with a reminder a week before. Every step is kept on the request: who, when, what, the amount or days, and why.
  *
  * Settings apply to new requests: each request keeps a copy of the rules it was submitted under. */
 import { nowIso, tx, getSetting, setSetting } from "./db.mjs";
@@ -39,7 +40,8 @@ const caseDeciders = () => ({ leave: "hr", pay: "hr", none: "manager_or_hr" });
 export const TRIP_DEFAULTS = {
   chain: { inside_ceo: false, outside_ceo: true },
   deciders: { inside: caseDeciders(), outside: caseDeciders(), overtime: caseDeciders() },
-  options: { leave: true, pay: true, none: true },
+  // Labour Law Art. 71–72: work done is always paid or given as time off — "none" stays only for old records
+  options: { leave: true, pay: true, none: false },
   default_option: "leave",
   leave_unit: "days",
   leave_valid_months: 3,
@@ -56,7 +58,10 @@ export function tripRules(db) {
   if (s.chain) Object.assign(r.chain, s.chain);
   if (s.options) Object.assign(r.options, s.options);
   if (s.deciders) for (const c of CASES) Object.assign(r.deciders[c], s.deciders[c] || {});
-  for (const k of ["default_option", "leave_unit", "leave_valid_months", "rest_counts", "checkin_required", "auto_accept", "pay_limit", "pay_limit_approver"]) if (s[k] !== undefined) r[k] = s[k];
+  for (const k of ["default_option", "leave_unit", "leave_valid_months", "checkin_required", "auto_accept", "pay_limit", "pay_limit_approver"]) if (s[k] !== undefined) r[k] = s[k];
+  // Labour Law Art. 71–72: no "no compensation" for work done; rest days inside a trip always count (old saved values ignored)
+  r.options.none = false; r.rest_counts = true;
+  if (!r.options[r.default_option]) r.default_option = r.options.leave ? "leave" : "pay";
   return r;
 }
 
@@ -71,6 +76,7 @@ function validateRules(b) {
   const bool = (v, field) => { if (typeof v !== "boolean") throw err(400, "invalid", "Choose on or off", field); return v; };
   if (b.chain) for (const k of ["inside_ceo", "outside_ceo"]) if (k in b.chain) r.chain[k] = bool(b.chain[k], `chain.${k}`);
   if (b.options) for (const k of KINDS) if (k in b.options) r.options[k] = bool(b.options[k], `options.${k}`);
+  if (r.options.none) throw err(400, "invalid", "Work done is always paid or given as time off (Labour Law, Art. 71–72)", "options.none");
   if (!KINDS.some((k) => r.options[k])) throw err(400, "invalid", "Keep at least one compensation option on", "options");
   if (b.deciders) for (const c of CASES) for (const k of KINDS) {
     const v = b.deciders[c] && b.deciders[c][k];
@@ -82,7 +88,8 @@ function validateRules(b) {
   if (!r.options[r.default_option]) throw err(400, "invalid", "The default option must be one that is on", "default_option");
   if ("leave_unit" in b) { if (!["days", "hours"].includes(b.leave_unit)) throw err(400, "invalid", "Choose days or hours", "leave_unit"); r.leave_unit = b.leave_unit; }
   if ("leave_valid_months" in b) { const n = Number(b.leave_valid_months); if (!Number.isInteger(n) || n < 0 || n > 36) throw err(400, "invalid", "Enter 0 to 36 months", "leave_valid_months"); r.leave_valid_months = n; }
-  for (const k of ["rest_counts", "checkin_required", "auto_accept"]) if (k in b) r[k] = bool(b[k], k);
+  for (const k of ["checkin_required", "auto_accept"]) if (k in b) r[k] = bool(b[k], k);
+  if ("rest_counts" in b && b.rest_counts !== true) throw err(400, "invalid", "Rest days worked inside a trip are always compensated (Labour Law, Art. 72)", "rest_counts");
   if ("pay_limit" in b) { const n = Number(b.pay_limit); if (!Number.isFinite(n) || n < 0 || n > 1000000) throw err(400, "invalid", "Enter an amount from 0 (no limit)", "pay_limit"); r.pay_limit = round3(n); }
   if ("pay_limit_approver" in b) { if (!["chairman", "ceo"].includes(b.pay_limit_approver)) throw err(400, "invalid", "Choose who gives the second approval", "pay_limit_approver"); r.pay_limit_approver = b.pay_limit_approver; }
   return r;
@@ -194,6 +201,8 @@ export function readChoice(comp, c, { needAmount = false } = {}) {
     kind = comp.pref.choice; asRequested = true;
   }
   if (!KINDS.includes(kind)) throw err(400, "invalid", "Choose the compensation", "comp");
+  // Labour Law Art. 71–72: if the extra time didn't happen, reject the request instead
+  if (kind === "none") throw err(400, "invalid", "Work done is paid or given as time off (Labour Law, Art. 71–72) — if it didn't happen, reject the request", "comp");
   if (!comp.rules.options[kind]) throw err(400, "invalid", "This compensation isn't offered", "comp");
   const reason = String(c.reason || "").trim().slice(0, 500) || null;
   const out = { kind, as_requested: asRequested, reason };
@@ -332,14 +341,27 @@ export function acceptTripCheckins(db, r, byUserId) {
 export const releaseTripCheckins = (db, r) => db.prepare("UPDATE att_checkins SET trip_request_id=NULL WHERE trip_request_id=? AND (approval='pending' OR flag_status='open')").run(r.id);
 
 // ---------------------------------------------------------------- replacement leave that expires
-/** Replacement leave not used by its expiry date is withdrawn: what was credited, less the leave the person took from the
- * balance between the credit and the expiry (counted against it first). Once a day. */
+/** Replacement leave not used by its expiry date is taken off the balance and **paid instead** (Labour Law Art. 71–72: the
+ * time off is instead of the pay, so it is never simply lost): what was credited, less the leave the person took from the
+ * balance between the credit and the expiry (counted against it first); the unused part goes to the overtime report for
+ * Accounts (`comp.expired.to_pay`). The person and the manager are reminded 7 days before. Once a day. */
 export function runCompExpiry(ctx, today) {
   const { db } = ctx;
   let n = 0;
   for (const r of db.prepare("SELECT * FROM leave_requests WHERE type IN ('trip','overtime') AND status='approved' AND details LIKE '%\"expires\"%'").all()) {
     const d = parse(r.details), f = d.comp && d.comp.final;
-    if (!f || f.kind !== "leave" || !f.expires || f.expires > today || d.comp.expired) continue;
+    if (!f || f.kind !== "leave" || !f.expires || d.comp.expired) continue;
+    // a week before: remind the person and the manager to take it (or it will be paid)
+    if (f.expires > today) {
+      if (f.expires <= addDays(today, 7) && !d.comp.expiry_reminded) {
+        d.comp.expiry_reminded = nowIso();
+        db.prepare("UPDATE leave_requests SET details=? WHERE id=?").run(JSON.stringify(d), r.id);
+        const to = [ownerUser(db, r.employee_id), d.comp.manager_user || r.approver_user_id].filter(Boolean);
+        if (to.length) notify(ctx, [...new Set(to)], { title_ar: "إجازة بديلة تنتهي صلاحيتها خلال أسبوع", title_en: "Replacement leave expires within a week",
+          body_ar: `${f.expires} — ما لم يُستخدم يُدفع أجراً بدلاً منه`, body_en: `${f.expires} — what isn't used is paid instead`, link: `#/leave/${r.id}`, inAppOnly: true });
+      }
+      continue;
+    }
     const emp = getEmployee(db, r.employee_id);
     if (!emp) continue;
     const from = (f.date || f.at).slice(0, 10), deduct = Object.keys(TYPES).filter((k) => TYPES[k].effect === "deduct");
@@ -349,10 +371,10 @@ export function runCompExpiry(ctx, today) {
     const left = Math.max(0, credited - Math.max(0, used));
     tx(db, () => {
       if (left > 0) postLedger(db, emp, { kind: "comp_expiry", minutes: -left, date: today, requestId: r.id, note: "Replacement leave expired" });
-      d.comp.expired = { at: nowIso(), minutes: left };
+      d.comp.expired = { at: nowIso(), date: today, minutes: left, credited, to_pay: left > 0 };
       db.prepare("UPDATE leave_requests SET details=? WHERE id=?").run(JSON.stringify(d), r.id);
     });
-    if (left > 0) { n++; const u = ownerUser(db, r.employee_id); if (u) notify(ctx, [u], { title_ar: "انتهت صلاحية إجازة بديلة لم تُستخدم", title_en: "Unused replacement leave has expired", body_ar: `${f.expires}`, body_en: `${f.expires}`, link: `#/leave/${r.id}`, inAppOnly: true }); }
+    if (left > 0) { n++; const u = ownerUser(db, r.employee_id); if (u) notify(ctx, [u], { title_ar: "إجازة بديلة لم تُستخدم تُدفع أجراً", title_en: "Unused replacement leave is paid instead", body_ar: `${f.expires} — أُرسلت للحسابات`, body_en: `${f.expires} — sent to Accounts`, link: `#/leave/${r.id}`, inAppOnly: true }); }
   }
   return n;
 }

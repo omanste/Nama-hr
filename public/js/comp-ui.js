@@ -20,7 +20,8 @@ export const prefText = (p) => (p ? `${t("pref_" + p.choice)}${p.comment ? ` —
 
 /** The compensation choice fields (kind, days / hours, amount, reason) — used when approving and when deciding. */
 function choiceFields(c, { suggested, asRequested = true, start = null }) {
-  const opts = ["leave", "pay", "none"].filter((k) => c.rules.options[k] !== false);
+  // Labour Law Art. 71–72: work done is paid or given as time off — never "no compensation" (if it didn't happen: reject)
+  const opts = ["leave", "pay"].filter((k) => c.rules.options[k] !== false);
   const pref = c.pref && c.pref.choice !== "any" && opts.includes(c.pref.choice) ? c.pref.choice : null;
   let mode = asRequested && pref ? "as" : "other";
   const kind = select("comp_kind", opts.map((k) => [k, t("ck_" + k)]), start && start.kind && opts.includes(start.kind) ? start.kind : pref && opts.includes(c.rules.default_option) && c.rules.default_option !== pref ? c.rules.default_option : opts.find((k) => k !== pref) || opts[0]);
