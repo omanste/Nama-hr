@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · 2351f34 (labour-law-official-text)
+- EN: The official Arabic text of the Labour Law (RD 53/2023, Gazette 1504) is in docs/compliance, with an article → page map and a review of the portal: nine open points (marriage leave once-only, rest-day/holiday extra time, 12-hour day, probation ≤ 3 months once, notice ≥ 30 days, non-renewal ≥ 1 month, annual leave ≥ 30, fixed-term ≤ 5 years, nursing hour).
+- AR: النص العربي الرسمي لقانون العمل (م.س 53/2023، الجريدة الرسمية 1504) أصبح في docs/compliance مع خريطة المواد والصفحات ومراجعة للبوابة: تسع نقاط مفتوحة (إجازة الزواج مرة واحدة، العمل في أيام الراحة والعطل، حد 12 ساعة، التجربة ≤ 3 أشهر ومرة واحدة، الإخطار ≥ 30 يوماً، عدم التجديد ≥ شهر، الإجازة السنوية ≥ 30، العقد المحدد ≤ 5 سنوات، ساعة الرضاعة).
+- Rule: HR 2.0 must follow the official Arabic text and the check in docs/compliance/oman-labour-law-2023-check.md (section 11 lists what is still open).
+- HR 2.0 phase: 1 foundation (applies to every phase).
+- Migrate: nothing (documents only).
+
 ## 2026-12-15 · aeeebfb (company-doc-read)
 - EN: Document tracker › Company documents: choosing the file in "Add document" or "Renew" reads it (CR, municipality licence, Chamber of Commerce, lease, insurance …) and fills its type, number, issue and expiry dates for checking before saving.
 - AR: متابعة الوثائق › وثائق الشركات: اختيار الملف في «إضافة وثيقة» أو «تجديد» يقرؤه (السجل التجاري، رخصة البلدية، غرفة التجارة، عقد الإيجار، التأمين …) ويعبّئ نوعه ورقمه وتاريخَي الإصدار والانتهاء لمراجعتها قبل الحفظ.
