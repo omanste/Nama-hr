@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · 74c40f8 (ID reader: family name cut to one letter)
+- EN: When the electronic ID copy's coded line ends at a one-letter family name ("AL<H"), the reader takes the full name from the card's printed English name, which wraps onto a second line ("… HAMED AL" / "HARTHY").
+- AR: حين ينتهي السطر المرمّز في النسخة الإلكترونية للبطاقة بحرف واحد من اسم العائلة («AL<H»)، يأخذ القارئ الاسم كاملاً من الاسم الإنجليزي المطبوع على البطاقة الذي يمتد إلى سطر ثانٍ («… HAMED AL» / «HARTHY»).
+- Rule: The printed English name wins over the cut coded line; a wrapped line joins only when it starts with the letters the coded line kept. Read values stay suggestions HR confirms.
+- HR 2.0 phase: 2 (employees & organisation — ID reading)
+- Migrate: nothing (reader logic only; names already saved are not changed).
+
 ## 2026-12-14 · b44b9c1 (prior-exp-label)
 - EN: In the profile updates HR verifies, a change to the experience before Nama now shows "Experience before Nama" instead of the code "f_prior_exp_months".
 - AR: في تحديثات الملفات التي تتحقق منها الموارد البشرية، يظهر تعديل الخبرة قبل نماء باسم «الخبرة قبل نماء» بدلاً من الاسم البرمجي «f_prior_exp_months».
