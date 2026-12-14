@@ -568,6 +568,7 @@ export function registerContracts(api, ctx) {
     Object.assign(fields.person, { name_ar: e.name_ar, name_en: e.name_en, mobile: e.mobile, email: e.email, nationality: e.nationality, dob: e.dob, civil_id: e.civil_id, passport_no: e.passport_no });
     fields.terms.contract_date = null;
     fields.terms.service_from = fields.terms.service_from || c.start_date; // the service counts from the first contract
+    if (reason !== "company_change") fields.terms.probation_months = 0; // probation once with the same employer (Labour Law, Art. 37)
     const start = c.contract_type === "fixed" && c.end_date ? new Date(Date.parse(c.end_date) + 864e5).toISOString().slice(0, 10) : ctx.today();
     const id = tx(db, () => {
       const r = db.prepare(`INSERT INTO contracts(candidate_id,employee_id,company,kind,parent_id,seq,draft_ref,status,contract_type,start_date,end_date,fields,translated,template_sha,changes,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
@@ -632,6 +633,9 @@ export function registerContracts(api, ctx) {
     if (b.terms) {
       const t = b.terms, T = f.terms;
       for (const k of ["probation_months", "notice_days", "annual_leave_days", "induction_days", "nonrenewal_notice_days"]) if (k in t) { const n = Number(t[k]); if (!(n >= 0 && n <= 365)) throw bad(k, "Check the number"); T[k] = n; }
+      // Oman Labour Law: probation at most 3 months (Art. 37); notice, non-renewal notice and annual leave at least 30 days (Art. 38, 36, 78)
+      if ("probation_months" in t && T.probation_months > 3) throw bad("probation_months", "Probation is at most 3 months (Labour Law, Art. 37)");
+      for (const [k, art] of [["notice_days", 38], ["nonrenewal_notice_days", 36], ["annual_leave_days", 78]]) if (k in t && T[k] > 0 && T[k] < 30) throw bad(k, `At least 30 days (Labour Law, Art. ${art})`);
       for (const k of ["contract_date", "salary_effective_date", "service_from"]) if (k in t) { if (t[k] && !isDate(t[k])) throw bad(k, "Check the date"); T[k] = t[k] || null; }
       if ("department_id" in t) T.department_id = t.department_id ? Number(t.department_id) : null;
       if ("reports_to_id" in t) T.reports_to_id = t.reports_to_id ? Number(t.reports_to_id) : null;

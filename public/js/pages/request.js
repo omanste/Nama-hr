@@ -80,12 +80,13 @@ export async function render(el, params, { me, can }) {
         row("hr_classification", h("span", null, r.allow_min ? h("span", { class: "badge b-approved" }, t("pc_allowance")) : null, r.allow_min && r.over_min ? " " : null,
           r.over_min ? (r.hr_class && r.hr_class !== "allowance" ? h("span", { class: "badge b-approved" }, t("pc_" + r.hr_class)) : h("span", { class: "badge b-pending" }, t("pa_waiting_hr", { s: t("pc_leave") }))) : null))]
         : [d.classes && r.hr_class ? row("hr_classification", h("span", { class: "badge b-approved" }, t("pc_" + r.hr_class))) : null]),
+      r.type === "overtime" && r.over_12h ? h("div", { class: "note warn", style: { gridColumn: "1/-1" } }, t("ot_over12", { n: (r.day_span_min / 60).toFixed(1) }), " — ", t("ot_over12_hint")) : null,
       ...earlyRows(r, row),
       ["annual", "emergency", "umrah"].includes(r.type) ? row("current_balance", balText(r.balance)) : null,
       isPermission(r.type) && d.deducted > 0 ? row("deducted_from_annual", t("hours", { n: d.deducted / 60 })) : null,
       r.type === "comp_day" ? row("comp_choice", t(r.comp_choice === "pay" ? "comp_pay" : "comp_leave")) : null,
       r.relation ? row(r.type === "patient_care" ? "patient_relation" : "relation", r.type === "bereavement" ? t("rel_" + r.relation) : r.relation) : null,
-      r.event_date ? row(r.type === "bereavement" ? "death_date" : r.type === "childcare" ? "child_birth_date" : "birth_date", dmy(r.event_date)) : null,
+      r.event_date ? row(r.type === "bereavement" ? "death_date" : r.type === "childcare" ? "child_birth_date" : r.type === "marriage" ? "marriage_date" : "birth_date", dmy(r.event_date)) : null,
       row("approver", d.approver ? `${[d.approver, d.altApprover].filter(Boolean).map((x) => nm(x) || x.username).join(getLang() === "en" ? " or " : " أو ")} · ${t("route_" + r.route_reason)}`
         : r.route_reason === "hr_final" ? t("route_hr_final") : "—"),
       // decided: who did it (with two approvers, the other one sees this and has nothing left to do)

@@ -69,6 +69,9 @@ export async function render(el, params, { me, can, query }) {
       // the PRO duty (Public Relations Officer): follows every expiring document — the person keeps their role and department
       field(t("f_pro_duty"), select("pro_duty", [["0", t("no")], ["1", t("pro_duty_yes")]], e.pro_duty ? "1" : "0"), { hint: t("f_pro_duty_hint") }),
       field(t("att_mode"), select("att_mode", [["both", t("att_mode_both")], ["online", t("att_mode_online")], ["machine", t("att_mode_machine")]], e.att_mode || "both")),
+      // Labour Law Art. 76: the nursing hour (1 hour a day for the year after maternity leave) — women only
+      !isNew && e.gender === "female" ? field(t("f_nursing_when"), select("nursing_when", [["end", t("nursing_end")], ["start", t("nursing_start")]], e.nursing_when || "end"), { hint: t("f_nursing_hint") }) : null,
+      !isNew && e.gender === "female" ? field(t("f_nursing_until"), date("nursing_until"), { hint: t("f_nursing_until_hint") }) : null,
       isNew ? field(t("f_opening_days"), h("input", { name: "opening_days", type: "number", min: "0", step: "0.25", inputmode: "decimal" }), { hint: t("f_opening_hint") }) : null)),
     h("section", { class: "card", id: "sec-contract" }, h("h2", null, t("sec_contract")), h("div", { class: "fields" },
       field(t("f_contract_type"), select("contract_type", [["", "—"], ...contractTypes.map((c) => [c, tx(c)])], e.contract_type)),

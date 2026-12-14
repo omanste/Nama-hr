@@ -61,6 +61,7 @@ function notes(x, { own, today, onCorrect }) {
   if (x.latePerm) chips.push(h("span", { class: "chip ok perm-ok", "data-k": "late", title: x.permCredit ? t("att_perm_credit", { d: durText(x.permCredit) }) : null }, "✓ ", t("att_late_perm"), " ", durText(x.latePerm)));
   if (x.earlyPerm) chips.push(h("span", { class: "chip ok perm-ok", "data-k": "early", title: x.permCredit ? t("att_perm_credit", { d: durText(x.permCredit) }) : null }, "✓ ", t("att_early_perm"), " ", durText(x.earlyPerm)));
   if (x.away) chips.push(h("span", { class: "chip bad", title: t("att_away_unapproved", { d: durText(x.away) }) }, "⚠️ ", durText(x.away)));
+  if (x.nursing) chips.push(h("span", { class: "chip", title: t("f_nursing_hint") }, "🍼 ", t("att_nursing")));
   if (x.breakTaken) chips.push(h("span", { class: "chip", title: t("att_break_taken", { from: x.breakTaken.from, to: x.breakTaken.to || "…", d: durText(x.breakTaken.minutes || 0) }) }, "☕ ", durText(x.breakTaken.minutes || 0)));
   // corrections: approved (by whom), rejected; a day the system closed at 23:59
   if (x.corrected) { const b = x.corrected.by || {}, name = (getLang() === "ar" ? b.ar || b.en : b.en || b.ar) || "";

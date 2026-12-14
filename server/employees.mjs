@@ -49,7 +49,7 @@ export const DEGREE_LEVELS = ["general", "diploma", "higher_diploma", "bachelor"
 export const SELF_IDENTITY = ["civil_id", "civil_id_expiry", "passport_no", "passport_expiry", "visa_expiry", "visa_no", "arrival_date", "work_permit_no", "work_permit_expiry", "work_licence_no", "work_licence_expiry"];
 /** Every field staff can change in their own profile (each one is verified by HR in "Profile updates"). */
 export const SELF_FIELDS = () => [...CONTACT, "email", ...LONG, ...QUAL_LISTS, "prior_exp_months", ...BANK, ...SELF_IDENTITY];
-export const FIELDS = ["emp_no", ...TEXT, ...LONG, ...QUAL_LISTS, "prior_exp_months", "email", ...DATES, "department_id", "manager_employee_id", "status", "gender", "shift", "shift_locked", "faceid_exempt", "pro_duty", "verify_photo", "verify_faceid", "verify_location", "att_mode", "reports_to_top", "personal_email", "personal_phone", "perm_wilayat", "current_area", ...BANK];
+export const FIELDS = ["emp_no", ...TEXT, ...LONG, ...QUAL_LISTS, "prior_exp_months", "email", ...DATES, "department_id", "manager_employee_id", "status", "gender", "shift", "shift_locked", "faceid_exempt", "pro_duty", "verify_photo", "verify_faceid", "verify_location", "att_mode", "nursing_when", "nursing_until", "reports_to_top", "personal_email", "personal_phone", "perm_wilayat", "current_area", ...BANK];
 export const GENDERS = ["male", "female"];
 const EXPIRIES = ["civil_id_expiry", "passport_expiry", "visa_expiry", "work_permit_expiry", "work_licence_expiry"];
 /** An email as typed on any keyboard: without invisible direction marks, zero-width characters and spaces, in lower case. */
@@ -130,6 +130,8 @@ export function cleanEmployee(db, body, cur = null, { today = null, form = false
     if (k === "shift_locked" || k === "faceid_exempt" || k === "pro_duty") v = v === true || v === 1 || v === "1" || v === "on" ? 1 : 0;
     if (["verify_photo", "verify_faceid", "verify_location"].includes(k)) { if (v === "" || v === "default") v = null; if (v !== null && !["on", "off"].includes(v)) throw bad(k, "Default, On or Off"); }
     if (k === "reports_to_top" && v !== null && !["ceo", "chairman", "both"].includes(v)) throw bad(k, "reports to must be the CEO, the Chairman or both");
+    if (k === "nursing_when" && v !== null && !["start", "end"].includes(v)) throw bad(k, "The nursing hour is at the start or the end of the day");
+    if (k === "nursing_until" && v !== null && !isIsoDate(v)) throw bad(k, `${k} must be a valid date (YYYY-MM-DD)`);
     if (k === "att_mode") { if (v === null) v = "both"; if (!["machine", "online", "both"].includes(v)) throw bad(k, "attendance method must be machine, online or both"); }
     if ((k === "name_ar" || k === "name_en") && v === null) v = ""; // names are never NULL, just empty
     // every phone: the full international number (+96899123456); an 8-digit number is Omani

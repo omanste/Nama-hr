@@ -5,7 +5,7 @@
 // upload the signed paper → locked with the Nama QR. A locked contract: its files, the MoL contract (read, checked,
 // linked → a re-issued copy with both QR codes), a new contract (C2) or an addendum (A1).
 import { api } from "../api.js";
-import { t, nm, getLang } from "../i18n.js";
+import { t, nm, getLang, has } from "../i18n.js";
 import { h, field, select, toast, errText, confirm, pageHead, backLink, dmy, dateTime, num } from "../ui.js";
 import { render as rerender } from "../app.js";
 import { countryOptions, isOmani } from "../countries.js";
@@ -15,7 +15,8 @@ import { jobPicker } from "../job-titles.js";
 
 const GROUPS = ["person", "job", "jd", "induction", "pay", "commission"];
 const SALARY = ["basic", "housing", "transport", "phone", "other"];
-const NUMS = [["probation_months", 0, 12], ["notice_days", 0, 365], ["annual_leave_days", 0, 365], ["induction_days", 0, 90], ["nonrenewal_notice_days", 0, 365]];
+// within the Oman Labour Law: probation at most 3 months (Art. 37); notice, annual leave, non-renewal notice at least 30 days (Art. 38, 78, 36)
+const NUMS = [["probation_months", 0, 3], ["notice_days", 30, 365], ["annual_leave_days", 30, 365], ["induction_days", 0, 90], ["nonrenewal_notice_days", 30, 365]];
 
 export async function render(el, params, { can }) {
   if (!can.edit()) throw { status: 403 };
@@ -89,7 +90,7 @@ export async function render(el, params, { can }) {
           c.parent_id ? field(t("ct_service_from"), dateIn("service_from", T.service_from)) : null,
           field(t("ct_f_department"), ctl.department_id), field(t("ct_f_reports_to"), ctl.reports_to_id), field(t("ct_shift"), ctl.shift),
           jobF,
-          ...NUMS.map(([k, min, max]) => field(t("ct_" + k), numIn(k, T[k], { min, max, step: 1, inputmode: "numeric" })))),
+          ...NUMS.map(([k, min, max]) => field(t("ct_" + k), numIn(k, min && !Number(T[k]) ? min : T[k], { min, max, step: 1, inputmode: "numeric" })))),
         h("label", { class: "row ct-switch" }, ctl.commission, h("span", null, t("ct_commission"))), h("p", { class: "sub" }, t("ct_commission_hint"))));
 
       // the person (from the candidate; corrected here for the contract)
@@ -207,8 +208,13 @@ async function run(fn, okText) {
 function checksCard(ck) {
   const jump = (k) => { const x = document.querySelector(`[data-key="${k}"]`) || document.querySelector(`[name="${k}"]`); if (x) { x.scrollIntoView({ block: "center", behavior: "smooth" }); (x.matches("input,textarea,select") ? x : x.querySelector("textarea,input"))?.focus({ preventScroll: true }); } };
   const list = (keys) => h("ul", { class: "ct-check-list" }, keys.map((k) => h("li", null, h("a", { href: "#", onclick: (e) => { e.preventDefault(); jump(k); } }, fieldLabel(k)))));
-  if (ck.ok) return h("div", { class: "note", role: "status", "data-checks": "ok" }, "✓ ", t("ct_ready"));
+  // Oman Labour Law: terms against it (stop sending) and warnings
+  const lawList = (items, cls) => items && items.length ? h("div", { class: `note ${cls}`, "data-law": cls }, h("ul", { class: "ct-check-list" }, items.map((x) => h("li", null,
+    h("a", { href: "#", onclick: (e) => { e.preventDefault(); jump(x.key); } }, has("ct_" + x.key) ? t("ct_" + x.key) : fieldLabel(x.key)), " — ", t("law_" + x.code), " ", h("span", { class: "muted" }, t("law_art", { n: x.art })))))) : null;
+  const warn = lawList(ck.warnings, "warn");
+  if (ck.ok) return h("div", null, h("div", { class: "note", role: "status", "data-checks": "ok" }, "✓ ", t("ct_ready")), warn);
   return h("section", { class: "card ct-checks", role: "status", "data-checks": "blocked" }, h("h2", null, t("ct_not_ready")),
+    ck.law && ck.law.length ? [h("h3", null, t("law_against")), lawList(ck.law, "bad")] : null, warn,
     ck.missing.length ? [h("h3", null, t("ct_missing", { n: num(ck.missing.length) })), list(ck.missing)] : null,
     ck.unconfirmed.length ? [h("h3", null, t("ct_unconfirmed", { n: num(ck.unconfirmed.length) })), list(ck.unconfirmed)] : null);
 }

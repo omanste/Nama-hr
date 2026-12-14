@@ -422,6 +422,15 @@ test("renewal: an unlimited contract stays C1; a change of type makes C2 in one 
   assert.equal(r.status, 201, JSON.stringify(r.data));
   const c2 = r.data.contract;
   assert.equal(c2.seq, 2); assert.equal(c2.contract_type, "fixed"); assert.equal(c2.fields.text.job_duties.ar, "متابعة العملاء وإعداد عروض الأسعار", "all data copied");
+  // Labour Law: no second probation with the same employer (Art. 37); the terms the law sets are refused (Art. 37, 38, 78)
+  assert.equal(c2.fields.terms.probation_months, 0);
+  for (const [k, n] of [["probation_months", 6], ["notice_days", 15], ["annual_leave_days", 21], ["nonrenewal_notice_days", 7]]) {
+    const x = await hr.c.put(`/api/contracts/${c2.id}`, { terms: { [k]: n } });
+    assert.equal(x.status, 400, k); assert.equal(x.data.field, k); assert.match(x.data.message, /Labour Law/);
+  }
+  const again = await hr.c.put(`/api/contracts/${c2.id}`, { terms: { probation_months: 2 } });
+  assert.deepEqual(again.data.checks.law.map((l) => l.code), ["probation_again"]);
+  await hr.c.put(`/api/contracts/${c2.id}`, { terms: { probation_months: 0 } });
   await hr.c.put(`/api/contracts/${c2.id}`, { start_date: "2027-06-01", end_date: "2029-05-31" });
   assert.equal((await hr.c.upload(`/api/contracts/${c2.id}/paper?verified=1`, Buffer.from("%PDF-1.4 x"), "application/pdf")).status, 409, "print it first");
   const pr = await raw(hr.c, `/api/contracts/${c2.id}/print.pdf`);

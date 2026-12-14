@@ -38,12 +38,16 @@ test("the grace: arriving within 15 minutes is on time; after it, lateness count
   assert.equal(day(540, 1050).early, 30, "left 17:30");
 });
 
-test("overtime pay splits daytime and night hours; rest days and holidays are all at the night rate; after-hours time per day", () => {
+test("overtime pay splits daytime and night hours; rest days and holidays are all at the night rate, at least one daily basic wage (Art. 72); after-hours time per day", () => {
   const R = { day: 1.25, night: 1.5, night_start: "21:00" };
   const p = overtimePay({ start_date: "2026-11-03", early_time: "18:00", end_time: "22:00" }, R, new Set());
   assert.deepEqual([p.day_min, p.night_min, p.paid_min, p.off_day], [180, 60, 315, false]);
   const fri = overtimePay({ start_date: "2026-11-06", early_time: "10:00", end_time: "12:00" }, R, new Set());
-  assert.deepEqual([fri.night_min, fri.paid_min, fri.off_day], [120, 180, true]);
+  // 2 hours on a Friday: 2 × 1.5 = 3 h would be under the law's minimum — a full daily basic wage (8 h)
+  assert.deepEqual([fri.night_min, fri.paid_min, fri.off_day, fri.min_day], [120, 480, true, true]);
+  // a long rest day (10 h × 1.5 = 15 h) stays above the minimum: paid by the hours
+  const long = overtimePay({ start_date: "2026-11-06", early_time: "08:00", end_time: "18:00" }, R, new Set());
+  assert.deepEqual([long.paid_min, long.min_day], [900, false]);
   assert.equal(overtimePay({ start_date: "2026-11-03", early_time: "18:00", end_time: "19:00" }, R, new Set(["2026-11-03"])).off_day, true);
   const day = (punches, extra = {}) => computeDay({ shift: { start: 540, end: 1080 }, covered: true, rest: false, holiday: false, leave: null, pending: false, punches, excused: [], missions: [], correction: null, grace: 15, ...extra });
   assert.equal(day([540, 1170]).after, 90, "left 19:30");

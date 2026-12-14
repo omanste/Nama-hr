@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { boot, adminClient, makePerson } from "./helpers.mjs";
 import { runAnniversaries } from "../server/jobs.mjs";
 import { sickPayBands, earlyMinutes, BEREAVEMENT_DAYS } from "../server/leave.mjs";
+import { shiftFor, nursingOn } from "../server/shifts.mjs";
 
 let t, admin, hr, mgr, man, woman, junior, expat;
 const days = (n) => n * 480;
@@ -50,15 +51,17 @@ test("Ramadan hours: early leave is measured to the Ramadan end of day (6 hours 
   assert.equal((await ask(man, { type: "early", reason: "موعد", date: "2027-02-16", time: "16:00" })).status, 400);
 });
 
-test("marriage: 3 days, once in the whole service, proof before approval", async () => {
-  assert.equal((await ask(man, { type: "marriage", start: "2026-12-01", end: "2026-12-04" })).data.error, "too_long");
-  const r = await ask(man, { type: "marriage", start: "2026-12-01", end: "2026-12-03" });
+test("marriage: 3 days for each marriage (Art. 84(2) — not once in the service), proof before approval", async () => {
+  assert.equal((await ask(man, { type: "marriage", start: "2026-12-01", end: "2026-12-03" })).data.error, "invalid", "the marriage date is asked");
+  assert.equal((await ask(man, { type: "marriage", start: "2026-12-01", end: "2026-12-04", event_date: "2026-11-30" })).data.error, "too_long");
+  const r = await ask(man, { type: "marriage", start: "2026-12-01", end: "2026-12-03", event_date: "2026-11-30" });
   assert.equal(r.status, 201);
   const a = await mgr.c.post(`/api/requests/${r.data.request.id}/approve`, {});
   assert.equal(a.status, 409); assert.equal(a.data.error, "proof_required");
   assert.equal((await proof(man, r.data.request.id)).status, 201);
   assert.equal((await mgr.c.post(`/api/requests/${r.data.request.id}/approve`, {})).status, 200);
-  assert.equal((await ask(man, { type: "marriage", start: "2027-05-01", end: "2027-05-01" })).data.error, "already_taken");
+  assert.equal((await ask(man, { type: "marriage", start: "2026-12-06", end: "2026-12-06", event_date: "2026-11-30" })).data.error, "too_long", "the same marriage: 3 days in all");
+  assert.equal((await ask(man, { type: "marriage", start: "2027-05-01", end: "2027-05-03", event_date: "2027-05-01" })).status, 201, "another marriage: 3 more days");
 });
 
 test("paternity: men only, up to 7 days, before the child is 98 days old", async () => {
@@ -212,4 +215,31 @@ test("«My leave» lists only the types that apply: maternity for women, paterni
   t.db.prepare("INSERT INTO leave_requests(employee_id,type,start_date,end_date,minutes,status,created_at) VALUES(?,?,?,?,?,?,?)")
     .run(none.emp.id, "paternity", "2026-10-01", "2026-10-02", 960, "approved", "2026-10-01T08:00:00Z");
   assert.ok((await types(none)).includes("paternity"));
+});
+
+test("Art. 76: the nursing hour — 1 hour a day for the year after maternity leave, never late or early; HR picks start or end", async () => {
+  const w = woman.emp;
+  const day = (date) => shiftFor(t.db, { id: w.id, shift: 6 }, date);
+  const before = day("2026-11-02");
+  assert.equal(before.nursing, undefined);
+  t.db.prepare("INSERT INTO leave_requests(employee_id,type,start_date,end_date,minutes,status,created_at) VALUES(?,?,?,?,?,?,?)").run(w.id, "maternity", "2026-06-01", "2026-09-06", days(98), "approved", "x");
+  // the day after the leave → a year later: an hour less at the end of the day (the default)
+  const n = day("2026-11-02");
+  assert.equal(n.nursing, "end"); assert.equal(n.end, before.end - 60); assert.equal(n.expected, before.expected - 60); assert.equal(n.start, before.start);
+  assert.equal(nursingOn(t.db, w, "2026-09-06"), null, "not during the leave");
+  assert.equal(nursingOn(t.db, w, "2027-09-06"), "end");
+  assert.equal(nursingOn(t.db, w, "2027-09-07"), null, "one year only");
+  // at the start of the day instead: an hour later without being late
+  assert.equal((await hr.c.put(`/api/employees/${w.id}`, { nursing_when: "start" })).status, 200);
+  const s2 = day("2026-11-02");
+  assert.equal(s2.start, before.start + 60); assert.equal(s2.nursing, "start");
+  assert.equal((await hr.c.put(`/api/employees/${w.id}`, { nursing_when: "noon" })).status, 400);
+  // a birth whose leave isn't in the portal: HR sets the last day
+  assert.equal((await hr.c.put(`/api/employees/${man.emp.id}`, { nursing_until: "2027-03-01" })).status, 200);
+  assert.equal(nursingOn(t.db, man.emp, "2027-02-01"), "end");
+  assert.equal(nursingOn(t.db, man.emp, "2027-03-02"), null);
+  assert.equal(nursingOn(t.db, man.emp, "2026-02-01"), null, "the year runs back from the date");
+  await hr.c.put(`/api/employees/${man.emp.id}`, { nursing_until: null });
+  await hr.c.put(`/api/employees/${w.id}`, { nursing_when: null });
+  t.db.prepare("DELETE FROM leave_requests WHERE employee_id=? AND type='maternity' AND created_at='x'").run(w.id);
 });

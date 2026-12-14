@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.50",
+ "version": "1.51",
  "updated": "2026-12-15",
- "hash": "2c1a1924956cbd3b",
+ "hash": "952a33b7dc14ff7b",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "قانون العمل: أجر يوم الراحة، سقف 12 ساعة، شروط العقد، ساعة الرضاعة",
+   "en": "Labour Law: rest-day pay, 12-hour day, contract terms, nursing hour"
+  },
   {
    "ar": "وثائق الشركات: قراءة الملف لتعبئة النموذج",
    "en": "Company documents: the file is read to fill the form"
@@ -31,10 +35,6 @@
   {
    "ar": "الختم يظهر مرة واحدة في صفحة توقيع الإدارة",
    "en": "Contract stamp appears once, on the management signature page"
-  },
-  {
-   "ar": "رفع ملف المسميات المعتمد",
-   "en": "Upload the approved job titles file"
   }
  ],
  "intro": [
@@ -1105,6 +1105,14 @@
         "ar": "«دوام مرن كامل» (الوردية 8): لا وقت بداية ولا تأخير ولا خروج مبكر — يُحكم على اليوم بالساعات فقط. المطلوب 9 ساعات حضور في اليوم (8 عمل + ساعة استراحة، وفي رمضان ساعات رمضان)، تُحسب من الحضور إلى الانصراف مع وقت الإذن المعتمد؛ وإن قلّت يظهر اليوم «ساعات ناقصة» بالدقائق. وقت الانصراف المتوقع للموظف = حضوره + 9 ساعات. الحضور خارج النافذة المسموحة (06:00–22:00) يُعلَّم ⚠️ ويُبلَّغ به المدير والموارد البشرية، ونسيان الانصراف يبقى «بصمة ناقصة» كالمعتاد. لا تُرسل له تذكيرات التأخير. يمنحه أو يزيله قسم الموارد البشرية ومسؤول النظام فقط، ويسري من اليوم التالي. مسؤول النظام يعدّل الساعات والاستراحة والنافذة من «الإعدادات» ← «الورديات».",
         "en": "«Fully flexible» (shift 8): no start time, no lateness, no early exit — the day is judged on the hours only. It needs 9 hours of presence a day (8 work + 1 hour break; in Ramadan, the Ramadan hours), counted from check-in to check-out plus approved permission time; fewer shows the day as «Short hours» with the minutes. The person's expected check-out = their check-in + 9 hours. A check-in outside the allowed window (06:00–22:00) is flagged ⚠️ and the manager and HR are told; a forgotten check-out stays a «Missing punch» as usual. No lateness reminders are sent. Only HR and the System Admin give or remove it, from the next day. The System Admin edits the hours, break and window in Settings › Shifts."
        }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ساعة الرضاعة (قانون العمل، المادة 76): بعد إجازة أمومة معتمدة تحصل الموظفة على ساعة يومياً لمدة سنة، لا تُحسب تأخيراً أو خروجاً مبكراً. في ملفها اختر «الحضور بعد بداية الدوام بساعة» أو «الخروج قبل نهايته بساعة»، و«ساعة الرضاعة حتى» فقط لولادة إجازتها ليست في البوابة.",
+        "en": "The nursing hour (Labour Law, Art. 76): after an approved maternity leave the employee has 1 hour a day for a year, never counted as late or early. On her profile choose “Arrive an hour after the start” or “Leave an hour before the end”; “Nursing hour until” is only for a birth whose leave isn't in the portal."
+       },
+       "small": true
       }
      ]
     },
@@ -1179,6 +1187,14 @@
          "Night, rest days, holidays ×1.5"
         ]
        }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "قانون العمل (المادة 72): العمل في يوم راحة أو عطلة رسمية لا يقل أجره عن أجر يوم أساسي كامل (8 ساعات مدفوعة)، والإجازة البديلة عنه يوم كامل. وإذا زاد يوم العمل من أول حضور إلى نهاية العمل الإضافي على 12 ساعة يظهر تنبيه «أكثر من 12» (المادة 71).",
+        "en": "Labour Law (Art. 72): work on a rest day or official holiday is never paid less than one full daily basic wage (8 paid hours), and its replacement leave is a full day. A working day over 12 hours, from the first arrival to the end of the extra time, shows an “over 12” warning (Art. 71)."
+       },
+       "small": true
       },
       {
        "type": "p",
@@ -1936,6 +1952,14 @@
         "ar": "«اقتراح التعيين» يرسل المرشح ونتائجه إلى الرئيس التنفيذي، فيوافق أو يعيده بملاحظة. بعد الموافقة: «عقد جديد». املأ الشروط (نوع العقد والتواريخ، فترة التجربة، الإشعار، الراتب ومكوناته — يُحسب الإجمالي ويُكتب بالحروف بالعربية والإنجليزية) واختر الوصف الوظيفي.",
         "en": "“Propose to hire” sends the candidate and the results to the CEO, who approves or returns it with a note. Once approved: “New contract”. Fill in the terms (contract type and dates, probation, notice, salary parts — the total and the total in words in Arabic and English are worked out) and pick the job description."
        }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الشروط ضمن قانون العمل: فترة التجربة 3 أشهر كحد أقصى ومرة واحدة عند نفس الشركة (تجديد العقد يبدأ بلا تجربة)، والإشعار والإجازة السنوية وإشعار عدم التجديد 30 يوماً على الأقل؛ ما يخالف ذلك لا يُحفظ ولا يُرسل. العقد المحدد المدة الذي يتجاوز 5 سنوات من بداية الخدمة يظهر عليه تنبيه.",
+        "en": "Terms within the Labour Law: probation at most 3 months and once with the same company (a renewal starts with none); notice, annual leave and non-renewal notice at least 30 days — anything else isn't saved or sent. A fixed-term contract running over 5 years from the start of service shows a warning."
+       },
+       "small": true
       },
       {
        "type": "p",

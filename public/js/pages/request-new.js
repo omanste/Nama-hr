@@ -7,7 +7,7 @@ import { h, field, select, toast, errText, showFieldError, backLink, daysText, n
 // mirrors server/leave.mjs TYPES (the server enforces every limit; this only guides the form)
 const RULES = {
   annual: { range: true, deduct: true }, early: { hours: true }, sick: { range: true, proof: true }, emergency: { range: true, deduct: true },
-  bereavement: { range: true, proof: true, relation: "list", event: "death" }, marriage: { range: true, proof: true, max: 3 },
+  bereavement: { range: true, proof: true, relation: "list", event: "death" }, marriage: { range: true, proof: true, max: 3, event: "marriage" },
   paternity: { range: true, proof: true, max: 7, gender: "male", event: true }, maternity: { range: true, proof: true, max: 98, gender: "female", event: true },
   hajj: { range: true, proof: true, max: 15 }, umrah: { range: true, proof: true, deduct: true, max: 7 }, exam: { range: true, proof: true, max: 15, omani: true },
   patient_care: { range: true, proof: true, max: 15, omani: true, relation: "text" },
@@ -106,7 +106,7 @@ export async function render(el, _p, { me, query }) {
       ...(type === "comp_day" ? [field(t("worked_date"), date, { req: true }), field(t("comp_choice"), compChoice, { req: true })] : []),
       R.relation === "list" ? field(t("relation"), relList, { req: true }) : null,
       R.relation === "text" ? field(t("patient_relation"), relText, { req: true }) : null,
-      R.event ? field(t(R.event === "death" ? "death_date" : R.event === "child" ? "child_birth_date" : "birth_date"), birth, { req: true }) : null,
+      R.event ? field(t(R.event === "death" ? "death_date" : R.event === "child" ? "child_birth_date" : R.event === "marriage" ? "marriage_date" : "birth_date"), birth, { req: true }) : null,
       deputySel && R.deduct && type !== "early" ? field(t("deputy"), deputySel, { hint: t("cover_hint_optional") }) : null,
       field(t("reason_optional"), reason, { full: true }),
       R.proof ? field(type === "sick" ? t("medical_note") : t("proof"), proofFile, { full: true }) : null].filter(Boolean));

@@ -161,11 +161,12 @@ export function validateTrip(db, emp, body, today, { excludeId = 0, byHr = false
 export function compInit(rules, kase, needed, pref = null) {
   return { needed: !!needed, rules: snapshot(rules, kase), pref, stage: needed ? "request" : "none", steps: [], final: null, log: [] };
 }
-export const overtimeComp = (db) => compInit(tripRules(db), "overtime", true, null);
+/** Extra time on a weekly rest day or an official holiday (Art. 72) is compensated by the day: one day off for each day. */
+export const overtimeComp = (db, date) => ({ ...compInit(tripRules(db), "overtime", true, null), ...(date && (isRestDay(date) || holidaySet(db).has(date)) ? { off_day: true } : {}) });
 
 /** What is being compensated: the extra minutes (overtime) or the rest days / holidays worked inside a trip. */
 export function compBasis(r, d) {
-  if (r.type === "overtime") return { minutes: r.minutes || 0 };
+  if (r.type === "overtime") return d.comp && d.comp.off_day ? { days: 1 } : { minutes: r.minutes || 0 }; // a rest day / holiday: one day off (Art. 72)
   return { days: (d.rest_days || []).length };
 }
 /** The suggested replacement leave (in the unit the request keeps: days or hours). */

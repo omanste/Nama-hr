@@ -4,8 +4,8 @@
 // person's hourly basic wage in payroll.
 import { getSetting } from "./db.mjs";
 import { send, sendRaw, HttpError } from "./http.mjs";
-import { clockMin } from "./leave.mjs";
-import { isRestDay } from "./shifts.mjs";
+import { clockMin, DAY } from "./leave.mjs";
+import { isRestDay, firstArrival } from "./shifts.mjs";
 
 export const OT_DEFAULTS = { overtime_rate_day: 1.25, overtime_rate_night: 1.5, overtime_night_start: "21:00" };
 
@@ -19,7 +19,8 @@ export function ratesFor(db, r) {
   return { day: s.overtime_rate_day, night: s.overtime_rate_night, night_start: s.overtime_night_start };
 }
 
-/** Split one overtime request into daytime / night minutes and the paid minutes. Rest days and holidays: all at the night rate. */
+/** Split one overtime request into daytime / night minutes and the paid minutes. Rest days and holidays: all at the night rate,
+ * and never less than one daily basic wage (Art. 72: 100% of the daily basic wage on top of the day's wage) — `min_day`. */
 export function overtimePay(r, rates, holidays) {
   const from = clockMin(r.early_time), to = clockMin(r.end_time);
   const minutes = from !== null && to !== null && to > from ? to - from : r.minutes || 0;
@@ -31,8 +32,19 @@ export function overtimePay(r, rates, holidays) {
     night = Math.max(0, to - Math.max(from, ns)) + Math.max(0, Math.min(to, 6 * 60) - from); // after night start, or before 06:00
     night = Math.min(night, minutes);
   }
-  const day = minutes - night;
-  return { minutes, day_min: day, night_min: night, off_day: offDay, paid_min: Math.round(day * rates.day + night * rates.night) };
+  const day = minutes - night, byHours = Math.round(day * rates.day + night * rates.night);
+  const minDay = offDay && minutes > 0 && byHours < DAY;
+  return { minutes, day_min: day, night_min: night, off_day: offDay, min_day: minDay, paid_min: minDay ? DAY : byHours };
+}
+
+/** Art. 71: basic plus extra hours at most 12 a day. The day runs from the person's first arrival to the end of the extra
+ * time; over 12 hours is flagged to the approver, HR and Accounts (not refused: the hours were worked and are paid). */
+export const MAX_DAY_MIN = 12 * 60;
+export function longDay(db, r) {
+  const to = clockMin(r.end_time) ?? (clockMin(r.early_time) !== null && r.minutes ? clockMin(r.early_time) + r.minutes : null);
+  const from = firstArrival(db, { id: r.employee_id }, r.start_date);
+  if (to === null || from === null || to <= from) return { day_span_min: null, over_12h: false };
+  return { day_span_min: to - from, over_12h: to - from > MAX_DAY_MIN };
 }
 
 export function registerOvertime(api, ctx) {
@@ -51,15 +63,15 @@ export function registerOvertime(api, ctx) {
     }).map((r) => {
       const rates = ratesFor(db, r), c = (JSON.parse(r.details || "{}") || {}).comp;
       return { id: r.id, approved_pay: c && c.final ? c.final.amount : null, employee: { id: r.employee_id, emp_no: r.emp_no, name_ar: r.name_ar, name_en: r.name_en, dept_ar: r.dept_ar, dept_en: r.dept_en },
-        date: r.start_date, from: r.early_time, to: r.end_time, rates, ...overtimePay(r, rates, holidays) };
+        date: r.start_date, from: r.early_time, to: r.end_time, rates, ...overtimePay(r, rates, holidays), ...longDay(db, r) };
     });
     const sum = (k) => rows.reduce((a, x) => a + x[k], 0);
     const totals = { minutes: sum("minutes"), day_min: sum("day_min"), night_min: sum("night_min"), paid_min: sum("paid_min") };
     if (req.query.get("format") === "csv") {
       const hrs = (m) => (m / 60).toFixed(2);
-      const lines = [["Employee ID", "Name (Arabic)", "Name (English)", "Department", "Date", "From", "To", "Rest day / holiday", "Hours", "Daytime hours", "Day rate", "Night / rest-day hours", "Night rate", "Paid hours (x rate)"].join(",")];
+      const lines = [["Employee ID", "Name (Arabic)", "Name (English)", "Department", "Date", "From", "To", "Rest day / holiday", "Hours", "Daytime hours", "Day rate", "Night / rest-day hours", "Night rate", "Paid hours (x rate; a rest day / holiday at least one daily basic wage = 8 h)", "Working day (first arrival to end)", "Over 12 hours (Art. 71)"].join(",")];
       for (const x of rows) lines.push([x.employee.emp_no, x.employee.name_ar, x.employee.name_en, x.employee.dept_en || x.employee.dept_ar || "", x.date, x.from, x.to,
-        x.off_day ? "Yes" : "No", hrs(x.minutes), hrs(x.day_min), x.rates.day, hrs(x.night_min), x.rates.night, hrs(x.paid_min)].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+        x.off_day ? "Yes" : "No", hrs(x.minutes), hrs(x.day_min), x.rates.day, hrs(x.night_min), x.rates.night, hrs(x.paid_min), x.day_span_min === null ? "" : hrs(x.day_span_min), x.over_12h ? "Yes" : "No"].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
       lines.push("", `"Total","","","","","","","","${hrs(totals.minutes)}","${hrs(totals.day_min)}","","${hrs(totals.night_min)}","","${hrs(totals.paid_min)}"`);
       return sendRaw(req, res, 200, Buffer.from("﻿" + lines.join("\r\n"), "utf8"), "text/csv; charset=utf-8",
         { "Content-Disposition": `attachment; filename="overtime-${month}.csv"`, "Cache-Control": "no-store" });

@@ -28,6 +28,18 @@ are the dates of each change on dev.
 - [Documents · New feature] Company documents: choosing the file fills in its details | وثائق الشركات: اختيار الملف يعبّئ بياناتها
   In Document tracker › Company documents, "Add document" and "Renew" now read the chosen file (commercial registration, municipality licence, Chamber of Commerce, lease, insurance …) and fill in its type, number, issue date and expiry date, outlined for checking before saving. A PDF with text is read directly; a scan or photo is read by the AI chosen in Settings (when it is on) or by the server's own reader. Anything typed by hand is never replaced. | في متابعة الوثائق › وثائق الشركات أصبح «إضافة وثيقة» و«تجديد» يقرآن الملف المختار (السجل التجاري، رخصة البلدية، غرفة التجارة، عقد الإيجار، التأمين …) ويعبّئان نوع الوثيقة ورقمها وتاريخَي الإصدار والانتهاء مؤطّرة لمراجعتها قبل الحفظ. ملف PDF النصي يُقرأ مباشرة، والممسوح أو الصورة يقرؤه الذكاء الاصطناعي المختار في الإعدادات (إن كان مفعّلاً) أو قارئ الخادم. ما يُكتب يدوياً لا يُستبدل.
   key: company-doc-read
+- [Leave · Fix] Marriage leave for each marriage | إجازة الزواج لكل زواج
+  Marriage leave is now 3 days for each marriage (with the marriage contract and its date), not once in the whole service, as Article 84 of the Labour Law says | أصبحت إجازة الزواج 3 أيام لكل زواج (مع عقد الزواج وتاريخه) وليست مرة واحدة طوال الخدمة، كما تنص المادة 84 من قانون العمل
+  key: law-marriage-each
+- [Attendance · Fix] Work on a rest day or holiday: at least a full day | العمل في يوم الراحة أو العطلة: يوم كامل على الأقل
+  Extra time on a weekly rest day or an official holiday is now paid at least one full daily basic wage (8 paid hours) in the overtime report, and its suggested replacement leave is a full day (Labour Law, Article 72). A working day over 12 hours, from the first arrival to the end of the extra time, now shows a warning on the request and in the report (Article 71) | العمل الإضافي في يوم الراحة الأسبوعية أو العطلة الرسمية أصبح لا يقل عن أجر يوم أساسي كامل (8 ساعات مدفوعة) في تقرير العمل الإضافي، والإجازة البديلة المقترحة عنه يوم كامل (قانون العمل، المادة 72). وإذا زاد يوم العمل من أول حضور إلى نهاية العمل الإضافي على 12 ساعة يظهر تنبيه في الطلب وفي التقرير (المادة 71)
+  key: law-rest-day-overtime
+- [Contracts · Fix] Contract terms within the Labour Law | شروط العقد ضمن قانون العمل
+  In the contract form probation is at most 3 months and only once with the same company (a renewal starts with no probation); notice, annual leave and the non-renewal notice are at least 30 days. A contract against these can't be saved or sent, and a fixed-term contract running over 5 years from the start of service shows a warning (Articles 34–38, 78) | في نموذج العقد أصبحت فترة التجربة 3 أشهر كحد أقصى ومرة واحدة عند نفس الشركة (التجديد يبدأ بلا تجربة)، والإشعار والإجازة السنوية وإشعار عدم التجديد 30 يوماً على الأقل. العقد المخالف لا يُحفظ ولا يُرسل، والعقد المحدد المدة الذي يتجاوز 5 سنوات من بداية الخدمة يظهر عليه تنبيه (المواد 34–38 و78)
+  key: law-contract-terms
+- [Attendance · New feature] The nursing hour | ساعة الرضاعة
+  After an approved maternity leave, the employee has one hour a day for a year, at the start or the end of the day as HR sets on her profile; it is counted as working time and never as late or early (Labour Law, Article 76) | بعد إجازة الأمومة المعتمدة للموظفة ساعة يومياً لمدة سنة، في أول الدوام أو آخره حسب ما تحدده الموارد البشرية في ملفها؛ تُحسب من ساعات العمل ولا تُعدّ تأخيراً أو خروجاً مبكراً (قانون العمل، المادة 76)
+  key: law-nursing-hour
 
 ## 2026-12-14
 - [Profiles · New feature] Recruitment and employment contracts without paper | التوظيف وعقود العمل بدون ورق

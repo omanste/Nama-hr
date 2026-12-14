@@ -184,7 +184,30 @@ export function contractChecks(c, values, templateKeys, translated = {}) {
   if (c.contract_type === "fixed" && !c.end_date) missing.push("end_date");
   if (!(salaryOf(t).basic > 0)) missing.push("basic_salary");
   for (const k of Object.keys((c.fields || {}).extra || {})) { const v = c.fields.extra[k]; if (blank(side(v, "ar")) && blank(side(v, "en"))) missing.push(k); }
-  return { missing: [...new Set(missing)], unconfirmed, ok: !missing.length && !unconfirmed.length };
+  const { law, warnings } = lawChecks(c);
+  return { missing: [...new Set(missing)], unconfirmed, law, warnings, ok: !missing.length && !unconfirmed.length && !law.length };
+}
+
+/** Oman Labour Law (RD 53/2023) on the contract's terms. `law`: terms against the law — they stop the contract being sent;
+ * `warnings`: for HR to look at. Each: { key (the field), art, code }. A notice / leave of 0 is the default 30 days. */
+export const LAW_LIMITS = { probation_max: 3, notice_min: 30, annual_min: 30, nonrenewal_min: 30, fixed_max_years: 5 };
+export function lawChecks(c) {
+  const t = (c.fields || {}).terms || {}, law = [], warnings = [];
+  const n = (k) => Number(t[k]) || 0;
+  if (n("probation_months") > LAW_LIMITS.probation_max) law.push({ key: "probation_months", art: 37, code: "probation_max" });
+  // probation once with the same employer: none on the next contract (a renewal or a change of type); another company is a new employer
+  const reason = c.changes && !Array.isArray(c.changes) ? c.changes.reason : null;
+  if (c.kind === "contract" && c.parent_id && reason !== "company_change" && n("probation_months") > 0) law.push({ key: "probation_months", art: 37, code: "probation_again" });
+  if (n("notice_days") && n("notice_days") < LAW_LIMITS.notice_min) law.push({ key: "notice_days", art: 38, code: "notice_min" });
+  if (n("annual_leave_days") && n("annual_leave_days") < LAW_LIMITS.annual_min) law.push({ key: "annual_leave_days", art: 78, code: "annual_min" });
+  if (c.contract_type === "fixed" && n("nonrenewal_notice_days") && n("nonrenewal_notice_days") < LAW_LIMITS.nonrenewal_min) law.push({ key: "nonrenewal_notice_days", art: 36, code: "nonrenewal_min" });
+  // a fixed-term contract: at most 5 years, renewals included (from the first contract); longer, it counts as unlimited
+  const from = t.service_from || c.start_date;
+  if (c.contract_type === "fixed" && from && c.end_date) {
+    const [y, m, d] = from.split("-").map(Number), cap = new Date(Date.UTC(y + LAW_LIMITS.fixed_max_years, m - 1, d)).toISOString().slice(0, 10);
+    if (c.end_date >= cap) warnings.push({ key: "end_date", art: 35, code: "fixed_over_5y" });
+  }
+  return { law, warnings };
 }
 
 /** Placeholders the template uses that this portal doesn't fill (HR types them on the contract form). */

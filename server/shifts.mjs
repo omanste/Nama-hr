@@ -76,7 +76,34 @@ export function shiftFor(db, emp, date, inMin = null, opts = {}) {
   const no = shiftOn(db, emp, date);
   // exempt that day: the Flexible shift's times (so nothing breaks), marked exempt — the day isn't judged
   if (no === EXEMPT_SHIFT) return { ...shiftForNo(db, FLEX_SHIFT, date, inMin, opts), exempt: true, no: EXEMPT_SHIFT };
-  return shiftForNo(db, no, date, inMin, opts);
+  const sh = shiftForNo(db, no, date, inMin, opts);
+  return withNursing(sh, nursingOn(db, emp, date));
+}
+
+/** Oman Labour Law Art. 76: a nursing mother has 1 hour a day, counted as working time, for the year after her maternity
+ * leave. From the day after an approved maternity leave for 1 year (or up to the date HR set on the profile, for a birth
+ * not in the portal). Returns "start" (comes an hour later) or "end" (leaves an hour earlier), or null. */
+export const NURSING_MIN = 60;
+export function nursingOn(db, emp, date) {
+  if (!emp || !emp.id || !date) return null;
+  const e = db.prepare("SELECT nursing_until, nursing_when FROM employees WHERE id=?").get(emp.id);
+  if (!e) return null;
+  const when = e.nursing_when === "start" ? "start" : "end";
+  if (e.nursing_until && date <= e.nursing_until) {
+    // the date HR set: the year runs back from it
+    const [y, m, d] = e.nursing_until.split("-").map(Number);
+    if (date > new Date(Date.UTC(y - 1, m - 1, d)).toISOString().slice(0, 10)) return when;
+  }
+  const mat = db.prepare("SELECT end_date FROM leave_requests WHERE employee_id=? AND type='maternity' AND status='approved' AND end_date<? ORDER BY end_date DESC LIMIT 1").get(emp.id, date);
+  if (!mat) return null;
+  const [y, m, d] = mat.end_date.split("-").map(Number);
+  return date <= new Date(Date.UTC(y + 1, m - 1, d)).toISOString().slice(0, 10) ? when : null;
+}
+function withNursing(sh, when) {
+  if (!when) return sh;
+  const out = { ...sh, end: sh.end - NURSING_MIN, expected: Math.max(0, sh.expected - NURSING_MIN), nursing: when };
+  if (when === "start" && !sh.hoursOnly) out.start = sh.start + NURSING_MIN;
+  return out;
 }
 function shiftForNo(db, no, date, inMin = null, { latest = false } = {}) {
   const ramadan = inRamadan(db, date), rHours = Number(getSetting(db, "ramadan_hours", 6));

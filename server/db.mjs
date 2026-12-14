@@ -496,6 +496,9 @@ const MIGRATIONS = [
   `CREATE TABLE message_log(id INTEGER PRIMARY KEY, at TEXT NOT NULL, type TEXT NOT NULL, channel TEXT NOT NULL CHECK(channel IN ('whatsapp','email')),
      to_addr TEXT, to_name TEXT, lang TEXT, ok INTEGER NOT NULL, reason TEXT, via TEXT, title TEXT, template TEXT, ref TEXT, by_user_id INTEGER, test INTEGER NOT NULL DEFAULT 0);
    CREATE INDEX message_log_at ON message_log(at);`,
+  // Oman Labour Law Art. 76: the nursing hour — which end of the day, and an end date HR sets for a birth not in the portal
+  `ALTER TABLE employees ADD COLUMN nursing_when TEXT;
+   ALTER TABLE employees ADD COLUMN nursing_until TEXT;`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

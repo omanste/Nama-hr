@@ -12,7 +12,7 @@ import { getEmployee } from "./employees.mjs";
 import { storeUpload } from "./files.mjs";
 import { blockedOverlap } from "./calendar.mjs";
 import { dayShift, isRestDay } from "./shifts.mjs";
-import { overtimeRates } from "./overtime.mjs";
+import { overtimeRates, longDay } from "./overtime.mjs";
 import { runLeaveReminders } from "./leave-remind.mjs";
 import { availableFor } from "./accrual.mjs";
 import { paSettings, ruleOn, monthUsage, reallocate, ledgerMinutes } from "./perm-allowance.mjs";
@@ -325,7 +325,7 @@ export function missionAllowance(db, details) {
  * approver is told. v: {type, start_date, end_date, early_time, end_time, minutes, reason, details}. Returns the row. */
 export function fileForPerson(ctx, emp, byUserId, v) {
   const { db } = ctx;
-  if (v.type === "overtime") v = { ...v, details: { ...(v.details || {}), comp: overtimeComp(db) } }; // its compensation (Settings › Business trips & compensation)
+  if (v.type === "overtime") v = { ...v, details: { ...(v.details || {}), comp: overtimeComp(db, v.start_date) } }; // its compensation (Settings › Business trips & compensation)
   const route = routeFor(db, emp, ctx.today());
   const id = Number(db.prepare(`INSERT INTO leave_requests(employee_id,type,start_date,end_date,early_time,minutes,reason,status,approver_user_id,route_reason,created_by,created_at,end_time,details,alt_approver_user_id)
     VALUES(?,?,?,?,?,?,?,'pending',?,?,?,?,?,?,?)`).run(emp.id, v.type, v.start_date, v.end_date, v.early_time, v.minutes || 0, v.reason || null, route.userId, route.reason, byUserId, nowIso(),
@@ -499,6 +499,7 @@ export function registerRequests(api, ctx) {
         r.details = sanitizeDetails(r.details, full);
       }
     }
+    if (r.type === "overtime") Object.assign(r, longDay(db, r)); // Art. 71: the working day over 12 hours is flagged
     send(req, res, 200, { request: r, events, usage, comp, suggestion: ruled && r.over_min > 0 && !r.hr_class ? "leave" : null, approver, altApprover, decider, files, sickPay, deducted, classes, canClassify: !!classes && r.status === "approved" && can(req.sess, "employee.edit") && !(req.sess.employee && req.sess.employee.id === r.employee_id), needsProof: !!TYPES[r.type].proof && !files.length,
       canDecide: r.status === "pending" && mayDecide(db, req.sess, r, ctx.today()), canPostpone: r.status === "pending" && r.type === "annual" && mayDecide(db, req.sess, r, ctx.today()) });
   });

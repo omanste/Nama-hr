@@ -50,29 +50,11 @@ export async function render(el, _p, { me, query }) {
           h("thead", null, h("tr", null, [t("employee"), t("date"), t("ot_day_hours"), t("ot_night_hours"), t("ot_paid")].map((x, i) => h("th", { class: i > 1 ? "num" : null }, x)))),
           h("tbody", null, r.rows.map((x) => h("tr", null,
             h("td", null, nm(x.employee), h("div", { class: "muted" }, x.employee.emp_no)),
-            h("td", null, h("a", { href: `#/leave/${x.id}` }, dmy(x.date)), h("div", { class: "muted" }, `${x.from}–${x.to}`), x.off_day ? h("div", { class: "muted" }, t("ot_off_day")) : null),
+            h("td", null, h("a", { href: `#/leave/${x.id}` }, dmy(x.date)), h("div", { class: "muted" }, `${x.from}–${x.to}`), x.off_day ? h("div", { class: "muted" }, t("ot_off_day")) : null,
+              x.over_12h ? h("div", { class: "badge b-rejected", title: t("ot_over12_hint") }, t("ot_over12", { n: (x.day_span_min / 60).toFixed(1) })) : null),
             h("td", { class: "num" }, hrs(x.day_min), h("div", { class: "muted" }, `×${x.rates.day}`)),
             h("td", { class: "num" }, hrs(x.night_min), h("div", { class: "muted" }, `×${x.rates.night}`)),
-            h("td", { class: "num" }, h("b", null, hrs(x.paid_min)))))))) : empty(t("ot_none")))].filter(Boolean));   clear(out).append(...[
-      h("div", { class: "grid tiles" },
-        h("div", { class: "card tile" }, h("div", { class: "n" }, hrs(r.totals.paid_min)), h("div", { class: "l" }, t("ot_paid"))),
-        h("div", { class: "card tile" }, h("div", { class: "n" }, hrs(r.totals.minutes)), h("div", { class: "l" }, t("ot_hours"))),
-        h("div", { class: "card tile" }, h("div", { class: "n" }, num(per.size)), h("div", { class: "l" }, t("ol_people")))),
-      per.size ? h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("allow_by_person")),
-        h("div", { class: "table-wrap" }, h("table", null,
-          h("thead", null, h("tr", null, [t("employee"), t("ot_times"), t("ot_day_hours"), t("ot_night_hours"), t("ot_paid")].map((x, i) => h("th", { class: i ? "num" : null }, x)))),
-          h("tbody", null, [...per.values()].map((p) => h("tr", null,
-            h("td", null, nm(p.employee), h("div", { class: "muted" }, p.employee.emp_no)),
-            h("td", { class: "num" }, num(p.n)), h("td", { class: "num" }, hrs(p.day_min)), h("td", { class: "num" }, hrs(p.night_min)), h("td", { class: "num" }, h("b", null, hrs(p.paid_min))))))))) : null,
-      h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("ot_list")), h("p", { class: "sub" }, t("ot_note")),
-        r.rows.length ? h("div", { class: "table-wrap" }, h("table", null,
-          h("thead", null, h("tr", null, [t("employee"), t("date"), t("ot_day_hours"), t("ot_night_hours"), t("ot_paid")].map((x, i) => h("th", { class: i > 1 ? "num" : null }, x)))),
-          h("tbody", null, r.rows.map((x) => h("tr", null,
-            h("td", null, nm(x.employee), h("div", { class: "muted" }, x.employee.emp_no)),
-            h("td", null, h("a", { href: `#/leave/${x.id}` }, dmy(x.date)), h("div", { class: "muted" }, `${x.from}–${x.to}`), x.off_day ? h("div", { class: "muted" }, t("ot_off_day")) : null),
-            h("td", { class: "num" }, hrs(x.day_min), h("div", { class: "muted" }, `×${x.rates.day}`)),
-            h("td", { class: "num" }, hrs(x.night_min), h("div", { class: "muted" }, `×${x.rates.night}`)),
-            h("td", { class: "num" }, h("b", null, hrs(x.paid_min)))))))) : empty(t("ot_none")))].filter(Boolean));
+            h("td", { class: "num" }, h("b", null, hrs(x.paid_min)), x.min_day ? h("div", { class: "muted" }, t("ot_min_day")) : null)))))) : empty(t("ot_none")))].filter(Boolean));
   }
   month.addEventListener("change", load);
   keepFilters([[month, "m", todayIso().slice(0, 7)]]);

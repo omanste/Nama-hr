@@ -3,7 +3,7 @@
 // plain value and a date keep one side. Made-up data only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bothSides } from "../server/contract-fields.mjs";
+import { bothSides, lawChecks } from "../server/contract-fields.mjs";
 import { fillDocx } from "../server/docx.mjs";
 import { readZip, makeZip } from "../server/zip.mjs";
 
@@ -49,4 +49,19 @@ test("an Arabic date in the Arabic column reads day, month, year (right to left 
   assert.ok(xml.includes("⁦⁧3 يناير 2027⁩⁩"), "Arabic side: right to left inside the mark");
   assert.ok(xml.includes("⁦12345678⁩"), "numbers only: left as they were");
   assert.ok(xml.includes("· 3 January 2027<"), "English side: unchanged");
+});
+
+test("Labour Law on the contract terms: probation ≤ 3 months and once; notice, leave, non-renewal ≥ 30 days; fixed-term ≤ 5 years", () => {
+  const c = (terms, more = {}) => ({ kind: "contract", contract_type: "fixed", start_date: "2027-01-03", end_date: "2028-01-02", fields: { terms: { probation_months: 3, notice_days: 30, annual_leave_days: 30, nonrenewal_notice_days: 30, ...terms } }, ...more });
+  const codes = (x) => lawChecks(x).law.map((l) => l.code);
+  assert.deepEqual(codes(c({})), []);
+  assert.deepEqual(codes(c({ probation_months: 6 })), ["probation_max"]);
+  assert.deepEqual(codes(c({ notice_days: 15, annual_leave_days: 21, nonrenewal_notice_days: 7 })), ["notice_min", "annual_min", "nonrenewal_min"]);
+  assert.deepEqual(codes(c({ notice_days: 0, annual_leave_days: 0 })), [], "0 is the default 30 days");
+  assert.deepEqual(codes(c({}, { parent_id: 1, changes: { reason: "renewal" } })), ["probation_again"]);
+  assert.deepEqual(codes(c({ probation_months: 0 }, { parent_id: 1, changes: { reason: "renewal" } })), []);
+  assert.deepEqual(codes(c({}, { parent_id: 1, changes: { reason: "company_change" } })), [], "another company is a new employer");
+  assert.deepEqual(lawChecks(c({}, { end_date: "2032-01-05" })).warnings.map((w) => w.code), ["fixed_over_5y"]);
+  assert.deepEqual(lawChecks(c({ service_from: "2023-01-01" }, { end_date: "2028-01-02" })).warnings.map((w) => w.code), ["fixed_over_5y"], "renewals count from the first contract");
+  assert.deepEqual(lawChecks(c({}, { end_date: "2031-12-31", contract_type: "unlimited" })).warnings, []);
 });

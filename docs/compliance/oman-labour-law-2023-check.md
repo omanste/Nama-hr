@@ -40,7 +40,7 @@ Legend: ✅ the portal meets the law · ⚠️ partly / needs a setting · ❌ g
 
 | Leave | Law | Portal |
 |---|---|---|
-| Marriage | 3 days, once during service | ❌ missing |
+| Marriage | 3 days for each marriage (Art. 84(2) — no "once"; fixed 2026-12-15, L1) | ❌ missing |
 | Paternity | 7 days; the child born alive; taken before the child is 98 days old | ❌ missing |
 | Maternity | 98 days in total, at most 14 of them before the birth (medical recommendation) | ❌ missing |
 | Bereavement | 10 days for a wife, son or daughter. 3 days for a father, mother, grandparent, brother or sister. 2 days for an uncle or aunt (paternal or maternal). A Muslim widow gets 130 days, a non-Muslim widow 14 days. The list is exhaustive. | ⚠️ A generic "bereavement" type exists, with no relation or day limit. |
@@ -149,19 +149,19 @@ patient care 15 days (Omani, up to the 2nd degree), maternity 98 days with at mo
 child care unpaid up to 1 year (83); special unpaid leave (80); overtime +25% day / +50% night (71); Ramadan hours (70);
 weekly rest 2 consecutive days (77); contracts in Arabic and English (33); the non-renewal clause "not less than one month" (36).
 
-**Open: not in line with the law (to fix)**
+**Not in line with the law — fixed on `dev` 2026-12-15 (see the Fixed column)**
 
-| # | Law (Arabic text) | Portal today | Fix proposed |
-|---|---|---|---|
-| L1 | **Art. 84(2), p. 34:** marriage leave "3 days on his marriage" — no "once during service" | `marriage` is limited to **once** (`server/leave.mjs`) | Remove the once-only limit (3 days each marriage, with proof) |
-| L2 | **Art. 72, p. 31 / Art. 71, p. 30:** work on a weekly rest day or official holiday: **100% of the daily basic wage on top of the day's wage**, or one day off for each day worked | Extra time on a rest day / holiday is paid at the **night rate (1.5 × hourly basic) per hour** (`server/overtime.mjs`). A short spell (e.g. 2 h) gets 0.375 of a day instead of a full day | Rest-day / holiday extra time counts as at least one full daily basic wage (or a day off), not hours × 1.5 |
-| L3 | **Art. 71, p. 30:** basic plus extra hours **at most 12 a day** | No limit on extra time | Refuse (or flag to HR) extra time that takes the day over 12 hours |
-| L4 | **Art. 37, p. 17:** probation **at most 3 months** (monthly paid), **once** with the same employer | The contract editor accepts **0–12 months**; a renewal or rehire can get probation again | Cap at 3 months (2 for non-monthly); no probation on a renewal / rehire with the same employer |
-| L5 | **Art. 38, p. 18:** notice **30 days** (monthly paid) / 15 days, unless the contract gives longer | Notice days accept **0–365** | Minimum 30 days (15 for non-monthly) |
-| L6 | **Art. 36(5), p. 17:** non-renewal notice **not less than one month** | Non-renewal notice days accept **0–365** | Minimum 30 days |
-| L7 | **Art. 78, p. 32:** annual leave **not less than 30 days** | Contract annual leave days accept **0–365** | Minimum 30 days |
-| L8 | **Art. 34–35, p. 16:** a fixed-term contract **at most 5 years**; longer (with renewals) becomes unlimited | No check on the length of a fixed-term contract | Warn when start → end (with earlier renewals) is over 5 years |
-| L9 | **Art. 76, p. 32:** a nursing mother gets **1 hour a day for 1 year** after maternity leave, counted as working time | Not in the portal: the hour shows as late arrival / early leave | A "nursing hour" setting on the profile for 1 year after maternity leave; attendance doesn't count that hour |
+| # | Law (Arabic text) | Portal before | Fix | Fixed |
+|---|---|---|---|---|
+| L1 | **Art. 84(2), p. 34:** marriage leave "3 days on his marriage" — no "once during service" | `marriage` is limited to **once** (`server/leave.mjs`) | Remove the once-only limit (3 days each marriage, with proof) | ✅ 2026-12-15: 3 days for each marriage, the marriage date ties the days to it, proof required |
+| L2 | **Art. 72, p. 31 / Art. 71, p. 30:** work on a weekly rest day or official holiday: **100% of the daily basic wage on top of the day's wage**, or one day off for each day worked | Extra time on a rest day / holiday is paid at the **night rate (1.5 × hourly basic) per hour** (`server/overtime.mjs`). A short spell (e.g. 2 h) gets 0.375 of a day instead of a full day | Rest-day / holiday extra time counts as at least one full daily basic wage (or a day off), not hours × 1.5 | ✅ 2026-12-15: off-day extra time paid at least 1 daily basic wage (8 h, `min_day`); replacement leave 1 day |
+| L3 | **Art. 71, p. 30:** basic plus extra hours **at most 12 a day** | No limit on extra time | Refuse (or flag to HR) extra time that takes the day over 12 hours | ✅ 2026-12-15: flagged (not refused — the hours were worked) on the request and in the report / CSV |
+| L4 | **Art. 37, p. 17:** probation **at most 3 months** (monthly paid), **once** with the same employer | The contract editor accepts **0–12 months**; a renewal or rehire can get probation again | Cap at 3 months (2 for non-monthly); no probation on a renewal / rehire with the same employer | ✅ 2026-12-15: 0–3 months; a renewal or change of type starts with 0 (another company is a new employer); the API refuses more |
+| L5 | **Art. 38, p. 18:** notice **30 days** (monthly paid) / 15 days, unless the contract gives longer | Notice days accept **0–365** | Minimum 30 days (15 for non-monthly) | ✅ 2026-12-15: 30–365 (0 = the default 30) |
+| L6 | **Art. 36(5), p. 17:** non-renewal notice **not less than one month** | Non-renewal notice days accept **0–365** | Minimum 30 days | ✅ 2026-12-15: 30–365 (0 = the default 30) |
+| L7 | **Art. 78, p. 32:** annual leave **not less than 30 days** | Contract annual leave days accept **0–365** | Minimum 30 days | ✅ 2026-12-15: 30–365 (0 = the default 30) |
+| L8 | **Art. 34–35, p. 16:** a fixed-term contract **at most 5 years**; longer (with renewals) becomes unlimited | No check on the length of a fixed-term contract | Warn when start → end (with earlier renewals) is over 5 years | ✅ 2026-12-15: a warning on the contract (from `service_from`, renewals included) |
+| L9 | **Art. 76, p. 32:** a nursing mother gets **1 hour a day for 1 year** after maternity leave, counted as working time | Not in the portal: the hour shows as late arrival / early leave | A "nursing hour" setting on the profile for 1 year after maternity leave; attendance doesn't count that hour | ✅ 2026-12-15: the shift has 60 minutes less (start or end, HR's choice) for 1 year after an approved maternity leave, or up to the date HR sets |
 
 **To keep in mind for later phases:** notice period — 10 paid hours a week to look for work (39); dismissal for absence
 over 7 consecutive / 10 separate days in a year, with a written warning (40); discipline — written notice and investigation,

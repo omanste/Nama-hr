@@ -195,3 +195,19 @@ test("returned to discuss: the employee changes the preference and sends it agai
   assert.equal(d.comp.pref.choice, "leave"); assert.ok(d.comp.log.some((x) => x.action === "resubmitted"));
   assert.equal(req(r.id).status, "pending");
 });
+
+test("Labour Law Art. 72 / 71: extra time on a rest day is a full day's compensation; a working day over 12 hours is flagged", async () => {
+  at("2026-11-14", "13:00"); // a Saturday (weekly rest day)
+  const o = fileForPerson(t.app.ctx, s.emp, s.user.id, { type: "overtime", start_date: "2026-11-14", end_date: "2026-11-14", early_time: "10:00", end_time: "12:00", minutes: 120, reason: "تسليم" });
+  assert.equal(det(o.id).comp.off_day, true);
+  const v = (await hr.c.get(`/api/requests/${o.id}`)).data;
+  assert.equal(v.comp.suggested, 1, "one day off for the rest day worked, not 2 hours");
+  // a weekday: compensated by the hours
+  at("2026-11-17", "21:00");
+  const w = fileForPerson(t.app.ctx, s.emp, s.user.id, { type: "overtime", start_date: "2026-11-17", end_date: "2026-11-17", early_time: "17:00", end_time: "21:00", minutes: 240, reason: "تسليم" });
+  assert.equal(det(w.id).comp.off_day, undefined);
+  // arrived 08:00, extra time to 21:00 = 13 hours: flagged (Art. 71), not refused
+  t.db.prepare("INSERT INTO att_checkins(employee_id,kind,at,created_at) VALUES(?,?,?,?)").run(s.emp.id, "in", "2026-11-17T08:00:00", "2026-11-17T08:00:00");
+  const r = (await hr.c.get(`/api/requests/${w.id}`)).data.request;
+  assert.equal(r.over_12h, true); assert.equal(r.day_span_min, 13 * 60);
+});

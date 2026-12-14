@@ -21,7 +21,8 @@ export const TYPES = {
   emergency: { effect: "deduct", range: true, maxDays: 60 },      // company policy: taken from annual leave (not in the 2023 law)
   sick: { effect: "record", range: true, proof: true, yearCap: 182, maxDays: 182 },
   bereavement: { effect: "record", range: true, proof: true, relation: "list", event: "death" },
-  marriage: { effect: "record", range: true, proof: true, maxDays: 3, once: true },
+  // Art. 84(2): 3 days on the worker's marriage — each marriage (no "once in the service" in the 2023 law); the marriage date ties the days to it
+  marriage: { effect: "record", range: true, proof: true, maxDays: 3, event: "marriage" },
   paternity: { effect: "record", range: true, proof: true, maxDays: 7, gender: "male", event: "birth" },
   maternity: { effect: "record", range: true, proof: true, maxDays: 98, gender: "female", event: "birth" },
   hajj: { effect: "record", range: true, proof: true, maxDays: 15, once: true, minServiceMonths: 12 },
@@ -89,12 +90,13 @@ export function checkLeaveRules(type, { emp, start, end, relation, eventDate, us
   }
   if (T.relation === "text" && !String(relation || "").trim()) throw new RuleError("invalid", "Name the patient's relation to you", "relation");
   if (T.event) {
-    if (!isIsoDate(eventDate)) throw new RuleError("invalid", T.event === "death" ? "Enter the date of death" : "Enter the date of birth", "event_date");
+    if (!isIsoDate(eventDate)) throw new RuleError("invalid", T.event === "death" ? "Enter the date of death" : T.event === "marriage" ? "Enter the date of the marriage" : "Enter the date of birth", "event_date");
     // paternity: from the birth up to the child's 98th day · maternity: from 14 days before the birth, starting by the birth
     // bereavement: starts within 2 days of the death · child care: any time after the birth
     const ok = type === "paternity" ? start >= eventDate && end <= addDays(eventDate, 97)
       : type === "maternity" ? start >= addDays(eventDate, -14) && start <= eventDate
       : type === "bereavement" ? start >= eventDate && start <= addDays(eventDate, 2)
+      : type === "marriage" ? true // the law sets no window: 3 days for this marriage, with its proof
       : start >= eventDate;
     if (!ok) throw new RuleError("outside_window", { paternity: "Paternity leave must be taken within 98 days of the birth", maternity: "Maternity leave starts between 14 days before the birth and the birth", bereavement: "Bereavement leave starts at the death (within 2 days)", childcare: "Child-care leave starts after the birth" }[type], "start");
     // another birth within 9 months is not credible — a second paternity/maternity needs HR

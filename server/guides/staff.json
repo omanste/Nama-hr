@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.30",
+ "version": "1.31",
  "updated": "2026-12-15",
- "hash": "53c97d9c3d73c7d3",
+ "hash": "ecf0d627d9e2607a",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "إجازة الزواج لكل زواج؛ ساعة الرضاعة",
+   "en": "Marriage leave for each marriage; the nursing hour"
+  },
   {
    "ar": "وثائق الشركات: قراءة الملف لتعبئة النموذج",
    "en": "Company documents: the file is read to fill the form"
@@ -31,10 +35,6 @@
   {
    "ar": "الرئيس التنفيذي ورئيس مجلس الإدارة: وثائق الشركات عرضاً وتنزيلاً فقط",
    "en": "CEO and Chairman: company documents, view and download only"
-  },
-  {
-   "ar": "تنبيهات وثائقك ووثائق عائلتك، و«متابعة الوثائق» لمسؤول العلاقات العامة",
-   "en": "Document reminders for you and your family, and the Document tracker for the PRO"
   }
  ],
  "intro": [],
@@ -725,6 +725,14 @@
        "text": {
         "ar": "إجازة الأمومة والأبوة: تظهر إجازة الأمومة ورعاية الطفل للموظفات، وإجازة الأبوة للموظفين. إن لم تظهر لك، اطلب من الموارد البشرية تسجيل الجنس في ملفك.",
         "en": "Maternity and paternity leave: maternity and child-care leave show for women, paternity leave for men. If yours doesn't show, ask HR to record your gender in your profile."
+       },
+       "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "إجازة الزواج 3 أيام لكل زواج مع عقد الزواج، وتُدخل تاريخ الزواج. بعد إجازة الأمومة لكِ ساعة رضاعة يومياً لمدة سنة (أول الدوام أو آخره، تحددها الموارد البشرية في ملفك) ولا تُحسب تأخيراً.",
+        "en": "Marriage leave is 3 days for each marriage, with the marriage contract; enter the date of the marriage. After maternity leave you have a nursing hour every day for a year (at the start or the end of the day, set by HR on your profile), never counted as late."
        },
        "small": true
       },

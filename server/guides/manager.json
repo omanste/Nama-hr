@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.21",
- "updated": "2026-12-14",
- "hash": "764fe292151ca518",
+ "version": "1.22",
+ "updated": "2026-12-15",
+ "hash": "e4efd666a85d1f4f",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "قانون العمل: العمل في يوم الراحة وسقف 12 ساعة",
+   "en": "Labour Law: rest-day overtime and the 12-hour day"
+  },
   {
    "ar": "اختيار النائب عند طلب إجازتك أصبح اختيارياً",
    "en": "Naming a deputy for your leave is optional"
@@ -31,10 +35,6 @@
   {
    "ar": "أحداث اليوم أسفل التقويم",
    "en": "A day's events under the calendar"
-  },
-  {
-   "ar": "الموافقة على الاستئذان: أرقام الحد الشهري",
-   "en": "Approving permissions: the monthly allowance figures"
   }
  ],
  "intro": [
@@ -353,6 +353,14 @@
        "text": {
         "ar": "موافقتك نهائية، فيدخل في تقرير العمل الإضافي مباشرة.",
         "en": "Your approval is final, and it goes straight into the overtime report."
+       },
+       "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في يوم الراحة أو العطلة الرسمية يُعوَّض بيوم كامل على الأقل (المادة 72). وإذا زاد يوم العمل على 12 ساعة يظهر تنبيه في الطلب — قانون العمل لا يسمح بأكثر من 12 ساعة في اليوم (المادة 71).",
+        "en": "On a rest day or official holiday it is compensated with at least a full day (Art. 72). If the working day goes over 12 hours the request shows a warning — the Labour Law allows at most 12 hours a day (Art. 71)."
        },
        "small": true
       }

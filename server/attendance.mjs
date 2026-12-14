@@ -232,6 +232,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     });
     day.date = date;
     if (awayMin) day.away = awayMin; // ⚠️ time away without an approved permission or break
+    if (shift.nursing && !["rest", "holiday", "leave"].includes(day.status)) day.nursing = shift.nursing; // the nursing hour (Labour Law Art. 76)
     const brk = approved.find((r) => r.type === "break" && r.start_date === date);
     if (brk) { const dt = (() => { try { return JSON.parse(brk.details || "{}"); } catch { return {}; } })(); if (dt.actual_minutes !== undefined) day.breakTaken = { from: dt.actual_start, to: dt.actual_end, minutes: dt.actual_minutes }; }
     // an approved early leave: planned time, the actual check-out, minutes used (or "Not used"), and unapproved minutes
