@@ -87,6 +87,7 @@ export async function jobTitlesCard({ heading = true } = {}) {
     heading ? h("h2", null, t("jt_title")) : null, h("p", { class: "sub" }, t("jt_hint")),
     d.unmatched ? h("div", { class: "note", "data-unmatched": d.unmatched }, "⚠️ ", t("jt_unmatched_n", { n: d.unmatched }), " ", h("a", { href: "#/job-titles/match" }, t("jt_match_open"))) : null,
     h("div", { class: "row jt-tools" }, q, depF, h("label", { class: "row", style: { gap: "6px" } }, showArch, t("jt_show_archived")),
+      d.can_edit ? h("a", { class: "btn", href: "#/job-titles/match", "data-act": "approved-file-link" }, "📥 ", t("jf_title")) : null,
       d.can_edit ? h("button", { class: "btn primary", type: "button", "data-act": "new-jt", onclick: () => edit(null) }, "➕ ", t("jt_new")) : null));
   head(); draw();
   card.append(top, box);

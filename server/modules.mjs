@@ -37,6 +37,7 @@ import { registerRecruitment } from "./recruitment.mjs";
 import { registerContracts } from "./contracts.mjs";
 import { registerVacancies } from "./vacancies.mjs";
 import { registerJobTitles } from "./jobtitles.mjs";
+import { registerJobTitlesFile } from "./jobtitles-file.mjs";
 import { registerCompanies } from "./companies.mjs";
 export async function registerModules(api, ctx) {
   registerAuth(api, ctx);
@@ -78,4 +79,5 @@ export async function registerModules(api, ctx) {
   registerContracts(api, ctx);
   registerVacancies(api, ctx);
   registerJobTitles(api, ctx);
+  registerJobTitlesFile(api, ctx);
 }

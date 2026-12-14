@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.44",
+ "version": "1.45",
  "updated": "2026-12-14",
- "hash": "1a87aa5b2ba90ab8",
+ "hash": "6177e3d102ab488f",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "رفع ملف المسميات المعتمد",
+   "en": "Upload the approved job titles file"
+  },
   {
    "ar": "المسميات الوظيفية قائمة واحدة ومطابقة القديم",
    "en": "Job titles as one list and matching old titles"
@@ -31,10 +35,6 @@
   {
    "ar": "التوظيف: الوظائف الشاغرة ورابط تقديم عام مع QR وأماكن المقابلات وتسمية الحقول الإلزامية",
    "en": "Recruitment: vacancies, a public application link with QR, interview places, required fields named"
-  },
-  {
-   "ar": "الموظفون: طريقة واحدة لإضافة موظف — «＋ موظف جديد»",
-   "en": "Staff: one way to add an employee — “＋ New employee”"
   }
  ],
  "intro": [
@@ -885,6 +885,14 @@
        "text": {
         "ar": "«مطابقة المسميات الوظيفية»: تعرض كل مسمى مكتوب نصاً حراً وعدد أصحابه؛ اختر لكل سطر مسمى من القائمة أو أنشئ مسمى جديداً (معبّأ مسبقاً)، ثم «تطبيق الكل». تُؤخذ نسخة احتياطية أولاً ويبقى النص القديم في السجل. في استيراد Excel تُطابق المسميات بالاسم، وغير الموجود يذهب إلى هذه الشاشة.",
         "en": "“Match job titles” lists every title written as free text with its number of people; for each line choose a title on the list or create one (prefilled), then “Apply all”. A backup is made first and the old text stays in the history. The Excel import matches titles by name; any other goes to this screen."
+       },
+       "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«رفع الملف المعتمد» (في «مطابقة المسميات الوظيفية» أو زر 📥 في قائمة المسميات): ارفع ملف Excel الذي اعتمدته الإدارة. تظهر معاينة لكل سطر: يُضاف، يُعدَّل، بلا تغيير، غير موافق، بلا قرار، خطأ (مع السبب)، أو «يحتاج تأكيد» إذا كتبت الإدارة ملاحظة؛ عدّل خانات المسمى حسب الملاحظة ثم علّم السطر. اضغط «تطبيق»: تُؤخذ نسخة احتياطية كاملة، تُضاف المسميات المعتمدة وتُعدَّل، ويأخذ كل موظف مسماه وقسمه الجديد ويبقى النص القديم في السجل.",
+        "en": "“Upload the approved file” (on “Match job titles”, or the 📥 button on the titles list): upload the Excel file management approved. A preview shows each row: to add, to update, no change, not approved, no decision, error (with the reason), or “Needs confirming” when management wrote a note — update the title cells per the note, then tick the row. Press “Apply”: a full backup is made, approved titles are added or updated, each person gets their title and new department, and the old text stays in the history."
        },
        "small": true
       }

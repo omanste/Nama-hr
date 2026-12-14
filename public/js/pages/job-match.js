@@ -5,6 +5,7 @@ import { api } from "../api.js";
 import { t, nm, tx } from "../i18n.js";
 import { h, select, toast, errText, empty, pageHead, backLink, confirm, num } from "../ui.js";
 import { jobTitles, forgetJobTitles } from "../job-titles.js";
+import { approvedFileCard } from "../job-titles-file.js";
 
 export async function render(el, params, { me }) {
   if (!["hr", "admin"].includes(me.user.role)) throw { status: 403 };
@@ -71,6 +72,8 @@ export async function render(el, params, { me }) {
   el.append(backLink("#/departments"), pageHead(t("jm_title")),
     h("p", { class: "sub" }, t("jm_hint")),
     h("p", { class: "note" }, "💾 ", t("jm_backup_note")),
+    approvedFileCard(),
+    h("h2", null, t("jm_free_heading")),
     u.items.length ? h("section", { class: "card" }, h("p", null, h("b", null, t("jm_found", { n: num(u.items.length) }))), h("ul", { class: "list jm-list" }, lines.map((l) => l.row)), sum, err,
       h("div", { class: "row end" }, apply)) : empty(t("jm_all_done")));
 }

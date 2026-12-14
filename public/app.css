@@ -1454,3 +1454,8 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 .jm-new{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .jm-new label{display:grid;gap:4px;font-size:13px}
 @media (max-width:640px){.jm-act,.jm-new{grid-template-columns:1fr}}
+.jf-card .jf-chips{gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.jf-card h3{margin:16px 0 4px}
+.jf-table td{overflow-wrap:anywhere;vertical-align:top}
+.jf-tick{gap:8px;align-items:flex-start;margin-top:6px;font-size:13px;cursor:pointer}
+.jf-card input[type=file]{max-width:100%}

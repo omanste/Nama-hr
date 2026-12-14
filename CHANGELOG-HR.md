@@ -82,6 +82,9 @@ are the dates of each change on dev.
 - [Profiles · New feature] Match job titles | مطابقة المسميات الوظيفية
   A screen lists every job title written as free text with its number of people; HR picks a title on the list or creates one for each, then applies them all at once after an automatic backup. The old text is kept in the history. The Excel import matches titles by name and sends any other to this screen | شاشة تعرض كل مسمى وظيفي مكتوب نصاً حراً وعدد أصحابه، فتختار الموارد البشرية لكل منها مسمى من القائمة أو تنشئ مسمى جديداً، ثم تطبّقها كلها مرة واحدة بعد نسخة احتياطية تلقائية، ويبقى النص القديم في السجل. ويطابق استيراد Excel المسميات بالاسم ويُرسل غيرها إلى هذه الشاشة
   key: job-titles-match
+- [Profiles · New feature] Upload the approved job titles file | رفع ملف المسميات الوظيفية المعتمد
+  HR uploads the job titles file management approved in Excel and first sees, row by row, what will be added or changed and what is skipped and why; rows with a management note wait until HR confirms them. On “Apply” a full backup is made, the approved titles are added or updated, and each person gets their new title and department, with the old text kept in the history | ترفع الموارد البشرية ملف Excel للمسميات الذي اعتمدته الإدارة، فترى أولاً سطراً بسطر ما سيُضاف أو يُعدَّل وما سيُتخطّى ولماذا، والأسطر التي عليها ملاحظة من الإدارة تنتظر تأكيد الموارد البشرية. عند «تطبيق» تُؤخذ نسخة احتياطية كاملة، وتُضاف المسميات المعتمدة أو تُعدَّل، ويأخذ كل موظف مسماه وقسمه الجديد ويبقى النص القديم في السجل
+  key: job-titles-approved-file
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»
