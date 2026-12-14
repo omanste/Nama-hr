@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · aa7acbb (Labour Law fixes L1–L9)
+- EN: The portal now follows the Oman Labour Law on nine points: marriage leave 3 days for each marriage; extra time on a rest day or holiday at least one daily basic wage (replacement leave a full day); a working day over 12 hours flagged; contract probation at most 3 months and none on a renewal; notice, annual leave and non-renewal notice at least 30 days; a warning on a fixed-term contract past 5 years; the nursing hour (1 h a day for a year after maternity leave).
+- AR: أصبحت البوابة تتبع قانون العمل العُماني في تسع نقاط: إجازة الزواج 3 أيام لكل زواج؛ العمل في يوم الراحة أو العطلة لا يقل عن أجر يوم أساسي (والبديل يوم كامل)؛ تنبيه عند تجاوز يوم العمل 12 ساعة؛ التجربة 3 أشهر كحد أقصى وبلا تجربة عند التجديد؛ الإشعار والإجازة السنوية وإشعار عدم التجديد 30 يوماً على الأقل؛ تنبيه للعقد المحدد المدة فوق 5 سنوات؛ ساعة الرضاعة لمدة سنة بعد الأمومة.
+- Rule: RD 53/2023 Art. 84(2) marriage each time; Art. 72 off-day work = +100% daily basic wage or 1 day off per day (paid_min = max(hours × night rate, 480)); Art. 71 basic + extra ≤ 12 h/day (flag, not refuse; day = first arrival → end of extra time); Art. 37 probation ≤ 3 months, once per employer (renewal / type change → 0; company change = new employer); Art. 38/36/78 notice, non-renewal, annual leave ≥ 30 days (0 = default 30); Art. 34–35 fixed-term ≤ 5 years from service_from (warning); Art. 76 nursing hour 60 min/day for 1 year after an approved maternity leave's end (or up to employees.nursing_until), start or end (employees.nursing_when), shift end − 60 (and start + 60 for "start").
+- HR 2.0 phase: Phase 2 (leave & attendance, contracts) — the law checks belong in the rules engine.
+- Migrate: employees.nursing_when, employees.nursing_until; leave_requests.details.comp.off_day on overtime; contract fields.terms limits (lawChecks in server/contract-fields.mjs).
+
 ## 2026-12-15 · 2351f34 (labour-law-official-text)
 - EN: The official Arabic text of the Labour Law (RD 53/2023, Gazette 1504) is in docs/compliance, with an article → page map and a review of the portal: nine open points (marriage leave once-only, rest-day/holiday extra time, 12-hour day, probation ≤ 3 months once, notice ≥ 30 days, non-renewal ≥ 1 month, annual leave ≥ 30, fixed-term ≤ 5 years, nursing hour).
 - AR: النص العربي الرسمي لقانون العمل (م.س 53/2023، الجريدة الرسمية 1504) أصبح في docs/compliance مع خريطة المواد والصفحات ومراجعة للبوابة: تسع نقاط مفتوحة (إجازة الزواج مرة واحدة، العمل في أيام الراحة والعطل، حد 12 ساعة، التجربة ≤ 3 أشهر ومرة واحدة، الإخطار ≥ 30 يوماً، عدم التجديد ≥ شهر، الإجازة السنوية ≥ 30، العقد المحدد ≤ 5 سنوات، ساعة الرضاعة).
