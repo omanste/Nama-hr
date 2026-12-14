@@ -65,7 +65,7 @@ async function candidate(el, token) {
     if (mailBtn) mailBtn.onclick = ask("email");
     if (info.otp_sent_at) { status.textContent = channelText(info); wait(info.otp_sent_at); }
     const verify = h("button", { class: "btn primary block", type: "submit" }, t("ct_verify"));
-    card.replaceChildren(...head(), h("p", null, t("ct_code_intro", { m: info.mobile_hint || "" })), sendBtn, mailBtn, info.email_hint && !info.email_ok ? h("p", { class: "sub" }, t("ct_code_email_off")) : null, status,
+    card.replaceChildren(...head(), h("p", null, t("ct_code_intro", { m: info.mobile_hint || "" })), sendBtn, ...[mailBtn, info.email_hint && !info.email_ok ? h("p", { class: "sub" }, t("ct_code_email_off")) : null].filter(Boolean), status,
       h("form", { class: "form", onsubmit: async (e) => {
         e.preventDefault(); err.textContent = "";
         if (!/^\d{6}$/.test(code.value.trim())) { err.textContent = t("ct_code_six"); code.focus(); return; }

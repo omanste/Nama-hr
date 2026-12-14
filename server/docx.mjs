@@ -139,6 +139,11 @@ export function fillDocx(template, fields, { images = {}, drop = [], cut = [], o
         return seg ? `<w:r>${rPr}<w:t xml:space="preserve">${seg}</w:t></w:r>` : "";
       }).join("");
     });
+    // 1b. a paragraph that now holds a picture (signature, stamp, QR) takes the picture's height: a line height without
+    // its rule (or an exact one) would cut the picture to one line of text in the PDF
+    if (relsChanged) xml = xml.replace(/<w:p(?=[ >])(?:(?!<\/w:p>).)*?<\/w:p>/gs, (p) => (p.includes('name="nama-img-')
+      ? p.replace(/<w:spacing ([^>]*?)\/>/, (sp, attrs) => (/w:line="/.test(attrs) ? `<w:spacing ${attrs.replace(/\s*w:lineRule="[^"]*"/, "")} w:lineRule="auto"/>` : sp))
+      : p));
     // 2. text: only the placeholders inside text runs
     xml = xml.replace(/(<w:t(?:\s[^>]*)?>)([^<]*)(<\/w:t>)/g, (all, open, text, close) => {
       if (!text.includes("{{")) return all;

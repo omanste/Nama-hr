@@ -103,6 +103,12 @@ are the dates of each change on dev.
 - [General · New feature] Recruitment & contracts guide | دليل التوظيف وعقود العمل
   A new guide in User guides walks the whole recruitment path in 8 steps — vacancy and link, careers page and applying, interview and assessment, hiring proposal and the CEO's approval, contract and preview, signing, stamp and lock, activation and the MoL contract — with the messages sent at each step. HR and Admin see all of it; the CEO and the Chairman see only approving and signing. Searchable and downloadable as PDF; the HR guide points to it | دليل جديد في «دليل الاستخدام» يشرح مسار التوظيف كاملاً في 8 خطوات — الوظيفة ورابطها، وصفحة الوظائف والتقديم، والمقابلة والتقييم، واقتراح التعيين وموافقة الرئيس التنفيذي، والعقد ومعاينته، والتوقيع، والختم والقفل، والتفعيل وعقد الوزارة — مع الرسائل التي تُرسل في كل خطوة. تراه الموارد البشرية ومدير النظام كاملاً، ويرى الرئيس التنفيذي ورئيس مجلس الإدارة جزء الاعتماد والتوقيع فقط. يمكن البحث فيه وتنزيله PDF، ويشير إليه دليل الموارد البشرية
   key: recruitment-guide
+- [Profiles · Fix] Signatures and the stamp show in full in signed contracts | التوقيعات والختم تظهر كاملة في العقود الموقّعة
+  In the signed contract PDF the drawn signatures, the company stamp and the QR code were cut to one line; they now show at full size, so the contract is a few pages longer. Contracts locked before this keep their PDF until the Ministry of Labour contract is linked | في ملف PDF للعقد الموقّع كانت التوقيعات المرسومة وختم الشركة ورمز QR تظهر مقصوصة بارتفاع سطر واحد؛ أصبحت تظهر بحجمها الكامل، فيزيد العقد بضع صفحات. وتبقى العقود المقفلة قبل هذا التحديث كما هي حتى يُربط عقد وزارة العمل
+  key: contract-pictures-full
+- [Profiles · Fix] No stray "null" on the contract signing page | إزالة كلمة «null» من صفحة توقيع العقد
+  On the candidate's signing page the word "null" no longer appears after the hidden e-mail address | لم تعد كلمة «null» تظهر بعد عنوان البريد المخفي في صفحة توقيع المرشح
+  key: sign-page-null
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»

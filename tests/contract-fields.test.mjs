@@ -26,3 +26,17 @@ test("in the document the two languages are on two lines", () => {
   const xml = readZip(out).get("word/document.xml").toString("utf8");
   assert.match(xml, /مسؤول مبيعات<\/w:t><w:br\/><w:t xml:space="preserve">Sales Officer/);
 });
+
+test("a paragraph holding a picture (signature, stamp, QR) grows to the picture: its line height becomes «auto»", () => {
+  const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082", "hex");
+  const doc = '<w:document><w:body>' +
+    '<w:p><w:pPr><w:spacing w:after="20" w:before="0" w:line="240"/></w:pPr><w:r><w:t>{{company_stamp}}</w:t></w:r></w:p>' +
+    '<w:p><w:pPr><w:spacing w:line="200" w:lineRule="exact"/></w:pPr><w:r><w:t>Signature: {{sig_ceo}}</w:t></w:r></w:p>' +
+    '<w:p><w:pPr><w:spacing w:line="240"/></w:pPr><w:r><w:t>{{name}}</w:t></w:r></w:p></w:body></w:document>';
+  const out = fillDocx(makeZip([{ name: "word/document.xml", data: Buffer.from(doc) }, { name: "[Content_Types].xml", data: Buffer.from("<Types></Types>") }]),
+    { name: "Test" }, { images: { company_stamp: [{ png, w: 3, h: 3 }], sig_ceo: [{ png, w: 4, h: 1.6 }] } });
+  const paras = readZip(out).get("word/document.xml").toString("utf8").match(/<w:p>.*?<\/w:p>/gs);
+  assert.match(paras[0], /<w:spacing w:after="20" w:before="0" w:line="240" w:lineRule="auto"\/>/);
+  assert.match(paras[1], /<w:spacing w:line="200" w:lineRule="auto"\/>/);
+  assert.match(paras[2], /<w:spacing w:line="240"\/>/, "a paragraph without a picture keeps its spacing");
+});
