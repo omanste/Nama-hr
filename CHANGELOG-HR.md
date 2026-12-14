@@ -88,6 +88,9 @@ are the dates of each change on dev.
 - [Profiles · Improvement] Contract annexes in Arabic and English | ملاحق العقد بالعربي والإنجليزي
   In the employment contract, the shared column of Annex 1 (job description and indicators) and Annex 3 (commissions) now shows each entry in Arabic with the English under it, instead of English only. The QR codes at the foot of each page are slightly smaller so a page no longer spills onto an almost empty one | في عقد العمل، العمود المشترك في الملحق الأول (الوصف الوظيفي والمؤشرات) والملحق الثالث (العمولات) يعرض الآن كل بيان بالعربية وتحته الإنجليزية بدلاً من الإنجليزية فقط. وصُغّرت رموز QR في أسفل الصفحات قليلاً حتى لا تنتقل سطور إلى صفحة شبه فارغة
   key: contract-annex-both-languages
+- [Profiles · Improvement] Contracts in the portal's font, with the company's contact details in the right order | العقود بخط البوابة وبيانات الشركة بالترتيب الصحيح
+  Employment contracts are now printed in the same font as the HR portal (Noto Kufi Arabic) for both Arabic and English. In the company details line (C.R., phone, e-mail, website from Settings › Companies), numbers and addresses keep their order in Arabic | تُطبع عقود العمل الآن بخط بوابة الموارد البشرية نفسه (Noto Kufi Arabic) للعربي والإنجليزي، وفي سطر بيانات الشركة (السجل التجاري والهاتف والبريد والموقع من الإعدادات ← الشركات) تبقى الأرقام والعناوين بترتيبها الصحيح في العربي
+  key: contract-font-letterhead
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»

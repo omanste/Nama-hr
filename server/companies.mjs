@@ -84,7 +84,8 @@ export function letterhead(co, lang) {
   for (const [k, bi, ar, en] of LETTERHEAD) {
     if (!co.show[k]) continue;
     const v = String((bi ? co[`${k}_${lang}`] || co[`${k}_${lang === "ar" ? "en" : "ar"}`] : co[k]) || "").trim();
-    if (v) parts.push(`${lang === "ar" ? ar : en}: ${v}`);
+    // in the Arabic line a number, e-mail or website keeps its left-to-right order (+968 9…, not 9… 968+)
+    if (v) parts.push(`${lang === "ar" ? ar : en}: ${lang === "ar" && !bi ? `\u202a${v}\u202c` : v}`);
   }
   return parts.join(" · ");
 }

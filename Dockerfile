@@ -7,6 +7,10 @@ RUN apk add --no-cache poppler-utils imagemagick
 # employment contracts: the approved Word template is filled and turned into a PDF by LibreOffice, with the Noto fonts
 # (Noto Kufi Arabic, as the template uses)
 RUN apk add --no-cache libreoffice-writer font-noto-arabic font-noto ttf-dejavu
+# the portal's font for the contract: Google's Noto Kufi Arabic (it has the English letters too, the Noto package's
+# build doesn't), in place of the package's copy so LibreOffice uses one font for both languages (SIL OFL, fonts/)
+COPY fonts /usr/share/fonts/nama
+RUN rm -f /usr/share/fonts/noto/NotoKufiArabic-* && fc-cache -f
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force

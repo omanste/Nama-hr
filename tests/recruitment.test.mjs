@@ -77,7 +77,7 @@ test("the text helpers: numbers and e-mails never leave; letterhead leaves untic
   assert.equal(m.unmask("dropped"), null, "a translation that lost a number is refused");
   const co = { ...BLANK, cr: "0000001", po_box: "123", postal_code: "", phone: "+968 2400 0000", website: "example.test", registered_address_ar: "مسقط", registered_address_en: "Muscat" };
   assert.equal(letterhead(co, "en"), "C.R.: 0000001 · Registered address: Muscat · P.O. Box: 123 · Tel: +968 2400 0000", "no empty Postal code, no website (unticked by default)");
-  assert.equal(letterhead({ ...co, show: { ...co.show, po_box: false, cr: false } }, "ar"), "العنوان المسجل: مسقط · هاتف: +968 2400 0000");
+  assert.equal(letterhead({ ...co, show: { ...co.show, po_box: false, cr: false } }, "ar"), "العنوان المسجل: مسقط · هاتف: \u202a+968 2400 0000\u202c", "a number keeps its order in the Arabic line");
   assert.ok(!/·\s*·|:\s*·|·\s*$/.test(letterhead({ ...co, show: { ...co.show, registered_address: false } }, "ar")));
 });
 
