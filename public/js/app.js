@@ -1,6 +1,7 @@
 // App shell: session, layout (header, sidebar / bottom bar), hash router.
 import { outChip } from "./checkin.js";
 import { watchPhones } from "./phone.js";
+import { watchIosFixed } from "./ios-fixed.js";
 import { api, staleVersion, checkVersion } from "./api.js";
 import { t, setLang, getLang, nm, has } from "./i18n.js";
 import { h, clear, errText, empty, confirm } from "./ui.js";
@@ -354,4 +355,5 @@ let scrollT = null;
 // (on a computer the content area scrolls, not the window: a scroll doesn't bubble, so it is caught on the way down)
 document.addEventListener("scroll", (e) => { if (e.target !== document && e.target.id !== "main") return; clearTimeout(scrollT); scrollT = setTimeout(leaveEntry, 250); }, { passive: true, capture: true });
 watchPhones(document.body); // every phone field: country + number
+watchIosFixed(); // iPhone: the bottom bar back at the bottom after the keyboard closes
 render();

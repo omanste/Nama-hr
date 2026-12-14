@@ -112,6 +112,9 @@ are the dates of each change on dev.
 - [Leave · Improvement] Naming a deputy for a manager's leave is optional | تعيين النائب عند إجازة المدير أصبح اختيارياً
   A manager (or the CEO, or the managers' approver) asking for annual, emergency or Umrah leave can pick a deputy or choose “No deputy”; with no deputy, requests stay with them. A deputy can still be set later from Approvals › Cover while I'm away | يستطيع المدير (أو الرئيس التنفيذي أو معتمد المديرين) عند طلب إجازة سنوية أو طارئة أو عمرة اختيار نائب أو اختيار «بدون نائب»؛ وبدون نائب تبقى الطلبات لديه. ويمكن تعيين نائب لاحقاً من «الموافقات» ← «النائب أثناء غيابي»
   key: deputy-optional
+- [General · Fix] On the iPhone the bottom bar stays at the bottom after typing | على الآيفون يبقى الشريط السفلي في أسفل الشاشة بعد الكتابة
+  In the portal opened from the iPhone home screen, closing the keyboard after typing could leave the bottom bar (Home, Approvals, Messages, Staff, More) raised in the middle of the screen; it now goes back to the bottom by itself, also when returning to the app | في البوابة المفتوحة من أيقونة الشاشة الرئيسية على الآيفون، كان إغلاق لوحة المفاتيح بعد الكتابة قد يترك الشريط السفلي (الرئيسية، الموافقات، رسائل، الموظفون، المزيد) مرتفعاً في وسط الشاشة؛ أصبح يعود إلى الأسفل تلقائياً، وكذلك عند الرجوع إلى التطبيق
+  key: ios-bottom-bar
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»
