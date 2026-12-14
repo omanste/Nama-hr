@@ -395,19 +395,19 @@ export function registerRequests(api, ctx) {
     const body = await readJson(req);
     const emp = sess.employee;
     if (sess.user.role === "chairman" || getSetting(db, "chairman_employee_id", null) === emp.id) throw err(400, "no_leave", "The Chairman has no leave in the portal");
-    // Company policy: an approver taking planned leave names a deputy for those dates
-    const needsDeputy = ["annual", "emergency", "umrah"].includes(body.type) && (sess.isApprover || sess.user.role === "ceo"
+    // An approver taking planned leave may name a deputy for those dates (optional: with none, requests stay with them)
+    const mayNameDeputy = ["annual", "emergency", "umrah"].includes(body.type) && (sess.isApprover || sess.user.role === "ceo"
       || getSetting(db, "managers_approver_employee_id", null) === emp.id);
-    const deputyId = Number(body.deputy_user_id) || 0;
-    if (needsDeputy && (!deputyId || deputyId === sess.user.id || !db.prepare("SELECT 1 FROM users WHERE id=? AND active=1").get(deputyId)))
-      throw err(400, "deputy_required", "Name a deputy to handle your approvals while you are away", "deputy_user_id");
+    const deputyId = mayNameDeputy ? Number(body.deputy_user_id) || 0 : 0;
+    if (deputyId && (deputyId === sess.user.id || !db.prepare("SELECT 1 FROM users WHERE id=? AND active=1").get(deputyId)))
+      throw err(400, "deputy_invalid", "Choose someone else as deputy", "deputy_user_id");
     const r = tx(db, () => {
       const v = validateRequest(db, emp, body, ctx.today());
       const route = routeFor(db, emp, ctx.today());
       const ins = db.prepare(`INSERT INTO leave_requests(employee_id,type,start_date,end_date,early_time,minutes,reason,status,approver_user_id,route_reason,created_by,created_at,relation,event_date,comp_choice,end_time,details,alt_approver_user_id)
         VALUES(?,?,?,?,?,?,?,'pending',?,?,?,?,?,?,?,?,?,?)`).run(emp.id, v.type, v.start_date, v.end_date, v.early_time, v.minutes, String(body.reason || "").slice(0, 1000) || null, route.userId, route.reason, sess.user.id, nowIso(), v.relation, v.event_date, v.comp_choice, v.end_time, v.details || null, route.altUserId || null);
       const row = getReq(db, ins.lastInsertRowid);
-      if (needsDeputy) db.prepare("INSERT INTO approver_cover(approver_user_id,deputy_user_id,start_date,end_date,created_by,created_at,request_id) VALUES(?,?,?,?,?,?,?)")
+      if (deputyId) db.prepare("INSERT INTO approver_cover(approver_user_id,deputy_user_id,start_date,end_date,created_by,created_at,request_id) VALUES(?,?,?,?,?,?,?)")
         .run(sess.user.id, deputyId, v.start_date, v.end_date, sess.user.id, nowIso(), row.id);
       event(db, row.id, "submitted", sess.user.id, row.reason);
       audit(db, sess.user.id, "request.submit", "request", row.id, null, row);

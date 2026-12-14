@@ -94,10 +94,12 @@ test("team calendar: who is off in a month, by visibility", async () => {
   assert.equal((await hr.c.get("/api/calendar?month=2026-13")).status, 400);
 });
 
-test("an approver must name a deputy for their own annual or emergency leave; cancelling removes the cover", async () => {
-  const no = await tawfiq.c.post("/api/requests", { type: "annual", start: "2027-03-01", end: "2027-03-05" });
-  assert.equal(no.status, 400); assert.equal(no.data.error, "deputy_required");
-  assert.equal((await tawfiq.c.post("/api/requests", { type: "annual", start: "2027-03-01", end: "2027-03-05", deputy_user_id: tawfiq.user.id })).data.error, "deputy_required");
+test("an approver may name a deputy for their own annual or emergency leave (optional); cancelling removes the cover", async () => {
+  const no = await tawfiq.c.post("/api/requests", { type: "annual", start: "2027-02-01", end: "2027-02-02" });
+  assert.equal(no.status, 201, "no deputy is fine");
+  assert.ok(!(await tawfiq.c.get("/api/cover")).data.items.some((c) => c.request_id === no.data.request.id), "and no cover is set");
+  await tawfiq.c.post(`/api/requests/${no.data.request.id}/cancel`, {});
+  assert.equal((await tawfiq.c.post("/api/requests", { type: "annual", start: "2027-03-01", end: "2027-03-05", deputy_user_id: tawfiq.user.id })).data.error, "deputy_invalid");
   const ok = await tawfiq.c.post("/api/requests", { type: "annual", start: "2027-03-01", end: "2027-03-05", deputy_user_id: deputy.user.id });
   assert.equal(ok.status, 201);
   const cover = (await tawfiq.c.get("/api/cover")).data.items.find((c) => c.request_id === ok.data.request.id);

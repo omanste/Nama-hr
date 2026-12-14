@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.20",
+ "version": "1.21",
  "updated": "2026-12-14",
- "hash": "912cd34837f271e2",
+ "hash": "764fe292151ca518",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "اختيار النائب عند طلب إجازتك أصبح اختيارياً",
+   "en": "Naming a deputy for your leave is optional"
+  },
   {
    "ar": "رحلات العمل والتعويض وتجميع التسجيلات",
    "en": "Business trips, compensation and grouped check-ins"
@@ -31,10 +35,6 @@
   {
    "ar": "الموافقة على الاستئذان: أرقام الحد الشهري",
    "en": "Approving permissions: the monthly allowance figures"
-  },
-  {
-   "ar": "تقويم الفريق: أيقونة وعدد لكل نوع واضغط اليوم للقائمة الكاملة؛ والتأخير بدون استئذان",
-   "en": "Team calendar: an icon and count per type, tap a day for the full list; late without permission"
   }
  ],
  "intro": [
@@ -213,14 +213,14 @@
          "بعد موافقتك يُحال الطلب إلى مدير القسم ويصله إشعار «وافق عليه رئيس القسم — بانتظار موافقتك»، ويرى الموظف أن رئيس القسم وافق.",
          "الرفض أو الإعادة للتعديل منك يُنهي الطلب أو يعيده للموظف كالمعتاد.",
          "ترى فريقك كما يراه المدير: حضور الفريق، وسجل الحضور الإلكتروني، وطلبات الاعتماد، وتقرير الاستئذانات.",
-         "طلبك أنت يذهب إلى مدير القسم. وبما أنك تعتمد طلبات، اختر نائباً عند طلب إجازتك.",
+         "طلبك أنت يذهب إلى مدير القسم. وبما أنك تعتمد طلبات، يمكنك اختيار نائب عند طلب إجازتك (اختياري).",
          "إن لم يكن للقسم رئيس، أو أوقفت الموارد البشرية «رئيس القسم يرى الفريق»، تذهب الطلبات إلى المدير مباشرة."
         ],
         "en": [
          "Once you approve, the request goes to the department's Manager, who is told “Approved by the department head — awaiting your approval”; the person sees that the head approved.",
          "If you reject it or return it for changes, it ends or goes back to the person as usual.",
          "You see your team as the Manager does: team attendance, the online check-in log, requests to approve and the permissions report.",
-         "Your own requests go to the department's Manager. As you approve requests, name a deputy when you ask for leave.",
+         "Your own requests go to the department's Manager. As you approve requests, you can name a deputy when you ask for leave (optional).",
          "With no head, or when HR turns off “Head sees team”, requests go straight to the Manager."
         ]
        }
@@ -470,8 +470,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "عند طلب إجازتك السنوية يُطلب منك اختيار النائب.",
-        "en": "When you apply for your own annual leave you are asked to pick a deputy."
+        "ar": "عند طلب إجازتك السنوية يمكنك اختيار نائب، وهو اختياري: إن اخترت «بدون نائب» تبقى الطلبات لديك.",
+        "en": "When you apply for your own annual leave you can pick a deputy; it is optional: with “No deputy”, requests stay with you."
        },
        "small": true
       }

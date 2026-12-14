@@ -134,5 +134,5 @@ Still open, for the legal adviser:
 
 - **Early leave:** 8 hours = 1 day stays, even though the working day is 7 actual hours.
 - **Annual leave:** counted in calendar days. Weekends are deducted; official holidays are not.
-- **Deputies:** an approver (department manager, CEO, managers' approver) must name a deputy when applying for annual or emergency leave. During those dates, approvals go to the deputy. If the request is cancelled or rejected, the cover is removed.
+- **Deputies:** an approver (department manager, CEO, managers' approver) may name a deputy when applying for annual or emergency leave (optional since 2026-12-14). During those dates, approvals go to the deputy; with no deputy they stay with the approver. If the request is cancelled or rejected, the cover is removed.
 - **Lock-out:** after 6 wrong passwords a username is locked for 10 minutes, wherever the attempts come from. Admin can reset a password at any time.

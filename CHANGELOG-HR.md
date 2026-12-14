@@ -109,6 +109,9 @@ are the dates of each change on dev.
 - [Profiles · Fix] No stray "null" on the contract signing page | إزالة كلمة «null» من صفحة توقيع العقد
   On the candidate's signing page the word "null" no longer appears after the hidden e-mail address | لم تعد كلمة «null» تظهر بعد عنوان البريد المخفي في صفحة توقيع المرشح
   key: sign-page-null
+- [Leave · Improvement] Naming a deputy for a manager's leave is optional | تعيين النائب عند إجازة المدير أصبح اختيارياً
+  A manager (or the CEO, or the managers' approver) asking for annual, emergency or Umrah leave can pick a deputy or choose “No deputy”; with no deputy, requests stay with them. A deputy can still be set later from Approvals › Cover while I'm away | يستطيع المدير (أو الرئيس التنفيذي أو معتمد المديرين) عند طلب إجازة سنوية أو طارئة أو عمرة اختيار نائب أو اختيار «بدون نائب»؛ وبدون نائب تبقى الطلبات لديه. ويمكن تعيين نائب لاحقاً من «الموافقات» ← «النائب أثناء غيابي»
+  key: deputy-optional
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»

@@ -23,9 +23,9 @@ export async function render(el, _p, { me, query }) {
   if (!me.employee) { el.append(empty(t("no_profile"))); return; }
   if (query.get("type") === "early") { location.hash = "#/permissions/new"; return; } // permissions have their own form
   const [prof, settings, cover] = await Promise.all([api.get(`/api/employees/${me.employee.id}`), api.get("/api/settings"), api.get("/api/cover")]);
-  // approvers name a deputy for their own annual or emergency leave (company policy)
+  // approvers may name a deputy for their own annual or emergency leave (optional)
   const deputySel = cover.candidates && (me.isApprover || me.user.role === "ceo" || settings.managers_approver_employee_id === me.employee.id)
-    ? select("deputy_user_id", [["", "—"], ...cover.candidates.map((u) => [u.id, nm(u) || u.username])], "") : null;
+    ? select("deputy_user_id", [["", t("deputy_none")], ...cover.candidates.map((u) => [u.id, nm(u) || u.username])], "") : null;
   const L = prof.leave, emp = prof.employee;
   const today = todayIso();
   // daily accrual: what can be used is the balance on the request's start date (days still to be earned count), in the
@@ -107,7 +107,7 @@ export async function render(el, _p, { me, query }) {
       R.relation === "list" ? field(t("relation"), relList, { req: true }) : null,
       R.relation === "text" ? field(t("patient_relation"), relText, { req: true }) : null,
       R.event ? field(t(R.event === "death" ? "death_date" : R.event === "child" ? "child_birth_date" : "birth_date"), birth, { req: true }) : null,
-      deputySel && R.deduct && type !== "early" ? field(t("deputy"), deputySel, { req: true, hint: t("cover_hint") }) : null,
+      deputySel && R.deduct && type !== "early" ? field(t("deputy"), deputySel, { hint: t("cover_hint_optional") }) : null,
       field(t("reason_optional"), reason, { full: true }),
       R.proof ? field(type === "sick" ? t("medical_note") : t("proof"), proofFile, { full: true }) : null].filter(Boolean));
     update();

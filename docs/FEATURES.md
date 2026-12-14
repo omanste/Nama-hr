@@ -26,7 +26,7 @@ Everything runs on Nama's own server (Dokploy); no outside services — ID cards
 * Probation 3 months; annual leave from 6 months. Official holidays inside annual leave aren't deducted.
 * Statutory leaves: sick (pay bands), bereavement by relation, marriage, paternity, maternity, Hajj, exam, patient care, child care, special unpaid.
 * Emergency leave comes from annual leave. Worked on a holiday: a day off or payment (employee chooses).
-* Approvers name a deputy for their own leave; requests route to the department approver, managers to the CEO.
+* Approvers may name a deputy for their own leave (optional); requests route to the department approver, managers to the CEO.
 * **My leave** page: year/month filter, every leave type with times and days, history with status.
 
 ## Permissions (استئذانات)
