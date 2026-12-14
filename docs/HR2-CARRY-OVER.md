@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · c78e5b7 (deputy-optional)
+- EN: A manager (or the CEO, or the managers' approver) asking for annual, emergency or Umrah leave may pick a deputy or choose "No deputy"; it is no longer required. With no deputy, requests stay with them. A deputy can still be set later from Approvals › Cover while I'm away.
+- AR: يستطيع المدير (أو الرئيس التنفيذي أو معتمد المديرين) عند طلب إجازة سنوية أو طارئة أو عمرة اختيار نائب أو «بدون نائب»؛ لم يعد النائب إلزامياً. وبدون نائب تبقى الطلبات لديه. ويمكن تعيين نائب لاحقاً من «الموافقات» ← «النائب أثناء غيابي».
+- Rule: Naming a deputy with one's own leave is optional; when named, the cover covers the leave dates and is removed if the leave is cancelled or rejected. The deputy can't be the person themselves or an inactive login.
+- HR 2.0 phase: 3 (leave — approver cover).
+- Migrate: nothing (existing `approver_cover` rows stay as they are).
+
 ## 2026-12-14 · 40f4bb4 (contract-pictures-full, sign-page-null)
 - EN: Signed contracts show the drawn signatures, the company stamp and the QR code at full size (they were cut to one line of text); the contract is a few pages longer. The candidate's signing page no longer shows "null" after the hidden e-mail.
 - AR: تظهر في العقود الموقّعة التوقيعات المرسومة وختم الشركة ورمز QR بحجمها الكامل (كانت تُقص بارتفاع سطر واحد)، فيزيد العقد بضع صفحات. ولم تعد كلمة «null» تظهر بعد البريد المخفي في صفحة توقيع المرشح.
