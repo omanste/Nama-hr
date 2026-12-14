@@ -1438,3 +1438,19 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 .ts-history summary{cursor:pointer;padding:6px 0}
 .trip-pref .seg{margin-top:4px}
 @media (max-width:640px){.ts-table th[scope=row]{display:block;border:0;padding:6px 0;font-weight:700}.ts-table select{min-width:0}}
+/* Job titles: one list */
+.jt-pick .jt-search{margin-bottom:6px}
+.jt-tools{flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}
+.jt-tools input[type=search]{flex:1 1 200px;min-width:0}
+.jt-tools select{flex:0 1 220px;min-width:0}
+.jt-card td .row{flex-wrap:wrap;gap:6px}
+.jm-list .jm-row{display:block;padding:12px 0;border-top:1px solid var(--line)}
+.jm-list .jm-row:first-child{border-top:0}
+.jm-row.invalid{border-inline-start:3px solid var(--bad);padding-inline-start:10px}
+.jm-row.jm-skip .jm-head{opacity:.75}
+.jm-head{overflow-wrap:anywhere}
+.jm-act{display:grid;gap:8px;grid-template-columns:minmax(0,200px) minmax(0,1fr);margin-top:8px;align-items:start}
+.jm-act select,.jm-act input{width:100%;min-width:0}
+.jm-new{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.jm-new label{display:grid;gap:4px;font-size:13px}
+@media (max-width:640px){.jm-act,.jm-new{grid-template-columns:1fr}}

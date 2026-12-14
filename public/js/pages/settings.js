@@ -13,6 +13,7 @@ import { offsiteCards } from "../offsite.js";
 import { companiesTab } from "../company-settings.js";
 import { recruitmentTab } from "../rec-settings.js";
 import { tripSettingsCard } from "../trip-settings.js";
+import { jobTitlesCard } from "../job-titles.js";
 
 export async function render(el, p, { can, me, query }) {
   if (!can.admin()) throw { status: 403 };
@@ -23,6 +24,9 @@ export async function render(el, p, { can, me, query }) {
   // the departments (also on the Departments page for HR): Manager and Department head
   const deptSlot = h("div", null, h("p", { class: "sub" }, t("loading")));
   departmentsCard({ onSaved: () => rerender(), me }).then((c) => deptSlot.replaceWith(c)).catch((e) => deptSlot.replaceChildren(h("div", { class: "note bad" }, errText(e))));
+  // the job titles: one list, next to the departments
+  const jtSlot = h("div", null, h("p", { class: "sub" }, t("loading")));
+  jobTitlesCard().then((c) => jtSlot.replaceWith(c)).catch((e) => jtSlot.replaceChildren(h("div", { class: "note bad" }, errText(e))));
   const mgr = select("managers", people, settings.managers_approver_employee_id);
   const chair = select("chairman", people, settings.chairman_employee_id);
   const FINAL = ["unpaid", "annual", "umrah", "hajj", "exam", "patient_care", "childcare", "comp_day"];
@@ -41,7 +45,7 @@ export async function render(el, p, { can, me, query }) {
   // the cards, by tab (each card keeps its own Save)
   const TABS = {
     org: () => [
-    deptSlot,
+    deptSlot, jtSlot,
     // top management: who the CEO and the Chairman are, and which leave needs the CEO's final approval
     h("section", { class: "card" }, h("h2", null, t("top_mgmt")), h("p", { class: "sub" }, t("top_mgmt_hint")),
       h("div", { class: "fields" }, field(t("role_ceo"), mgr, { hint: t("ceo_hint") }), field(t("role_chairman"), chair, { hint: t("chairman_hint") })),

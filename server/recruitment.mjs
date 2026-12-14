@@ -10,6 +10,7 @@
  *  - "Propose to hire" → the CEO approves or returns it (when the setting is on).
  *  - Retention: a rejected or withdrawn candidate's files and personal details are deleted after the set months (a stub
  *    stays for the counts). Hired candidates are never touched. */
+import { syncJobText, normTitle } from "./jobtitles.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -693,6 +694,18 @@ export function registerRecruitment(api, ctx) {
     for (const k of JD_KEYS) { const v = (b.data || {})[k] || {}; data[k] = { ar: str(v.ar, 4000) || "", en: str(v.en, 4000) || "" }; if (v.auto) data[k].auto = v.auto === "ar" || v.auto === "en" ? v.auto : null; }
     return { title_ar: str(b.title_ar, 120), title_en: str(b.title_en, 120), department_id: b.department_id ? Number(b.department_id) : null, data };
   };
+  // a job title: Arabic and English, and the department (the one fixed list of job titles)
+  const checkJd = (v, cur = null) => {
+    if (!v.title_ar) throw bad("title_ar", "Enter the job title in Arabic");
+    if (!v.title_en) throw bad("title_en", "Enter the job title in English");
+    if (!v.department_id) throw bad("department_id", "Choose the department");
+    const d = db.prepare("SELECT archived_at FROM departments WHERE id=?").get(v.department_id);
+    if (!d || (d.archived_at && !(cur && cur.department_id === v.department_id))) throw bad("department_id", "Choose the department");
+    // one title per department and name
+    const same = db.prepare("SELECT id, title_ar, title_en FROM job_descriptions WHERE department_id=? AND id<>?").all(v.department_id, cur ? cur.id : 0)
+      .find((x) => normTitle(x.title_ar) === normTitle(v.title_ar) || normTitle(x.title_en) === normTitle(v.title_en));
+    if (same) throw Object.assign(bad("title_ar", "This job title is already on the list for this department"), { code: "duplicate" });
+  };
   api.get("/api/job-descriptions", (req, res) => {
     needHr(req.sess);
     send(req, res, 200, { items: db.prepare("SELECT * FROM job_descriptions ORDER BY active DESC, title_en, title_ar").all().map(jdView), keys: JD_KEYS });
@@ -700,9 +713,9 @@ export function registerRecruitment(api, ctx) {
   api.post("/api/job-descriptions", async (req, res) => {
     needHr(req.sess);
     const v = cleanJd(await readJson(req));
-    if (!v.title_ar && !v.title_en) throw bad("title_ar", "Enter the job title");
+    checkJd(v);
     const id = Number(db.prepare("INSERT INTO job_descriptions(title_ar,title_en,department_id,data,updated_by,updated_at) VALUES(?,?,?,?,?,?)").run(v.title_ar, v.title_en, v.department_id, JSON.stringify(v.data), req.sess.user.id, nowIso()).lastInsertRowid);
-    audit(db, req.sess.user.id, "jd.create", "job_description", id, null, { title: v.title_en || v.title_ar });
+    audit(db, req.sess.user.id, "jd.create", "job_description", id, null, { title_ar: v.title_ar, title_en: v.title_en, department_id: v.department_id });
     send(req, res, 201, { item: jdView(db.prepare("SELECT * FROM job_descriptions WHERE id=?").get(id)) });
   });
   api.put("/api/job-descriptions/:id", async (req, res) => {
@@ -710,11 +723,20 @@ export function registerRecruitment(api, ctx) {
     const j = db.prepare("SELECT * FROM job_descriptions WHERE id=?").get(Number(req.params.id));
     if (!j) throw new HttpError(404, "not_found", "Not found");
     const b = await readJson(req), v = cleanJd(b);
-    if (!v.title_ar && !v.title_en) throw bad("title_ar", "Enter the job title");
-    db.prepare("UPDATE job_descriptions SET title_ar=?, title_en=?, department_id=?, data=?, active=?, updated_by=?, updated_at=? WHERE id=?").run(v.title_ar, v.title_en, v.department_id, JSON.stringify(v.data), b.active === false ? 0 : 1, req.sess.user.id, nowIso(), j.id);
+    checkJd(v, j);
+    const active = b.active === false ? 0 : b.active === true ? 1 : j.active;
+    db.prepare("UPDATE job_descriptions SET title_ar=?, title_en=?, department_id=?, data=?, active=?, updated_by=?, updated_at=? WHERE id=?").run(v.title_ar, v.title_en, v.department_id, JSON.stringify(v.data), active, req.sess.user.id, nowIso(), j.id);
+    // a renamed title: the people with it show the new name (signed contracts keep the title they were signed with)
+    if (j.title_ar !== v.title_ar || j.title_en !== v.title_en) syncJobText(db, { ...j, ...v });
     // a side HR confirmed (no longer marked auto) is remembered
     for (const k of JD_KEYS) { const was = (parse(j.data, {})[k] || {}), now = v.data[k]; if (was.auto && !now.auto && now.ar && now.en) rememberTranslation(db, was.auto === "ar" ? "en" : "ar", was.auto === "ar" ? now.en : now.ar, now[was.auto], req.sess.user.id); }
-    audit(db, req.sess.user.id, "jd.update", "job_description", j.id, null, { title: v.title_en || v.title_ar });
+    { // old → new, the title, department and active state (the description text is logged as changed or not)
+      const before = {}, after = {};
+      for (const k of ["title_ar", "title_en", "department_id"]) if ((j[k] ?? null) !== (v[k] ?? null)) { before[k] = j[k] ?? null; after[k] = v[k] ?? null; }
+      if (j.active !== active) { before.active = !!j.active; after.active = !!active; }
+      if (j.data !== JSON.stringify(v.data)) { before.description = "…"; after.description = "changed"; }
+      audit(db, req.sess.user.id, "jd.update", "job_description", j.id, before, { ...after, title: v.title_en || v.title_ar });
+    }
     send(req, res, 200, { item: jdView(db.prepare("SELECT * FROM job_descriptions WHERE id=?").get(j.id)) });
   });
 

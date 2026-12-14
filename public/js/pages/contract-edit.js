@@ -11,6 +11,7 @@ import { render as rerender } from "../app.js";
 import { countryOptions, isOmani } from "../countries.js";
 import { statusBadge, stepText, signersProgress, fieldLabel, pdfDialog, contractNo, omr } from "../contract-ui.js";
 import { reqNote, liveMarks, fieldError } from "../rec-common.js";
+import { jobPicker } from "../job-titles.js";
 
 const GROUPS = ["person", "job", "jd", "induction", "pay", "commission"];
 const SALARY = ["basic", "housing", "transport", "phone", "other"];
@@ -57,6 +58,7 @@ export async function render(el, params, { can }) {
   form.addEventListener("input", () => { dirty = true; });
   form.addEventListener("change", () => { dirty = true; });
   const ctl = {};
+  let jobList = [];
   const inp = (name, value, attrs = {}) => (ctl[name] = h("input", { name, value: value ?? "", ...attrs }));
   const dateIn = (name, value) => inp(name, value, { type: "date" });
   const numIn = (name, value, attrs = {}) => inp(name, value, { type: "number", inputmode: "decimal", dir: "ltr", ...attrs });
@@ -69,7 +71,11 @@ export async function render(el, params, { can }) {
       ctl.department_id = select("department_id", [["", "—"], ...deps.items.map((d) => [d.id, nm(d)])], T.department_id);
       ctl.reports_to_id = select("reports_to_id", [["", "—"], ...emps.items.map((e) => [e.id, `${nm(e)} (${e.emp_no})`])], T.reports_to_id);
       ctl.shift = select("shift", [["", "—"], ...Object.entries(D.shifts || {}).map(([n, s]) => [n, shiftText(n, s)])], T.shift);
-      ctl.job_id = select("job_id", [["", "—"], ...jds.items.filter((j) => j.active !== 0 || Number(j.id) === Number(T.job_id)).map((j) => [j.id, nm(j, "title")])], T.job_id, { "aria-describedby": "ct-jd-hint" });
+      // the job title from the list, filtered by the department; it fills the contract's job title and description
+      jobList = jds.items;
+      const jobF = jobPicker(jds.items, { dept: ctl.department_id, cur: { job_id: T.job_id }, label: t("ct_job") });
+      ctl.job_id = jobF.querySelector("select"); ctl.job_id.setAttribute("aria-describedby", "ct-jd-hint");
+      jobF.querySelector(".field-err").before(h("div", { class: "hint" }, t("ct_job_hint")));
       ctl.commission = h("input", { type: "checkbox", name: "commission", checked: !!T.commission, class: "ct-check" });
       const end = dateIn("end_date", c.end_date), endField = field(t("ct_end_date"), end, { req: true });
       const showEnd = () => { endField.hidden = ctl.contract_type.value !== "fixed"; };
@@ -82,7 +88,7 @@ export async function render(el, params, { can }) {
           field(t("ct_contract_date"), dateIn("contract_date", T.contract_date), { hint: t("ct_contract_date_hint") }),
           c.parent_id ? field(t("ct_service_from"), dateIn("service_from", T.service_from)) : null,
           field(t("ct_f_department"), ctl.department_id), field(t("ct_f_reports_to"), ctl.reports_to_id), field(t("ct_shift"), ctl.shift),
-          field(t("ct_job"), ctl.job_id, { hint: t("ct_job_hint") }),
+          jobF,
           ...NUMS.map(([k, min, max]) => field(t("ct_" + k), numIn(k, T[k], { min, max, step: 1, inputmode: "numeric" })))),
         h("label", { class: "row ct-switch" }, ctl.commission, h("span", null, t("ct_commission"))), h("p", { class: "sub" }, t("ct_commission_hint"))));
 
@@ -120,6 +126,15 @@ export async function render(el, params, { can }) {
       if (g === "commission") { const sync = () => { card.hidden = !ctl.commission.checked; }; ctl.commission.addEventListener("change", sync); sync(); }
       if (g === "pay" && texts.other_allowance_name) { const sync = () => { texts.other_allowance_name.el.hidden = !(Number(ctl.sal_other.value) > 0); }; ctl.sal_other.addEventListener("input", sync); sync(); }
       form.append(card);
+    }
+    // the job title comes from the list: shown, not typed, once a job is chosen
+    if (texts.job_title && ctl.job_id) {
+      const boxes = [...texts.job_title.el.querySelectorAll("textarea")];
+      const lockJob = (fill) => {
+        const j = jobList.find((x) => String(x.id) === ctl.job_id.value);
+        for (const b of boxes) { b.readOnly = !!j; if (j && fill) b.value = (b.lang === "ar" ? j.title_ar : j.title_en) || ""; }
+      };
+      ctl.job_id.addEventListener("change", () => lockJob(true)); lockJob(false);
     }
     // placeholders this portal doesn't fill: HR types them
     const extra = {};

@@ -35,7 +35,7 @@ export const STEP_FIELDS = {
 };
 // the files each step keeps: which document type (or a photo) each one must be
 const STEP_FILES = { id: { civil_front: "civil_id", civil_back: "civil_id" }, passport: { passport: "passport", visa: "visa" }, photo: { photo: "photo" } };
-const BASIC = ["name_ar", "name_en", "mobile", "email", "department_id", "job_title", "manager_employee_id", "shift", "join_date"];
+const BASIC = ["name_ar", "name_en", "mobile", "email", "department_id", "job_id", "job_title", "manager_employee_id", "shift", "join_date"];
 
 const bad = (field, message, code = "invalid") => Object.assign(new HttpError(400, code, message), { field });
 const forbidden = () => new HttpError(403, "forbidden", "You do not have permission for this");
@@ -107,7 +107,8 @@ export function registerOnboarding(api, ctx) {
     const body = Object.fromEntries(BASIC.filter((k) => k in b).map((k) => [k, b[k]]));
     const empty = (k) => body[k] === undefined || body[k] === null || String(body[k]).trim() === "";
     if (empty("name_ar") && empty("name_en")) throw bad("name_ar", "Enter the name in Arabic or English");
-    for (const k of ["mobile", "department_id", "job_title", "join_date"]) if (empty(k)) throw bad(k, "Required");
+    for (const k of ["mobile", "department_id", "join_date"]) if (empty(k)) throw bad(k, "Required");
+    if (empty("job_id") && empty("job_title")) throw bad("job_id", "Choose the job title");
     // the mobile with its country code (+968… is assumed for an 8-digit Omani number)
     const out = tx(db, () => {
       const e = createEmployee(ctx, req.sess, body);

@@ -45,7 +45,7 @@ test("new employee: the basics only; the login is created with no password shown
   assert.equal((await staff.c.post("/api/onboarding/employees", BASICS())).status, 403);
   assert.equal((await hr.c.post("/api/onboarding/employees", { ...BASICS(), mobile: "" })).data.field, "mobile");
   assert.equal((await hr.c.post("/api/onboarding/employees", { ...BASICS(), mobile: "+96812" })).data.field, "mobile");
-  assert.equal((await hr.c.post("/api/onboarding/employees", { ...BASICS(), job_title: "" })).data.field, "job_title");
+  assert.equal((await hr.c.post("/api/onboarding/employees", { ...BASICS(), job_title: "" })).data.field, "job_id", "the job title is chosen from the list");
   const r = await hr.c.post("/api/onboarding/employees", BASICS());
   assert.equal(r.status, 201);
   assert.match(r.data.employee.emp_no, /^NAMA-\d+$/);

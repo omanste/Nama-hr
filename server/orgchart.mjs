@@ -44,7 +44,7 @@ export function chartData(db, sess) {
   const links = {};
   for (const l of db.prepare("SELECT node, manager_employee_id m FROM org_links ORDER BY rowid").all()) (links[l.node] ||= []).push(l.m);
   const roles = new Map(db.prepare("SELECT employee_id, role FROM users WHERE employee_id IS NOT NULL AND active=1").all().map((u) => [u.employee_id, u.role]));
-  const people = db.prepare(`SELECT id, emp_no, name_ar, name_en, job_title, photo_file_id, department_id, manager_employee_id, chart_order
+  const people = db.prepare(`SELECT id, emp_no, name_ar, name_en, job_title, job_id, photo_file_id, department_id, manager_employee_id, chart_order
       FROM employees WHERE ${CURRENT} AND chart_hidden=0 ORDER BY emp_no`).all()
     .map((e) => {
       const open = canViewEmployee(db, sess, e);
@@ -71,7 +71,7 @@ function reorder(db, deptId, empId, beforeId) {
   ids.forEach((id, i) => db.prepare("UPDATE employees SET chart_order=? WHERE id=?").run(i + 1, id));
 }
 const placeOf = (db, id) => {
-  const e = db.prepare("SELECT name_ar, name_en, job_title, department_id, manager_employee_id, chart_order, chart_hidden FROM employees WHERE id=?").get(id);
+  const e = db.prepare("SELECT name_ar, name_en, job_title, job_id, department_id, manager_employee_id, chart_order, chart_hidden FROM employees WHERE id=?").get(id);
   return e && { ...e, also: linksOf(db, "e:" + id) };
 };
 function setLinks(db, node, ids, main = null) {
@@ -93,7 +93,7 @@ function opPerson(ctx, sess, empId, body, action = "org.person") {
   notSelf(sess, cur); // as on the profile: HR doesn't change their own place (Admin can)
   const before = placeOf(db, cur.id);
   const prof = {};
-  for (const k of ["department_id", "manager_employee_id"]) if (k in body) prof[k] = body[k] === "" ? null : body[k];
+  for (const k of ["department_id", "manager_employee_id", "job_id"]) if (k in body) prof[k] = body[k] === "" ? null : body[k];
   // the name and job title, edited on the chart as on the profile
   for (const k of ["name_ar", "name_en", "job_title"]) if (k in body) {
     prof[k] = String(body[k] ?? "").trim();
@@ -535,8 +535,8 @@ function undoRecorder(db) {
       const [k, id] = target(o, ref);
       if (id === null || seen.has(k + id)) return;
       seen.add(k + id);
-      if (k === "e") { const e = db.prepare("SELECT name_ar, name_en, job_title, department_id, manager_employee_id, chart_hidden FROM employees WHERE id=?").get(id);
-        if (e) people.push({ op: "person", id, body: { name_ar: e.name_ar, name_en: e.name_en, job_title: e.job_title || "", department_id: e.department_id, manager_employee_id: e.manager_employee_id, also: linksOf(db, "e:" + id), chart_hidden: !!e.chart_hidden } }); }
+      if (k === "e") { const e = db.prepare("SELECT name_ar, name_en, job_title, job_id, department_id, manager_employee_id, chart_hidden FROM employees WHERE id=?").get(id);
+        if (e) people.push({ op: "person", id, body: { name_ar: e.name_ar, name_en: e.name_en, ...(e.job_id ? { job_id: e.job_id } : { job_title: e.job_title || "" }), department_id: e.department_id, manager_employee_id: e.manager_employee_id, also: linksOf(db, "e:" + id), chart_hidden: !!e.chart_hidden } }); }
       else if (k === "d") { const d = deptRow(db, id);
         if (d) depts.push({ op: "dept_update", id, body: { name_ar: d.name_ar, name_en: d.name_en, parent_employee_id: d.parent_employee_id, head_employee_id: d.head_employee_id, approver_employee_id: d.approver_employee_id, head_team: d.head_team !== 0, active: !!d.active } }); }
       else if (k === "x") { const x = extRow(db, id);

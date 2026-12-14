@@ -489,6 +489,9 @@ const MIGRATIONS = [
    ALTER TABLE rec_candidates ADD COLUMN lang TEXT;`,
   // business trips: check-ins outside the work sites turned into (or accepted by) a trip
   `ALTER TABLE att_checkins ADD COLUMN trip_request_id INTEGER;`,
+  // job titles: one fixed list (job_descriptions); the old free text kept read-only
+  `ALTER TABLE employees ADD COLUMN job_id INTEGER REFERENCES job_descriptions(id);
+   ALTER TABLE employees ADD COLUMN job_title_old TEXT;`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

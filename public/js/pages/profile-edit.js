@@ -4,14 +4,15 @@ import { t, nm, getLang, splitLangs, joinLangs, tx } from "../i18n.js";
 import { countryOptions, countryName } from "../countries.js";
 import { h, field, select, toast, errText, showFieldError, backLink, emailInput, saveWithExpiryCheck } from "../ui.js";
 import { languagesEditor } from "../quals.js";
+import { jobTitles, jobPicker } from "../job-titles.js";
 
 const STATUSES = ["active", "on_leave", "resigned", "terminated", "disabled"];
 
 export async function render(el, params, { me, can, query }) {
   if (!can.edit()) throw { status: 403 };
   const isNew = !params.id;
-  const [cur, depts, emps, settings] = await Promise.all([
-    isNew ? null : api.get(`/api/employees/${params.id}`), api.get("/api/departments"), api.get("/api/employees"), api.get("/api/settings"),
+  const [cur, depts, emps, settings, jobs] = await Promise.all([
+    isNew ? null : api.get(`/api/employees/${params.id}`), api.get("/api/departments"), api.get("/api/employees"), api.get("/api/settings"), jobTitles(true),
   ]);
   const e = cur ? cur.employee : { status: "active" };
   const rels = await relations();
@@ -26,6 +27,7 @@ export async function render(el, params, { me, can, query }) {
       h("div", { class: "field-err" }));
   };
   const langs = languagesEditor(e.languages);
+  const deptSel = select("department_id", [["", "—"], ...depts.items.map((d) => [d.id, nm(d)])], e.department_id);
   const contractTypes = [...new Set([...(settings.contract_types || []), ...(e.contract_type ? [e.contract_type] : [])])];
   const form = h("form", { class: "form", novalidate: true, onsubmit: (ev) => save(ev, form, isNew, e, langs) },
     isNew ? h("p", { class: "note" }, t("emp_new_family_note")) : null,
@@ -50,8 +52,9 @@ export async function render(el, params, { me, can, query }) {
       field(t("f_emergency_relation"), relationInput("emergency_relation", e.emergency_relation, rels)),
       field(t("f_emergency_phone"), inp("emergency_phone", { type: "tel", dir: "ltr" })))),
     h("section", { class: "card", id: "sec-job" }, h("h2", null, t("sec_job")), h("div", { class: "fields" },
-      field(t("f_department_id"), select("department_id", [["", "—"], ...depts.items.map((d) => [d.id, nm(d)])], e.department_id)),
-      both("job_title"),
+      field(t("f_department_id"), deptSel),
+      // the job title: chosen from the list, filtered by the department (no free typing)
+      jobPicker(jobs.items, { dept: deptSel, cur: e }),
       field(t("f_manager_employee_id"), select("manager_employee_id", [["", "—"], ...emps.items.filter((x) => x.id !== e.id).map((x) => [x.id, `${nm(x)} (${x.emp_no})`])], e.manager_employee_id)),
       // requests go to the department's approver, or straight to top management (the CEO, the Chairman, or either of them)
       field(t("f_reports_to_top"), select("reports_to_top", [["", t("rtt_dept")], ["ceo", t("rtt_ceo")], ["chairman", t("rtt_chairman")], ["both", t("rtt_both")]], e.reports_to_top || ""), { hint: t("rtt_hint") }),
@@ -102,6 +105,8 @@ async function save(ev, form, isNew, e, langs) {
   if (!isNew) delete data.opening_days;
   else if (data.opening_days === "") delete data.opening_days;
   for (const k of ["department_id", "manager_employee_id"]) data[k] = data[k] ? Number(data[k]) : null;
+  // the job from the list; an old free text not yet matched stays as it is until a title is chosen
+  if (data.job_id) data.job_id = Number(data.job_id); else if (!e.job_id) delete data.job_id; else data.job_id = null;
   const btn = form.querySelector("button[type=submit]"); btn.disabled = true;
   try {
     const r = await saveWithExpiryCheck((ok) => (isNew ? api.post("/api/employees", { ...data, confirm_past: ok }) : api.put(`/api/employees/${e.id}`, { ...data, confirm_past: ok })));

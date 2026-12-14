@@ -70,6 +70,7 @@ const ROUTES = [
   // التوظيف · Recruitment: candidates, interviews, contracts; the candidate signs from a link (no login)
   ["/recruitment", "recruitment"],
   ["/recruitment/jobs", "job-descriptions"],
+  ["/job-titles/match", "job-match"],
   ["/candidate/:id", "candidate"],
   ["/assessment/:id", "assessment"],
   ["/contract/:id", "contract-edit"],

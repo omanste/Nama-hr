@@ -3,6 +3,7 @@
 // date and the status (draft · open · closed). Each vacancy shows its applicants by stage; an open one has a public
 // application link and a QR code (copy / download) for social media, the website and posters. It closes by itself when
 // the number needed is hired or the closing date has passed; HR can reopen it.
+import { jobPicker } from "./job-titles.js";
 import { api } from "./api.js";
 import { t, nm } from "./i18n.js";
 import { h, select, field, toast, errText, empty, num, dmy } from "./ui.js";
@@ -123,10 +124,11 @@ function questionsEditor(list = []) {
 function vacancyDialog(v, { jds, deps }, { status, error } = {}) {
   v = v || { status: "draft", needed: 1, questions: [] };
   const jobs = jds.filter((j) => j.active !== 0 || Number(j.id) === Number(v.job_id));
-  const job = select("job_id", [["", "—"], ...jobs.map((j) => [j.id, nm(j, "title")])], v.job_id || "");
-  const tAr = h("input", { name: "title_ar", value: v.title_ar || "", dir: "rtl" }), tEn = h("input", { name: "title_en", value: v.title_en || "", dir: "ltr" });
   const dep = select("department_id", [["", "—"], ...deps.map((x) => [x.id, nm(x)])], v.department_id || "");
-  // the job from the list fills the title and the department (both can still be changed)
+  // the job title from the list (filtered by the department, with a search); the vacancy's title is the job's
+  const jobF = jobPicker(jds, { dept: dep, cur: { job_id: v.job_id }, req: true, label: t("rc_vac_job") }), job = jobF.querySelector("select");
+  jobF.classList.add("full");
+  const tAr = h("input", { name: "title_ar", value: v.title_ar || "", dir: "rtl", readonly: true }), tEn = h("input", { name: "title_en", value: v.title_en || "", dir: "ltr", readonly: true });
   job.addEventListener("change", () => {
     const j = jobs.find((x) => String(x.id) === job.value);
     if (!j) return;
@@ -138,10 +140,9 @@ function vacancyDialog(v, { jds, deps }, { status, error } = {}) {
   const st = select("status", ["draft", "open", "closed"].filter((s) => v.id || s !== "closed").map((s) => [s, t("rc_vst_" + s)]), status || v.status);
   const desc = biPair("desc", v), quals = biPair("quals", v), qs = questionsEditor(v.questions || []);
   const dlg = recDialog(v.id ? vacName(v) : t("rc_vac_new"), [
-    withNote(rfield(t("rc_vac_job"), job, { req: true, either: "title_ar title_en", choice: true, full: true, hint: t("rc_vac_job_hint") }),
-      !jobs.length && emptyList("rc_no_jobs", "#/recruitment/jobs", "rc_go_jobs")),
-    rfield(t("rc_jd_title_ar"), tAr, { req: true, either: "title_en", hint: t("rc_either_hint") }), field(t("rc_jd_title_en"), tEn),
     withNote(field(t("rc_department"), dep), !deps.length && emptyList("rc_no_depts", "#/departments", "rc_go_departments")),
+    withNote(jobF, !jobs.length && emptyList("rc_no_jobs", "#/recruitment/jobs", "rc_go_jobs")),
+    field(t("rc_jd_title_ar"), tAr), field(t("rc_jd_title_en"), tEn),
     field(t("rc_vac_needed"), needed, { req: true }),
     field(t("rc_vac_closes_on"), closes, { req: true, hint: t("rc_vac_closes_hint") }),
     field(t("rc_c_status"), st, { hint: t("rc_vac_status_hint") }),

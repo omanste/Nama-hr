@@ -265,6 +265,17 @@ export async function finalize(ctx, id, { by, base, paperFileId = null } = {}) {
   throw new HttpError(409, "busy", "The staff number changed while locking — try again");
 }
 
+/** The job title on the list a contract was drafted for (the draft's, else the candidate's / vacancy's), when still there. */
+function jobIdOf(db, c) {
+  const ids = [(c.fields && c.fields.terms && c.fields.terms.job_id) || null];
+  if (c.candidate_id) {
+    const cand = db.prepare("SELECT job_id, vacancy_id FROM rec_candidates WHERE id=?").get(c.candidate_id);
+    if (cand) { ids.push(cand.job_id); if (cand.vacancy_id) { const v = db.prepare("SELECT job_id FROM rec_vacancies WHERE id=?").get(cand.vacancy_id); if (v) ids.push(v.job_id); } }
+  }
+  for (const id of ids) if (id && db.prepare("SELECT 1 FROM job_descriptions WHERE id=? AND active=1").get(Number(id))) return Number(id);
+  return null;
+}
+
 /** The candidate becomes an employee (NAMA-NNN), with a staff login nobody knows until the activation link is used. */
 function convert(ctx, c, empNo, by) {
   const { db } = ctx, f = c.fields || {}, p = f.person || {}, t = f.terms || {}, text = f.text || {};
@@ -273,7 +284,8 @@ function convert(ctx, c, empNo, by) {
   const e = createEmployee(ctx, sess, {
     emp_no: empNo, name_ar: p.name_ar, name_en: p.name_en, mobile: p.mobile, email: p.email || null, nationality: p.nationality || null, dob: p.dob || null,
     civil_id: p.civil_id || null, passport_no: p.passport_no || null, department_id: t.department_id || null,
-    job_title: jt.ar && jt.en ? `${jt.en} | ${jt.ar}` : jt.en || jt.ar || null, manager_employee_id: t.reports_to_id || null,
+    // the job from the list the contract was drafted with (its text is matched to the list otherwise)
+    ...(jobIdOf(db, c) ? { job_id: jobIdOf(db, c) } : { job_title: jt.ar && jt.en ? `${jt.en} | ${jt.ar}` : jt.en || jt.ar || null }), manager_employee_id: t.reports_to_id || null,
     shift: t.shift || undefined, join_date: c.start_date, contract_type: c.contract_type === "fixed" ? "Fixed term | محدد المدة" : "Unlimited | غير محدد المدة",
     contract_end: c.contract_type === "fixed" ? c.end_date : null, confirm_past: true,
   });
@@ -522,6 +534,7 @@ export function registerContracts(api, ctx) {
     const b = await readJson(req);
     const jd = (b.job_id || cand.job_id) ? db.prepare("SELECT * FROM job_descriptions WHERE id=?").get(Number(b.job_id || cand.job_id)) : null;
     const { text, translated } = baseFields(cand, jd ? parse(jd.data, {}) : null);
+    if (jd && (jd.title_ar || jd.title_en)) text.job_title = { ar: jd.title_ar || "", en: jd.title_en || "" }; // the title on the list
     const fields = { person: { name_ar: cand.name_ar, name_en: cand.name_en, mobile: cand.mobile, email: cand.email, nationality: cand.nationality },
       terms: { department_id: cand.department_id, probation_months: 3, notice_days: 30, annual_leave_days: 30, induction_days: 5, nonrenewal_notice_days: 30, shift: null, job_id: jd ? jd.id : null, salary: {} }, text, extra: {} };
     const id = tx(db, () => {
@@ -621,12 +634,16 @@ export function registerContracts(api, ctx) {
       if (t.salary) { T.salary = T.salary || {}; for (const k of ["basic", "housing", "transport", "phone", "other"]) if (k in t.salary) { const n = Number(t.salary[k] || 0); if (!(n >= 0 && n < 1e6)) throw bad(`salary_${k}`, "Check the amount"); T.salary[k] = Math.round(n * 1000) / 1000; } }
       if ("job_id" in t && Number(t.job_id) !== Number(T.job_id)) {
         T.job_id = t.job_id ? Number(t.job_id) : null;
-        const jd = T.job_id ? db.prepare("SELECT data FROM job_descriptions WHERE id=?").get(T.job_id) : null;
+        const jd = T.job_id ? db.prepare("SELECT data, title_ar, title_en, active FROM job_descriptions WHERE id=?").get(T.job_id) : null;
+        if (T.job_id && (!jd || !jd.active)) throw bad("job_id", "Choose the job title from the list");
+        // the contract's job title is the one on the list (a signed contract keeps the title it was signed with)
+        if (jd) f.text.job_title = { ar: jd.title_ar || "", en: jd.title_en || "" };
         if (jd) for (const [k, v] of Object.entries(parse(jd.data, {}))) if (JD_KEYS.includes(k) && (v.ar || v.en)) { f.text[k] = { ar: v.ar || "", en: v.en || "" }; if (v.auto) tr[k] = { side: v.auto, src: "jd", ok: false }; else delete tr[k]; }
       }
     }
     if (b.text) for (const [k, v] of Object.entries(b.text)) {
       if (!(k in BI) || !v || typeof v !== "object") continue;
+      if (k === "job_title" && f.terms && f.terms.job_id) continue; // from the job titles list, not typed
       const was = f.text[k] || { ar: "", en: "" }, now = { ar: str(v.ar, 6000) || "", en: str(v.en, 6000) || "" };
       // HR changed a side the AI wrote: that side is now HR's own
       const t0 = tr[k];

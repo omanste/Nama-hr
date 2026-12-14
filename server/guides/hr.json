@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.43",
+ "version": "1.44",
  "updated": "2026-12-14",
- "hash": "c7bf4ed56bc4d24a",
+ "hash": "1a87aa5b2ba90ab8",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "المسميات الوظيفية قائمة واحدة ومطابقة القديم",
+   "en": "Job titles as one list and matching old titles"
+  },
   {
    "ar": "رحلات العمل وقرارات التعويض",
    "en": "Business trips and compensation decisions"
@@ -31,10 +35,6 @@
   {
    "ar": "الموظفون: طريقة واحدة لإضافة موظف — «＋ موظف جديد»",
    "en": "Staff: one way to add an employee — “＋ New employee”"
-  },
-  {
-   "ar": "الإعدادات: شريط الأقسام ثابت، وشريط حفظ الأقسام في أسفل مربعها",
-   "en": "Settings: the tabs stay in place; the Departments save bar is at the bottom of its box"
   }
  ],
  "intro": [
@@ -857,6 +857,36 @@
         "ar": "قسم «تقنية المعلومات» مُضاف ومديره حسن الريامي، ولم يُحدد له رئيس قسم بعد.",
         "en": "The “Information Technology” department is added with Hassan Al Riyami as its Manager, and no Department head yet."
        }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "المسميات الوظيفية",
+      "en": "Job titles"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "قائمة واحدة ثابتة في «الأقسام» (وفي الإعدادات ← المؤسسة، والتوظيف ← الأوصاف الوظيفية): كل مسمى بالعربية والإنجليزية وقسمه ووصفه الوظيفي. في ملف الموظف و«موظف جديد» والشواغر والعقود والهيكل التنظيمي يُختار المسمى من القائمة، مصفّاة حسب القسم المختار مع بحث، ولا يُكتب نصاً حراً. يظهر لكل مستخدم بلغته.",
+        "en": "One fixed list under “Departments” (also Settings → Organisation and Recruitment → Job descriptions): each title in Arabic and English, with its department and job description. On the profile, New employee, vacancies, contracts and the organization chart the title is chosen from the list, filtered by the chosen department with a search — never typed. Everyone sees it in their language."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "المسمى المستخدم لا يُحذف (يظهر عدد الموظفين والشواغر)؛ أرشِفه، فلا يُعرض للاختيارات الجديدة ويبقى في الملفات الحالية. كل تعديل يُسجّل (القديم ← الجديد). العقود الموقّعة تحتفظ بالمسمى الذي وُقّعت به.",
+        "en": "A title in use can't be deleted (the number of employees and vacancies shows); archive it — it isn't offered for new choices but stays on existing records. Every change is logged (old → new). Signed contracts keep the title they were signed with."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«مطابقة المسميات الوظيفية»: تعرض كل مسمى مكتوب نصاً حراً وعدد أصحابه؛ اختر لكل سطر مسمى من القائمة أو أنشئ مسمى جديداً (معبّأ مسبقاً)، ثم «تطبيق الكل». تُؤخذ نسخة احتياطية أولاً ويبقى النص القديم في السجل. في استيراد Excel تُطابق المسميات بالاسم، وغير الموجود يذهب إلى هذه الشاشة.",
+        "en": "“Match job titles” lists every title written as free text with its number of people; for each line choose a title on the list or create one (prefilled), then “Apply all”. A backup is made first and the old text stays in the history. The Excel import matches titles by name; any other goes to this screen."
+       },
+       "small": true
       }
      ]
     },

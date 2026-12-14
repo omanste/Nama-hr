@@ -261,7 +261,10 @@ export async function render(el, params, { me, can, opts, query }) {
           ["emergency_person", e.emergency_name], ["f_emergency_relation", e.emergency_relation && relLabel(e.emergency_relation)], ["f_emergency_phone", e.emergency_phone && h("a", { href: `tel:${e.emergency_phone}`, dir: "ltr" }, phoneText(e.emergency_phone))]]))),
       h("section", { class: "card wide-facts", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_job")), can.edit() ? editLink(e, "job", !!opts.me) : null),
         // short facts first, then the people (wider, so a full name stays on one line), then the shift across the card
-        facts([["f_department_id", nm(p.department)], ["f_job_title", tx(e.job_title)], ["f_status", t("st_" + e.status)], ["f_join_date", dmy(e.join_date)]], "job-facts"),
+        facts([["f_department_id", nm(p.department)], ["f_job_title", e.job_title ? h("span", null, tx(e.job_title),
+          // not on the job titles list yet (HR matches it) / the free text written before the list (history)
+          can.edit() && !e.job_id ? h("span", { class: "badge b-pending", style: { marginInlineStart: "6px" } }, t("jt_not_matched")) : null,
+          can.edit() && e.job_title_old ? h("div", { class: "muted fx-hint" }, t("jt_was", { text: e.job_title_old })) : null) : null], ["f_status", t("st_" + e.status)], ["f_join_date", dmy(e.join_date)]], "job-facts"),
         facts([
           ["f_manager_employee_id", h("span", null, p.manager ? nm(p.manager) : can.edit() ? h("span", { class: "muted" }, t("mgr_none")) : null, " ", can.edit() && !opts.me ? h("button", { class: "btn small mgr-btn", type: "button", onclick: () => managerDialog(e) }, p.manager ? t("shift_change") : t("mgr_assign")) : null, p.manager ? h("div", { class: "muted fx-hint" }, t("mgr_routes")) : null)],
           ["dept_manager", p.deptManager ? nm(p.deptManager) : null], ["dept_head", p.deptHead ? nm(p.deptHead) : null]], "job-facts job-people"),

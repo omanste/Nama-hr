@@ -10,6 +10,7 @@ import { api } from "../api.js";
 import { t, nm, tx, getLang } from "../i18n.js";
 import { h, toast, errText, confirm, select, field, avatar, pageHead, num } from "../ui.js";
 import { pdfPreview } from "../pdf-preview.js";
+import { jobTitles, jobPicker } from "../job-titles.js";
 import { makePdf, letterPage, logoData } from "../att-pdf.js";
 
 const GREEN = "#154540", GOLD = "#DCB96B";
@@ -908,20 +909,25 @@ export async function render(el, _p, { me, query }) {
         h("button", { class: "btn small primary", type: "button", onclick: () => { const dd = D.departments.find((x) => x.id === Number(moveSel.value)); if (!dd) return; dlg.close(); moveTo(p, dd); } }, "✓")) : null);
   }
   /** Edit a person on the chart: name, job title, department, main manager (approvals) and second manager (dotted line). */
-  function personForm(p) {
-    const ins = { name_ar: h("input", { name: "name_ar", value: p.name_ar || "" }), name_en: h("input", { name: "name_en", dir: "ltr", value: p.name_en || "" }),
-      job_title: h("input", { name: "job_title", value: p.job_title || "" }) };
+  async function personForm(p) {
+    let jobs;
+    try { jobs = (await jobTitles()).items; } catch (e) { toast(errText(e), "bad"); return; }
+    const ins = { name_ar: h("input", { name: "name_ar", value: p.name_ar || "" }), name_en: h("input", { name: "name_en", dir: "ltr", value: p.name_en || "" }) };
     const dept = select("department_id", deptOpts(), p.department_id ?? "");
+    // the job title from the list, filtered by the department (no free typing)
+    const jobF = jobPicker(jobs, { dept, cur: p, label: t("oc_job") }), jobSel = jobF.querySelector("select");
     const mgr = select("manager_employee_id", peopleOpts(p.id), p.manager_employee_id ?? "");
     const also = select("also", peopleOpts(p.id), (p.also || [])[0] ?? "");
     const dlg = dialog(nm(p), h("form", { onsubmit: async (e) => {
       e.preventDefault();
       const main = val(mgr), second = val(also);
-      const body = { name_ar: ins.name_ar.value, name_en: ins.name_en.value, job_title: ins.job_title.value, department_id: val(dept), manager_employee_id: main,
+      // an old free text not yet matched stays until a title is chosen
+      const job = jobSel.value ? { job_id: Number(jobSel.value) } : p.job_id ? { job_id: null } : {};
+      const body = { name_ar: ins.name_ar.value, name_en: ins.name_en.value, ...job, department_id: val(dept), manager_employee_id: main,
         also: [second, ...(p.also || []).slice(1)].filter((x) => x && x !== main) };
-      const back = { name_ar: p.name_ar || "", name_en: p.name_en || "", job_title: p.job_title || "", ...placeNow(p) };
+      const back = { name_ar: p.name_ar || "", name_en: p.name_en || "", ...(p.job_id ? { job_id: p.job_id } : { job_title: p.job_title || "" }), ...placeNow(p) };
       if (await commit([{ op: "person", id: p.id, body }], [{ op: "person", id: p.id, body: back }], t("oc_edited", { name: nm(p) }))) dlg.close();
-    } }, field(t("oc_name_ar"), ins.name_ar), field(t("oc_name_en"), ins.name_en), field(t("oc_job"), ins.job_title), field(t("oc_department"), dept),
+    } }, field(t("oc_name_ar"), ins.name_ar), field(t("oc_name_en"), ins.name_en), field(t("oc_department"), dept), jobF,
       field(t("oc_main_mgr"), mgr), field(t("oc_also"), also),
       h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary" }, t("save")))));
   }

@@ -18,6 +18,7 @@ import { recordSelfChange, pendingChangesOf } from "./profile-changes.mjs";
 import { removeUpload } from "./files.mjs";
 import { presenceNow } from "./attendance.mjs";
 import { familyOnLeaving } from "./family.mjs";
+import { cleanJob } from "./jobtitles.mjs";
 
 const CONTACT = ["mobile", "personal_phone", "personal_email", "perm_wilayat", "current_area", "address", "emergency_name", "emergency_relation", "emergency_phone"];
 const BANK = ["bank_name", "bank_account", "bank_iban"];
@@ -150,6 +151,9 @@ export function cleanEmployee(db, body, cur = null, { today = null, form = false
     if (typeof v === "string" && v.length > (LONG.includes(k) ? 4000 : 300)) throw bad(k, `${k} is too long`);
     out[k] = v;
   }
+  // the job: chosen from the job titles list (job_id); a free text is matched to the list by name, or waits to be matched
+  delete out.job_title;
+  Object.assign(out, cleanJob(db, body, cur));
   // a status set by hand: no longer the automatic "On leave"; Resigned / Terminated keep the last working day (needed on
   // the form), back to Active or On leave clears it
   if ("status" in out) {

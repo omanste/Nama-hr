@@ -2127,6 +2127,27 @@ const D = {
   ts_k_default_option: ["الخيار الافتراضي", "Default option"], ts_k_leave_unit: ["الإجازة البديلة تُضاف بـ", "Replacement leave added as"], ts_k_leave_valid_months: ["صلاحية الإجازة البديلة (شهر)", "Replacement leave valid (months)"],
   ts_k_rest_counts: ["أيام الراحة داخل الرحلة", "Rest days inside a trip"], ts_k_checkin_required: ["تسجيل الحضور خلال الرحلة مطلوب", "Check-in required during a trip"], ts_k_auto_accept: ["قبول التسجيلات تلقائياً", "Accept check-ins automatically"],
   ts_k_pay_limit: ["حد المبلغ", "Amount limit"], ts_k_pay_limit_approver: ["الموافقة الثانية", "Second approval"],
+  // job titles: one fixed list
+  jt_title: ["المسميات الوظيفية", "Job titles"], jt_hint: ["قائمة واحدة ثابتة: يُختار منها المسمى في ملف الموظف و«موظف جديد» والشواغر والعقود والهيكل التنظيمي واستيراد Excel. كل مسمى بالعربية والإنجليزية وله قسم ووصف وظيفي. المسمى المستخدم لا يُحذف بل يُؤرشف.", "One fixed list: the job title is chosen from it on the profile, New employee, vacancies, contracts, the organization chart and the Excel import. Each title has Arabic and English, a department and a job description. A title in use isn't deleted — it's archived."],
+  jt_search: ["بحث في المسميات", "Search titles"], jt_all_depts: ["كل الأقسام", "All departments"], jt_show_archived: ["إظهار المؤرشفة", "Show archived"],
+  jt_new: ["مسمى وظيفي جديد", "New job title"], jt_none: ["لا توجد مسميات وظيفية مطابقة", "No matching job titles"], jt_title_ar: ["المسمى بالعربية", "Title in Arabic"], jt_title_en: ["المسمى بالإنجليزية", "Title in English"],
+  jt_used: ["مستخدم في", "Used by"], jt_used_n: ["{e} موظف · {v} شاغر", "{e} employee(s) · {v} vacancy(ies)"], jt_no_dept: ["بلا قسم", "No department"],
+  jt_archived: ["مؤرشف", "Archived"], jt_archive: ["أرشفة", "Archive"], jt_restore: ["إعادة تفعيل", "Restore"],
+  jt_archive_q: ["يستخدم {n} موظف هذا المسمى ويبقى ظاهراً في ملفاتهم، لكنه لن يُعرض للاختيارات الجديدة. أرشفة؟", "{n} employee(s) have this title and keep showing it, but it won't be offered for new choices. Archive it?"],
+  jt_in_use: ["لا يمكن الحذف: المسمى مستخدم ({e} موظف، {v} شاغر). أرشِفه بدلاً من ذلك.", "Can't delete: the title is in use ({e} employee(s), {v} vacancy(ies)). Archive it instead."],
+  jt_delete_q: ["حذف المسمى «{name}» نهائياً؟", "Delete the title “{name}” for good?"], jt_desc: ["الوصف الوظيفي", "Job description"],
+  jt_unmatched_n: ["{n} مسمى مكتوب نصاً حراً لم يُطابق بعد مع القائمة.", "{n} job title(s) written as free text are not matched to the list yet."], jt_match_open: ["مطابقة المسميات الوظيفية", "Match job titles"],
+  jt_none_dept: ["لا توجد مسميات لهذا القسم — أضِفها في الأقسام", "No titles for this department — add them under Departments"], jt_pick_dept: ["اختر القسم أولاً لتضييق القائمة", "Choose the department first to narrow the list"],
+  jt_old_text: ["المكتوب حالياً: «{text}» — ليس في القائمة بعد", "Written now: “{text}” — not on the list yet"], jt_not_matched: ["غير مطابق", "Not matched"], jt_was: ["سابقاً: {text}", "Before: {text}"],
+  jm_title: ["مطابقة المسميات الوظيفية", "Match job titles"], jm_hint: ["كل مسمى وظيفي مكتوب نصاً حراً في ملفات الموظفين، مع عدد الأشخاص. لكل سطر اختر مسمى من القائمة أو أنشئ مسمى جديداً (معبّأ مسبقاً)، ثم «تطبيق الكل». لا يتغيّر شيء قبل التطبيق، ويبقى النص القديم في السجل.", "Every job title written as free text on the staff records, with the number of people. For each line choose a title on the list or create a new one (prefilled), then “Apply all”. Nothing changes until you apply; the old text stays in the history."],
+  jm_backup_note: ["تُؤخذ نسخة احتياطية كاملة تلقائياً قبل التطبيق.", "A full backup is made automatically before applying."], jm_found: ["{n} مسمى مختلف", "{n} distinct titles"],
+  jm_people: ["{n} موظف", "{n} people"], jm_action: ["الإجراء", "Action"], jm_skip: ["لاحقاً", "Later"], jm_pick: ["اختيار من القائمة", "Choose from the list"], jm_new: ["مسمى جديد", "New title"],
+  jm_summary: ["سيُطبَّق: {lines} سطر · {people} موظف", "To apply: {lines} line(s) · {people} people"], jm_apply: ["تطبيق الكل", "Apply all"],
+  jm_apply_q: ["تطبيق {lines} مطابقة على {people} موظف؟ تُؤخذ نسخة احتياطية أولاً.", "Apply {lines} match(es) to {people} people? A backup is made first."],
+  jm_done: ["تمت المطابقة: {people} موظف، و{created} مسمى جديد", "Matched: {people} people, {created} new title(s)"], jm_need_pick: ["اختر المسمى", "Choose the title"],
+  jm_need_new: ["اكتب المسمى بالعربية والإنجليزية واختر القسم", "Enter the title in Arabic and English and choose the department"], jm_fix: ["أكمل الأسطر المعلّمة بالأحمر", "Complete the lines marked in red"],
+  jm_nothing: ["لم تختر أي سطر للتطبيق", "No line chosen to apply"], jm_all_done: ["كل المسميات مطابقة مع القائمة 👍", "Every job title is on the list 👍"],
+  ic_unmatched_job_title: ["مسمى غير موجود في القائمة — يُطابق لاحقاً", "Title not on the list — to be matched"],
 };
 
 let lang = "ar";

@@ -1,5 +1,6 @@
 /* Excel import: the browser parses the sheet and sends rows (arrays of cells) plus a column mapping
  * {field: columnIndex}. The server normalises, validates and, on commit, creates everything in one transaction. */
+import { matchTitle } from "./jobtitles.mjs";
 import { startEarning } from "./accrual.mjs";
 import { tx, getSetting, setSetting } from "./db.mjs";
 import { send, readJson, HttpError } from "./http.mjs";
@@ -107,6 +108,8 @@ export function validateRows(db, rawRows, mapping, today, mode = "add") {
     } else if (!errors.some((e) => e.field === "opening_days")) warnings.push({ field: "opening_days", code: "empty_balance" });
     if (!values.join_date && !errors.some((e) => e.field === "join_date")) warnings.push({ field: "join_date", code: "missing_join_date" });
     if (values.department && !findDept(values.department)) warnings.push({ field: "department", code: "unknown_department" });
+    // job titles come from the list, matched by name; any other goes to the "Match job titles" screen
+    if (values.job_title && !matchTitle(db, values.job_title)) warnings.push({ field: "job_title", code: "unmatched_job_title" });
     if (values.civil_id_expiry && values.civil_id_expiry < today) warnings.push({ field: "civil_id_expiry", code: "civil_id_expired" });
     if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) { warnings.push({ field: "email", code: "invalid_email" }); values.email = null; }
     if (values.gender) {
@@ -151,6 +154,8 @@ function validateUpdates(db, rawRows, mapping, today) {
     if (target.length !== 1) errors.push({ field: values.emp_no ? "emp_no" : "name_ar", code: target.length ? "ambiguous_match" : "no_match" });
     else values._target = target[0].id;
     if (values.department && !findDept(values.department)) warnings.push({ field: "department", code: "unknown_department" });
+    // job titles come from the list, matched by name; any other goes to the "Match job titles" screen
+    if (values.job_title && !matchTitle(db, values.job_title)) warnings.push({ field: "job_title", code: "unmatched_job_title" });
     if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) { warnings.push({ field: "email", code: "invalid_email" }); values.email = null; }
     if (values.gender) {
       const g = Object.keys(GENDER_WORDS).find((k) => GENDER_WORDS[k].includes(norm(values.gender)));

@@ -19,6 +19,8 @@ try {
   const admin = await adminClient(t.base);
   const hr = await makePerson(t.base, admin, { emp_no: "NAMA-501", name_ar: "الموارد", name_en: "HR Person", join_date: "2020-01-01" }, "hr");
   const dept = (await admin.get("/api/departments")).data.items[0];
+  // the job title is chosen from the list (filtered by the department)
+  const job = (await admin.post("/api/job-descriptions", { title_ar: "تنفيذي مبيعات", title_en: "Sales executive", department_id: dept.id })).data.item;
 
   const open = async (lang, viewport) => {
     const ctx = await browser.newContext({ viewport, acceptDownloads: true });
@@ -47,7 +49,8 @@ try {
   await h.fill("input[name=mobile]:not([type=hidden])", "90000555");
   await h.fill("input[name=email]", "sample.starter@example.test");
   await h.selectOption("select[name=department_id]", String(dept.id));
-  await h.fill("input[name=job_title__en]", "Sales executive");
+  await h.fill(".jt-pick input[type=search]", "sales");
+  await h.selectOption("select[name=job_id]", String(job.id));
   await h.fill("input[name=join_date]", "2026-12-14");
   await shot(h, "en-desktop-1-new-employee");
   await h.click("form.ob-new button[type=submit]");
