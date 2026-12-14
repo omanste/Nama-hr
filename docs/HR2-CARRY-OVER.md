@@ -29,6 +29,20 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · b44b9c1 (prior-exp-label)
+- EN: In the profile updates HR verifies, a change to the experience before Nama now shows "Experience before Nama" instead of the code "f_prior_exp_months".
+- AR: في تحديثات الملفات التي تتحقق منها الموارد البشرية، يظهر تعديل الخبرة قبل نماء باسم «الخبرة قبل نماء» بدلاً من الاسم البرمجي «f_prior_exp_months».
+- Rule: Every field staff can change in their own profile has a name in Arabic and English (a test checks it).
+- HR 2.0 phase: 2 (employee profile — self-service updates).
+- Migrate: nothing.
+
+## 2026-12-14 · 8a6bf86 (phone-app-layout)
+- EN: On phones the top bar stays at the top, the bottom bar at the bottom, and only the page content between them scrolls; closing the iPhone keyboard can no longer leave the bottom bar in the middle of the screen.
+- AR: على الجوال يبقى الشريط العلوي في الأعلى والشريط السفلي في الأسفل، ويتحرك محتوى الصفحة بينهما فقط؛ ولم يعد إغلاق لوحة المفاتيح على الآيفون يترك الشريط السفلي في وسط الشاشة.
+- Rule: Signed-in phone screens are a fixed frame (top bar, content, bottom bar); only the content scrolls.
+- HR 2.0 phase: 1 (foundation — app shell on phones).
+- Migrate: nothing (front-end layout only).
+
 ## 2026-12-14 · 7e96923 (ios-bottom-bar)
 - EN: On the iPhone (home-screen app), the bottom bar no longer stays raised in the middle of the screen after the keyboard closes or when coming back to the app.
 - AR: على الآيفون (التطبيق من الشاشة الرئيسية) لم يعد الشريط السفلي يبقى مرتفعاً في وسط الشاشة بعد إغلاق لوحة المفاتيح أو عند الرجوع إلى التطبيق.
