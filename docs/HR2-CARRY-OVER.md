@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · 01f5231 (contract font and letterhead)
+- EN: Contract PDFs use the portal's font, Google's Noto Kufi Arabic (with Latin letters), bundled in fonts/ and installed in the server image in place of the Alpine package build. In the Arabic letterhead (Settings › Companies: C.R., phone, e-mail, website) these values keep left-to-right order. The template can carry the letterhead with {{letterhead_en}} and {{letterhead_ar}} (and the C.R. with {{company_cr}}).
+- AR: تُطبع العقود بخط البوابة Noto Kufi Arabic (مع الحروف الإنجليزية)، وفي سطر بيانات الشركة بالعربي تبقى الأرقام والبريد والموقع بترتيبها الصحيح.
+- Rule: company contact details come from Settings › Companies, not typed in the template.
+- HR 2.0 phase: Phase 2 (contracts) — contract rendering.
+- Migrate: nothing; the font file (SIL OFL) goes with the PDF renderer.
+
 ## 2026-12-14 · f50b2ae (contract annexes in both languages)
 - EN: In the employment contract, a bilingual field the template writes bare and only once (Annex 1 "Details", Annex 3 "Agreement" — the shared column) shows Arabic then English on two lines (once if both are the same). Footer QR codes are 1.8 cm (was 2.2) so pages don't spill.
 - AR: في عقد العمل، الحقل ثنائي اللغة المكتوب مرة واحدة في القالب (العمود المشترك في الملحق الأول والملحق الثالث) يظهر بالعربية ثم الإنجليزية في سطرين. وصُغّرت رموز QR في التذييل إلى 1.8 سم.
