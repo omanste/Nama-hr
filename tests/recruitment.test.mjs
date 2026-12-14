@@ -79,6 +79,8 @@ test("the text helpers: numbers and e-mails never leave; letterhead leaves untic
   assert.equal(letterhead(co, "en"), "C.R.: 0000001 · Registered address: Muscat · P.O. Box: 123 · Tel: +968 2400 0000", "no empty Postal code, no website (unticked by default)");
   assert.equal(letterhead({ ...co, show: { ...co.show, po_box: false, cr: false } }, "ar"), "العنوان المسجل: مسقط · هاتف: \u202a+968 2400 0000\u202c", "a number keeps its order in the Arabic line");
   assert.ok(!/·\s*·|:\s*·|·\s*$/.test(letterhead({ ...co, show: { ...co.show, registered_address: false } }, "ar")));
+  // the phone is saved with its country code (+96880008555) and printed as "+968 8000 8555", left to right in the Arabic line
+  assert.equal(letterhead({ ...co, phone: "+96880008555", show: { ...co.show, cr: false, registered_address: false, po_box: false } }, "ar"), "هاتف: \u202a+968 8000 8555\u202c");
 });
 
 test("Settings › Companies: Admin edits (logged old → new); HR reads; the stamp is Admin-only and never downloadable", async () => {
@@ -94,6 +96,8 @@ test("Settings › Companies: Admin edits (logged old → new); HR reads; the st
   assert.equal(g.company_id, first); assert.equal(g.key, `co${first}`);
   assert.equal(g.letterhead_en, "C.R.: 0000001 · Registered address: Muscat · P.O. Box: 123 · Tel: +968 2400 0000 · E-mail: jobs@example.test");
   assert.equal(g.has_stamp, false);
+  assert.equal(g.phone, "+96824000000", "the phone is saved with its country code");
+  assert.equal((await admin.put("/api/company-profiles", { items: [{ ...g, phone: "123" }] })).status, 400, "a phone without enough digits is refused");
   assert.equal(gr.data.items.length, tracker.length, "every tracker company is listed (the others still blank); none is removed by leaving it out");
   // the name is the tracker's: renamed here → renamed in the PRO tracker
   const row = t.db.prepare("SELECT name_ar, name_en FROM companies WHERE id=?").get(first);

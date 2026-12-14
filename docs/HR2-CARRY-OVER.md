@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · ee664a7 (company-phone-country-code)
+- EN: Settings › Companies: the company phone has the country picker and is saved as the full number (+96880008555); the letterhead prints it "+968 8000 8555". The Arabic letterhead preview keeps numbers, e-mail and website left to right (they were shown reversed, 8555 8000 968+).
+- AR: الإعدادات › الشركات: لهاتف الشركة اختيار الدولة ويُحفظ كاملاً (‎+96880008555)، وتطبعه الترويسة «‎+968 8000 8555». ومعاينة الترويسة العربية تُبقي الأرقام والبريد والموقع من اليسار إلى اليمين (كانت تظهر معكوسة 8555 8000 968+).
+- Rule: A company phone is always saved with its country code and printed with spaces; in any Arabic line a number, e-mail or website is wrapped so it reads left to right.
+- HR 2.0 phase: NEW — not in plan (recruitment & contracts: company profiles).
+- Migrate: company phones saved before this without a code are read as Omani (+968) when the profile is next saved.
+
 ## 2026-12-14 · c948ad8 (contracts: Arabic date order)
 - EN: Arabic dates in the contract's Arabic column read «3 يناير 2027» (day, month, year), like the English, instead of «يناير 2027 3»; the same for other Arabic values with numbers.
 - AR: التواريخ العربية في العمود العربي من العقد تظهر «3 يناير 2027» (اليوم ثم الشهر ثم السنة) مثل الإنجليزي، بدلاً من «يناير 2027 3»، وكذلك باقي القيم العربية التي فيها أرقام.

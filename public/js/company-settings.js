@@ -9,6 +9,8 @@ import { api } from "./api.js";
 import { t, nm } from "./i18n.js";
 import { h, field, select, toast, errText, confirm } from "./ui.js";
 import { render as rerender } from "./app.js";
+import { phoneText } from "./phone.js";
+import { splitPhone } from "./dialcodes.js";
 
 const BI = [["name", "cs_name"], ["legal_name", "cs_legal_name"], ["registered_address", "cs_registered_address"], ["contract_place", "cs_contract_place"], ["office_address", "cs_office_address"]];
 const ONE = [["cr", "cs_cr"], ["po_box", "cs_po_box"], ["postal_code", "cs_postal_code"], ["phone", "cs_phone"], ["email", "cs_email"], ["website", "cs_website"]];
@@ -18,8 +20,10 @@ export function letterheadLine(co, list, lang) {
   const parts = [];
   for (const d of list) {
     if (!(co.show || {})[d.key]) continue;
-    const v = String((d.bi ? co[`${d.key}_${lang}`] || co[`${d.key}_${lang === "ar" ? "en" : "ar"}`] : co[d.key]) || "").trim();
-    if (v) parts.push(`${lang === "ar" ? d.ar : d.en}: ${v}`);
+    const raw = String((d.bi ? co[`${d.key}_${lang}`] || co[`${d.key}_${lang === "ar" ? "en" : "ar"}`] : co[d.key]) || "").trim();
+    const tel = raw.replace(/[^\d+]/g, "").replace(/^00/, "+"), v = d.key === "phone" && splitPhone(tel) ? phoneText(tel) : raw;
+    // in the Arabic line a number, e-mail or website keeps its left-to-right order (+968 8000 8555, not 8555 8000 968+)
+    if (v) parts.push(`${lang === "ar" ? d.ar : d.en}: ${lang === "ar" && !d.bi ? `\u2066${v}\u2069` : v}`);
   }
   return parts.join(" · ");
 }
@@ -95,7 +99,7 @@ function companyCard({ co, i, isNew, list, people, isAdmin, save, free, remove }
   const pair = (k, label) => h("div", { class: "cs-pair" },
     h("div", { class: "cs-pair-head" }, h("b", null, t(label)), tick(k)),
     h("div", { class: "fields" }, field(t("cs_ar"), inp(`${k}_ar`)), field(t("cs_en"), inp(`${k}_en`))));
-  const one = (k, label) => h("div", { class: "cs-one" }, field(t(label), inp(k, k === "email" ? { type: "email" } : {})), tick(k));
+  const one = (k, label) => h("div", { class: "cs-one" }, field(t(label), inp(k, k === "email" ? { type: "email" } : k === "phone" ? { type: "tel" } : {})), tick(k));
 
   const lhAr = h("p", { class: "cs-lh", dir: "rtl", lang: "ar" }), lhEn = h("p", { class: "cs-lh", dir: "ltr", lang: "en" });
   function preview() {

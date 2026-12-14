@@ -22,6 +22,8 @@ import { tx, getSetting, setSetting, nowIso } from "./db.mjs";
 import { send, sendRaw, readJson, readBody, HttpError } from "./http.mjs";
 import { audit } from "./audit.mjs";
 import { storeRecFile, readRecFile } from "./recruitment.mjs";
+import { cleanPhone } from "./phone.mjs";
+import { splitPhone } from "../public/js/dialcodes.js";
 
 const runp = promisify(execFile);
 /** The details, in the order the letterhead shows them: [key, bilingual?, Arabic label, English label, ticked by default]. */
@@ -78,12 +80,19 @@ export const activeCompanies = (db) => { const l = companies(db).filter((c) => !
 export const companyOf = (db, key) => { const l = companies(db); return l.find((c) => c.key === key) || defaultCompany(db); };
 export const defaultCompany = (db) => { const a = activeCompanies(db); return a.find((c) => c.cr) || a[0]; };
 
+/** A phone number as the letterhead prints it: "+968 8000 8555" (code, then the number in fours); other text unchanged. */
+export function phoneLine(v) {
+  const s = String(v || "").trim(), sp = splitPhone(s.replace(/[^\d+]/g, "").replace(/^00/, "+"));
+  return sp ? `+${sp.code} ${sp.number.replace(/(\d{4})(?=\d)/g, "$1 ")}` : s;
+}
+
 /** The letterhead / footer line in one language: only the ticked, filled details, each with its label, joined by " · ". */
 export function letterhead(co, lang) {
   const parts = [];
   for (const [k, bi, ar, en] of LETTERHEAD) {
     if (!co.show[k]) continue;
-    const v = String((bi ? co[`${k}_${lang}`] || co[`${k}_${lang === "ar" ? "en" : "ar"}`] : co[k]) || "").trim();
+    const raw = String((bi ? co[`${k}_${lang}`] || co[`${k}_${lang === "ar" ? "en" : "ar"}`] : co[k]) || "").trim();
+    const v = k === "phone" ? phoneLine(raw) : raw;
     // in the Arabic line a number, e-mail or website keeps its left-to-right order (+968 9…, not 9… 968+)
     if (v) parts.push(`${lang === "ar" ? ar : en}: ${lang === "ar" && !bi ? `\u202a${v}\u202c` : v}`);
   }
@@ -98,7 +107,7 @@ export function companyValues(db, co) {
   return {
     company_name: both("name"), company_legal_name: { ar: co.legal_name_ar || co.name_ar || "", en: co.legal_name_en || co.name_en || "" },
     company_cr: co.cr || "", company_registered_address: both("registered_address"), contract_place: both("contract_place"), company_office_address: both("office_address"),
-    company_po_box: co.po_box || "", company_postal_code: co.postal_code || "", company_phone: co.phone || "", company_email: co.email || "", company_website: co.website || "",
+    company_po_box: co.po_box || "", company_postal_code: co.postal_code || "", company_phone: phoneLine(co.phone), company_email: co.email || "", company_website: co.website || "",
     letterhead: { ar: letterhead(co, "ar"), en: letterhead(co, "en") }, footer_company: { ar: [co.name_ar, letterhead(co, "ar")].filter(Boolean).join(" · "), en: [co.name_en, letterhead(co, "en")].filter(Boolean).join(" · ") },
     ceo_name: { ar: ceo.name_ar || ceo.name_en || "", en: ceo.name_en || ceo.name_ar || "" }, ceo_title: both("ceo_title"),
     chairman_name: { ar: ch.name_ar || ch.name_en || "", en: ch.name_en || ch.name_ar || "" }, chairman_title: both("chairman_title"),
@@ -149,6 +158,8 @@ export function registerCompanies(api, ctx) {
       for (const k of TEXT) out[k] = String(x[k] ?? "").trim().slice(0, k.endsWith("address_ar") || k.endsWith("address_en") ? 300 : 160);
       if (!out.name_ar && !out.name_en) throw bad(`name_${i}`, "Enter the company name");
       if (out.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(out.email)) throw bad(`email_${i}`, "Check the e-mail");
+      // the phone is saved like every phone in the portal: the full number with its country code (+96880008555)
+      if (out.phone) { const p = cleanPhone(out.phone); if (p.error) throw bad(`phone_${i}`, p.error); out.phone = p.value; }
       for (const r of ["ceo", "chairman"]) {
         const id = x[`${r}_employee_id`] ? Number(x[`${r}_employee_id`]) : null;
         if (id && !db.prepare("SELECT 1 FROM employees WHERE id=?").get(id)) throw bad(`${r}_employee_id`, "Unknown employee");
