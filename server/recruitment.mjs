@@ -17,7 +17,7 @@ import { tx, nowIso, getSetting, setSetting } from "./db.mjs";
 import { send, sendRaw, readJson, readBody, HttpError } from "./http.mjs";
 import { audit } from "./audit.mjs";
 import { notify, hrTeam, sendMail, mailReady } from "./notify.mjs";
-import { waSend, waSendPurpose, waPublic } from "./whatsapp.mjs";
+import { waSendPurpose, waPublic } from "./whatsapp.mjs";
 import { whenText } from "./when-text.mjs";
 import { addDays } from "./leave.mjs";
 import { cleanPhone } from "./phone.mjs";
@@ -51,6 +51,8 @@ export const REC_DEFAULTS = {
     invite_en: "Dear {name},\nYou are invited to an interview for the {position} position.\nWhen: {when}\nWhere: {place}\nRegards, HR",
     reminder_ar: "عزيزي/عزيزتي {name}،\nتذكير بمقابلتك لوظيفة {position} غداً.\nالموعد: {when}\nالمكان: {place}\nمع التحية، الموارد البشرية",
     reminder_en: "Dear {name},\nA reminder of your interview for the {position} position tomorrow.\nWhen: {when}\nWhere: {place}\nRegards, HR",
+    cancel_ar: "عزيزي/عزيزتي {name}،\nنعتذر عن إلغاء مقابلتك لوظيفة {position} التي كانت في {when}. سنتواصل معك إن حُدّد موعد جديد.\nمع التحية، الموارد البشرية",
+    cancel_en: "Dear {name},\nWe are sorry to cancel your interview for the {position} position on {when}. We will contact you if a new time is set.\nRegards, HR",
     reject_ar: "عزيزي/عزيزتي {name}،\nنشكرك على اهتمامك بوظيفة {position} ووقتك معنا. نأسف لإبلاغك بأنه لن يتم المضي في طلبك حالياً، ونتمنى لك التوفيق.",
     reject_en: "Dear {name},\nThank you for your interest in the {position} position and for your time. We regret that we will not be taking your application further at this time, and we wish you every success.",
     sign_ar: "عزيزي/عزيزتي {name}،\nعقد العمل الخاص بك جاهز للتوقيع. افتح الرابط وأدخل الرمز الذي يصلك على هاتفك:\n{link}\nالرابط صالح لمدة 7 أيام.",
@@ -147,21 +149,8 @@ export async function translateText(ctx, text, from, to) {
 }
 
 // ---------- messages to candidates (Settings › Recruitment): the WhatsApp API when set up, else e-mail; HR can always use wa.me ----------
+// (the contract link and the signing code are sent from contracts.mjs)
 export const fillMsg = (tpl, vars) => String(tpl || "").replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] ?? "" : m));
-export async function messageCandidate(ctx, cand, kind, vars = {}) {
-  const m = recSettings(ctx.db).messages, nameAr = cand.name_ar || cand.name_en || "", nameEn = cand.name_en || cand.name_ar || "";
-  const ar = fillMsg(m[`${kind}_ar`], { ...vars, name: nameAr, position: cand.position_ar || cand.position_en || "" });
-  const en = fillMsg(m[`${kind}_en`], { ...vars, name: nameEn, position: cand.position_en || cand.position_ar || "" });
-  const text = `${ar}\n\n${en}`, title = { invite: "دعوة لمقابلة · Interview invitation", reject: "طلب التوظيف · Your application", sign: "عقد العمل · Employment contract" }[kind] || "نماء · Nama";
-  let via = null;
-  if (waPublic(ctx).ready && cand.mobile) { try { await waSend(ctx, { to: cand.mobile, lang: "ar", params: [title, `${ar} / ${en}`.slice(0, 680), vars.link || " "] }); via = "whatsapp"; } catch (e) { console.error(`candidate message by WhatsApp: ${e.message}`); } }
-  if (!via && cand.email && mailReady()) {
-    try { await sendMail(ctx, { to: cand.email, subject: title, text, html: `<div dir="rtl" style="font-family:Tahoma,Arial;white-space:pre-line">${escHtml(ar)}</div><hr><div dir="ltr" style="font-family:Arial;white-space:pre-line">${escHtml(en)}</div>` }); via = "email"; }
-    catch (e) { console.error(`candidate message by e-mail: ${e.message}`); }
-  }
-  const d = String(cand.mobile || "").replace(/\D/g, "");
-  return { via, text, wa_url: d.length >= 8 ? `https://wa.me/${d}?text=${encodeURIComponent(text)}` : null };
-}
 
 /** The candidate's message language: as set on the candidate (the public form sets the page's language), else Arabic
  * when there is an Arabic name. */
@@ -178,23 +167,27 @@ export function interviewWhere(db, iv, lang) {
   if (iv.kind === "other") return join(iv.place, iv.maps_url);
   return iv.place || iv.online_link || "";
 }
-/** The interview invitation or reminder to the candidate, in their language only: WhatsApp with its own template
- * (never the general one, never a portal link), else e-mail with the same content; HR can always use wa.me. */
+/** A message to the candidate, in their language only — the interview invitation, reminder or cancellation, or the
+ * polite rejection: WhatsApp with its own template (never the general one, never a portal link), else e-mail with the
+ * same content; HR can always use wa.me. `iv` is the interview (none for the rejection). */
+const PURPOSE_OF = { invite: "interview_invite", reminder: "interview_reminder", cancel: "interview_cancelled", reject: "application_update" };
+const TITLES = { invite: { ar: "دعوة لمقابلة", en: "Interview invitation" }, reminder: { ar: "تذكير بالمقابلة", en: "Interview reminder" },
+  cancel: { ar: "إلغاء المقابلة", en: "Interview cancelled" }, reject: { ar: "طلب التوظيف", en: "Your application" } };
 export async function messageInterview(ctx, cand, iv, kind = "invite") {
   const L = candLang(cand), m = recSettings(ctx.db).messages;
   const name = L === "en" ? cand.name_en || cand.name_ar || "" : cand.name_ar || cand.name_en || "";
   const job = L === "en" ? cand.position_en || cand.position_ar || "" : cand.position_ar || cand.position_en || "";
-  const when = whenText(iv.at, L), place = interviewWhere(ctx.db, iv, L);
+  const when = iv ? whenText(iv.at, L) : "", place = iv ? interviewWhere(ctx.db, iv, L) : "";
   const text = fillMsg(m[`${kind}_${L}`], { name, position: job, when, place });
-  const title = { invite: { ar: "دعوة لمقابلة", en: "Interview invitation" }, reminder: { ar: "تذكير بالمقابلة", en: "Interview reminder" } }[kind][L];
+  const title = TITLES[kind][L];
   let via = null;
   if (waPublic(ctx).ready && cand.mobile) {
-    try { await waSendPurpose(ctx, kind === "invite" ? "interview_invite" : "interview_reminder", { to: cand.mobile, lang: L, values: { name, job, when, place } }); via = "whatsapp"; }
-    catch (e) { console.error(`interview ${kind} by WhatsApp: ${e.message}`); }
+    try { await waSendPurpose(ctx, PURPOSE_OF[kind], { to: cand.mobile, lang: L, values: { name, job, when, place } }); via = "whatsapp"; }
+    catch (e) { console.error(`candidate ${kind} by WhatsApp: ${e.message}`); }
   }
   if (!via && cand.email && mailReady()) {
     try { await sendMail(ctx, { to: cand.email, subject: title, text, html: `<div dir="${L === "ar" ? "rtl" : "ltr"}" style="font-family:${L === "ar" ? "Tahoma," : ""}Arial;white-space:pre-line">${escHtml(text)}</div>` }); via = "email"; }
-    catch (e) { console.error(`interview ${kind} by e-mail: ${e.message}`); }
+    catch (e) { console.error(`candidate ${kind} by e-mail: ${e.message}`); }
   }
   const d = String(cand.mobile || "").replace(/\D/g, "");
   return { via, text, lang: L, wa_url: d.length >= 8 ? `https://wa.me/${d}?text=${encodeURIComponent(text)}` : null };
@@ -421,7 +414,8 @@ export function registerRecruitment(api, ctx) {
       if (CLOSED.includes(to)) db.prepare("UPDATE contracts SET status='void', updated_at=? WHERE candidate_id=? AND status IN ('draft','returned','signing')").run(nowIso(), c.id);
       audit(db, req.sess.user.id, "candidate.status", "candidate", c.id, { status: c.status }, { status: to, reason });
     });
-    const msg = to === "rejected" && b.send_message ? await messageCandidate(ctx, c, "reject") : null;
+    // the polite rejection: in the candidate's language only, its own template (never the general one)
+    const msg = to === "rejected" && b.send_message ? await messageInterview(ctx, c, null, "reject") : null;
     send(req, res, 200, { candidate: candView(getCandidate(db, c.id)), message: msg });
   });
 
@@ -529,6 +523,8 @@ export function registerRecruitment(api, ctx) {
     const i = db.prepare("SELECT * FROM rec_interviews WHERE id=?").get(Number(req.params.id));
     if (!i) throw new HttpError(404, "not_found", "Not found");
     const b = await readJson(req);
+    if (b.at !== undefined && (!b.at || Number.isNaN(Date.parse(b.at)))) throw bad("at", "Choose the date and time");
+    if ((b.at || "kind" in b) && i.status !== "scheduled") throw new HttpError(409, "not_scheduled", "Only a scheduled interview can be moved");
     // where: the whole of it is given again (type and its fields), checked like a new interview
     const where = "kind" in b ? interviewPlace(b) : null;
     tx(db, () => {
@@ -548,10 +544,19 @@ export function registerRecruitment(api, ctx) {
     const now = db.prepare("SELECT * FROM rec_interviews WHERE id=?").get(i.id);
     const moved = now.status === "scheduled" && (now.at !== i.at || now.kind !== i.kind || now.place !== i.place || now.online_link !== i.online_link || now.maps_url !== i.maps_url);
     let msg = null;
+    const cand = getCandidate(db, i.candidate_id);
     if (moved) {
       db.prepare("UPDATE rec_interviews SET reminded_at=NULL WHERE id=?").run(i.id);
-      if (i.invited_at) { db.prepare("UPDATE rec_interviews SET invited_at=? WHERE id=?").run(nowIso(), i.id); msg = await messageInterview(ctx, getCandidate(db, i.candidate_id), now, "invite"); }
+      // the panel is told the new time and place
+      const panel = db.prepare("SELECT employee_id FROM rec_panel WHERE interview_id=?").all(i.id).map((r) => userOfEmp(db, r.employee_id));
+      notify(ctx, panel, { title_ar: "تغيّر موعد مقابلة توظيف", title_en: "A job interview was moved", action: true,
+        body_ar: `${cand.name_ar || cand.name_en || ""} · ${cand.position_ar || cand.position_en || ""} · ${whenText(now.at, "ar")} · ${interviewWhere(db, now, "ar")}`,
+        body_en: `${cand.name_en || cand.name_ar || ""} · ${cand.position_en || cand.position_ar || ""} · ${whenText(now.at, "en")} · ${interviewWhere(db, now, "en")}`, link: `#/assessment/${i.id}` });
+      // a new invitation: to a candidate who was invited (unless HR unticks it), or when HR ticks it
+      if (b.invite_candidate === true || (i.invited_at && b.invite_candidate !== false)) { db.prepare("UPDATE rec_interviews SET invited_at=? WHERE id=?").run(nowIso(), i.id); msg = await messageInterview(ctx, cand, now, "invite"); }
     }
+    // cancelled: the candidate is told (in their language) when HR ticks it
+    if (i.status === "scheduled" && now.status === "cancelled" && b.notify_candidate) msg = await messageInterview(ctx, cand, now, "cancel");
     send(req, res, 200, { ok: true, message: msg });
   });
   /** The interviews: HR sees all; an interviewer sees theirs. */

@@ -73,7 +73,7 @@ export async function render(el, params, { me }) {
   el.append(h("section", { class: "card", "data-card": "interviews" },
     h("div", { class: "row" }, h("h2", { class: "grow" }, t("rc_interviews")),
       hr && !closed && c.status !== "signed" && !c.purged_at ? h("button", { class: "btn small primary", type: "button", "data-act": "schedule", onclick: () => scheduleDialog(c, msgBox, reload) }, "📅 ", t("rc_schedule")) : null),
-    d.interviews.length ? h("div", { class: "list" }, d.interviews.map((i) => interviewCard(i, me, hr, reload))) : empty(t("rc_no_interviews"))));
+    d.interviews.length ? h("div", { class: "list" }, d.interviews.map((i) => interviewCard(i, me, hr, reload, c))) : empty(t("rc_no_interviews"))));
 
   // ---------- results ----------
   if (d.sees_results && d.results) {
@@ -180,58 +180,73 @@ async function readId(c, file, type, done) {
   }, { note: t("rc_id_check_hint"), okText: t("rc_id_apply") });
 }
 
-async function scheduleDialog(c, msgBox, done) {
+/** Schedule an interview, or (iv given) change a scheduled one's time, place or panel: a moved interview sends the
+ * candidate a new invitation and tells the panel. */
+async function scheduleDialog(c, msgBox, done, iv = null) {
   const [emps, S] = await Promise.all([api.get("/api/employees?status=active"), api.get("/api/recruitment/settings").catch(() => ({ settings: { places: [] } }))]);
-  const at = h("input", { type: "datetime-local", name: "at" });
+  const at = h("input", { type: "datetime-local", name: "at", value: iv ? String(iv.at).slice(0, 16) : "" });
   // the type is required and shows only the fields it needs: a listed place (its Google Maps link comes from Settings ›
   // Recruitment), online (the meeting link), or another place (typed, with its Maps link)
   const places = (S.settings.places || []).filter((p) => p.active !== false);
   const def = places.find((p) => p.default) || places[0];
-  const kindSel = select("kind", [["", t("rc_kind_choose")], ["place", t("rc_kind_place")], ["online", t("rc_kind_online")], ["other", t("rc_kind_other")]], "");
-  const placeSel = select("place_id", places.map((p) => [p.id, [p.ar, p.en].filter(Boolean).join(" · ")]), def ? def.id : "");
+  // an older interview without a type: taken from what it has
+  const ivKind = !iv ? "" : iv.kind || (iv.place_id && iv.place_id !== "other" ? "place" : iv.online_link && !iv.place ? "online" : "other");
+  const kindSel = select("kind", [["", t("rc_kind_choose")], ["place", t("rc_kind_place")], ["online", t("rc_kind_online")], ["other", t("rc_kind_other")]], ivKind);
+  const ivPlace = iv && ivKind === "place" && places.some((p) => String(p.id) === String(iv.place_id)) ? iv.place_id : null;
+  const placeSel = select("place_id", places.map((p) => [p.id, [p.ar, p.en].filter(Boolean).join(" · ")]), ivPlace || (def ? def.id : ""));
   const mapsShow = h("div", { class: "sub rc-maps-show", dir: "ltr", "data-maps": "" });
   const showMaps = () => { const p = places.find((x) => String(x.id) === placeSel.value); mapsShow.replaceChildren(p && p.maps ? h("a", { href: p.maps, target: "_blank", rel: "noopener noreferrer" }, "📍 ", p.maps) : h("span", { dir: "auto" }, t("rc_place_maps_none"))); };
   placeSel.addEventListener("change", showMaps); showMaps();
   const placeIdField = withNote(rfield(t("rc_c_place"), placeSel, { name: "place_id", req: true, full: true, hint: t("rc_place_maps") }), !places.length && emptyList("rc_no_places", "#/recruitment?tab=settings", "rc_go_places"));
   placeIdField.append(mapsShow);
-  const place = h("input", { name: "place", dir: "auto", placeholder: t("rc_place_type") });
+  const place = h("input", { name: "place", dir: "auto", placeholder: t("rc_place_type"), value: iv && ivKind === "other" ? iv.place || "" : "" });
   const placeField = rfield(t("rc_place_other_box"), place, { name: "place", req: true });
-  const maps = h("input", { name: "maps_url", type: "url", dir: "ltr", placeholder: "https://maps.app.goo.gl/…" });
+  const maps = h("input", { name: "maps_url", type: "url", dir: "ltr", placeholder: "https://maps.app.goo.gl/…", value: iv ? iv.maps_url || "" : "" });
   const mapsField = rfield(t("rc_maps_url"), maps, { name: "maps_url", hint: t("rc_maps_url_hint") });
-  const link = h("input", { name: "online_link", type: "url", dir: "ltr", placeholder: "https://" });
+  const link = h("input", { name: "online_link", type: "url", dir: "ltr", placeholder: "https://", value: iv ? iv.online_link || "" : "" });
   const linkField = rfield(t("rc_online_link"), link, { name: "online_link", req: true, full: true, hint: t("rc_online_link_req_hint") });
   // a hidden field is also switched off, so what it holds is neither checked nor sent
   const showKind = () => { const k = kindSel.value; placeIdField.hidden = placeSel.disabled = k !== "place"; placeField.hidden = mapsField.hidden = place.disabled = maps.disabled = k !== "other"; linkField.hidden = link.disabled = k !== "online"; };
   // a new type: the message about the old type's field goes
   kindSel.addEventListener("change", () => { showKind(); const f = kindSel.closest("form"); if (f) { clearMarks(f); const e = f.querySelector(".form-error"); if (e) e.textContent = ""; } });
   showKind();
-  const note = h("textarea", { name: "note", rows: 2, dir: "auto" });
+  const note = h("textarea", { name: "note", rows: 2, dir: "auto" }, iv ? iv.note || "" : "");
+  const onPanel = new Set(iv ? iv.panel.map((p) => Number(p.employee_id)) : []);
   const q = h("input", { type: "search", placeholder: t("search"), dir: "auto" });
-  const panelBoxes = emps.items.map((e) => ({ e, box: h("input", { type: "checkbox", value: e.id, style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } }) }));
+  const panelBoxes = emps.items.map((e) => ({ e, box: h("input", { type: "checkbox", value: e.id, checked: onPanel.has(Number(e.id)), style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } }) }));
   const panelList = h("div", { class: "rc-panel", style: { maxHeight: "220px", overflow: "auto", border: "1px solid var(--line)", borderRadius: "8px", padding: "6px" } },
     panelBoxes.map(({ e, box }) => h("label", { class: "row", style: { gap: "8px" }, "data-emp": e.id }, box, `${nm(e)} (${e.emp_no})`)));
   q.addEventListener("input", () => { const s = q.value.trim().toLowerCase(); for (const el of panelList.children) el.hidden = !!s && !el.textContent.toLowerCase().includes(s); });
-  const invite = h("input", { type: "checkbox", name: "invite_candidate", checked: true, style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } });
-  recDialog(t("rc_schedule"), [field(t("rc_c_when"), at, { req: true }),
+  const invite = h("input", { type: "checkbox", name: "invite_candidate", checked: iv ? !!iv.invited_at : true, style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } });
+  recDialog(t(iv ? "rc_iv_move" : "rc_schedule"), [field(t("rc_c_when"), at, { req: true }),
     rfield(t("rc_kind"), kindSel, { name: "kind", req: true, hint: t("rc_kind_hint") }),
     placeIdField, placeField, mapsField, linkField, field(t("rc_iv_note"), note),
     withNote(rfield(t("rc_panel"), h("div", null, q, panelList), { name: "panel", req: true, choice: true, full: true, hint: t("rc_panel_hint") }),
       !emps.items.length && emptyList("rc_no_staff", "#/staff", "rc_go_staff")),
-    h("label", { class: "row", style: { gap: "8px" } }, invite, t("rc_invite_candidate"))], async () => {
+    h("label", { class: "row", style: { gap: "8px" } }, invite, t(iv ? "rc_invite_again" : "rc_invite_candidate"))], async () => {
     const panel = panelBoxes.filter((x) => x.box.checked).map((x) => Number(x.e.id));
     const k = kindSel.value;
-    const r = await api.post(`/api/candidates/${c.id}/interviews`, { at: at.value, kind: k, place_id: k === "place" ? placeSel.value : "", place: k === "other" ? place.value : "",
-      maps_url: k === "other" ? maps.value : "", online_link: k === "online" ? link.value : "", note: note.value, panel, invite_candidate: invite.checked });
+    const body = { at: at.value, kind: k, place_id: k === "place" ? placeSel.value : "", place: k === "other" ? place.value : "",
+      maps_url: k === "other" ? maps.value : "", online_link: k === "online" ? link.value : "", note: note.value, panel, invite_candidate: invite.checked };
+    const r = iv ? await api.put(`/api/interviews/${iv.id}`, body) : await api.post(`/api/candidates/${c.id}/interviews`, body);
     done();
     if (r.message) setTimeout(() => document.querySelector("main .view")?.prepend(messageNote(r.message)), 300);
   });
 }
 
-function interviewCard(i, me, hr, done) {
+function interviewCard(i, me, hr, done, c) {
   const mine = me.employee && i.panel.some((p) => p.employee_id === me.employee.id);
   const setStatus = (status) => async () => {
-    if (status === "cancelled" && !(await confirm(t("rc_iv_cancel_q"), { danger: true }))) return;
     try { await api.put(`/api/interviews/${i.id}`, { status }); done(); } catch (e) { toast(errText(e), "bad"); }
+  };
+  // cancel: the candidate can be told, in their language (ticked when they were invited)
+  const cancel = () => {
+    const tell = h("input", { type: "checkbox", name: "notify_candidate", checked: !!i.invited_at && i.status === "scheduled", style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } });
+    recDialog(t("rc_iv_cancel"), [h("p", null, t("rc_iv_cancel_q")), i.status === "scheduled" ? h("label", { class: "row", style: { gap: "8px" } }, tell, t("rc_iv_tell_cancel")) : null], async () => {
+      const r = await api.put(`/api/interviews/${i.id}`, { status: "cancelled", notify_candidate: tell.checked });
+      done();
+      if (r.message) setTimeout(() => document.querySelector("main .view")?.prepend(messageNote(r.message)), 300);
+    }, { okText: t("rc_iv_cancel"), wide: false });
   };
   return h("div", { class: "card", "data-interview": i.id },
     h("div", { class: "row" }, h("b", { class: "grow" }, "📅 ", whenText(i.at)),
@@ -241,10 +256,11 @@ function interviewCard(i, me, hr, done) {
     i.note ? h("div", { class: "fam-sub", dir: "auto" }, i.note) : null,
     h("div", { class: "row", style: { flexWrap: "wrap", gap: "6px", marginTop: "6px" } }, i.panel.map((p) =>
       h("span", { class: `badge ${p.submitted_at ? "b-approved" : "b-pending"}`, "data-panel": p.employee_id }, nm(p), " · ", t(p.submitted_at ? "rc_submitted" : "rc_not_submitted")))),
-    h("div", { class: "row end", style: { marginTop: "6px" } },
+    h("div", { class: "row end", style: { marginTop: "6px", flexWrap: "wrap", gap: "6px" } },
       mine ? h("a", { class: "btn small primary", href: `#/assessment/${i.id}` }, t("rc_my_form")) : null,
       hr && i.status === "scheduled" ? h("button", { class: "btn small", type: "button", onclick: setStatus("done") }, "✅ ", t("rc_iv_mark_done")) : null,
-      hr && i.status !== "cancelled" && !i.panel.some((p) => p.submitted_at) ? h("button", { class: "btn small", type: "button", onclick: setStatus("cancelled") }, t("rc_iv_cancel")) : null));
+      hr && i.status === "scheduled" && !i.panel.some((p) => p.submitted_at) ? h("button", { class: "btn small", type: "button", "data-act": "move-interview", onclick: () => scheduleDialog(c, null, done, i) }, "🔁 ", t("rc_iv_move")) : null,
+      hr && i.status !== "cancelled" && !i.panel.some((p) => p.submitted_at) ? h("button", { class: "btn small", type: "button", "data-act": "cancel-interview", onclick: cancel }, t("rc_iv_cancel")) : null));
 }
 
 function correctDialog(f, criteria, done) {

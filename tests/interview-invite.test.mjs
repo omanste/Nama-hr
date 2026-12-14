@@ -159,3 +159,44 @@ test("Settings › WhatsApp: the two interview templates by default, each with a
   assert.equal(x.ok, true); assert.equal(x.template, "nama_interview_reminder_en");
   assert.deepEqual(seen[0].template.components[0].parameters.map((p) => p.text).slice(0, 3), ["Test person", "Test position", "Monday 14 December 2026, 10:00 AM"]);
 });
+
+test("moving: the panel is told; HR can untick the new invitation; a cancelled interview can't be moved", async () => {
+  seen = [];
+  let r = await hr.c.put(`/api/interviews/${S.ivOther}`, { at: "2026-12-19T09:30", kind: "place", place_id: S.place.id, invite_candidate: false });
+  assert.equal(r.status, 200); assert.equal(r.data.message, null, "unticked: no new invitation");
+  assert.equal(seen.filter((x) => x.to === "96891000102").length, 0);
+  const n = t.db.prepare("SELECT body_en FROM notifications WHERE title_en='A job interview was moved' AND link=? ORDER BY id DESC").get(`#/assessment/${S.ivOther}`);
+  assert.ok(n && n.body_en.includes("Saturday 19 December 2026, 9:30 AM") && n.body_en.includes("Head office"), "the panel is told the new time and place");
+  r = await hr.c.put(`/api/interviews/${S.ivEn}`, { at: "2026-12-20T10:00" });
+  assert.equal(r.status, 409, "the cancelled interview stays cancelled");
+});
+
+test("cancellation: the candidate is told in their language only when HR ticks it", async () => {
+  const a = await iv(S.ar, { at: "2026-12-21T10:00", kind: "place", place_id: S.place.id, invite_candidate: true });
+  const b = await iv(S.ar, { at: "2026-12-22T10:00", kind: "place", place_id: S.place.id, invite_candidate: true });
+  seen = [];
+  let r = await hr.c.put(`/api/interviews/${a.data.id}`, { status: "cancelled" });
+  assert.equal(r.data.message, null); assert.equal(seen.length, 0, "not ticked: nothing sent");
+  r = await hr.c.put(`/api/interviews/${b.data.id}`, { status: "cancelled", notify_candidate: true });
+  assert.equal(r.data.message.via, "whatsapp");
+  const m = seen.find((x) => x.to === "96891000101").template;
+  assert.equal(m.name, "nama_interview_cancelled"); assert.equal(m.language.code, "ar");
+  assert.deepEqual(m.components[0].parameters.map((p) => p.text), ["مرشحة تجريبية", "محاسبة", "الثلاثاء 22 ديسمبر 2026، الساعة 10:00 صباحاً"]);
+});
+
+test("rejection: its own template in the candidate's language, never the general one; e-mail in their language otherwise", async () => {
+  seen = []; mails = [];
+  let r = await hr.c.post(`/api/candidates/${S.en.id}/status`, { status: "rejected", reason: "Made-up reason", send_message: true });
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.message.via, "whatsapp");
+  const m = seen.find((x) => x.to === "96891000102").template;
+  assert.equal(m.name, "nama_application_update_en"); assert.equal(m.language.code, "en");
+  assert.deepEqual(m.components[0].parameters.map((p) => p.text), ["Test Candidate B", "Engineer"]);
+  assert.ok(!seen.some((x) => x.template.name === "hr_notification"), "never the general template");
+  // no Arabic rejection template: e-mail, Arabic only
+  await admin.put("/api/settings/whatsapp", { purposes: { application_update: { ar: { name: "" } } } });
+  seen = [];
+  r = await hr.c.post(`/api/candidates/${S.ar.id}/status`, { status: "rejected", reason: "Made-up reason", send_message: true });
+  assert.equal(r.data.message.via, "email"); assert.equal(seen.length, 0);
+  const mail = mails.find((x) => x.to === "a@example.test");
+  assert.ok(mail.text.includes("محاسبة") && !/Dear|position/i.test(mail.text), mail.text);
+});

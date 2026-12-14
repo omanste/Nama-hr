@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.41",
+ "version": "1.42",
  "updated": "2026-12-14",
- "hash": "3b10d1e98e43bd24",
+ "hash": "675dced607764ed0",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "تغيير موعد المقابلة أو مكانها، ورسائل الإلغاء والاعتذار بلغة المرشح",
+   "en": "Change an interview's time or place; cancellation and rejection messages in the candidate's language"
+  },
   {
    "ar": "دعوات المقابلات: نوع المقابلة إلزامي، روابط الخرائط، لغة المرشح فقط، وتذكير قبلها بيوم",
    "en": "Interview invitations: required interview type, Maps links, the candidate's language only, a reminder the day before"
@@ -31,10 +35,6 @@
   {
    "ar": "واتساب: iOmniHub عبر الواجهة البرمجية للعملاء (معرّف المستأجر وWABA ورقم المرسل)",
    "en": "WhatsApp: iOmniHub through the customer API (tenant ID, WABA, sender)"
-  },
-  {
-   "ar": "واتساب: قوالب حسب الغرض (رابط التهيئة، مراجعة العقد، رمز التوقيع)",
-   "en": "WhatsApp: templates by purpose (onboarding link, contract review, signing code)"
   }
  ],
  "intro": [
@@ -1571,13 +1571,15 @@
          "ميتا (WhatsApp Cloud API): تطبيق في ميتا للمطوّرين، ومعرّف رقم الهاتف، ورمز وصول دائم، وقالب «hr_notification» معتمد بالعربية والإنجليزية.",
          "iOmniHub (الواجهة البرمجية للعملاء، مثل نظام CRM): عنوان الخادم (liveapi.iomnihub.ai)، ومعرّف المستأجر (Tenant ID) ومفتاح API — يُحفظان مشفّرين ولا تظهر إلا آخر أحرفهما — ثم «تحميل WABA من iOmni» ليُملأ رقم WABA ورقم المرسل، ثم اختيار القالب العربي والقالب الإنجليزي المعتمدين من القوائم.",
          "«قوالب حسب الغرض»: لرابط التهيئة (nama_onboarding_link بـ ar_MA / nama_onboarding_link_en بـ en)، ومراجعة العقد (nama_contract_review / _en، وزر الرابط يحمل رمز التوقيع)، ورمز التوقيع (nama_signing_otp / _en، قالب مصادقة بزر نسخ الرمز) قالب خاص بكل منها: اسم القالب ورمز اللغة كما اعتُمدا، وما يوضع في كل متغير وفي الزر، و«تجربة» لكل غرض بقيم تجريبية. يُتحقق من اسم القالب ورمز لغته بالضبط في حساب WABA؛ وإن لم يوجد أو اختلفت لغته تُرسل الرسالة بالقالب العام، وباقي الإشعارات تبقى على القالب العام.",
-         "دعوة المقابلة (nama_interview_invite / nama_interview_invite_en) وتذكيرها قبلها بيوم (nama_interview_reminder / nama_interview_reminder_en): أربعة متغيرات — {{1}} اسم المرشح و{{2}} الوظيفة بلغته، {{3}} التاريخ والوقت مكتوبين (مثل «الاثنين 14 ديسمبر 2026، الساعة 10:00 صباحاً»)، {{4}} المكان مع رابط خرائط Google أو رابط الاجتماع. تُرسل للمرشح بلغته فقط ولا تُرسل بالقالب العام أبداً (لا رابط للبوابة)؛ إن لم يوجد قالب بلغته تذهب بالبريد الإلكتروني بالمحتوى نفسه. ولكل منهما «تجربة»."
+         "دعوة المقابلة (nama_interview_invite / nama_interview_invite_en) وتذكيرها قبلها بيوم (nama_interview_reminder / nama_interview_reminder_en): أربعة متغيرات — {{1}} اسم المرشح و{{2}} الوظيفة بلغته، {{3}} التاريخ والوقت مكتوبين (مثل «الاثنين 14 ديسمبر 2026، الساعة 10:00 صباحاً»)، {{4}} المكان مع رابط خرائط Google أو رابط الاجتماع. تُرسل للمرشح بلغته فقط ولا تُرسل بالقالب العام أبداً (لا رابط للبوابة)؛ إن لم يوجد قالب بلغته تذهب بالبريد الإلكتروني بالمحتوى نفسه. ولكل منهما «تجربة».",
+         "إلغاء المقابلة (nama_interview_cancelled / _en: {{1}} الاسم، {{2}} الوظيفة، {{3}} موعد المقابلة) والاعتذار عن الطلب عند الرفض (nama_application_update / _en: {{1}} الاسم، {{2}} الوظيفة): بلغة المرشح فقط، ولا تُرسل بالقالب العام أبداً؛ وإلا فبالبريد بالمحتوى نفسه. ولكل منهما «تجربة»."
         ],
         "en": [
          "Meta (WhatsApp Cloud API): an app in Meta for Developers, the phone number ID, a permanent access token and an approved “hr_notification” template in Arabic and English.",
          "iOmniHub (its customer API, as in the CRM): the server (liveapi.iomnihub.ai), the tenant ID and the API key — stored encrypted, only their last characters shown — then “Load WABA from iOmni” fills the WABA id and the sender number, then the approved Arabic and English templates are chosen from lists.",
          "“Templates by purpose”: the onboarding link (nama_onboarding_link in ar_MA / nama_onboarding_link_en in en), the contract review (nama_contract_review / _en, its URL button carries the signing token) and the signing code (nama_signing_otp / _en, an Authentication template with a copy-code button) each have their own template: the name and language code exactly as approved, what goes in each variable and on the button, and a “Test” per purpose with sample values. The template's exact name and language code are checked on the WABA; if it isn't there or its language differs, the message goes with the general template; other notifications stay on the general template.",
-         "The interview invitation (nama_interview_invite / nama_interview_invite_en) and its reminder the day before (nama_interview_reminder / nama_interview_reminder_en): four variables — {{1}} the candidate's name and {{2}} the job in their language, {{3}} the date and time written out (e.g. “Monday 14 December 2026, 10:00 AM”), {{4}} the place with its Google Maps link, or the meeting link. They go to the candidate in their language only, never with the general template (no portal link); without a template in their language they go by e-mail with the same content. Each has a “Test”."
+         "The interview invitation (nama_interview_invite / nama_interview_invite_en) and its reminder the day before (nama_interview_reminder / nama_interview_reminder_en): four variables — {{1}} the candidate's name and {{2}} the job in their language, {{3}} the date and time written out (e.g. “Monday 14 December 2026, 10:00 AM”), {{4}} the place with its Google Maps link, or the meeting link. They go to the candidate in their language only, never with the general template (no portal link); without a template in their language they go by e-mail with the same content. Each has a “Test”.",
+         "Interview cancelled (nama_interview_cancelled / _en: {{1}} name, {{2}} job, {{3}} the interview's date and time) and the rejection (nama_application_update / _en: {{1}} name, {{2}} job): in the candidate's language only, never with the general template; otherwise by e-mail with the same content. Each has a “Test”."
         ]
        }
       },
@@ -1802,8 +1804,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "حدّد المقابلة (الموعد، المكان أو رابط الاجتماع، وأعضاء اللجنة) فيصل إشعار لكل عضو، ويمكن دعوة المرشح برسالة بلغته فقط (واتساب بقالب الدعوة، أو البريد). قبل المقابلة بيوم (صباحاً) يصل تذكير للمرشح الذي دُعي وللجنة، ولا يُرسل إذا أُلغيت المقابلة؛ وتغيير موعدها أو مكانها يرسل دعوة جديدة. يقيّم كل عضو من 1 إلى 5 لكل معيار دون أن يرى تقييم غيره حتى يرسل تقييمه، ثم يُقفل. لتصحيح تقييم: «تصحيح» مع ذكر السبب (يُسجَّل). الرفض أو الانسحاب يحتاج سبباً، ويمكن إرسال رسالة اعتذار مهذبة.",
-        "en": "Schedule the interview (time, place or online link, and the panel): each member is notified, and the candidate can be invited by message in their language only (WhatsApp with the invitation template, or e-mail). The morning before the interview a reminder goes to the invited candidate and to the panel; none if the interview was cancelled; a new time or place sends a new invitation. Each member scores 1–5 per criterion without seeing the others until they submit; then it is locked. To correct a score: “Correct” with a reason (logged). Rejected or withdrawn needs a reason, and a polite rejection message can be sent."
+        "ar": "حدّد المقابلة (الموعد، المكان أو رابط الاجتماع، وأعضاء اللجنة) فيصل إشعار لكل عضو، ويمكن دعوة المرشح برسالة بلغته فقط (واتساب بقالب الدعوة، أو البريد). قبل المقابلة بيوم (صباحاً) يصل تذكير للمرشح الذي دُعي وللجنة، ولا يُرسل إذا أُلغيت المقابلة؛ ولتغيير موعد مقابلة أو مكانها أو لجنتها: «تغيير الموعد أو المكان» في بطاقة المقابلة — يصل إشعار للجنة، ودعوة جديدة للمرشح (يمكن إلغاء علامتها). «إلغاء المقابلة» يسأل هل يُبلَّغ المرشح بلغته. يقيّم كل عضو من 1 إلى 5 لكل معيار دون أن يرى تقييم غيره حتى يرسل تقييمه، ثم يُقفل. لتصحيح تقييم: «تصحيح» مع ذكر السبب (يُسجَّل). الرفض أو الانسحاب يحتاج سبباً، ويمكن إرسال رسالة اعتذار مهذبة بلغة المرشح فقط.",
+        "en": "Schedule the interview (time, place or online link, and the panel): each member is notified, and the candidate can be invited by message in their language only (WhatsApp with the invitation template, or e-mail). The morning before the interview a reminder goes to the invited candidate and to the panel; none if the interview was cancelled; To change an interview's time, place or panel: “Change time or place” on the interview card — the panel is told, and the candidate gets a new invitation (it can be unticked). “Cancel interview” asks whether to tell the candidate, in their language. Each member scores 1–5 per criterion without seeing the others until they submit; then it is locked. To correct a score: “Correct” with a reason (logged). Rejected or withdrawn needs a reason, and a polite rejection message can be sent, in the candidate's language only."
        }
       }
      ]

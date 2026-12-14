@@ -47,6 +47,10 @@ export const PURPOSES = {
     def: { ar: { name: "nama_interview_invite", lang: "ar" }, en: { name: "nama_interview_invite_en", lang: "en" }, body: ["name", "job", "when", "place"], button: "" } },
   interview_reminder: { values: ["name", "job", "when", "place"], only: true,
     def: { ar: { name: "nama_interview_reminder", lang: "ar" }, en: { name: "nama_interview_reminder_en", lang: "en" }, body: ["name", "job", "when", "place"], button: "" } },
+  interview_cancelled: { values: ["name", "job", "when"], only: true,
+    def: { ar: { name: "nama_interview_cancelled", lang: "ar" }, en: { name: "nama_interview_cancelled_en", lang: "en" }, body: ["name", "job", "when"], button: "" } },
+  application_update: { values: ["name", "job"], only: true, // the polite rejection
+    def: { ar: { name: "nama_application_update", lang: "ar" }, en: { name: "nama_application_update_en", lang: "en" }, body: ["name", "job"], button: "" } },
 };
 const NAME_RE = /^[a-z0-9_]{1,512}$/, LANG_RE = /^[a-z]{2,3}(_[A-Z]{2})?$/;
 /** A purpose's templates as saved, with the defaults for anything not saved yet. */

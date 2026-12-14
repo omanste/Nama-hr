@@ -9,7 +9,7 @@ import { render as rerender } from "./app.js";
 
 const STEPS = ["interviews", "ceo_approval", "ceo_sign", "chairman_sign"];
 const VIEWERS = ["hr", "admin", "ceo", "chairman", "interviewers", "hiring_manager"];
-const MSGS = [["invite", "{name} {position} {when} {place}"], ["reminder", "{name} {position} {when} {place}"], ["sign", "{name} {link}"], ["otp", "{code}"], ["reject", "{name} {position}"]];
+const MSGS = [["invite", "{name} {position} {when} {place}"], ["reminder", "{name} {position} {when} {place}"], ["cancel", "{name} {position} {when}"], ["sign", "{name} {link}"], ["otp", "{code}"], ["reject", "{name} {position}"]];
 
 function markDirty(card) {
   const mark = () => { if (!card.classList.contains("dirty")) { card.classList.add("dirty"); card.querySelector("h2")?.append(h("span", { class: "badge b-pending st-dirty" }, t("st_unsaved"))); } };

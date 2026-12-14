@@ -111,6 +111,16 @@ try {
   assert.ok(await h.isVisible("dialog[open] input[name=place]") && await h.isVisible("dialog[open] input[name=maps_url]") && !(await h.isVisible("dialog[open] input[name=online_link]")), "other: the place and its Maps link");
   await shot(h, "en-desktop-2b-interview-type");
   await h.click("dialog[open] button.btn:not(.primary)");
+  // change the time or place of a scheduled interview: the form opens filled with what it has
+  await h.click("[data-act=move-interview]");
+  await h.waitForSelector("dialog[open] select[name=kind]");
+  assert.equal(await h.inputValue("dialog[open] select[name=kind]"), "other");
+  assert.equal(await h.inputValue("dialog[open] input[name=place]"), "Head office");
+  assert.equal(await h.inputValue("dialog[open] input[name=at]"), "2026-12-14T10:00");
+  await h.click("dialog[open] button.btn:not(.primary)");
+  await h.click("[data-act=cancel-interview]");
+  await h.waitForSelector("dialog[open] input[name=notify_candidate]");
+  await h.click("dialog[open] button.btn:not(.primary)");
 
   // 1c. Vacancies (before Candidates): a vacancy from the job titles list, opened → its link and QR code
   r = await hr.c.post("/api/job-descriptions", { title_ar: "محاسب", title_en: "Accountant", department_id: deptId, data: {} });
