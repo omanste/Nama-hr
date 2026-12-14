@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · 75864e2 (Labour law: second review and per-phase notes)
+- EN: Docs only. A second review of the portal against the Labour Law found eight more points (N1–N8, waiting for the owner's decision), and section 13 of the compliance check lists what the law asks of each future phase.
+- AR: توثيق فقط. مراجعة ثانية للبوابة مقابل قانون العمل وجدت ثماني نقاط أخرى (N1–N8، بانتظار قرار المالك)، والقسم 13 من ملف الامتثال يبين ما يطلبه القانون في كل مرحلة قادمة.
+- Rule: no code change yet. Open: no "no compensation" for work done; replacement leave never expires unpaid; rest days in trips always count; ≤ 8 h/day with an hour's rest and ≤ 6 h in a row; Ramadan ≤ 6 h; overtime multipliers ≥ 1.25 / 1.5; juveniles (Art. 98–100); arbitrary dismissal (Art. 12).
+- HR 2.0 phase: all phases — read section 13 of docs/compliance/oman-labour-law-2023-check.md before each phase.
+- Migrate: nothing.
+
 ## 2026-12-15 · aa7acbb (Labour Law fixes L1–L9)
 - EN: The portal now follows the Oman Labour Law on nine points: marriage leave 3 days for each marriage; extra time on a rest day or holiday at least one daily basic wage (replacement leave a full day); a working day over 12 hours flagged; contract probation at most 3 months and none on a renewal; notice, annual leave and non-renewal notice at least 30 days; a warning on a fixed-term contract past 5 years; the nursing hour (1 h a day for a year after maternity leave).
 - AR: أصبحت البوابة تتبع قانون العمل العُماني في تسع نقاط: إجازة الزواج 3 أيام لكل زواج؛ العمل في يوم الراحة أو العطلة لا يقل عن أجر يوم أساسي (والبديل يوم كامل)؛ تنبيه عند تجاوز يوم العمل 12 ساعة؛ التجربة 3 أشهر كحد أقصى وبلا تجربة عند التجديد؛ الإشعار والإجازة السنوية وإشعار عدم التجديد 30 يوماً على الأقل؛ تنبيه للعقد المحدد المدة فوق 5 سنوات؛ ساعة الرضاعة لمدة سنة بعد الأمومة.
