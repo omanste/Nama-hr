@@ -25,6 +25,10 @@
   the owner in the reply — the article, what the law says, what the portal does — and propose the fix. Never build a rule
   that breaks the law unless the owner decides it in writing; record that decision in `docs/compliance/oman-labour-law-2023-check.md`.
 - Keep the open list in section 11 of that file current: add new findings, mark fixed ones with the date and commit.
+- This covers texts too: guides, messages and notifications, the contract fields and template, job ads and the careers page.
+  If a text tells staff something the law doesn't allow (or leaves out a right), say so and propose the wording.
+- At the start of each new phase or module, read section 13 of that file (what the law asks per phase), build within it,
+  and tell the owner which articles the module touches. New findings go in section 12 (N-numbers) until fixed.
 
 ## Before pushing
 - `npm test` and `npm run test:e2e`.

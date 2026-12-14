@@ -169,3 +169,41 @@ over 7 consecutive / 10 separate days in a year, with a written warning (40); di
 at most 2 years (69); end-of-service gratuity for non-Omanis — at least one month's basic wage a year, pro rata, on the last
 basic wage (61); wages paid by bank transfer, all dues at the end (87, 91); the employee file kept at least 1 year after the
 end, confidential (52); job ads without discrimination (32).
+
+## 12. Second review — what the portal allows today (2026-12-15)
+
+A sweep of the settings, rules and texts after L1–L9. Each point was read in the official Arabic text (page of the Gazette PDF).
+Nothing here is changed yet: each waits for the owner's decision.
+
+**Open: not in line with the law (to fix)**
+
+| # | Law (Arabic text) | Portal today | Fix proposed |
+|---|---|---|---|
+| N1 | **Art. 71–72, p. 30–31:** extra time and work on a rest day / holiday **must** be paid (or given as time off) | Settings › Business trips & compensation offers **"No compensation"** (with a reason) for overtime and for rest days inside a trip (`server/trips.mjs` `KINDS`) | Remove "No compensation" for work actually done; keep it only to say "the extra time did not happen" (then the request is rejected, not approved without pay) |
+| N2 | **Art. 71–72:** the time off is **instead of** the pay | Replacement leave **expires unused after 3 months** (`leave_valid_months`) and the days are taken off the balance | At expiry pay it (send it to Accounts) or keep it, never drop it; or remind the person and the manager to schedule it |
+| N3 | **Art. 72:** work on a rest day is compensated | Setting `rest_counts` can be switched off, so rest days worked inside a business trip get nothing | Keep it always on (remove the switch), or only allow "off" for rest days not worked (travel only) |
+| N4 | **Art. 70, p. 30:** at most 8 actual hours a day / 40 a week, **with an hour's rest (not counted) and no more than 6 hours in a row** | Shifts 10–5 (7 h) and 10–6 (8 h) have **no break** (`server/shifts.mjs` defaults); Admin can set work hours **up to 12** and the break to 0 (`server/admin.mjs`) | Cap work hours at 8; require a break of at least 60 minutes when the day is over 6 hours (Ministerial exceptions aside) |
+| N5 | **Art. 70:** in Ramadan **at most 6 hours** a day (Muslim workers) | Ramadan hours accept **4–8** (`server/admin.mjs`) | Cap at 6 (giving 6 to everyone is allowed — more generous for non-Muslims) |
+| N6 | **Art. 71:** overtime at least **+25% day / +50% night** | The multipliers accept **1.0–5** (`server/admin.mjs`) | Minimum 1.25 (day) and 1.5 (night) |
+| N7 | **Art. 98–100, p. 38:** no work under **15**; a juvenile (15–18): at most 6 h a day, not 18:00–06:00, **no overtime, no rest-day or holiday work** | No age check anywhere (recruitment reads the date of birth; overtime and shifts don't look at it) | Warn on a candidate under 18 (refuse under 15); for an employee under 18: no extra time requests, no rest-day work, a 6-hour shift |
+| N8 | **Art. 12, p. 9:** ending the contract for pregnancy, birth or **nursing**, for a complaint, or for discipline outside the rules is **arbitrary dismissal** | Status "Terminated" can be set on anyone, with no check | Warn (and ask HR for the reason and the discipline record) when terminating a woman who is pregnant, on maternity leave or in her nursing year, or someone on sick leave |
+
+**Company decisions already recorded that should be looked at again** (section 8 / 10): emergency leave and early-leave hours over the free monthly
+hours are taken from **annual leave**. The law defines annual leave in days (Art. 78) and the worker can't give it up; taking hours from it needs
+a written policy staff accept, or count the hours as unpaid instead.
+
+## 13. Building the platform within the law — notes for each phase
+
+| Phase | What the law asks (article, page) | Build it so |
+|---|---|---|
+| Attendance & hours | 70 (p. 30): 8 h / 40 h, an hour's rest, 6 h in a row; the timetable posted at the workplace | Shift settings refuse more; the portal prints the hours and rest timetable (bilingual) to post |
+| Overtime | 71–72 (p. 30–31): the worker's **consent** (except the cases of Art. 72: stock-taking up to 15 days a year, emergencies — then +50% / +75%, rest day 200%) | A manager-assigned extra time asks the person to accept; an "emergency / stock-taking" type with its own rates and the 15-day count |
+| Leave | 78–84 (p. 32–35) — done; 80 special unpaid leave counts as service, not for the gratuity | The gratuity phase reads unpaid days from the ledger |
+| Wages & payroll | 52 / 87–91: paid by bank transfer, on time; all dues at the end (within 7 days); 68 / 96: deductions at most **25%** of the wage (+ the list of allowed reasons) | One deduction screen with the cap and the reason; nothing deducted without a rule |
+| Discipline | 63–66 (p. 27): a **penalties regulation** approved by the Ministry; written notice, investigation, the worker's defence; act within **30 days** of knowing, penalty within **60**; a fine at most **5 days'** wage a month; no two penalties for one act | A "discipline" module: the regulation's list, the investigation record, dates checked by the system, the fine cap |
+| Absence & termination | 40 (p. 18): dismissal for absence over **7 days in a row / 10 days in a year** only after a **written warning**; 12 (p. 9): arbitrary dismissal; 39 (p. 18): during notice **10 paid hours a week** to look for work | The portal counts unexcused absences, prompts the warning letter, and keeps the 10 hours during notice |
+| End of service | 61 (p. 26): non-Omani gratuity — at least one month's **basic** wage for each year, pro rata, on the last basic wage; 14 (p. 9): repatriation within **60 days** for a non-Omani | A calculator from the contract history; a 60-day reminder for the ticket / exit |
+| Records | 52: the employee's file kept at least **1 year after the end**, confidential | No deletion of a former employee's file before then; access logged (done) |
+| Recruitment & job ads | 12 / 32: no discrimination by sex, origin, colour, language, religion, social status, disability; Omanisation rules of the Ministry | Job ads without such requirements (a warning on words like "male only", age); a juvenile check (N7) |
+| Women | 76 (nursing hour — done); 12 (no dismissal for pregnancy, birth, nursing) | N8 |
+| Contracts | 33–38 — done (L4–L8); 69 (p. 29): a non-compete at most **2 years**, with time, place and kind of work named | A non-compete field in the contract with the 2-year cap |
