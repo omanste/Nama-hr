@@ -1420,3 +1420,21 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 .ap-privacy{font-size:13px;line-height:1.7;white-space:pre-line}
 .ap-captcha{min-height:78px;overflow-x:auto}
 .ap-done{text-align:center;padding:12px 0}.ap-done-icon{font-size:44px}.ap-ref{font-size:18px}.ap-ref b{letter-spacing:.04em}
+/* Business trips & compensation */
+.ci-group .ci-entry{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px dashed var(--line)}
+.ci-group .ci-entry:first-of-type{border-top:0}
+.ci-group .ci-flag{font-size:13px}
+.ci-group-actions{flex-wrap:wrap;gap:8px;margin-top:8px}
+.comp-card .comp-row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)}
+.comp-card .comp-row:first-child{border-top:0}
+.comp-decide{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.comp-fields{display:grid;gap:10px;margin-top:8px}
+.comp-pref,.comp-final{margin:8px 0;overflow-wrap:anywhere}
+.ts-table{width:100%;border-collapse:collapse}
+.ts-table th,.ts-table td{padding:8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
+.ts-table select{width:100%;min-width:120px}
+.ts-card,.ts-card .table-wrap{max-width:100%;min-width:0}
+.ts-history{margin-top:12px}
+.ts-history summary{cursor:pointer;padding:6px 0}
+.trip-pref .seg{margin-top:4px}
+@media (max-width:640px){.ts-table th[scope=row]{display:block;border:0;padding:6px 0;font-weight:700}.ts-table select{min-width:0}}

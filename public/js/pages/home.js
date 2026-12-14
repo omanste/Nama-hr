@@ -16,7 +16,7 @@ export const balanceHero = (leave, { apply = true } = {}) => h("section", { clas
     leave.encashed ? fact("bal_encashed", leave.encashed) : null,
     leave.accrual?.mode === "daily" ? fact("bal_accrued_year", leave.accrual.accruedThisYear) : null),
   leave.accrual?.mode === "daily" ? accrualNote(leave) : null,
-  apply ? h("div", { class: "row hero-actions" }, h("a", { class: "btn gold", href: "#/leave/new" }, t("apply_leave")), h("a", { class: "btn ghost-light", href: "#/permissions/new" }, t("apply_permission")), h("a", { class: "btn ghost-light", href: "#/attendance/mission" }, t("lt_mission"))) : null);
+  apply ? h("div", { class: "row hero-actions" }, h("a", { class: "btn gold", href: "#/leave/new" }, t("apply_leave")), h("a", { class: "btn ghost-light", href: "#/permissions/new" }, t("apply_permission")), h("a", { class: "btn ghost-light", href: "#/attendance/mission" }, t("lt_mission")), h("a", { class: "btn ghost-light", href: "#/trip/new" }, t("lt_trip"))) : null);
 // daily accrual: how it is earned, when earning starts, and the cap warning
 const accrualNote = (leave) => {
   const a = leave.accrual, today = todayIso();

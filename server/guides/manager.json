@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.19",
+ "version": "1.20",
  "updated": "2026-12-14",
- "hash": "0b36b3c915c6ac63",
+ "hash": "912cd34837f271e2",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "رحلات العمل والتعويض وتجميع التسجيلات",
+   "en": "Business trips, compensation and grouped check-ins"
+  },
   {
    "ar": "المقابلات والتقييم وتوقيع العقود",
    "en": "Interviews, assessments and signing contracts"
@@ -31,10 +35,6 @@
   {
    "ar": "تقويم الفريق: أيقونة وعدد لكل نوع واضغط اليوم للقائمة الكاملة؛ والتأخير بدون استئذان",
    "en": "Team calendar: an icon and count per type, tap a day for the full list; late without permission"
-  },
-  {
-   "ar": "تقويم إجازات الفريق و«في إجازة الآن» والتذكير قبل الإجازة",
-   "en": "Team leave calendar, On leave now and the reminder before leave"
   }
  ],
  "intro": [
@@ -391,6 +391,14 @@
         "en": "The check-in is saved and counts unless you reject it. After a rejection the person asks for a correction for that day."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تسجيلات الشخص الواحد في اليوم الواحد تظهر في بطاقة واحدة (الحضور والانصراف معاً) مع «قبول الكل» و«رفض الكل» وأزرار لكل تسجيل.",
+        "en": "One person's check-ins on one day sit in one card (check-in and check-out together) with “Approve all” and “Reject all”, plus buttons for each entry."
+       },
+       "small": true
       }
      ]
     },
@@ -405,6 +413,43 @@
        "text": {
         "ar": "يطلبها الموظف قبل الخروج (يوماً أو عدة أيام لموقع بعيد). وافق قبل موعدها، فتُحتسب وقت عمل وتُحسب علاوتها إن كانت خارج مسقط.",
         "en": "Staff request them before they go (one day, or several for a distant site). Approve beforehand; it counts as work time, with an allowance outside Muscat."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "رحلات العمل والتعويض",
+      "en": "Business trips and compensation"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "رحلة العمل طلب واحد لكل الرحلة: توافق أنت ثم الموارد البشرية (وخارج عُمان الرئيس التنفيذي). أيامها عمل بلا تسجيل حضور، والعلاوة تُحسب تلقائياً.",
+        "en": "A business trip is one request for the whole trip: you approve, then HR (and the CEO outside Oman). Its days count as work with no check-in, and the allowance is worked out automatically."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "عند الموافقة على رحلة فيها أيام راحة أو على عمل إضافي ترى «طلب الموظف» أعلى النافذة: «موافقة كما طلب» أو «تعويض مختلف» (إجازة بديلة بالأيام/الساعات، أجر بمبلغ مقترح، أو بلا تعويض مع سبب إلزامي)، أو «إعادة» للنقاش. رفض الطلب نفسه زر منفصل.",
+        "en": "When approving a trip with rest days, or overtime, you see the “Employee's preference” at the top: “Approve as requested” or “A different compensation” (replacement leave in days/hours, pay with a proposed amount, or none with a required reason), or “Return” to discuss. Rejecting the request itself is a separate button."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "الإجازة البديلة: الموارد البشرية",
+         "الأجر: الموارد البشرية تقترح ← الرئيس التنفيذي يعتمد",
+         "بلا تعويض: المدير أو الموارد البشرية مع السبب"
+        ],
+        "en": [
+         "Replacement leave: HR",
+         "Pay: HR proposes → CEO approves",
+         "None: manager or HR, with the reason"
+        ]
        }
       }
      ]

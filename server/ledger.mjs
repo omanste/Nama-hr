@@ -34,5 +34,5 @@ export function leaveSummary(db, emp, today) {
 }
 
 /** Days earned by working on a holiday (and their reversals): compensatory rest, kept outside the 60-day cap. */
-export const compMinutes = (db, empId) => db.prepare(`SELECT coalesce(sum(minutes),0) n FROM leave_ledger WHERE employee_id=? AND (kind='comp_credit'
+export const compMinutes = (db, empId) => db.prepare(`SELECT coalesce(sum(minutes),0) n FROM leave_ledger WHERE employee_id=? AND (kind IN ('comp_credit','comp_expiry')
     OR (kind='reversal' AND request_id IN (SELECT id FROM leave_requests WHERE type='comp_day')))`).get(empId).n;

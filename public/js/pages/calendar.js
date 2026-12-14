@@ -7,7 +7,7 @@ import { h, field, select, pageHead, toast, errText, confirm, dmy, todayIso, isP
 
 // staff items on the calendar: one badge per type in the day cell (icon + number of people), the people in the day's list
 export const STAFF_TYPES = [["leave", "✈", "cal_s_leave"], ["remote", "🏠", "cal_s_remote"], ["late", "⏰", "cal_s_late"], ["perm", "↩", "cal_s_perm"], ["mission", "🚗", "cal_s_mission"]];
-export const staffGroup = (type) => (type === "remote" ? "remote" : type === "mission" ? "mission" : type === "late" ? "late" : type === "early" || type === "break" ? "perm" : "leave");
+export const staffGroup = (type) => (type === "remote" ? "remote" : type === "mission" || type === "trip" ? "mission" : type === "late" ? "late" : type === "early" || type === "break" ? "perm" : "leave");
 const ICON = Object.fromEntries(STAFF_TYPES.map(([g, ic]) => [g, ic]));
 const hm = (m) => (m === null || m === undefined ? "—" : `${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
 import { render as rerender } from "../app.js";

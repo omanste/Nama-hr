@@ -7,6 +7,22 @@ import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, toast, er
 
 const omr = (n) => `${Number(n || 0).toFixed(3)} ${t("omr")}`;
 
+/** Approved compensation pay (extra time, a trip's rest days / holidays): only what the CEO — and the Chairman above the
+ * limit — approved; never a proposed amount. */
+async function payCard(month) {
+  let r;
+  try { r = await api.get(`/api/reports/compensation?month=${month}`); } catch (e) { return h("div", { class: "note bad" }, errText(e)); }
+  return h("section", { class: "card", style: { marginTop: "16px" } }, h("div", { class: "card-head" }, h("h2", null, t("comp_pay_title")),
+      h("a", { class: "btn small", href: `/api/reports/compensation?month=${month}&format=csv` }, "⬇ ", t("download_excel"))),
+    h("p", { class: "sub" }, t("comp_pay_hint")),
+    r.rows.length ? h("div", { class: "table-wrap" }, h("table", null,
+      h("thead", null, h("tr", null, [t("employee"), t("date"), t("rl_col_type"), t("comp_pay")].map((x, i) => h("th", { class: i === 3 ? "num" : null }, x)))),
+      h("tbody", null, r.rows.map((x) => h("tr", null, h("td", null, nm(x.employee), h("div", { class: "muted" }, x.employee.emp_no)),
+        h("td", null, h("a", { href: `#/leave/${x.id}` }, x.start_date === x.end_date ? dmy(x.start_date) : `${dmy(x.start_date)} – ${dmy(x.end_date)}`)),
+        h("td", null, t("lt_" + x.type)), h("td", { class: "num" }, h("b", null, omr(x.amount)))))),
+      h("tfoot", null, h("tr", null, h("th", { colspan: 3 }, t("allow_total")), h("th", { class: "num" }, omr(r.total)))))) : empty(t("comp_pay_none")));
+}
+
 export async function render(el, _p, { me, query }) {
   if (!["hr", "admin", "accounts", "ceo", "chairman"].includes(me.user.role)) throw { status: 403 };
   const mayRates = ["hr", "admin"].includes(me.user.role);
@@ -45,19 +61,21 @@ export async function render(el, _p, { me, query }) {
           h("tbody", null, [...per.values()].map((p) => h("tr", null,
             h("td", null, nm(p.employee), h("div", { class: "muted" }, p.employee.emp_no)),
             h("td", { class: "num" }, num(p.tasks)), h("td", { class: "num" }, num(p.days)), h("td", { class: "num" }, num(p.nights)), h("td", { class: "num" }, h("b", null, omr(p.amount))))))))) : null,
+      await payCard(month.value),
       h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("allow_tasks_list")),
         r.rows.length ? h("div", { class: "table-wrap" }, h("table", null,
           h("thead", null, h("tr", null, [t("employee"), t("date"), t("mission_place"), t("allow_days_out"), t("allow_nights"), t("allow_amount")].map((x, i) => h("th", { class: i > 2 ? "num" : null }, x)))),
           h("tbody", null, r.rows.map((x) => h("tr", null,
             h("td", null, nm(x.employee), h("div", { class: "muted" }, x.employee.emp_no)),
-            h("td", null, h("a", { href: `#/leave/${x.id}` }, x.start_date === x.end_date ? dmy(x.start_date) : `${dmy(x.start_date)} – ${dmy(x.end_date)}`), h("div", { class: "muted" }, `${x.time}–${x.end_time} · ${t("allow_n_days", { n: num(x.days) })}`)),
-            h("td", null, x.place, x.outside_muscat ? null : h("div", { class: "muted" }, t("allow_in_muscat"))),
+            h("td", null, h("a", { href: `#/leave/${x.id}` }, x.start_date === x.end_date ? dmy(x.start_date) : `${dmy(x.start_date)} – ${dmy(x.end_date)}`), h("div", { class: "muted" }, `${x.type === "trip" ? `✈️ ${t("lt_trip")}` : `${x.time}–${x.end_time}`} · ${t("allow_n_days", { n: num(x.days) })}`)),
+            h("td", null, x.place, x.type === "trip" ? h("div", { class: "muted" }, t(x.outside_oman ? "trip_outside" : "trip_inside")) : x.outside_muscat ? null : h("div", { class: "muted" }, t("allow_in_muscat"))),
             h("td", { class: "num" }, num(x.days_outside)), h("td", { class: "num" }, num(x.nights)),
             h("td", { class: "num" }, h("b", null, omr(x.allowance)), x.note ? h("div", { class: "muted", title: x.note }, "✎ ", t("allow_corrected")) : null)))))) : empty(t("allow_none")))].filter(Boolean));
   }
   month.addEventListener("change", load);
   keepFilters([[month, "m", todayIso().slice(0, 7)]]);
-  el.append(pageHead(t("nav_allowances"), h("a", { class: "btn", href: "#/attendance/report" }, t("nav_att_report")), csv),
+  el.append(pageHead(t("nav_allowances"), h("a", { class: "btn", href: "#/attendance/report" }, t("nav_att_report")),
+    me.user.role === "accounts" ? null : h("a", { class: "btn", href: me.user.role === "admin" ? "#/settings/trips" : "#/trip-rules" }, "✈️ ", t("ts_title")), csv),
     rates, h("section", { class: "card", style: { marginTop: "16px" } }, h("div", { class: "fields" }, field(t("month"), month))), out);
   await load();
 }

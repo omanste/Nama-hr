@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.42",
+ "version": "1.43",
  "updated": "2026-12-14",
- "hash": "675dced607764ed0",
+ "hash": "c7bf4ed56bc4d24a",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "رحلات العمل وقرارات التعويض",
+   "en": "Business trips and compensation decisions"
+  },
   {
    "ar": "تغيير موعد المقابلة أو مكانها، ورسائل الإلغاء والاعتذار بلغة المرشح",
    "en": "Change an interview's time or place; cancellation and rejection messages in the candidate's language"
@@ -31,10 +35,6 @@
   {
    "ar": "الإعدادات: شريط الأقسام ثابت، وشريط حفظ الأقسام في أسفل مربعها",
    "en": "Settings: the tabs stay in place; the Departments save bar is at the bottom of its box"
-  },
-  {
-   "ar": "واتساب: iOmniHub عبر الواجهة البرمجية للعملاء (معرّف المستأجر وWABA ورقم المرسل)",
-   "en": "WhatsApp: iOmniHub through the customer API (tenant ID, WABA, sender)"
   }
  ],
  "intro": [
@@ -1125,8 +1125,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "«العمل الإضافي»: ساعات كل موظف المعتمدة من المدير في الشهر، النهارية والليلية أو أيام الراحة، والساعات المدفوعة. «علاوات المهام الخارجية»: أسعار اليوم والمبيت وتقرير الشهر. للحسابات ملف Excel لكل منهما.",
-        "en": "“Overtime”: each person's approved hours (the manager's approval is final) this month, daytime and night or rest-day, with the paid hours. “Task allowances”: the day and overnight rates and the month's report. Each has an Excel file for Accounts."
+        "ar": "«العمل الإضافي»: ساعات كل موظف المعتمدة في الشهر، النهارية والليلية أو أيام الراحة. يظهر للحسابات الأجر المعتمد نهائياً فقط. «علاوات المهام الخارجية»: أسعار اليوم والمبيت وتقرير الشهر، ويشمل رحلات العمل، وتحته تقرير «التعويضات المعتمدة». للحسابات ملف Excel لكل منها.",
+        "en": "“Overtime”: each person's approved hours this month, daytime and night or rest-day. Accounts see only pay that has been finally approved. “Task allowances”: the day and overnight rates and the month's report, business trips included, with the “Approved compensation” report below. Each has an Excel file for Accounts."
        }
       },
       {
@@ -1147,6 +1147,59 @@
        "text": {
         "ar": "تغيّر الموارد البشرية الأسعار والمعاملات في أعلى الصفحة، ويحتفظ كل طلب بسعره عند اعتماده.",
         "en": "HR changes the rates and multipliers at the top of the page; each request keeps the rate it was confirmed at."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "رحلات العمل",
+      "en": "Business trips"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "طلب واحد للرحلة كلها: المدير المباشر ← الموارد البشرية، وخارج عُمان ← الرئيس التنفيذي. عند الاعتماد تُحتسب أيامها «رحلة عمل» في الحضور والتقارير، لا تُخصم إجازة، ولا تدخل في نسبة الالتزام، وتُقبل تسجيلاته خلالها تلقائياً مع موقعها. العلاوة = الأيام × سعر اليوم + الليالي × سعر المبيت.",
+        "en": "One request for the whole trip: direct manager → HR, and outside Oman → CEO. Once approved its days show as “Business trip” in attendance and reports: no leave is taken, compliance isn't affected, and check-ins during it are accepted automatically with their location. Allowance = days × day rate + nights × overnight rate."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في الطلب: «تغيير التواريخ» يقصّر الرحلة (يُعاد الحساب) أو يمدّدها بطلب تمديد يمرّ بالموافقات نفسها؛ ويمكن الإلغاء قبل بدايتها.",
+        "en": "On the request: “Change dates” shortens the trip (recalculated) or extends it with an extension request through the same approvals; it can be cancelled before it starts."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «الموافقات» تظهر تسجيلات الشخص خارج المواقع في بطاقة واحدة لليوم؛ زر «تحويل إلى رحلة عمل» يحوّل تسجيلاته المعلّقة في فترة تختارها إلى طلب رحلة واحد يمرّ بالموافقات.",
+        "en": "In “Approvals” a person's check-ins outside the sites sit in one card per day; “Turn into a business trip” makes their pending check-ins in a period you choose into one trip request through the approvals."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "قرارات التعويض",
+      "en": "Compensation decisions"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "لأيام الراحة والعطل داخل الرحلة وللعمل الإضافي: يختار الموظف ما يفضّله، ويقرّر كل معتمد «كما طلب» أو بديلاً (لا رفض مجرّد). الإجازة البديلة تقرّرها الموارد البشرية وتُضاف للرصيد وتنتهي بعد المدة المحددة. الأجر: تقترح الموارد البشرية المبلغ ويعتمده الرئيس التنفيذي، وفوق الحد يعتمده رئيس مجلس الإدارة أيضاً؛ ولا يصل للحسابات إلا بعد ذلك.",
+        "en": "For rest days and holidays inside a trip, and for overtime: the employee states a preference and each approver decides “as requested” or an alternative (never a bare no). Replacement leave is HR's call; it is added to the balance and expires after the set period. Pay: HR proposes the amount and the CEO approves it, and above the limit the Chairman too; only then does it reach Accounts."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الإعدادات ← «رحلات العمل والتعويض» (يعدّلها المسؤول، وتطّلع عليها الموارد البشرية): سلسلة الموافقات، من يقرّر كل نوع، الخيارات والخيار الافتراضي، الإجازة البديلة بالأيام أو الساعات وصلاحيتها، حد المبلغ، وتسجيل الحضور أثناء الرحلة. كل تغيير يُسجّل (القديم ← الجديد) ويطبّق على الطلبات الجديدة فقط.",
+        "en": "Settings → “Business trips & compensation” (Admin edits, HR views): the approval chain, who decides each type, the options and the default, replacement leave in days or hours and how long it stays valid, the amount limit, and check-in during a trip. Each change is logged (old → new) and applies to new requests only."
        },
        "small": true
       }

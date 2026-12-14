@@ -85,6 +85,8 @@ export function computeDay(c) {
   if (c.rest || c.holiday) d.after = d.onSite;
   else if (out !== null && out > c.shift.end && (inn === null || inn < out)) d.after = out - Math.max(c.shift.end, inn ?? c.shift.end);
   if (c.leave) return { ...d, status: "leave", leave: c.leave };
+  // an approved business trip: a worked day (rest days and holidays inside it too), not judged and left out of the compliance
+  if (c.trip) return { ...d, status: "trip", ...(c.rest || c.holiday ? { tripRest: true } : {}) };
   if (c.holiday) return { ...d, status: any ? "holiday_worked" : "holiday" };
   if (c.rest) return { ...d, status: any ? "rest_worked" : "rest" };
   // exempt from attendance: the punches are kept and shown, nothing is judged (no late, early, missing or absent)
@@ -201,7 +203,8 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     const viaPortal = useOnline && !!(firstOnline && (emp.att_mode || "both") !== "machine" && date >= firstOnline);
     // an approved correction makes the day count even before the person's first check-in or fingerprint file
     const remoteDay = approved.some((r) => r.type === "remote"); // approved remote work counts the day even with no punches
-    const covered = (machine || viaPortal || !!corr || remoteDay) && date <= today && (!emp.join_date || date >= emp.join_date);
+    const tripDay = approved.some((r) => r.type === "trip"); // a business trip: worked days, no check-in needed
+    const covered = (machine || viaPortal || !!corr || remoteDay || tripDay) && date <= today && (!emp.join_date || date >= emp.join_date);
     // time away: a check-out and a check-in again the same day, not covered by an approved permission, break or task
     const steps = seq.get(date) || [], gaps = [];
     for (let i = 0; i + 1 < steps.length; i++) if (steps[i].kind === "out" && steps[i + 1].kind === "in" && steps[i + 1].m > steps[i].m) gaps.push([steps[i].m, steps[i + 1].m]);
@@ -218,7 +221,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
       onlineIn: labelled.has(date) ? labelled.get(date).in : null, onlineOut: labelled.has(date) ? labelled.get(date).out : null,
       excused: excusedAt(shift),
       missions: approved.filter((r) => r.type === "mission").map((r) => [clockMin(r.early_time), clockMin(r.end_time)]),
-      remote: remoteDay,
+      remote: remoteDay, trip: tripDay,
       permRule: opts.permRule ?? ruleOn(db, date, pa),
       // Fully flexible: approved late / early minutes, and the break / task times (counted where outside the time on site)
       hoursCredit: shift.hoursOnly ? {
@@ -257,13 +260,14 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
 
 /** Totals over days (policy §18: approved leave and tasks are left out of the compliance rate). */
 export function summarize(days) {
-  const s = { exempt: 0, corrPending: 0, corrApproved: 0, corrRejected: 0, autoClosed: 0, worked: 0, awayDays: 0, awayMin: 0, flagged: 0, unverified: 0, afterMin: 0, afterDays: 0, extraMin: 0, permMin: 0, permWithin: 0, permOver: 0, permCredit: 0, latePermDays: 0, earlyPermDays: 0, outside: 0, workDays: 0, present: 0, onTime: 0, late: 0, lateMin: 0, early: 0, earlyMin: 0, short: 0, shortMin: 0, hoursOnlyDays: 0, missing: 0, absent: 0, pending: 0, leave: 0, mission: 0, remote: 0, restWorked: 0, onSite: 0, onSiteDays: 0, compliance: null };
+  const s = { exempt: 0, corrPending: 0, corrApproved: 0, corrRejected: 0, autoClosed: 0, worked: 0, awayDays: 0, awayMin: 0, flagged: 0, unverified: 0, afterMin: 0, afterDays: 0, extraMin: 0, permMin: 0, permWithin: 0, permOver: 0, permCredit: 0, latePermDays: 0, earlyPermDays: 0, outside: 0, workDays: 0, present: 0, onTime: 0, late: 0, lateMin: 0, early: 0, earlyMin: 0, short: 0, shortMin: 0, hoursOnlyDays: 0, missing: 0, absent: 0, pending: 0, leave: 0, mission: 0, trip: 0, tripRest: 0, remote: 0, restWorked: 0, onSite: 0, onSiteDays: 0, compliance: null };
   for (const d of days) {
     if (["rest_worked", "holiday_worked"].includes(d.status)) s.restWorked++;
     if (d.status === "leave") s.leave++;
     if (d.status === "exempt") s.exempt++;
     if (d.status === "mission") s.mission++;
     if (d.status === "remote") s.remote++;
+    if (d.status === "trip") { s.trip++; if (d.tripRest) s.tripRest++; }
     if (d.extra) s.extraMin += d.extra;
     // approved permission hours (late / early / break): within and over the monthly allowance; hours added to "worked"
     for (const r of d.requests || []) if (r.status === "approved" && PERMISSION_TYPES.includes(r.type)) { s.permMin += r.minutes || 0; s.permWithin += r.allow_min || 0; s.permOver += r.over_min || 0; }
@@ -359,7 +363,7 @@ export function attendanceReport(db, sess, from, to, today, deptId = 0, source =
     if (mineDepts && !mineDepts.includes(e.department_id) && !named.has(e.id)) continue; // a manager: their departments and the people who report to them
     const { days } = employeeDays(db, e, from, to, today, source, nowMin);
     const s = summarize(days);
-    if (!s.workDays && !s.leave && !s.mission && !s.restWorked && !s.exempt) continue; // no data for this person in the period
+    if (!s.workDays && !s.leave && !s.mission && !s.trip && !s.restWorked && !s.exempt) continue; // no data for this person in the period
     const key = e.department_id || 0;
     if (!depts.has(key)) depts.set(key, { id: key, name_ar: e.dept_ar || "", name_en: e.dept_en || "", staff: 0, exemptStaff: 0, ...summarize([]) });
     const t = depts.get(key);
@@ -525,7 +529,7 @@ export function registerAttendance(api, ctx) {
     for (const e of list) {
       const { days } = employeeDays(db, e, from, to, today, source, nowMin);
       const summary = summarize(days);
-      if (scope !== "person" && !summary.workDays && !summary.leave && !summary.mission && !summary.restWorked && !summary.exempt) continue; // nothing this month
+      if (scope !== "person" && !summary.workDays && !summary.leave && !summary.mission && !summary.trip && !summary.restWorked && !summary.exempt) continue; // nothing this month
       summary.exemptAll = !!summary.exempt && !summary.workDays; // exempt from attendance: shown as "Exempt", not in the compliance
       people.push({ employee: { id: e.id, emp_no: e.emp_no, name_ar: e.name_ar, name_en: e.name_en, dept_ar: e.dept_ar || null, dept_en: e.dept_en || null, shift: e.shift, job: e.job_title || null },
         summary, days: days.map((x) => ({ date: x.date, status: x.status, leave: x.leave || null, missing: x.missing, in: x.in, out: x.out, inSrc: x.inSrc || null, outSrc: x.outSrc || null, expectedOut: x.expectedOut ?? null,
@@ -571,8 +575,8 @@ export function registerAttendance(api, ctx) {
     r.source = source;
     if (req.query.get("format") === "csv") {
       const h = (m) => (m / 60).toFixed(1);
-      const head = ["Work days", "On time", "Compliance %", "Late (times)", "Late (hours)", "Left early (times)", "Left early (hours)", "Missing punch", "Absent (unexcused)", "Absence pending a request", "Leave days", "External task days", "Worked on a rest day", "Outside work sites (days)", "Worked after official hours (days)", "Worked after official hours (hours)", "Approved extra time (hours)", "Flagged check-ins", "Unverified check-ins", "Corrections asked", "Corrections approved", "Corrections rejected", "Approved permission hours (within allowance)", "Approved permission hours (over allowance)", "Short-hours days (Fully flexible)", "Short hours (Fully flexible)"];
-      const vals = (s) => [s.workDays, s.onTime, s.compliance ?? "", s.late, h(s.lateMin), s.early, h(s.earlyMin), s.missing, s.absent, s.pending, s.leave, s.mission, s.restWorked, s.outside || 0, s.afterDays || 0, h(s.afterMin || 0), h(s.extraMin || 0), s.flagged || 0, s.unverified || 0, s.corrPending || 0, s.corrApproved || 0, s.corrRejected || 0, h(s.permWithin || 0), h(s.permOver || 0), s.short || 0, h(s.shortMin || 0)];
+      const head = ["Work days", "On time", "Compliance %", "Late (times)", "Late (hours)", "Left early (times)", "Left early (hours)", "Missing punch", "Absent (unexcused)", "Absence pending a request", "Leave days", "External task days", "Worked on a rest day", "Outside work sites (days)", "Worked after official hours (days)", "Worked after official hours (hours)", "Approved extra time (hours)", "Flagged check-ins", "Unverified check-ins", "Corrections asked", "Corrections approved", "Corrections rejected", "Approved permission hours (within allowance)", "Approved permission hours (over allowance)", "Short-hours days (Fully flexible)", "Short hours (Fully flexible)", "Business trip days", "Rest days / holidays on a business trip"];
+      const vals = (s) => [s.workDays, s.onTime, s.compliance ?? "", s.late, h(s.lateMin), s.early, h(s.earlyMin), s.missing, s.absent, s.pending, s.leave, s.mission, s.restWorked, s.outside || 0, s.afterDays || 0, h(s.afterMin || 0), h(s.extraMin || 0), s.flagged || 0, s.unverified || 0, s.corrPending || 0, s.corrApproved || 0, s.corrRejected || 0, h(s.permWithin || 0), h(s.permOver || 0), s.short || 0, h(s.shortMin || 0), s.trip || 0, s.tripRest || 0];
       const lines = [["Department", "Staff", ...head].join(",")];
       for (const d of r.departments) lines.push([d.name_en || d.name_ar || "—", d.staff, ...vals(d)].join(","));
       if (r.people.length) {
@@ -645,6 +649,7 @@ function presence(db, emp, today, nowMin) {
   if (brk) { let dt = {}; try { dt = JSON.parse(brk.details || "{}"); } catch {} if (dt.actual_start && !dt.actual_end) return { code: "on_break", since: dt.actual_start }; }
   if (d.status === "leave") return { code: "on_leave", leave: d.leave };
   if (d.status === "remote" || reqs.some((r) => r.type === "remote")) return { code: "remote" };
+  if (d.status === "trip" || reqs.some((r) => r.type === "trip")) return { code: "trip" };
   if (reqs.some((r) => r.type === "mission" && (!r.early_time || within(clockMin(r.early_time), clockMin(r.end_time)))) || d.status === "mission") return { code: "mission" };
   const excused = reqs.some((r) => PERMISSION_TYPES.includes(r.type) && r.type !== "break" && (() => { try { const [a, b] = permissionSpan(r.type, { time: r.early_time, endTime: r.end_time, dayStart: sh.start, dayEnd: sh.end }); return within(a, b); } catch { return false; } })());
   if (d.in !== null && d.out !== null) return { code: "checked_out", in: d.in, out: d.out };

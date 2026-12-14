@@ -285,6 +285,9 @@ test("leaving after hours: a reason; the extra time goes to the manager (who may
   assert.equal((await hr.c.post(`/api/requests/${r.id}/hr`, { class: "confirmed", end_time: "19:45" })).status, 400);
   r = t.db.prepare("SELECT * FROM leave_requests WHERE id=?").get(r.id);
   assert.equal(r.hr_class, null); assert.equal(r.minutes, 90);
+  // its compensation (Settings › Business trips & compensation): HR proposes the pay, the CEO approves it — only then Accounts sees it
+  assert.equal((await hr.c.post(`/api/requests/${r.id}/comp`, { comp: { kind: "pay", amount: 12 } })).data.stage, "ceo");
+  assert.equal((await ceo.c.post(`/api/requests/${r.id}/comp`, { action: "approve" })).data.stage, "final");
   // the sheet and the report show the approved extra time
   t.app.ctx.fakeClock = "23:59";
   const sheet = (await hr.c.get(`/api/attendance/employee/${w.emp.id}?month=2026-11&source=online`)).data;

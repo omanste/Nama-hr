@@ -43,9 +43,14 @@ export function registerOvertime(api, ctx) {
     const holidays = new Set(getSetting(db, "official_holidays", []).map((h) => h.date));
     const rows = db.prepare(`SELECT r.*, e.emp_no, e.name_ar, e.name_en, d.name_ar dept_ar, d.name_en dept_en FROM leave_requests r
       JOIN employees e ON e.id=r.employee_id LEFT JOIN departments d ON d.id=e.department_id
-      WHERE r.type='overtime' AND r.status='approved' AND coalesce(r.hr_class,'')<>'refused' AND substr(r.start_date,1,7)=? ORDER BY e.name_ar, r.start_date`).all(month).map((r) => {
-      const rates = ratesFor(db, r);
-      return { id: r.id, employee: { id: r.employee_id, emp_no: r.emp_no, name_ar: r.name_ar, name_en: r.name_en, dept_ar: r.dept_ar, dept_en: r.dept_en },
+      WHERE r.type='overtime' AND r.status='approved' AND coalesce(r.hr_class,'')<>'refused' AND substr(r.start_date,1,7)=? ORDER BY e.name_ar, r.start_date`).all(month).filter((r) => {
+      // with a compensation decision (Settings › Business trips & compensation): only pay the CEO approved reaches Accounts;
+      // replacement leave, no compensation, or a decision still waiting stay out
+      const c = (JSON.parse(r.details || "{}") || {}).comp;
+      return !c || (c.final && c.final.kind === "pay");
+    }).map((r) => {
+      const rates = ratesFor(db, r), c = (JSON.parse(r.details || "{}") || {}).comp;
+      return { id: r.id, approved_pay: c && c.final ? c.final.amount : null, employee: { id: r.employee_id, emp_no: r.emp_no, name_ar: r.name_ar, name_en: r.name_en, dept_ar: r.dept_ar, dept_en: r.dept_en },
         date: r.start_date, from: r.early_time, to: r.end_time, rates, ...overtimePay(r, rates, holidays) };
     });
     const sum = (k) => rows.reduce((a, x) => a + x[k], 0);

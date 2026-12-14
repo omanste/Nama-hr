@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.28",
+ "version": "1.29",
  "updated": "2026-12-14",
- "hash": "aae872cbe6cd9db5",
+ "hash": "32244ee40b8668f0",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "طلب رحلة العمل وتفضيل التعويض",
+   "en": "Business trip request and compensation preference"
+  },
   {
    "ar": "عقودي وراتبي",
    "en": "My contracts and salary"
@@ -31,10 +35,6 @@
   {
    "ar": "الدوام المرن الكامل: احضر في أي وقت، 9 ساعات في اليوم",
    "en": "Fully flexible shift: arrive any time, 9 hours a day"
-  },
-  {
-   "ar": "شجرة العائلة في أعلى تبويب «العائلة» برمز كل فرد وأقرب تاريخ انتهاء",
-   "en": "The family tree at the top of the Family tab, with each member's code and nearest expiry"
   }
  ],
  "intro": [],
@@ -919,6 +919,49 @@
        "text": {
         "ar": "قرار مديرك المباشر نهائي. اليوم المعتمد يُحسب يوم عمل في «حضوري» ولا يُعدّ غياباً. لا يمكن طلبه في أيام إجازتك.",
         "en": "Your direct manager's decision is final. An approved day counts as a working day in “My attendance”, not an absence. It can't be asked for on your leave days."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "رحلة عمل",
+      "en": "Business trip"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "لرحلة عمل من عدة أيام (داخل عُمان أو خارجها) قدّم طلباً واحداً: «إجازاتي» أو «استئذان» ← «رحلة عمل». املأ من–إلى، الدولة والمدينة، داخل/خارج عُمان، يومَي السفر والعودة، والغرض، وأرفق التذكرة أو الدعوة إن وُجدت. الحقول المعلّمة بـ * إلزامية.",
+        "en": "For a trip of several days (inside or outside Oman) send one request: “My leave” or “Permissions” → “Business trip”. Fill in from–to, the country and city, inside/outside Oman, the departure and return days and the purpose; attach the ticket or invitation if you have one. Fields marked * are required."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "المدير المباشر ← الموارد البشرية",
+         "خارج عُمان: ← الرئيس التنفيذي"
+        ],
+        "en": [
+         "Direct manager → HR",
+         "Outside Oman: → CEO"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "أيام الرحلة تُحتسب عملاً ولا تُخصم من إجازتك، ولا يلزمك تسجيل الحضور؛ وإن سجّلت فيُقبل تلقائياً. علاوة اليوم والمبيت تُحسب لك تلقائياً.",
+        "en": "Trip days count as work, no leave is taken and you don't need to check in; if you do, it is accepted automatically. The day and overnight allowances are worked out for you."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "إن وقعت أيام راحة أو عطل داخل الرحلة اختر «طلب الموظف · Employee's preference»: إجازة بديلة أو أجر عمل إضافي أو بلا تفضيل. هذا طلب لا قرار؛ تجد في الطلب ما طلبته وما تقرّر وسببه. وتختار ذلك أيضاً في طلب العمل الإضافي. يمكنك أو الموارد البشرية تقصير الرحلة أو تمديدها (التمديد يمرّ بالموافقات نفسها) أو إلغاؤها قبل أن تبدأ.",
+        "en": "If rest days or holidays fall inside the trip, choose “Employee's preference”: replacement leave, overtime pay or no preference. It's a request, not a decision; the request shows what you asked for, what was decided and why. You choose it in an overtime request too. You or HR can shorten or extend the trip (an extension goes through the same approvals) or cancel it before it starts."
        },
        "small": true
       }

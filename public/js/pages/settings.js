@@ -12,6 +12,7 @@ import { allowanceCard, recalcCard } from "../perm-allowance.js";
 import { offsiteCards } from "../offsite.js";
 import { companiesTab } from "../company-settings.js";
 import { recruitmentTab } from "../rec-settings.js";
+import { tripSettingsCard } from "../trip-settings.js";
 
 export async function render(el, p, { can, me, query }) {
   if (!can.admin()) throw { status: 403 };
@@ -81,6 +82,7 @@ export async function render(el, p, { can, me, query }) {
       h("p", { class: "sub" }, t("pt_daily_email_hint")),
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { pantry_daily_email: pantrySwitch.checked })) }, t("save"))))],
     leave: () => [accrualSettingsCard(settings, save), switchCard({ me, settings })],
+    trips: () => [tripSettingsCard()],
     companies: () => [companiesTab()],
     recruitment: () => [recruitmentTab()],
     ai: () => [aiTab()],
@@ -110,7 +112,7 @@ export async function render(el, p, { can, me, query }) {
   strip.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "center" });
   if (p.tab && CARD_TAB[p.tab]) document.getElementById(p.tab)?.scrollIntoView({ block: "start" });
 }
-const TAB_ICON = { companies: "🏛️", recruitment: "🤝", org: "🏢", attendance: "🕘", lists: "📅", leave: "🌴", pantry: "☕", ai: "🤖", whatsapp: "💬", backup: "💾" };
+const TAB_ICON = { companies: "🏛️", recruitment: "🤝", org: "🏢", attendance: "🕘", lists: "📅", leave: "🌴", trips: "✈️", pantry: "☕", ai: "🤖", whatsapp: "💬", backup: "💾" };
 
 /** How many days before an approved leave starts its manager and department head are reminded (default 2). */
 function leaveRemindCard(settings, save) {

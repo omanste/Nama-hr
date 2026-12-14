@@ -18,6 +18,7 @@ import { approvedDepartments } from "./perm.mjs";
 import { removeUpload } from "./files.mjs";
 import { faceidNeeded, peekVerified, takeVerified } from "./webauthn.mjs";
 import { verifyFor, flagsText } from "./verify.mjs";
+import { activeTrip, tripRulesOf } from "./trips.mjs";
 
 const bad = (field, message) => Object.assign(new HttpError(400, "invalid", message), { field });
 const ipOf = (req) => String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",").pop().trim();
@@ -44,8 +45,9 @@ const pad2 = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m %
 export function workingDay(db, emp, date) {
   if (isRestDay(date)) return false;
   if ((getSetting(db, "official_holidays", []) || []).some((x) => x.date === date)) return false;
-  const on = db.prepare("SELECT type FROM leave_requests WHERE employee_id=? AND status='approved' AND start_date<=? AND end_date>=?").all(emp.id, date, date);
-  return !on.some((r) => r.type === "mission" || (!TYPES[r.type].permission && !TYPES[r.type].attendance && r.type !== "comp_day"));
+  const on = db.prepare("SELECT * FROM leave_requests WHERE employee_id=? AND status='approved' AND start_date<=? AND end_date>=?").all(emp.id, date, date);
+  // a business trip: no check-in is expected unless Settings asked for one
+  return !on.some((r) => r.type === "mission" || (r.type === "trip" && !tripRulesOf(db, r).checkin_required) || (!TYPES[r.type].permission && !TYPES[r.type].attendance && r.type !== "comp_day"));
 }
 /** The last working day before today on which the person checked in online but never out (and asked no correction yet). */
 export function missedCheckout(db, emp, today) {
@@ -396,8 +398,10 @@ export function registerCheckin(api, ctx) {
     if (!hasLoc) { lat = null; lng = null; }
     const where = hasLoc ? siteOf(sitesNow(), { lat, lng }) : { inside: null, nearest: null, distance: null };
     const reason = String(q.get("reason") || "").trim().slice(0, 300);
-    if (hasLoc && !where.inside && !reason) throw Object.assign(bad("reason", "You're outside every work site — say why"), { extra: { outside: true, nearest: where.nearest, distance: where.distance } });
-    if (hasLoc && !where.inside) flags.push({ code: "outside", km: where.distance === null ? null : Math.round(where.distance / 100) / 10 });
+    // on an approved business trip: a check-in from there is accepted by itself (Settings), kept with its location
+    const trip = activeTrip(db, emp.id, ctx.today()), onTrip = !!(trip && tripRulesOf(db, trip).auto_accept);
+    if (hasLoc && !where.inside && !reason && !onTrip) throw Object.assign(bad("reason", "You're outside every work site — say why"), { extra: { outside: true, nearest: where.nearest, distance: where.distance } });
+    if (hasLoc && !where.inside && !onTrip) flags.push({ code: "outside", km: where.distance === null ? null : Math.round(where.distance / 100) / 10 });
     // Fully flexible: a check-in outside the safety window (06:00–22:00 by default) is flagged for the manager and HR
     if (kind === "in") {
       const sh8 = dayShift(db, emp, ctx.today()).hoursOnly, nowM = clockMin(ctx.clock());
@@ -434,7 +438,7 @@ export function registerCheckin(api, ctx) {
     // the photo is kept when it was the check (even a poor one: the manager looks at it)
     const photo = needPhoto && V.photo && gotPhoto ? await storeUpload(ctx, req, { employeeId: emp.id, kind: "checkin", body: photoBody }) : null;
     const verifiedFace = faceCred ? 1 : 0;
-    const checks = { photo: !!photo && goodPhoto, faceid: !!verifiedFace, location: hasLoc, ...(flags.some((f) => f.code === "unverified") ? { unverified: true } : {}) };
+    const checks = { photo: !!photo && goodPhoto, faceid: !!verifiedFace, location: hasLoc, ...(flags.some((f) => f.code === "unverified") ? { unverified: true } : {}), ...(onTrip ? { trip: trip.id } : {}) };
     const at = `${today} ${ctx.clock()}`;
     const row = tx(db, () => {
       const r = db.prepare(`INSERT INTO att_checkins(employee_id,kind,at,lat,lng,accuracy_m,site_id,outside,reason,photo_file_id,device_id,ip,user_agent,created_at,checks,flags,flag_status)
@@ -442,6 +446,7 @@ export function registerCheckin(api, ctx) {
         hasLoc && !where.inside ? 1 : 0, reason || null, photo ? photo.id : null, String(q.get("device") || "").slice(0, 64) || null, ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200), nowIso(),
         JSON.stringify(checks), flags.length ? JSON.stringify(flags) : null, flags.length ? "open" : null);
       if (verifiedFace) { db.prepare("UPDATE att_checkins SET verified=1 WHERE id=?").run(r.lastInsertRowid); takeVerified(sess); }
+      if (onTrip) db.prepare("UPDATE att_checkins SET trip_request_id=? WHERE id=?").run(trip.id, r.lastInsertRowid);
       const c = db.prepare("SELECT * FROM att_checkins WHERE id=?").get(r.lastInsertRowid);
       audit(db, sess.user.id, `checkin.${kind}`, "employee", emp.id, null, { id: c.id, at, site: c.site_id, outside: c.outside, checks, flags: flags.map((f) => f.code) }); // no location or photo in the log
       return c;
@@ -588,7 +593,7 @@ export function registerCheckin(api, ctx) {
 
   api.get("/api/attendance/checkins/pending", (req, res) => {
     const items = db.prepare(`SELECT c.*, e.emp_no, e.name_ar, e.name_en, e.photo_file_id emp_photo FROM att_checkins c JOIN employees e ON e.id=c.employee_id
-      WHERE c.approval='pending' OR c.flag_status='open' ORDER BY c.at`).all().filter((c) => mayDecideCheckin(db, req.sess, c)).map(withChecks);
+      WHERE (c.approval='pending' OR c.flag_status='open') AND c.trip_request_id IS NULL ORDER BY c.at`).all().filter((c) => mayDecideCheckin(db, req.sess, c)).map(withChecks);
     const sites = getSetting(db, "att_sites", []);
     send(req, res, 200, { items: items.map((c) => ({ ...c, nearest: c.lat === null ? null : siteOf(sites, c).nearest, distance: c.lat === null ? null : siteOf(sites, c).distance })) });
   });

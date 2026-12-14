@@ -1,28 +1,17 @@
 import { api } from "../api.js";
 import { usageBox, hmx } from "../perm-allowance.js";
 import { t, nm, getLang } from "../i18n.js";
-import { h, badge, when, amountText, dateTime, daysText, confirm, toast, errText, backLink, dmy, field, isPermission, isAttendanceReq, viewFile, num, balText } from "../ui.js";
+import { h, badge, when, amountText, dateTime, daysText, confirm, toast, errText, backLink, dmy, field, isPermission, isAttendanceReq, viewFile, num, balText, todayIso } from "../ui.js";
 import { render as rerender, refreshMe } from "../app.js";
+import { compApproveDialog, compCard, compOf } from "../comp-ui.js";
+import { countryName } from "../countries.js";
 
-/** Extra time after hours: approve as it is, or with a different end time (the manager — or HR — adjusts it). */
-function endTimeDialog(r, title) {
-  return new Promise((resolve) => {
-    const end = h("input", { type: "time", value: r.end_time || "", required: true });
-    const note = h("input", { maxlength: 500, placeholder: t("comment_optional") });
-    const err = h("div", { class: "form-error" });
-    const dlg = h("dialog", { class: "dialog" }, h("form", { class: "form", onsubmit: (ev) => { ev.preventDefault(); if (!end.value) { err.textContent = t("required"); return; } const v = { end_time: end.value, comment: note.value.trim() }; dlg.close(); resolve(v); } },
-      h("h2", null, title), h("p", { class: "sub" }, t("ot_from", { t: r.early_time }), r.reason ? h("div", null, "“", r.reason, "”") : null),
-      field(t("ot_end_approved"), end, { hint: t("ot_end_hint") }), field(t("comment_optional"), note), err,
-      h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary", type: "submit" }, t("save")))));
-    dlg.addEventListener("close", () => { dlg.remove(); resolve(null); });
-    document.body.append(dlg); dlg.showModal();
-  });
-}
 export async function decide(id, action, req = null) {
   let comment = "", extra = {};
-  if (action === "approve" && req && req.type === "overtime") {
-    const v = await endTimeDialog(req, t("approve")); if (!v) return false;
-    comment = v.comment; extra = { end_time: v.end_time };
+  // extra time (its end) and compensation (extra time, a trip's rest days / holidays): the approver's choice
+  if (action === "approve" && req && (req.type === "overtime" || compOf(req))) {
+    const v = await compApproveDialog(req, t("approve")); if (!v) return false;
+    comment = v.comment; extra = { ...(v.end_time ? { end_time: v.end_time } : {}), ...(v.comp ? { comp: v.comp } : {}) };
   }
   else if (action === "reject") { comment = await confirm(t("reject"), { input: t(req && req.type === "break" ? "comment_optional" : "reject_reason"), required: !(req && req.type === "break"), okText: t("reject"), danger: true }); if (comment === null) return false; }
   else if (action === "approve") { comment = await confirm(t("approve_q"), { input: t("comment_optional"), okText: t("approve") }); if (comment === null) return false; }
@@ -70,7 +59,9 @@ export async function render(el, params, { me, can }) {
   const d = await api.get(`/api/requests/${params.id}`);
   const r = d.request;
   const own = me.employee && me.employee.id === r.employee_id;
-  const canCancel = (r.status === "pending" && (own || can.edit())) || (r.status === "approved" && (can.admin() || r.approver_user_id === me.user.id));
+  const tripAhead = r.type === "trip" && r.status === "approved" && r.start_date > todayIso() && (own || can.edit()); // a trip not yet started
+  const canCancel = (r.status === "pending" && (own || can.edit())) || (r.status === "approved" && (can.admin() || r.approver_user_id === me.user.id)) || tripAhead;
+  const canChangeTrip = r.type === "trip" && r.status === "approved" && (own || can.edit());
   const act = (action) => async () => { if (await decide(r.id, action, r)) rerender(); };
   const row = (k, v) => h("div", null, h("dt", null, t(k)), h("dd", null, v || "—"));
   el.append(
@@ -82,6 +73,7 @@ export async function render(el, params, { me, can }) {
       row("date", when(r)), r.type === "correction" ? null : row("amount", amountText(r)),
       r.type === "mission" && r.details ? row("mission_place", JSON.parse(r.details).place) : null,
       ...(r.type === "mission" ? missionRows(r, row, can) : []),
+      ...(r.type === "trip" ? tripRows(r, row, can) : []),
       // the monthly permission allowance: within it "Within monthly allowance"; the minutes over it — HR's class or waiting
       ...(isPermission(r.type) && r.allow_min !== null && r.allow_min !== undefined ? [
         row("pa_this_req", h("span", { class: "num" }, r.allow_min ? t("pa_within_n", { n: hmx(r.allow_min) }) : null, r.allow_min && r.over_min ? " · " : null, r.over_min ? t("pa_over_n", { n: hmx(r.over_min) }) : null)),
@@ -119,6 +111,8 @@ export async function render(el, params, { me, can }) {
       d.canDecide ? h("button", { class: "btn", type: "button", onclick: act("return") }, "↩ ", t("return_req")) : null,
       d.canPostpone ? h("button", { class: "btn", type: "button", onclick: () => postpone(r) }, t("postpone")) : null,
       canCancel ? h("button", { class: "btn", type: "button", onclick: act("cancel") }, t("cancel_request")) : null) : null,
+    canChangeTrip ? h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => tripChangeDialog(r) }, "✎ ", t("trip_change"))) : null,
+    compCard(r, d, { own, onDone: async () => { await refreshMe(); rerender(); } }),
     // Admin only: correct a final decision (approved ↔ rejected), with a reason — logged, the balance follows
     can.admin() && ["approved", "rejected"].includes(r.status) ? h("div", { class: "row" }, h("button", { class: "btn small", type: "button", onclick: () => correctDialog(r) }, "✎ ", t("req_correct"))) : null,
     d.canClassify ? classifyBox(r, d.classes, d.suggestion) : null,
@@ -152,6 +146,40 @@ function correctDialog(r) {
     field(t("req_correct_reason"), reason), errBox,
     h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary" }, t("req_correct")))));
   dlg.addEventListener("close", () => dlg.remove()); document.body.append(dlg); dlg.showModal();
+}
+
+/** A business trip: where, inside / outside Oman, the travel days, its days and nights, the rest days inside it and the
+ * allowance (HR/Admin may correct it). */
+function tripRows(r, row, can) {
+  const x = JSON.parse(r.details || "{}");
+  const out = [row("trip_destination", `${x.city || ""} · ${countryName(x.country, getLang())}`), row("trip_where", t(x.outside_oman ? "trip_outside" : "trip_inside")),
+    row("trip_travel", `${dmy(x.depart_date)} → ${dmy(x.return_date)}`), row("allow_days", t("allow_n_days", { n: num(x.days || 0) })), row("allow_nights", num(x.nights || 0)),
+    row("trip_rest_days", x.rest_days && x.rest_days.length ? x.rest_days.map(dmy).join(" · ") : "—")];
+  if (x.extends) out.push(row("trip_extends", h("a", { href: `#/leave/${x.extends}` }, `#${x.extends}`)));
+  if (r.status === "approved" && x.rates) out.push(row("allow_amount", h("span", null, h("b", null, `${Number(x.allowance || 0).toFixed(3)} ${t("omr")}`),
+    h("div", { class: "muted", style: { unicodeBidi: "isolate" } }, h("bdi", null, `${num(x.days_outside ?? x.days ?? 0)} ${t("allow_days_short")} × ${x.rates.day}`), " + ", h("bdi", null, `${num(x.nights || 0)} ${t("allow_nights_short")} × ${x.rates.night}`)),
+    x.allowance_note ? h("div", { class: "muted" }, "✎ ", x.allowance_note) : null,
+    can.edit() ? h("button", { class: "btn small", type: "button", style: { marginInlineStart: "8px" }, onclick: () => allowanceDialog(r, { ...x, outside_muscat: true, days_outside: x.days_outside ?? x.days }) }, t("allow_correct")) : null)));
+  return out;
+}
+/** Shorten an approved trip (applied now) or extend it (a new request through the same approvals). */
+function tripChangeDialog(r) {
+  const end = h("input", { type: "date", name: "end", value: r.end_date, min: r.start_date });
+  const reason = h("textarea", { name: "reason", rows: 2, maxlength: 500 });
+  const errBox = h("div", { class: "form-error" });
+  const dlg = h("dialog", { class: "dialog" }, h("form", { class: "form", onsubmit: async (ev) => {
+    ev.preventDefault();
+    if (!reason.value.trim()) { errBox.textContent = t("required"); reason.focus(); return; }
+    try {
+      const o = await api.post(`/api/requests/${r.id}/trip-change`, { end: end.value, reason: reason.value.trim() });
+      dlg.close();
+      if (o.extension) { toast(t("trip_extend_sent")); location.hash = `#/leave/${o.extension.id}`; } else { toast(t("saved")); rerender(); }
+    } catch (er) { errBox.textContent = errText(er); }
+  } }, h("h2", null, t("trip_change")), h("p", { class: "sub" }, t("trip_change_hint")),
+    field(t("trip_new_end"), end, { req: true }), field(t("trip_change_reason"), reason, { req: true }), errBox,
+    h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary", type: "submit" }, t("save")))));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg); dlg.showModal();
 }
 
 /** An external task's days, outside Muscat, nights and allowance; HR/Admin may correct the allowance. */
@@ -204,12 +232,13 @@ function returnedNote(r, d, own) {
 function resubmitDialog(r) {
   const x = JSON.parse(r.details || "{}");
   const D = (v) => h("input", { type: "date", value: v || "" }), T = (v) => h("input", { type: "time", step: 1800, value: v || "" });
-  const range = !["early", "late", "break", "correction", "mission", "overtime"].includes(r.type);
+  const range = !["early", "late", "break", "correction", "mission", "overtime", "trip"].includes(r.type);
   const f = { start: D(r.start_date), end: D(r.end_date), date: D(r.start_date), endDate: D(r.end_date), time: T(r.early_time), endTime: T(r.end_time),
-    place: h("input", { value: x.place || "" }), reason: h("textarea", { rows: 3 }), note: h("textarea", { rows: 2 }) };
+    place: h("input", { value: (r.type === "trip" ? x.city : x.place) || "" }), reason: h("textarea", { rows: 3 }), note: h("textarea", { rows: 2 }), depart: D(x.depart_date), ret: D(x.return_date) };
   f.reason.value = r.reason || "";
   const fields = range ? [field(t("start_date"), f.start), field(t("end_date"), f.end)]
     : r.type === "overtime" ? [field(t("ot_end_approved"), f.endTime)]
+    : r.type === "trip" ? [field(t("trip_from"), f.start), field(t("trip_to"), f.end), field(t("trip_city"), f.place), field(t("trip_depart"), f.depart), field(t("trip_return"), f.ret)]
     : r.type === "mission" ? [field(t("start_date"), f.date), field(t("end_date"), f.endDate), field(t("holiday_from"), f.time), field(t("holiday_to"), f.endTime), field(t("mission_place"), f.place)]
     : [field(t("date"), f.date), field(t(r.type === "correction" ? "att_in" : "holiday_from"), f.time), ["break", "correction"].includes(r.type) ? field(t(r.type === "correction" ? "att_out" : "holiday_to"), f.endTime) : null];
   const errBox = h("div", { class: "form-error" });
@@ -219,6 +248,7 @@ function resubmitDialog(r) {
     if (range) Object.assign(body, { start: f.start.value, end: f.end.value, date: f.start.value });
     else Object.assign(body, { date: f.date.value, time: f.time.value || null, end_time: f.endTime.value || null });
     if (r.type === "overtime") Object.assign(body, { date: r.start_date, time: r.early_time });
+    if (r.type === "trip") Object.assign(body, { start: f.start.value, end: f.end.value, country: x.country, city: f.place.value.trim(), outside_oman: !!x.outside_oman, depart_date: f.depart.value, return_date: f.ret.value });
     if (r.type === "mission") Object.assign(body, { end_date: f.endDate.value || f.date.value, place: f.place.value.trim(), outside_muscat: !!x.outside_muscat, overnight: !!x.overnight });
     try { await api.post(`/api/requests/${r.id}/resubmit`, body); dlg.close(); toast(t("resubmitted_ok")); rerender(); } catch (er) { errBox.textContent = errText(er); }
   } },

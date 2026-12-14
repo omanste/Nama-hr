@@ -16,6 +16,7 @@ import { overtimeRates } from "./overtime.mjs";
 import { runLeaveReminders } from "./leave-remind.mjs";
 import { availableFor } from "./accrual.mjs";
 import { paSettings, ruleOn, monthUsage, reallocate, ledgerMinutes } from "./perm-allowance.mjs";
+import { validateTrip, tripAllowance, overtimeComp, readChoice, recordStep, compOnApproved, compNotify, acceptTripCheckins, releaseTripCheckins, sanitizeDetails, seesCompFull, compActor, suggestedLeave, registerTrips } from "./trips.mjs";
 const fmtHm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 
 export const TYPE_NAMES = {
@@ -25,7 +26,7 @@ export const TYPE_NAMES = {
   hajj: ["إجازة الحج", "Hajj leave"], umrah: ["إجازة لأداء العمرة", "Umrah leave"], exam: ["إجازة امتحانات", "Exam leave"], patient_care: ["إجازة مرافقة مريض", "Accompanying a patient"],
   childcare: ["إجازة رعاية طفل (بدون أجر)", "Child-care leave (unpaid)"], unpaid: ["إجازة خاصة بدون أجر", "Special unpaid leave"],
   correction: ["تصحيح حضور", "Attendance correction"], mission: ["مهمة عمل خارجية", "External work task"],
-  remote: ["عمل عن بعد", "Remote work"],
+  remote: ["عمل عن بعد", "Remote work"], trip: ["رحلة عمل", "Business trip"],
 };
 export const CLASS_NAMES = { statutory: ["حق نظامي مدفوع", "Statutory paid"], special: ["إذن خاص مدفوع", "Special paid permission"],
   unpaid: ["بدون أجر", "Unpaid"], leave: ["من الإجازة السنوية", "From annual leave"], confirmed: ["معتمد", "Confirmed"], refused: ["غير معتمد", "Not confirmed"] };
@@ -180,6 +181,7 @@ export function validateRequest(db, emp, body, today) {
   if (!TYPES[type]) throw err(400, "invalid", "Unknown leave type", "type");
   // emergency leave is no longer offered (company decision): use annual leave; past requests stay on record
   if (RETIRED.includes(type)) throw err(400, "retired", "This leave type is no longer offered — please request annual leave", "type");
+  if (type === "trip") return validateTrip(db, emp, body, today, { excludeId: Number(body._exclude) || 0 });
   let start, end, time = null;
   if (TYPES[type].range) { start = body.start; end = body.end; }
   else if (type === "remote" && !body.date && body.start) { start = body.start; end = body.end || body.start; } // remote work edited as a date range
@@ -323,6 +325,7 @@ export function missionAllowance(db, details) {
  * approver is told. v: {type, start_date, end_date, early_time, end_time, minutes, reason, details}. Returns the row. */
 export function fileForPerson(ctx, emp, byUserId, v) {
   const { db } = ctx;
+  if (v.type === "overtime") v = { ...v, details: { ...(v.details || {}), comp: overtimeComp(db) } }; // its compensation (Settings › Business trips & compensation)
   const route = routeFor(db, emp, ctx.today());
   const id = Number(db.prepare(`INSERT INTO leave_requests(employee_id,type,start_date,end_date,early_time,minutes,reason,status,approver_user_id,route_reason,created_by,created_at,end_time,details,alt_approver_user_id)
     VALUES(?,?,?,?,?,?,?,'pending',?,?,?,?,?,?,?)`).run(emp.id, v.type, v.start_date, v.end_date, v.early_time, v.minutes || 0, v.reason || null, route.userId, route.reason, byUserId, nowIso(),
@@ -335,22 +338,49 @@ export function fileForPerson(ctx, emp, byUserId, v) {
   return r;
 }
 
-function event(db, requestId, action, actorId, comment) {
+export function event(db, requestId, action, actorId, comment) {
   db.prepare("INSERT INTO request_events(request_id,action,actor_user_id,at,comment) VALUES(?,?,?,?,?)").run(requestId, action, actorId, nowIso(), comment || null);
 }
-const getReq = (db, id) => db.prepare("SELECT * FROM leave_requests WHERE id=?").get(Number(id));
+export const getReq = (db, id) => db.prepare("SELECT * FROM leave_requests WHERE id=?").get(Number(id));
 const ownerUser = (db, empId) => (db.prepare("SELECT id FROM users WHERE employee_id=? AND active=1").get(empId) || {}).id;
 
-function describe(r, emp) {
+export function describe(r, emp) {
   const [ar, en] = TYPE_NAMES[r.type];
   const dates = r.start_date === r.end_date ? dmy(r.start_date) : `${dmy(r.start_date)} – ${dmy(r.end_date)}`;
   const when = (isPermission(r.type) || TYPES[r.type].attendance) && r.type !== "remote" ? `${dates} ${r.early_time || "…"}${r.end_time ? "–" + r.end_time : ""}` : dates;
   const amount = isPermission(r.type) || r.type === "mission" ? `${r.minutes / 60} h` : r.type === "correction" ? "—" : `${fmtDays(r.minutes)} d`;
+  if (r.type === "trip") { const x = JSON.parse(r.details || "{}"); return { ar: `${emp.name_ar || emp.name_en}: ${ar} · ${x.city || ""}، ${x.country || ""} · ${dates}`, en: `${emp.name_en || emp.name_ar}: ${en} · ${x.city || ""}, ${x.country || ""} · ${dates}` }; }
   return { ar: `${emp.name_ar || emp.name_en}: ${ar} · ${when} · ${amount}`, en: `${emp.name_en || emp.name_ar}: ${en} · ${when} · ${amount}` };
+}
+
+/** A returned extra-time request sent again: the same start, the end the employee gives (or the same). */
+function overtimeAgain(r0, body) {
+  const end = body.end_time ? String(body.end_time) : r0.end_time;
+  if (end && (clockMin(end) === null || clockMin(end) <= clockMin(r0.early_time))) throw err(400, "invalid", "The end must be after the shift's end", "end_time");
+  return { start_date: r0.start_date, end_date: r0.end_date, early_time: r0.early_time, end_time: end, minutes: end ? clockMin(end) - clockMin(r0.early_time) : r0.minutes, relation: null, event_date: null, comp_choice: null, details: r0.details };
 }
 
 export function registerRequests(api, ctx) {
   const { db } = ctx;
+  /** File a business trip (the employee, or HR for them — e.g. from their check-ins outside the work sites). */
+  const fileTrip = (emp, byUserId, body, { byHr = false } = {}) => tx(db, () => {
+    const v = validateTrip(db, emp, body, ctx.today(), { byHr });
+    const route = routeFor(db, emp, ctx.today());
+    const id = Number(db.prepare(`INSERT INTO leave_requests(employee_id,type,start_date,end_date,early_time,minutes,reason,status,approver_user_id,route_reason,created_by,created_at,details,alt_approver_user_id)
+      VALUES(?,?,?,?,?,?,?,'pending',?,?,?,?,?,?)`).run(emp.id, "trip", v.start_date, v.end_date, null, v.minutes, String(body.reason || "").slice(0, 1000) || null, route.userId, route.reason, byUserId, nowIso(), v.details, route.altUserId || null).lastInsertRowid);
+    event(db, id, "submitted", byUserId, String(body.reason || "").slice(0, 1000) || null);
+    const row = getReq(db, id);
+    audit(db, byUserId, "request.submit", "request", id, null, row);
+    return row;
+  });
+  const fileTripNotify = (emp, byUserId, body, o) => {
+    const r = fileTrip(emp, byUserId, body, o), d = describe(r, emp);
+    notify(ctx, [r.approver_user_id, r.alt_approver_user_id].filter((id) => id && id !== byUserId), { action: true, title_ar: "رحلة عمل بانتظار موافقتك", title_en: "Business trip awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+    const own = ownerUser(db, emp.id);
+    if (own && own !== byUserId) notify(ctx, [own], { title_ar: "قُدّم طلب رحلة عمل باسمك", title_en: "A business trip request was filed for you", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+    return r;
+  };
+  registerTrips(api, ctx, { event, describe, getReq, fileTrip: fileTripNotify, mayDecide });
   const forbidden = () => new HttpError(403, "forbidden", "You do not have permission for this");
   const canSee = (sess, r) => r.approver_user_id === sess.user.id || (r.alt_approver_user_id && r.alt_approver_user_id === sess.user.id) || deputyOf(db, r.approver_user_id, ctx.today()) === sess.user.id || can(sess, "requests.viewAll") || canViewEmployee(db, sess, getEmployee(db, r.employee_id));
 
@@ -386,7 +416,7 @@ export function registerRequests(api, ctx) {
     const d = describe(r, emp);
     const dep = deputyOf(db, r.approver_user_id, ctx.today());
     // sick leave: the approver is told once the medical certificate is attached (the form sends it right after)
-    if (r.type !== "sick") notify(ctx, [r.approver_user_id, r.alt_approver_user_id, dep && dep !== sess.user.id ? dep : null], { action: true, title_ar: "طلب إجازة بانتظار موافقتك", title_en: "Leave request awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+    if (r.type !== "sick") notify(ctx, [r.approver_user_id, r.alt_approver_user_id, dep && dep !== sess.user.id ? dep : null], { action: true, title_ar: r.type === "trip" ? "رحلة عمل بانتظار موافقتك" : "طلب إجازة بانتظار موافقتك", title_en: r.type === "trip" ? "Business trip awaiting your approval" : "Leave request awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
     notify(ctx, [sess.user.id], { title_ar: "تم إرسال طلبك", title_en: "Your request was submitted", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}`, inAppOnly: true });
     send(req, res, 201, { request: r });
   });
@@ -421,7 +451,7 @@ export function registerRequests(api, ctx) {
     const emp = req.query.get("employee");
     if (emp) { where.push("r.employee_id=?"); args.push(Number(emp)); }
     const kind = req.query.get("kind"); // permission = early/late/break; attendance = corrections and external tasks; leave = everything else
-    if (kind === "permission") where.push(`(r.type IN ${PERM_SQL} OR r.type='mission')`); // external work tasks sit with permissions too
+    if (kind === "permission") where.push(`(r.type IN ${PERM_SQL} OR r.type IN ('mission','trip'))`); // external work tasks sit with permissions too
     else if (kind === "attendance") where.push(`r.type IN ${ATT_SQL}`);
     else if (kind === "leave") where.push(`r.type NOT IN ${PERM_SQL} AND r.type NOT IN ${ATT_SQL}`);
     const items = db.prepare(`${withNames} ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY r.created_at DESC, r.id DESC LIMIT 500`).all(...args);
@@ -432,6 +462,8 @@ export function registerRequests(api, ctx) {
       if (!memo.has(k)) memo.set(k, monthUsage(db, it.employee_id, it.start_date.slice(0, 7), pa));
       it.usage = memo.get(k);
     }
+    // compensation: Accounts and the employee see only the final decision (never a proposed amount)
+    for (const it of items) if (it.details && (it.type === "trip" || it.type === "overtime")) it.details = sanitizeDetails(it.details, seesCompFull(sess, it, scope === "approvals"));
     send(req, res, 200, { items });
   });
 
@@ -455,7 +487,19 @@ export function registerRequests(api, ctx) {
     const ruled = isPermission(r.type) && r.allow_min !== null && r.allow_min !== undefined;
     const classes = isPermission(r.type) && (!ruled || r.over_min > 0) ? PERM_CLASSES : null;
     const usage = isPermission(r.type) && ruleOn(db, r.start_date) ? monthUsage(db, r.employee_id, r.start_date.slice(0, 7)) : null;
-    send(req, res, 200, { request: r, events, usage, suggestion: ruled && r.over_min > 0 && !r.hr_class ? "leave" : null, approver, altApprover, decider, files, sickPay, deducted, classes, canClassify: !!classes && r.status === "approved" && can(req.sess, "employee.edit") && !(req.sess.employee && req.sess.employee.id === r.employee_id), needsProof: !!TYPES[r.type].proof && !files.length,
+    const canDecideNow = r.status === "pending" && mayDecide(db, req.sess, r, ctx.today());
+    let comp = null;
+    if (r.type === "trip" || r.type === "overtime") {
+      const x = JSON.parse(r.details || "{}");
+      if (x.comp) {
+        const full = seesCompFull(req.sess, r, canDecideNow);
+        comp = { actor: compActor(db, req.sess, r, x), suggested: x.comp.needed ? suggestedLeave(r, x) : null, full };
+        // the names of whoever chose or decided (shown with each step)
+        if (full) { const ids = new Set([...(x.comp.steps || []), ...(x.comp.log || [])].map((s) => s.by).filter(Boolean)); comp.people = Object.fromEntries([...ids].map((id) => [id, person(id)])); }
+        r.details = sanitizeDetails(r.details, full);
+      }
+    }
+    send(req, res, 200, { request: r, events, usage, comp, suggestion: ruled && r.over_min > 0 && !r.hr_class ? "leave" : null, approver, altApprover, decider, files, sickPay, deducted, classes, canClassify: !!classes && r.status === "approved" && can(req.sess, "employee.edit") && !(req.sess.employee && req.sess.employee.id === r.employee_id), needsProof: !!TYPES[r.type].proof && !files.length,
       canDecide: r.status === "pending" && mayDecide(db, req.sess, r, ctx.today()), canPostpone: r.status === "pending" && r.type === "annual" && mayDecide(db, req.sess, r, ctx.today()) });
   });
 
@@ -488,6 +532,12 @@ export function registerRequests(api, ctx) {
         if (action === "approve") {
           if (TYPES[r.type].proof && !db.prepare("SELECT 1 FROM files WHERE request_id=?").get(r.id))
             throw err(409, "proof_required", "Attach the supporting document (e.g. medical certificate) before approval");
+          // compensation (extra time, a trip's rest days / holidays): the approver's choice is kept with this step
+          if (r.type === "trip" || r.type === "overtime") {
+            const dd = JSON.parse(r.details || "{}");
+            const choice = dd.comp && dd.comp.needed ? readChoice(dd.comp, body.comp) : null;
+            if (choice) { recordStep(dd, choice, sess, r); db.prepare("UPDATE leave_requests SET details=? WHERE id=?").run(JSON.stringify(dd), r.id); r.details = JSON.stringify(dd); }
+          }
           const final = ["admin", ...TOP].includes(sess.user.role); // Admin, the CEO and the Chairman decide for good
           // the balance is checked at every step, so a manager isn't asked to pass on what can't be granted
           if (TYPES[r.type].effect === "deduct") {
@@ -510,7 +560,7 @@ export function registerRequests(api, ctx) {
           // one approving is already HR, or there is no other HR account.
           const owner = ownerUser(db, r.employee_id);
           const otherHr = hrUsers(db).filter((id) => id !== owner && id !== sess.user.id);
-          if (!final && needsHrStep(r.type) && !["hr_final", "ceo_final"].includes(r.route_reason) && sess.user.role !== "hr" && otherHr.length) {
+          if (!final && (needsHrStep(r.type) || r.type === "trip") && !["hr_final", "ceo_final"].includes(r.route_reason) && sess.user.role !== "hr" && otherHr.length) {
             db.prepare("UPDATE leave_requests SET approver_user_id=NULL, route_reason='hr_final', first_approved_by=?, first_approved_at=?, decision_comment=coalesce(?,decision_comment) WHERE id=?")
               .run(sess.user.id, nowIso(), comment || null, r.id);
             event(db, r.id, "approved_to_hr", sess.user.id, comment);
@@ -521,7 +571,8 @@ export function registerRequests(api, ctx) {
           // an exception to the normal policy (Settings › Top management): it then goes to the CEO for the final word
           const ceoEmp = getSetting(db, "managers_approver_employee_id", null);
           const ceoUser = ceoEmp && (db.prepare("SELECT id FROM users WHERE employee_id=? AND active=1").get(ceoEmp) || {}).id;
-          if (getSetting(db, "ceo_final_types", ["unpaid"]).includes(r.type) && r.route_reason !== "ceo_final" && ceoUser && ceoUser !== sess.user.id
+          const tripCeo = r.type === "trip" && !!(JSON.parse(r.details || "{}").rules || {}).ceo; // a trip outside Oman (Settings): the CEO last
+          if ((getSetting(db, "ceo_final_types", ["unpaid"]).includes(r.type) || tripCeo) && r.route_reason !== "ceo_final" && ceoUser && ceoUser !== sess.user.id
             && r.employee_id !== ceoEmp && !final) {
             db.prepare("UPDATE leave_requests SET approver_user_id=?, route_reason='ceo_final', first_approved_by=coalesce(first_approved_by,?), first_approved_at=coalesce(first_approved_at,?), decision_comment=coalesce(?,decision_comment) WHERE id=?")
               .run(ceoUser, sess.user.id, nowIso(), comment || null, r.id);
@@ -548,7 +599,8 @@ export function registerRequests(api, ctx) {
       } else { // cancel
         if (r.status === "pending") { if (!(isOwner || can(sess, "employee.edit") || sess.user.role === "admin")) throw forbidden(); }
         else if (r.status === "approved") {
-          if (!(sess.user.role === "admin" || [r.approver_user_id, r.decided_by, r.first_approved_by].includes(sess.user.id))) throw forbidden();
+          const tripBefore = r.type === "trip" && r.start_date > ctx.today() && (isOwner || can(sess, "employee.edit")); // a trip not yet started
+          if (!(tripBefore || sess.user.role === "admin" || [r.approver_user_id, r.decided_by, r.first_approved_by].includes(sess.user.id))) throw forbidden();
           reverseRequest(db, emp, r.id, ctx.today(), sess.user.id, "Cancelled");
         } else throw err(409, "not_cancellable", "This request cannot be cancelled");
       }
@@ -562,18 +614,34 @@ export function registerRequests(api, ctx) {
         if (!d.days) d.days = daysBetweenInclusive(r.start_date, r.end_date);
         db.prepare("UPDATE leave_requests SET details=? WHERE id=?").run(JSON.stringify(d), r.id);
       }
+      // a business trip approved: its allowance at today's rates, its check-ins accepted; extra time / trip: compensation
+      let compNext = null;
+      if (status === "approved" && (r.type === "trip" || r.type === "overtime")) {
+        let dd = JSON.parse(getReq(db, r.id).details || "{}");
+        if (r.type === "trip") dd = tripAllowance(db, { ...dd, days_outside: dd.days, rates: undefined });
+        const o = compOnApproved(db, getReq(db, r.id), dd, emp, sess.user.id, ctx.today());
+        compNext = o.next;
+        db.prepare("UPDATE leave_requests SET details=? WHERE id=?").run(JSON.stringify(o.d), r.id);
+        if (r.type === "trip") acceptTripCheckins(db, getReq(db, r.id), sess.user.id);
+      }
+      if (r.type === "trip" && ["rejected", "cancelled", "returned"].includes(status)) releaseTripCheckins(db, r);
       // the monthly permission allowance: within / over for the month again (approved, or an approved one cancelled)
       if (isPermission(r.type) && (status === "approved" || r.status === "approved")) reallocate(db, emp, r.start_date, { by: sess.user.id, today: ctx.today() });
       event(db, r.id, status, sess.user.id, comment);
       const after = getReq(db, r.id);
       audit(db, sess.user.id, `request.${action}`, "request", r.id, r, after);
-      return { r: after, emp };
+      return { r: after, emp, compNext };
     });
     const { r, emp } = out;
     const d = describe(r, emp);
     if (out.toManager) { // approved by the department head, now with the manager
       notify(ctx, out.toManager, { action: true, title_ar: "طلب وافق عليه رئيس القسم — بانتظار موافقتك", title_en: "Approved by the department head — awaiting your approval", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
       notify(ctx, [ownerUser(db, r.employee_id)].filter((id) => id && id !== sess.user.id), { title_ar: "وافق رئيس القسم على طلبك — بانتظار موافقة المدير", title_en: "Your department head approved — now with your manager", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+      return send(req, res, 200, { request: r });
+    }
+    if (out.toHr && r.type === "trip") { // a business trip approved by the manager, now with HR
+      notify(ctx, hrTeam(db, { except: [ownerUser(db, r.employee_id), sess.user.id] }), { action: true, title_ar: "رحلة عمل وافق عليها المدير — بانتظار الموارد البشرية", title_en: "Business trip approved by the manager — waiting for HR", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
+      notify(ctx, [ownerUser(db, r.employee_id)].filter((id) => id && id !== sess.user.id), { title_ar: "وافق مديرك على رحلة العمل — بانتظار الموارد البشرية", title_en: "Your manager approved the trip — now with HR", body_ar: d.ar, body_en: d.en, link: `#/leave/${r.id}` });
       return send(req, res, 200, { request: r });
     }
     if (out.toHr) { // approved by the manager, now with HR
@@ -596,6 +664,7 @@ export function registerRequests(api, ctx) {
     notify(ctx, to, { title_ar: T[0], title_en: T[1], body_ar: d.ar + extra.ar, body_en: d.en + extra.en, link: `#/leave/${r.id}` });
     // approved within the reminder window (or on the day): the manager and department head are reminded now
     if (r.status === "approved") { try { runLeaveReminders(ctx, ctx.today(), r.id); } catch (e) { console.error("leave reminder failed", e.message); } }
+    if (out.compNext) compNotify(ctx, r, emp, JSON.parse(r.details || "{}"), out.compNext, sess.user.id, describe);
     // the manager's decision is final: HR isn't notified (it shows in the requests log and the calendar)
     send(req, res, 200, { request: r });
   }
@@ -606,16 +675,19 @@ export function registerRequests(api, ctx) {
     const month = /^\d{4}-\d{2}$/.test(req.query.get("month") || "") ? req.query.get("month") : ctx.today().slice(0, 7);
     const rows = db.prepare(`SELECT r.*, e.emp_no, e.name_ar, e.name_en, d.name_ar dept_ar, d.name_en dept_en FROM leave_requests r
       JOIN employees e ON e.id=r.employee_id LEFT JOIN departments d ON d.id=e.department_id
-      WHERE r.type='mission' AND r.status='approved' AND substr(r.end_date,1,7)=? ORDER BY e.name_ar, r.start_date`).all(month).map((r) => {
+      WHERE r.type IN ('mission','trip') AND r.status='approved' AND substr(r.end_date,1,7)=? ORDER BY e.name_ar, r.start_date`).all(month).map((r) => {
       const x = JSON.parse(r.details || "{}");
-      return { id: r.id, employee: { id: r.employee_id, emp_no: r.emp_no, name_ar: r.name_ar, name_en: r.name_en, dept_ar: r.dept_ar, dept_en: r.dept_en },
+      if (r.type === "trip") return { id: r.id, type: "trip", employee: { id: r.employee_id, emp_no: r.emp_no, name_ar: r.name_ar, name_en: r.name_en, dept_ar: r.dept_ar, dept_en: r.dept_en },
+        start_date: r.start_date, end_date: r.end_date, time: null, end_time: null, place: `${x.city || ""}, ${x.country || ""}`, days: x.days || daysBetweenInclusive(r.start_date, r.end_date),
+        outside_muscat: true, outside_oman: !!x.outside_oman, days_outside: x.days_outside ?? x.days ?? 0, nights: x.nights || 0, rates: x.rates || null, allowance: Number(x.allowance || 0), note: x.allowance_note || null };
+      return { id: r.id, type: "mission", employee: { id: r.employee_id, emp_no: r.emp_no, name_ar: r.name_ar, name_en: r.name_en, dept_ar: r.dept_ar, dept_en: r.dept_en },
         start_date: r.start_date, end_date: r.end_date, time: r.early_time, end_time: r.end_time, place: x.place || "", days: x.days || daysBetweenInclusive(r.start_date, r.end_date),
         outside_muscat: !!x.outside_muscat, days_outside: x.days_outside || 0, nights: x.nights || 0, rates: x.rates || null, allowance: Number(x.allowance || 0), note: x.allowance_note || null };
     });
     const total = Math.round(rows.reduce((a, x) => a + x.allowance, 0) * 1000) / 1000;
     if (req.query.get("format") === "csv") {
       const lines = [["Employee ID", "Name (Arabic)", "Name (English)", "Department", "From", "To", "Hours", "Place", "Days", "Outside Muscat", "Days outside Muscat", "Nights", "Day rate", "Night rate", "Allowance (OMR)", "HR note"].join(",")];
-      for (const x of rows) lines.push([x.employee.emp_no, x.employee.name_ar, x.employee.name_en, x.employee.dept_en || x.employee.dept_ar || "", x.start_date, x.end_date, `${x.time}-${x.end_time}`, x.place, x.days,
+      for (const x of rows) lines.push([x.employee.emp_no, x.employee.name_ar, x.employee.name_en, x.employee.dept_en || x.employee.dept_ar || "", x.start_date, x.end_date, x.type === "trip" ? "Business trip" : `${x.time}-${x.end_time}`, x.place, x.days,
         x.outside_muscat ? "Yes" : "No", x.days_outside, x.nights, x.rates ? x.rates.day : "", x.rates ? x.rates.night : "", x.allowance.toFixed(3), x.note || ""].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
       lines.push("", `"Total","","","","","","","","","","","","","","${total.toFixed(3)}",""`);
       return sendRaw(req, res, 200, Buffer.from("\ufeff" + lines.join("\r\n"), "utf8"), "text/csv; charset=utf-8",
@@ -628,7 +700,7 @@ export function registerRequests(api, ctx) {
   api.post("/api/requests/:id/allowance", async (req, res) => {
     if (!["hr", "admin"].includes(req.sess.user.role)) throw forbidden();
     const r = getReq(db, req.params.id);
-    if (!r || r.type !== "mission") throw new HttpError(404, "not_found", "Task not found");
+    if (!r || !["mission", "trip"].includes(r.type)) throw new HttpError(404, "not_found", "Task not found");
     const b = await readJson(req);
     const note = String(b.note || "").trim().slice(0, 500);
     if (!note) throw err(400, "invalid", "Please give a reason", "note");
@@ -638,7 +710,8 @@ export function registerRequests(api, ctx) {
     if ("outside_muscat" in b) next.outside_muscat = !!b.outside_muscat;
     if ("days_outside" in b) next.days_outside = int(b.days_outside, days, "days_outside");
     if ("nights" in b) next.nights = int(b.nights, days, "nights");
-    let d = r.status === "approved" ? missionAllowance(db, { ...next, rates: undefined }) : next;
+    if (r.type === "trip") next.outside_muscat = true;
+    let d = r.status === "approved" ? (r.type === "trip" ? tripAllowance(db, { ...next, rates: undefined, amount_set: false }) : missionAllowance(db, { ...next, rates: undefined })) : next;
     if (r.status === "approved" && cur.rates) { // keep the rates it was approved at
       d.rates = cur.rates; d.allowance = Math.round(((d.days_outside || 0) * cur.rates.day + (d.nights || 0) * cur.rates.night) * 1000) / 1000;
     }
@@ -778,7 +851,19 @@ export function registerRequests(api, ctx) {
     if (r0.status !== "returned") throw err(409, "not_returned", "Only a returned request can be sent again");
     const emp = getEmployee(db, r0.employee_id);
     const r = tx(db, () => {
-      const v = validateRequest(db, emp, { ...body, type: r0.type }, ctx.today());
+      // extra time is filed from the check-out: sent again with the same times (or a new end) and the employee's preference
+      const v = r0.type === "overtime" ? overtimeAgain(r0, body) : validateRequest(db, emp, { ...body, type: r0.type, _exclude: r0.id }, ctx.today());
+      // extra time / a trip: what the employee asked before, each approver's choice and the log stay on the request
+      const old = JSON.parse(r0.details || "{}");
+      if (old.comp) {
+        const nd = v.details ? JSON.parse(v.details) : { ...old };
+        const hist = [...(old.comp.log || []), ...(old.comp.steps || []).map((x) => ({ action: "step", ...x })), { action: "resubmitted", at: nowIso(), by: sess.user.id }];
+        nd.comp = { ...(nd.comp || old.comp), rules: old.comp.rules, steps: [], stage: (nd.comp || old.comp).needed ? "request" : "none", final: null, log: hist };
+        if (!nd.comp.pref && old.comp.pref) nd.comp.pref = old.comp.pref;
+        if (r0.type === "overtime" && body.preference) { const p = body.preference, choice = typeof p === "string" ? p : p.choice; if (["leave", "pay", "any"].includes(choice) && (choice === "any" || nd.comp.rules.options[choice])) nd.comp.pref = { choice, comment: String(p.comment || "").trim().slice(0, 500) || null, at: nowIso() }; }
+        if (r0.type === "trip" && old.rules) nd.rules = old.rules; // the rules it was first sent under
+        v.details = JSON.stringify(nd);
+      }
       const route = routeFor(db, emp, ctx.today());
       db.prepare(`UPDATE leave_requests SET start_date=?, end_date=?, early_time=?, minutes=?, reason=?, relation=?, event_date=?, comp_choice=?, end_time=?, details=?,
           status='pending', approver_user_id=?, alt_approver_user_id=?, route_reason=?, decided_by=NULL, decided_at=NULL, first_approved_by=NULL, first_approved_at=NULL WHERE id=?`)
