@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · 40f4bb4 (contract-pictures-full, sign-page-null)
+- EN: Signed contracts show the drawn signatures, the company stamp and the QR code at full size (they were cut to one line of text); the contract is a few pages longer. The candidate's signing page no longer shows "null" after the hidden e-mail.
+- AR: تظهر في العقود الموقّعة التوقيعات المرسومة وختم الشركة ورمز QR بحجمها الكامل (كانت تُقص بارتفاع سطر واحد)، فيزيد العقد بضع صفحات. ولم تعد كلمة «null» تظهر بعد البريد المخفي في صفحة توقيع المرشح.
+- Rule: A paragraph that holds a picture in the contract template always takes the picture's height. Contracts locked before this keep their PDF until it is rebuilt when the MoL contract is linked.
+- HR 2.0 phase: 2 (contracts).
+- Migrate: nothing; the stored locked PDFs stay as they are.
+
 ## 2026-12-14 · 9e0c016 (recruitment-guide)
 - EN: A new in-portal guide "Recruitment & contracts guide" (User guides) walks the whole recruitment path in 8 steps, from the vacancy and its link to activation and the MoL contract, with the messages sent at each step. HR and Admin see all of it; the CEO and the Chairman see only the approving and signing part. Searchable, downloadable as PDF; the HR guide points to it. Text only (no screenshots in the public repo).
 - AR: دليل جديد داخل البوابة «دليل التوظيف وعقود العمل» (دليل الاستخدام) يشرح مسار التوظيف كاملاً في 8 خطوات، من الوظيفة الشاغرة ورابطها إلى التفعيل وعقد الوزارة، مع الرسائل التي تُرسل في كل خطوة. تراه الموارد البشرية ومدير النظام كاملاً، ويرى الرئيس التنفيذي ورئيس مجلس الإدارة جزء الاعتماد والتوقيع فقط. يمكن البحث فيه وتنزيله PDF، ويشير إليه دليل الموارد البشرية. نص فقط بلا صور.
