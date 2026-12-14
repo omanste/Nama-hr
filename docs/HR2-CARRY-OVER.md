@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · 7e96923 (ios-bottom-bar)
+- EN: On the iPhone (home-screen app), the bottom bar no longer stays raised in the middle of the screen after the keyboard closes or when coming back to the app.
+- AR: على الآيفون (التطبيق من الشاشة الرئيسية) لم يعد الشريط السفلي يبقى مرتفعاً في وسط الشاشة بعد إغلاق لوحة المفاتيح أو عند الرجوع إلى التطبيق.
+- Rule: On phones the bottom bar is always pinned to the bottom of the screen; on iOS the portal re-places fixed parts after typing and when the app comes back.
+- HR 2.0 phase: 1 (foundation — app shell on phones).
+- Migrate: nothing (front-end behaviour only).
+
 ## 2026-12-14 · c78e5b7 (deputy-optional)
 - EN: A manager (or the CEO, or the managers' approver) asking for annual, emergency or Umrah leave may pick a deputy or choose "No deputy"; it is no longer required. With no deputy, requests stay with them. A deputy can still be set later from Approvals › Cover while I'm away.
 - AR: يستطيع المدير (أو الرئيس التنفيذي أو معتمد المديرين) عند طلب إجازة سنوية أو طارئة أو عمرة اختيار نائب أو «بدون نائب»؛ لم يعد النائب إلزامياً. وبدون نائب تبقى الطلبات لديه. ويمكن تعيين نائب لاحقاً من «الموافقات» ← «النائب أثناء غيابي».
