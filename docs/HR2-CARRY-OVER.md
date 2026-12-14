@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · c948ad8 (contracts: Arabic date order)
+- EN: Arabic dates in the contract's Arabic column read «3 يناير 2027» (day, month, year), like the English, instead of «يناير 2027 3»; the same for other Arabic values with numbers.
+- AR: التواريخ العربية في العمود العربي من العقد تظهر «3 يناير 2027» (اليوم ثم الشهر ثم السنة) مثل الإنجليزي، بدلاً من «يناير 2027 3»، وكذلك باقي القيم العربية التي فيها أرقام.
+- Rule: A field marked for the Arabic side (U+2066 before the placeholder) keeps numbers and English left to right; an Arabic value inside it is wrapped right to left (U+2067 … U+2069). Templates keep the U+2066 mark.
+- HR 2.0 phase: 2 (employees & organisation — contracts)
+- Migrate: nothing (rendering only; locked contracts get it when their final PDF is made again).
+
 ## 2026-12-14 · 74c40f8 (ID reader: family name cut to one letter)
 - EN: When the electronic ID copy's coded line ends at a one-letter family name ("AL<H"), the reader takes the full name from the card's printed English name, which wraps onto a second line ("… HAMED AL" / "HARTHY").
 - AR: حين ينتهي السطر المرمّز في النسخة الإلكترونية للبطاقة بحرف واحد من اسم العائلة («AL<H»)، يأخذ القارئ الاسم كاملاً من الاسم الإنجليزي المطبوع على البطاقة الذي يمتد إلى سطر ثانٍ («… HAMED AL» / «HARTHY»).
