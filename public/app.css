@@ -1420,6 +1420,26 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 .ap-privacy{font-size:13px;line-height:1.7;white-space:pre-line}
 .ap-captcha{min-height:78px;overflow-x:auto}
 .ap-done{text-align:center;padding:12px 0}.ap-done-icon{font-size:44px}.ap-ref{font-size:18px}.ap-ref b{letter-spacing:.04em}
+/* الوظائف · Careers (#/careers, public): a green band with the logo, then the job cards */
+.cr-wrap{min-height:100vh;min-height:100dvh;background:var(--bg)}
+.cr-head{background:linear-gradient(160deg,var(--head) 0%,#0e302c 100%);color:#fff;padding:14px 16px 26px}
+.cr-head-in{max-width:960px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cr-brand{display:flex;align-items:center;gap:12px;min-width:0}.cr-logo{height:56px;width:auto;max-width:180px;object-fit:contain;background:#fff;border-radius:10px;padding:4px}
+.cr-logo.cr-logo-mark{background:none;padding:0}
+.cr-main{width:100%;box-sizing:border-box}
+.cr-company{color:var(--head-gold);font-family:var(--font-display);font-size:16px}.cr-phone{font-size:13px;opacity:.9}.cr-phone a{color:#fff}
+.cr-head .btn{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
+.cr-hero{display:block;margin-top:18px}.cr-hero h1{margin:0;font-size:28px;font-family:var(--font-display)}.cr-hero p{margin:6px 0 0;opacity:.9}
+.cr-main{max-width:992px;margin:-14px auto 0;padding:0 16px 40px}
+.cr-tools{display:flex;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.cr-tools input{flex:1 1 220px}.cr-tools select{flex:0 1 220px}
+.cr-count{margin:12px 2px 8px}
+.cr-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.cr-card{display:flex;flex-direction:column;gap:8px;border-top:3px solid var(--head-gold)}.cr-card h2{font-size:18px;margin:0}
+.cr-meta{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:14px}
+.cr-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px}.cr-actions .btn.primary{flex:1 1 100%;text-align:center}
+.cr-empty{text-align:center;padding:30px 16px;margin-top:20px}.cr-empty-icon{font-size:40px}
+.cr-nomatch{grid-column:1/-1;text-align:center;padding:20px}
 /* Business trips & compensation */
 .ci-group .ci-entry{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px dashed var(--line)}
 .ci-group .ci-entry:first-of-type{border-top:0}

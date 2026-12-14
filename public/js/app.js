@@ -77,6 +77,7 @@ const ROUTES = [
   ["/contract-sign/:id", "contract-sign"],
   ["/sign/:token", "contract-sign", { bare: true, public: true, candidate: true }],
   ["/apply/:token", "apply", { bare: true, public: true }], // a vacancy's public application link
+  ["/careers", "careers", { bare: true, public: true }], // الوظائف · Careers: every open vacancy (on/off in Settings › Recruitment)
 ].map(([pattern, page, opts = {}]) => {
   const keys = [];
   const re = new RegExp("^" + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return "([^/]+)"; }) + "$");

@@ -2,7 +2,8 @@
 // number needed, the description and the qualifications in Arabic and English (auto-translated; HR confirms), the closing
 // date and the status (draft · open · closed). Each vacancy shows its applicants by stage; an open one has a public
 // application link and a QR code (copy / download) for social media, the website and posters. It closes by itself when
-// the number needed is hired or the closing date has passed; HR can reopen it.
+// the number needed is hired or the closing date has passed; HR can reopen it. At the top: the careers page's one fixed
+// link and QR code (copy / download), when the page is on (Settings › Recruitment).
 import { jobPicker } from "./job-titles.js";
 import { api } from "./api.js";
 import { t, nm } from "./i18n.js";
@@ -21,6 +22,7 @@ export async function vacanciesTab(body) {
     h("div", { class: "row", style: { flexWrap: "wrap", gap: "8px" } }, h("h2", { class: "grow" }, t("rc_tab_vacancies"), " ", h("span", { class: "badge b-muted" }, num(d.items.length))),
       h("button", { class: "btn primary", type: "button", "data-act": "new-vacancy", onclick: () => vacancyDialog(null, ctx) }, "➕ ", t("rc_vac_new"))),
     h("p", { class: "sub" }, t("rc_vac_hint")),
+    d.careers ? careersBox(d.careers) : null,
     d.unlinked ? h("p", { class: "sub", "data-unlinked": d.unlinked }, t("rc_vac_unlinked", { n: num(d.unlinked) }), " ",
       h("a", { href: "#/recruitment?tab=candidates&vacancy=none" }, t("rc_vac_see_unlinked"), " ›")) : null,
     d.items.length ? h("div", { class: "vac-list" }, d.items.map((v) => vacancyCard(v, ctx))) : empty(t("rc_vac_none_yet"))));
@@ -52,8 +54,15 @@ function vacancyCard(v, ctx) {
       h("button", { class: "btn small", type: "button", "data-act": "edit", onclick: () => vacancyDialog(v, ctx) }, "✏️ ", t("edit"))));
 }
 
+/** The careers page: one fixed link and its QR code (copy, download, open). */
+function careersBox(c) {
+  if (!c.on) return h("div", { class: "note", "data-careers-box": "off" }, "🌐 ", t("rc_careers_off"));
+  return h("div", { "data-careers-box": "on" }, h("h3", { style: { margin: "10px 0 0" } }, "🌐 ", t("rc_careers")), h("p", { class: "sub", style: { margin: "2px 0 0" } }, t("rc_careers_hint")),
+    linkBox({ id: "careers", link: c.link, title_en: "careers" }, "/api/recruitment/careers-qr.png"));
+}
+
 /** The public link and its QR code: copy, download, open. */
-function linkBox(v) {
+function linkBox(v, qrUrl = `/api/vacancies/${v.id}/qr.png`) {
   const input = h("input", { value: v.link, readonly: true, dir: "ltr", "aria-label": t("rc_vac_link"), onfocus: (e) => e.target.select() });
   const copy = async () => {
     try { await navigator.clipboard.writeText(v.link); toast(t("rc_vac_copied")); }
@@ -61,7 +70,7 @@ function linkBox(v) {
   };
   const qr = async () => {
     try {
-      const r = await fetch(`/api/vacancies/${v.id}/qr.png`, { credentials: "same-origin" });
+      const r = await fetch(qrUrl, { credentials: "same-origin" });
       if (!r.ok) throw new Error();
       const url = URL.createObjectURL(await r.blob());
       const a = h("a", { href: url, download: `${(v.title_en || "vacancy").replace(/[^\w-]+/g, "-").toLowerCase()}-qr.png` });
@@ -70,7 +79,7 @@ function linkBox(v) {
   };
   return h("div", { class: "vac-link", "data-link": "" },
     h("div", { class: "vac-link-row" },
-      h("img", { class: "vac-qr", src: `/api/vacancies/${v.id}/qr.png`, alt: t("rc_vac_qr"), width: 96, height: 96, loading: "lazy" }),
+      h("img", { class: "vac-qr", src: qrUrl, alt: t("rc_vac_qr"), width: 96, height: 96, loading: "lazy" }),
       h("div", { class: "grow" }, h("label", { class: "sub" }, "🔗 ", t("rc_vac_link")), input,
         h("div", { class: "row", style: { gap: "6px", flexWrap: "wrap", marginTop: "6px" } },
           h("button", { class: "btn small", type: "button", "data-act": "copy-link", onclick: copy }, "📋 ", t("rc_vac_copy")),

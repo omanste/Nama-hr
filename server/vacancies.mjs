@@ -8,7 +8,10 @@
  *    uploads the CV and the civil ID or passport (read automatically; the applicant checks it), answers the questions and
  *    accepts the privacy notice. Protected by reCAPTCHA (keys in Settings › Recruitment, never in the repository), limits
  *    per IP and per mobile, file type and size limits and a duplicate check. Nothing about other applicants or the
- *    company's internal data is shown. The application arrives as a new candidate (source «Public link») and HR is told. */
+ *    company's internal data is shown. The application arrives as a new candidate (source «Public link») and HR is told.
+ *  - Public: the careers page (/#/careers, one fixed link and QR code, on/off in Settings › Recruitment) lists every vacancy
+ *    still taking applications, newest first — title, department, closing date, number needed and the link to apply. Nothing
+ *    internal: no applicant counts, names, salaries or notes. Applying goes through the application page above. */
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
 import { tx, nowIso } from "./db.mjs";
@@ -20,7 +23,7 @@ import { cleanEmail, EMAIL_RE } from "./employees.mjs";
 import { unseal } from "./ai.mjs";
 import { defaultCompany } from "./companies.mjs";
 import { ipOf } from "./auth.mjs";
-import { recSettings, needHr, storeRecFile, removeRecFile, STATUSES } from "./recruitment.mjs";
+import { recSettings, needHr, storeRecFile, removeRecFile, readRecFile, STATUSES } from "./recruitment.mjs";
 
 const QR = createRequire(import.meta.url)("qrcode");
 export const V_STATUSES = ["draft", "open", "closed"];
@@ -30,6 +33,7 @@ const parse = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) && !Number.isNaN(Date.parse(v));
 const origin = (ctx, req) => (ctx.env.PUBLIC_URL || `${String(req.headers["x-forwarded-proto"] || "http").split(",")[0]}://${req.headers.host}`).replace(/\/$/, "");
 export const applyLink = (ctx, req, v) => (v.token ? `${origin(ctx, req)}/#/apply/${v.token}` : null);
+export const careersLink = (ctx, req) => `${origin(ctx, req)}/#/careers`;
 
 // files the applicant may upload: the CV (PDF, Word or a photo) and the civil ID / passport (PDF or a photo), 10 MB each
 const IMG = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
@@ -132,7 +136,7 @@ export function registerVacancies(api, ctx) {
     needHr(req.sess);
     closeDue(ctx);
     const rows = db.prepare("SELECT * FROM rec_vacancies ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END, closes_on, id DESC").all();
-    send(req, res, 200, { items: rows.map((v) => view(req, v)), unlinked: db.prepare("SELECT COUNT(*) n FROM rec_candidates WHERE vacancy_id IS NULL").get().n, stages: STATUSES });
+    send(req, res, 200, { items: rows.map((v) => view(req, v)), careers: { on: recSettings(db).careers.on, link: careersLink(ctx, req) }, unlinked: db.prepare("SELECT COUNT(*) n FROM rec_candidates WHERE vacancy_id IS NULL").get().n, stages: STATUSES });
   });
   api.get("/api/vacancies/:id", (req, res) => {
     needHr(req.sess);
@@ -181,6 +185,35 @@ export function registerVacancies(api, ctx) {
     if (v.status !== "open" || !v.token) throw new HttpError(409, "not_open", "Open the vacancy to get its link");
     const png = await QR.toBuffer(applyLink(ctx, req, v), { type: "png", margin: 2, width: 720, errorCorrectionLevel: "M" });
     sendRaw(req, res, 200, png, "image/png", { "Content-Disposition": `attachment; filename="vacancy-${v.id}-qr.png"`, "Cache-Control": "private, no-store" });
+  });
+
+  /** The careers page's QR code (PNG): one fixed link for social media, the company website and posters. */
+  api.get("/api/recruitment/careers-qr.png", async (req, res) => {
+    needHr(req.sess);
+    const png = await QR.toBuffer(careersLink(ctx, req), { type: "png", margin: 2, width: 720, errorCorrectionLevel: "M" });
+    sendRaw(req, res, 200, png, "image/png", { "Content-Disposition": 'attachment; filename="careers-qr.png"', "Cache-Control": "private, no-store" });
+  });
+
+  // ---------- public: the careers page (no login) ----------
+  const careersOff = () => new HttpError(404, "careers_off", "The careers page is not available");
+  api.get("/api/careers", (req, res) => {
+    if (overLimit(`careers:${ipOf(req)}`, 120, 60e3)) throw tooMany();
+    const co = defaultCompany(db) || {};
+    const company = { name_ar: co.name_ar || "", name_en: co.name_en || "", phone: co.phone || "", logo: !!co.logo_file_id };
+    if (!recSettings(db).careers.on) { send(req, res, 200, { on: false, company, items: [] }); return; }
+    closeDue(ctx);
+    const rows = db.prepare(`SELECT v.token, v.title_ar, v.title_en, v.closes_on, v.needed, d.name_ar dept_ar, d.name_en dept_en FROM rec_vacancies v
+      LEFT JOIN departments d ON d.id=v.department_id WHERE v.status='open' AND v.token IS NOT NULL AND (v.closes_on IS NULL OR v.closes_on >= ?)
+      ORDER BY v.created_at DESC, v.id DESC`).all(ctx.today());
+    // only what a visitor needs: no ids, no applicant counts, no salaries, no notes
+    send(req, res, 200, { on: true, company, items: rows.map((v) => ({ token: v.token, title_ar: v.title_ar, title_en: v.title_en, dept_ar: v.dept_ar || null, dept_en: v.dept_en || null, closes_on: v.closes_on, needed: v.needed })) });
+  });
+  /** The company logo (Settings › Companies) for the careers page; none → 404 and the page shows the Nama wordmark. */
+  api.get("/api/careers/logo", (req, res) => {
+    const co = defaultCompany(db) || {};
+    const buf = recSettings(db).careers.on && co.logo_file_id ? readRecFile(ctx, co.logo_file_id) : null;
+    if (!buf) throw careersOff();
+    sendRaw(req, res, 200, buf, "image/png", { "Cache-Control": "public, max-age=3600" });
   });
 
   // ---------- public: the application page (no login) ----------

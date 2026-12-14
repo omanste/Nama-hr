@@ -68,6 +68,7 @@ export const REC_DEFAULTS = {
   template_versions: [], // [{ file_id, version, sha256, uploaded_by, uploaded_at, approved_by, approved_at, status: pending|approved|retired }]
   places: [], // the interview places: [{ id, ar, en, maps, active, default }] (one default; maps: its Google Maps link)
   recaptcha: { site_key: "", secret: null }, // the public application form's reCAPTCHA (v2): the secret sealed, never in the repository
+  careers: { on: true }, // the public careers page (#/careers): every open vacancy, no sign-in
 };
 /** An interview place's text: «نماء HQ - المكتب الرئيسي · Nama HQ - Head office». */
 export const placeText = (p) => [p.ar, p.en].filter(Boolean).join(" · ");
@@ -75,7 +76,7 @@ export function recSettings(db) {
   const s = getSetting(db, "recruitment", {}) || {};
   return { ...REC_DEFAULTS, ...s, steps: { ...REC_DEFAULTS.steps, ...(s.steps || {}) },
     messages: { ...REC_DEFAULTS.messages, ...(s.messages || {}) }, translate: { ...REC_DEFAULTS.translate, ...(s.translate || {}) }, translate_contracts_confirm: true,
-    places: Array.isArray(s.places) ? s.places : [], recaptcha: { ...REC_DEFAULTS.recaptcha, ...(s.recaptcha || {}) } };
+    places: Array.isArray(s.places) ? s.places : [], recaptcha: { ...REC_DEFAULTS.recaptcha, ...(s.recaptcha || {}) }, careers: { ...REC_DEFAULTS.careers, ...(s.careers || {}) } };
 }
 /** The CEO and the Chairman who sign for a company (Settings › Companies; empty → those of Settings › Organisation). */
 export function signatories(db, key = null) {
@@ -812,6 +813,7 @@ export function registerRecruitment(api, ctx) {
       if (b.recaptcha.clear) { rc.site_key = ""; rc.secret = null; }
       next.recaptcha = rc;
     }
+    if (b.careers && typeof b.careers === "object") next.careers = { on: b.careers.on !== false };
     if (Array.isArray(b.glossary)) next.glossary = b.glossary.map((g) => ({ ar: str(g.ar, 120), en: str(g.en, 120) })).filter((g) => g.ar && g.en).slice(0, 300);
     tx(db, () => { setSetting(db, "recruitment", next); audit(db, req.sess.user.id, "settings.recruitment", "settings", null, null, Object.keys(b)); }); // (keys only: never the secret)
     send(req, res, 200, { ok: true });

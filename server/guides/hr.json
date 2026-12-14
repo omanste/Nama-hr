@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.47",
+ "version": "1.48",
  "updated": "2026-12-14",
- "hash": "330e5358da142102",
+ "hash": "8a6219cb714e6383",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "صفحة الوظائف: رابط واحد ورمز QR لكل الوظائف المفتوحة",
+   "en": "Careers page: one link and QR for every open vacancy"
+  },
   {
    "ar": "واتساب والبريد: بريد الموارد البشرية والقناة لكل رسالة وإرسال بالبريد",
    "en": "WhatsApp & E-mail: the HR mailbox, the channel for each message, Send by e-mail"
@@ -31,10 +35,6 @@
   {
    "ar": "رحلات العمل وقرارات التعويض",
    "en": "Business trips and compensation decisions"
-  },
-  {
-   "ar": "تغيير موعد المقابلة أو مكانها، ورسائل الإلغاء والاعتذار بلغة المرشح",
-   "en": "Change an interview's time or place; cancellation and rejection messages in the candidate's language"
   }
  ],
  "intro": [
@@ -1839,6 +1839,13 @@
        "text": {
         "ar": "لكل وظيفة مفتوحة «رابط التقديم» ورمز QR: «نسخ الرابط» و«تنزيل رمز QR» و«فتح الصفحة» — للنشر في وسائل التواصل وموقع الشركة والملصقات. المتقدّم يملأ بياناته بنفسه: الاسم، الهاتف، البريد، السيرة الذاتية، البطاقة المدنية أو الجواز (تُقرأ تلقائياً ويراجعها)، الأسئلة، ويوافق على إشعار الخصوصية.",
         "en": "Each open vacancy has an “Application link” and a QR code: “Copy link”, “Download QR” and “Open the page” — for social media, the company website and posters. The applicant fills in their own details: name, mobile, e-mail, CV, civil ID or passport (read automatically; they check it), the questions, and accepts the privacy notice."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "صفحة الوظائف «الوظائف · Careers»: رابط واحد ثابت ورمز QR في أعلى «التوظيف» ← «الوظائف الشاغرة» («نسخ الرابط» و«تنزيل رمز QR») يعرض كل وظيفة مفتوحة، الأحدث أولاً: المسمى والقسم وآخر موعد للتقديم والعدد المطلوب وزر «تقدّم الآن» (يفتح صفحة التقديم للوظيفة)، مع «نسخ الرابط» و«مشاركة عبر واتساب» لكل وظيفة. بلا تسجيل دخول، بالعربية أولاً والإنجليزية، وفيها بحث بالمسمى وتصفية بالقسم. لا تظهر المسودات ولا الوظائف المغلقة ولا أي بيانات داخلية. تشغيلها أو إيقافها من الإعدادات ← التوظيف ← «صفحة الوظائف العامة».",
+        "en": "The careers page “الوظائف · Careers”: one fixed link and QR code at the top of «Recruitment» › “Vacancies” (“Copy link”, “Download QR”) lists every open vacancy, newest first: title, department, closing date, number needed and “Apply” (opens that vacancy's application page), with “Copy link” and “Share on WhatsApp” on each. No sign-in, Arabic first and English, with search by title and a department filter. Drafts, closed vacancies and anything internal never show. Turn it on or off in Settings › Recruitment › “Public careers page”."
        }
       },
       {

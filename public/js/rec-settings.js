@@ -27,7 +27,7 @@ export function recruitmentTab() {
     try {
       const [S, T] = await Promise.all([api.get("/api/recruitment/settings"), api.get("/api/recruitment/template")]);
       box.replaceChildren(templateCard(T, S.admin), stepsCard(S.settings), placesCard(S.settings), viewersCard(S.settings), criteriaCard(S.settings), contractCard(S.settings),
-        messagesCard(S.settings), translateCard(S), recaptchaCard(S.settings));
+        messagesCard(S.settings), translateCard(S), careersCard(S.settings), recaptchaCard(S.settings));
     } catch (e) { box.replaceChildren(h("div", { class: "note bad" }, errText(e))); }
   })();
   return box;
@@ -125,6 +125,14 @@ function placesCard(s) {
     list.children.length ? null : h("p", { class: "sub", "data-no-places": "" }, t("rset_places_none")), list,
     h("button", { class: "btn small", type: "button", "data-act": "add-place", onclick: () => row({ active: true, default: !list.children.length }).querySelector("input").focus() }, "＋ ", t("rset_place_add")),
     err, saveRow(save)));
+}
+
+// the public careers page (#/careers): on by default
+function careersCard(s) {
+  const on = check("careers_on", !s.careers || s.careers.on !== false);
+  return markDirty(h("section", { class: "card", id: "rec-careers" }, h("h2", null, "🌐 ", t("rset_careers")), h("p", { class: "sub" }, t("rset_careers_hint")),
+    h("label", { class: "rset-check" }, on, h("span", null, h("b", null, t("rset_careers_on")))),
+    saveRow(() => put({ careers: { on: on.checked } }))));
 }
 
 // reCAPTCHA for the public application form: the keys are kept here (the secret encrypted, shown by its last characters),
