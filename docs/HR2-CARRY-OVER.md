@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · 9e0c016 (recruitment-guide)
+- EN: A new in-portal guide "Recruitment & contracts guide" (User guides) walks the whole recruitment path in 8 steps, from the vacancy and its link to activation and the MoL contract, with the messages sent at each step. HR and Admin see all of it; the CEO and the Chairman see only the approving and signing part. Searchable, downloadable as PDF; the HR guide points to it. Text only (no screenshots in the public repo).
+- AR: دليل جديد داخل البوابة «دليل التوظيف وعقود العمل» (دليل الاستخدام) يشرح مسار التوظيف كاملاً في 8 خطوات، من الوظيفة الشاغرة ورابطها إلى التفعيل وعقد الوزارة، مع الرسائل التي تُرسل في كل خطوة. تراه الموارد البشرية ومدير النظام كاملاً، ويرى الرئيس التنفيذي ورئيس مجلس الإدارة جزء الاعتماد والتوقيع فقط. يمكن البحث فيه وتنزيله PDF، ويشير إليه دليل الموارد البشرية. نص فقط بلا صور.
+- Rule: A guide part may list its readers (`roles`); a part without `roles` is for everyone who sees the guide. The recruitment guide is shown to HR, Admin, the CEO and the Chairman only.
+- HR 2.0 phase: 2 (recruitment — user guide).
+- Migrate: guide content `server/guides/recruitment.json` and the per-part `roles` rule; the guide version seen is kept in the setting `guide_versions`.
+
 ## 2026-12-14 · eef51b7 (careers-page)
 - EN: A public careers page "الوظائف · Careers" (/#/careers, no sign-in) lists every vacancy still taking applications, newest first — title, department, closing date, number needed — with "Apply" (the vacancy's existing application page), "Copy link" and "Share on WhatsApp", search by title and a department filter; logo, name and phone from Settings › Companies. Its one fixed link and QR code are in Recruitment › Vacancies. Settings › Recruitment has an on/off switch (default on).
 - AR: صفحة وظائف عامة "الوظائف · Careers" (/#/careers بلا تسجيل دخول) تعرض كل وظيفة ما زالت تستقبل الطلبات، الأحدث أولاً — المسمى والقسم وآخر موعد والعدد المطلوب — مع "تقدّم الآن" (صفحة التقديم الحالية للوظيفة) و"نسخ الرابط" و"مشاركة عبر واتساب"، وبحث بالمسمى وتصفية بالقسم؛ الشعار والاسم والهاتف من الإعدادات ← الشركات. رابطها الثابت ورمز QR في التوظيف ← الوظائف الشاغرة، ومفتاح تشغيل/إيقاف في الإعدادات ← التوظيف (مفعّل افتراضياً).
