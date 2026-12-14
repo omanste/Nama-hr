@@ -208,17 +208,24 @@ export function fullPrintedName(text, short) {
   // a long name wraps onto the next line ("AZZA HAMMAD HAMDOUN" / "ABDALLAH"): that line joins only when every word on it
   // is a known name (never the nationality or the job printed under it)
   const nameWord = (w) => isKnownName(w) || /^(AL|EL|BIN|BINT)$/i.test(w) || String(completeFamily(w) || "").toUpperCase() === w.toUpperCase();
-  const wrapped = (i) => {
+  // rest: the letters of the coded name the first line lacks ("H" of "AL<H" when the line ends "… HAMED AL") — a next line
+  // that goes on with them is the family name ("HARTHY"), even one not on the list
+  const wrapped = (i, rest = "") => {
     const nx = (lines.slice(i + 1).find((l) => l.trim()) || "");
     if (nx.includes("<") || /[a-z]/.test(nx.replace(/[^A-Za-z]/g, "").slice(1))) return [];
     const w = nx.replace(/[^A-Za-z' -]/g, " ").split(/\s+/).filter(Boolean);
+    if (rest && w.length >= 1 && w.length <= 2 && key(w.join("")).startsWith(rest) && key(w.join("")).length > rest.length) return w;
     return w.length >= 1 && w.length <= 3 && w.every(nameWord) && w.some((x) => x.length >= 3) ? w : [];
   };
+  const lastCoded = key(String(short).trim().split(/\s+/).at(-1) || "");
   for (const [i, line] of lines.entries()) {
     if (line.includes("<")) continue;
     const labelled = /^\s*(?:full\s*)?name\b/i.test(line);
     let ws = line.replace(/^\s*(?:full\s*)?name\s*[:\-.]?\s*/i, "").replace(/[^A-Za-z' -]/g, " ").split(/\s+/).filter(Boolean);
-    if (ws.length >= 2 && (key(ws.join("")).startsWith(k) || (labelled && key(ws[0]) === first))) ws = [...ws, ...wrapped(i)];
+    const lk = key(ws.join(""));
+    if (ws.length >= 2 && (lk.startsWith(k) || (labelled && key(ws[0]) === first))) ws = [...ws, ...wrapped(i)];
+    // the line holds the coded name but its cut last word: the rest of it is on the next line ("… HAMED AL" / "HARTHY")
+    else if (ws.length >= 2 && lk.length >= 6 && k.startsWith(lk) && k.length - lk.length <= lastCoded.length) ws = [...ws, ...wrapped(i, k.slice(lk.length))];
     const cand = ws.join(" ");
     if (ws.length < 2 || ws.length > 8) continue;
     // the same letters, longer (the line cut it short) — or the card's "Name" line with the same first name and more names

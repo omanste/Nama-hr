@@ -543,3 +543,12 @@ test("a card whose fourth name wraps onto a second line, and fillers misread as 
   assert.equal(fullPrintedName("NAME SALMA HAMMAD EXAMPLE |\nABDALLAH", "Salma Hammad Example"), "Salma Hammad Example Abdallah");
   assert.equal(fullPrintedName("SALMA HAMMAD EXAMPLE\nSUDANESE", "Salma Hammad Example"), null);
 });
+
+test("the coded line cuts the family name to one letter and the printed name wraps it (made-up name)", () => {
+  // "…<<AL<B" fills the coded line; the card prints "… SALIM AL" / "BEXAMPLE": the second line finishes the name
+  const back = "IDOMN12345678<4<<<<<<<<<<<<<<<\n9004034M2805128OMN<<<<<<<<<<<4\nSAMPLEONE<PERSONAL<SALIM<<AL<B";
+  assert.equal(fromTextLayer(`Light Vehicle\n\nSAMPLEONE PERSONAL SALIM AL\nBEXAMPLE\n\n${back}`).found.name_en, "Sampleone Personal Salim Al Bexample");
+  assert.equal(fullPrintedName("SAMPLEONE PERSONAL SALIM AL\nBEXAMPLE", "Sampleone Personal Salim Al B"), "Sampleone Personal Salim Al Bexample");
+  // a next line that doesn't go on with the cut letters is not part of the name
+  assert.equal(fullPrintedName("SAMPLEONE PERSONAL SALIM AL\nOMANI", "Sampleone Personal Salim Al B"), null);
+});

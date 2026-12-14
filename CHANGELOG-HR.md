@@ -121,6 +121,9 @@ are the dates of each change on dev.
 - [Profiles · Fix] Profile updates show "Experience before Nama" by name | تحديثات الملفات تعرض «الخبرة قبل نماء» باسمها
   In the profile updates HR verifies, a change to the years of experience before Nama showed the code "f_prior_exp_months" as the field name; it now reads "Experience before Nama" | في تحديثات الملفات التي تتحقق منها الموارد البشرية كان تعديل سنوات الخبرة قبل نماء يظهر باسم برمجي «f_prior_exp_months»؛ أصبح يظهر «الخبرة قبل نماء»
   key: prior-exp-label
+- [Profiles · Fix] ID reader: the full English name when the card cuts the family name to one letter | قارئ البطاقة: الاسم الإنجليزي كاملاً حين تقطع البطاقة اسم العائلة إلى حرف واحد
+  On the electronic ID copy, the coded line can end at "AL<H" while the card prints the name over two lines ("… HAMED AL" / "HARTHY"). The reader now joins the second line, so the English name reads "… Al Harthy" instead of "… Al H". | في النسخة الإلكترونية من البطاقة قد ينتهي السطر المرمّز عند «AL<H» بينما تطبع البطاقة الاسم على سطرين («… HAMED AL» / «HARTHY»). أصبح القارئ يضم السطر الثاني، فيظهر الاسم الإنجليزي «… Al Harthy» بدلاً من «… Al H».
+  key: id-name-wrap-cut
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»
