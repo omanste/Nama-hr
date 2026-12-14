@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · da6c474 (Labour Law N1–N8)
+- EN: Work done is always compensated (no "no compensation"; rest days in a trip always count; unused replacement leave is paid at expiry, with a reminder a week before). Shifts 10–5 / 10–6 now have a 1-hour break with the same end times; settings refuse more than 8 work hours, a day over 6 h without an hour's break, Ramadan over 6 h, and multipliers under ×1.25 / ×1.5. Under-18s: 6 work hours, no extra time or holiday work; no contract under 15. Terminating someone on maternity / nursing / sick leave needs the lawful reason (audited).
+- AR: العمل الذي تمّ يُعوَّض دائماً (لا «بلا تعويض»؛ أيام الراحة في الرحلة تُحتسب دائماً؛ الإجازة البديلة غير المستخدمة تُصرف أجراً عند انتهائها مع تذكير قبلها بأسبوع). ورديتا 10–5 و10–6 فيهما ساعة راحة وأوقات الانصراف كما هي؛ والإعدادات ترفض أكثر من 8 ساعات عمل، أو يوماً فوق 6 ساعات بلا ساعة راحة، أو رمضان فوق 6 ساعات، أو معاملاً أقل من ×1.25 / ×1.5. من هم دون 18: 6 ساعات عمل، بلا عمل إضافي أو عمل في العطل؛ ولا عقد لمن دون 15. وإنهاء خدمة من في إجازة أمومة أو سنة رضاعة أو إجازة مرضية يتطلب السبب القانوني (يُسجَّل).
+- Rule: Art. 70–72, 98–100, 12 — compensation options are only leave or pay; `comp.expired.to_pay` rows go to the overtime report; shift work_hours ≤ 8, break ≥ 60 when > 6 h; `ramadan_hours` 4–6; `overtime_rate_day` ≥ 1.25, `overtime_rate_night` ≥ 1.5; `isJuvenile(dob)` caps the shift and refuses overtime / comp_day / stay; `protectedNow` + `nursingOn` → 409 `protected` unless `termination_reason` (≥ 10 chars).
+- HR 2.0 phase: Attendance & hours, Overtime, Leave (replacement leave), Contracts / Recruitment (age), Termination (Art. 12) — see section 13 of `docs/compliance/oman-labour-law-2023-check.md`.
+- Migrate: stored `shifts` (break 60, end time kept), `ramadan_hours`, multipliers; `requests.data.comp.expired` (`to_pay`, `minutes`, `date`) and `comp.expiry_reminded`; the termination reason in `audit_log` (`employee.status`); `employees.dob` is required for the juvenile check.
+
 ## 2026-12-15 · 75864e2 (Labour law: second review and per-phase notes)
 - EN: Docs only. A second review of the portal against the Labour Law found eight more points (N1–N8, waiting for the owner's decision), and section 13 of the compliance check lists what the law asks of each future phase.
 - AR: توثيق فقط. مراجعة ثانية للبوابة مقابل قانون العمل وجدت ثماني نقاط أخرى (N1–N8، بانتظار قرار المالك)، والقسم 13 من ملف الامتثال يبين ما يطلبه القانون في كل مرحلة قادمة.

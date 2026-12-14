@@ -120,6 +120,8 @@ Still open, for the legal adviser:
 | Emergency leave (not in the 2023 law) | **Taken from annual leave.** Like annual leave, it can't be taken in the first 6 months. | Request type "Emergency leave" |
 | Early leave | **Free hours each month** (default 4, set in Settings). Extra hours are taken from annual leave at 8 h = 1 day. | Settings → Free early-leave hours |
 | Work on a rest day or official holiday (Art. 71) | **The employee chooses** +1 day of leave, or payment. Payment is recorded for payroll at the rate the legal adviser confirms. | Request type "Worked on a holiday" |
+| 10–5 and 10–6 shifts (Art. 70) — 2026-12-15 | **End times kept**; the hour's break is inside the day: 10–5 = 6 h work + 1 h break, 10–6 = 7 h + 1 h | Settings → Shifts |
+| Unused replacement leave (Art. 71–72) — 2026-12-15 | **Paid at the end of its period**, with a reminder a week before; never lost | Overtime report |
 
 ## 9. Confirmed by management (2026-10-26)
 
@@ -173,9 +175,9 @@ end, confidential (52); job ads without discrimination (32).
 ## 12. Second review — what the portal allows today (2026-12-15)
 
 A sweep of the settings, rules and texts after L1–L9. Each point was read in the official Arabic text (page of the Gazette PDF).
-Nothing here is changed yet: each waits for the owner's decision.
+All eight were fixed on `dev` on 2026-12-15 (commit da6c474) — see **Fixed** under the table. Management summary (Arabic PDF): `docs/compliance/reports/2026-12-15-labour-law-ar.pdf`.
 
-**Open: not in line with the law (to fix)**
+**Not in line with the law — fixed on `dev` 2026-12-15**
 
 | # | Law (Arabic text) | Portal today | Fix proposed |
 |---|---|---|---|
@@ -187,6 +189,16 @@ Nothing here is changed yet: each waits for the owner's decision.
 | N6 | **Art. 71:** overtime at least **+25% day / +50% night** | The multipliers accept **1.0–5** (`server/admin.mjs`) | Minimum 1.25 (day) and 1.5 (night) |
 | N7 | **Art. 98–100, p. 38:** no work under **15**; a juvenile (15–18): at most 6 h a day, not 18:00–06:00, **no overtime, no rest-day or holiday work** | No age check anywhere (recruitment reads the date of birth; overtime and shifts don't look at it) | Warn on a candidate under 18 (refuse under 15); for an employee under 18: no extra time requests, no rest-day work, a 6-hour shift |
 | N8 | **Art. 12, p. 9:** ending the contract for pregnancy, birth or **nursing**, for a complaint, or for discipline outside the rules is **arbitrary dismissal** | Status "Terminated" can be set on anyone, with no check | Warn (and ask HR for the reason and the discipline record) when terminating a woman who is pregnant, on maternity leave or in her nursing year, or someone on sick leave |
+
+**Fixed (2026-12-15, commit da6c474):**
+- **N1** ✅ "No compensation" removed for overtime and trip rest days; the API refuses it (`readChoice`, `validateRules`). If the extra time didn't happen, the request is rejected.
+- **N2** ✅ Replacement leave not used by the end of its period is paid instead: `comp.expired.to_pay`, a row in the overtime report / CSV ("Unused replacement leave paid"); a reminder to the person and the manager 7 days before. *Owner's decision.*
+- **N3** ✅ `rest_counts` is always on; the switch is gone and the API refuses "off".
+- **N4** ✅ 10–5 = 6 h work + 1 h break, 10–6 = 7 h + 1 h (end times kept — *owner's decision*); stored shifts migrated; Settings refuse work hours over 8 and a day over 6 h with a break under 60 min.
+- **N5** ✅ Ramadan hours 4–6; a stored value over 6 is set to 6.
+- **N6** ✅ Multipliers at least ×1.25 day / ×1.5 night; stored values raised to the minimum.
+- **N7** ✅ Date of birth checked (`server/law.mjs`): under 18 — shift capped at 6 work hours, no extra-time request, no "stay after hours", no "worked on a holiday"; contract: refused under 15 (Art. 98), warning under 18 (Art. 99).
+- **N8** ✅ "Terminated" on a woman on maternity leave, in her nursing year or with a maternity request pending, or on someone on sick leave, returns `protected` and goes through only with the lawful reason (≥ 10 characters), kept in the audit log. The portal can't know of a pregnancy not yet reported: HR checks that themselves.
 
 **Company decisions already recorded that should be looked at again** (section 8 / 10): emergency leave and early-leave hours over the free monthly
 hours are taken from **annual leave**. The law defines annual leave in days (Art. 78) and the worker can't give it up; taking hours from it needs
