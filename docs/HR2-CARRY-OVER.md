@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-14 · f50b2ae (contract annexes in both languages)
+- EN: In the employment contract, a bilingual field the template writes bare and only once (Annex 1 "Details", Annex 3 "Agreement" — the shared column) shows Arabic then English on two lines (once if both are the same). Footer QR codes are 1.8 cm (was 2.2) so pages don't spill.
+- AR: في عقد العمل، الحقل ثنائي اللغة المكتوب مرة واحدة في القالب (العمود المشترك في الملحق الأول والملحق الثالث) يظهر بالعربية ثم الإنجليزية في سطرين. وصُغّرت رموز QR في التذييل إلى 1.8 سم.
+- Rule: a field that also sits in the Arabic column keeps one side per column; dates and amounts unchanged.
+- HR 2.0 phase: Phase 2 (contracts) — contract rendering.
+- Migrate: nothing; rendering only.
+
 ## 2026-12-14 · 66a6dc1 (job titles — upload the approved file)
 - EN: HR uploads the job titles proposal Excel management approved (sheet "القائمة المقترحة" with "موافقة الإدارة"; sheet "مطابقة الموظفين" with each person's proposed department and title). A preview shows each row's outcome (add, update, no change, not approved, no decision, needs confirming, error + reason); "Apply" makes a full backup, adds/updates approved titles, sets each person's job_id, job title text and department, keeps the old text, and reroutes waiting requests on a department change.
 - AR: ترفع الموارد البشرية ملف Excel للمسميات المعتمد من الإدارة، فتظهر معاينة لكل سطر (يُضاف، يُعدَّل، بلا تغيير، غير موافق، بلا قرار، يحتاج تأكيد، خطأ مع السبب)؛ وعند «تطبيق» تُؤخذ نسخة احتياطية كاملة، وتُضاف المسميات المعتمدة أو تُعدَّل، ويأخذ كل موظف مسماه وقسمه، ويبقى النص القديم، وتُعاد توجيه طلباته المنتظرة عند تغيّر القسم.
