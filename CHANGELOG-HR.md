@@ -91,6 +91,9 @@ are the dates of each change on dev.
 - [Profiles · Improvement] Contracts in the portal's font, with the company's contact details in the right order | العقود بخط البوابة وبيانات الشركة بالترتيب الصحيح
   Employment contracts are now printed in the same font as the HR portal (Noto Kufi Arabic) for both Arabic and English. In the company details line (C.R., phone, e-mail, website from Settings › Companies), numbers and addresses keep their order in Arabic | تُطبع عقود العمل الآن بخط بوابة الموارد البشرية نفسه (Noto Kufi Arabic) للعربي والإنجليزي، وفي سطر بيانات الشركة (السجل التجاري والهاتف والبريد والموقع من الإعدادات ← الشركات) تبقى الأرقام والعناوين بترتيبها الصحيح في العربي
   key: contract-font-letterhead
+- [Profiles · Improvement] One company stamp, on the management signature page | ختم واحد للشركة في صفحة توقيع الإدارة
+  A signed employment contract now carries the company stamp once, under the CEO's signature on the management signature page, instead of also in the first three annexes. HR can still choose a number of annexes to stamp in Recruitment settings | يحمل عقد العمل الموقّع الآن ختم الشركة مرة واحدة تحت توقيع الرئيس التنفيذي في صفحة توقيع الإدارة، بدلاً من تكراره في أول ثلاثة ملاحق. ويمكن للموارد البشرية تحديد عدد ملاحق للختم من إعدادات التوظيف عند الحاجة
+  key: contract-stamp-once
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»

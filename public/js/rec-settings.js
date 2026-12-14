@@ -173,7 +173,7 @@ function criteriaCard(s) {
 
 // 6. the stamp on the annexes · the Annex 4 policy versions
 function contractCard(s) {
-  const n = h("input", { type: "number", name: "stamp_annexes", min: 0, max: 10, value: s.stamp_annexes ?? 3, dir: "ltr" });
+  const n = h("input", { type: "number", name: "stamp_annexes", min: 0, max: 10, value: s.stamp_annexes ?? 0, dir: "ltr" });
   const pol = Array.from({ length: 8 }, (_, i) => h("input", { name: `policy_${i}`, value: (s.policies || [])[i] || "", dir: "ltr", placeholder: "v1.0" }));
   return markDirty(h("section", { class: "card", id: "rec-annexes" }, h("h2", null, "📑 ", t("rset_annexes")),
     h("div", { class: "fields" }, field(t("rset_stamp_annexes"), n, { hint: t("rset_stamp_annexes_hint") })),

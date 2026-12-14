@@ -45,7 +45,7 @@ export const REC_DEFAULTS = {
     { key: "attitude", ar: "السلوك والملاءمة مع ثقافة الشركة", en: "Attitude and culture fit" },
     { key: "readiness", ar: "الجاهزية للبدء", en: "Readiness to start" },
   ],
-  stamp_annexes: 3, // the stamp goes next to the company representative's signature in the first N annexes
+  stamp_annexes: 0, // annexes stamped beside the company signature; 0 = the stamp appears once, on the management signature page
   policies: ["", "", "", "", "", "", "", ""], // the version of each Annex 4 policy
   messages: {
     invite_ar: "عزيزي/عزيزتي {name}،\nندعوك لمقابلة لوظيفة {position}.\nالموعد: {when}\nالمكان: {place}\nمع التحية، الموارد البشرية",
