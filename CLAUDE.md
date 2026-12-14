@@ -16,5 +16,15 @@
   in the same commit, then `npm run guide:bump <id> "English | عربي"`. `npm test` fails if a guide changed without a
   bump. See `docs/guides/README.md`.
 
+## Oman Labour Law (required — act as the owner's legal check)
+- The law is Royal Decree 53/2023. The official Arabic text is `docs/compliance/oman-labour-law-RD-53-2023-ar-official-gazette.pdf`
+  (search it in `…-ar.txt`; open the page in the PDF before relying on a number). `docs/compliance/README.md` maps articles to pages.
+- Before building or changing anything on leave, working hours, overtime, rest days, attendance, wages or deductions,
+  contracts (probation, notice, duration, non-renewal), termination, discipline, end of service, women, juveniles or job ads:
+  check it against the law. If what is asked, or what the portal already does, is not in line with the law, say so to
+  the owner in the reply — the article, what the law says, what the portal does — and propose the fix. Never build a rule
+  that breaks the law unless the owner decides it in writing; record that decision in `docs/compliance/oman-labour-law-2023-check.md`.
+- Keep the open list in section 11 of that file current: add new findings, mark fixed ones with the date and commit.
+
 ## Before pushing
 - `npm test` and `npm run test:e2e`.

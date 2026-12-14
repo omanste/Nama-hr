@@ -136,3 +136,36 @@ Still open, for the legal adviser:
 - **Annual leave:** counted in calendar days. Weekends are deducted; official holidays are not.
 - **Deputies:** an approver (department manager, CEO, managers' approver) may name a deputy when applying for annual or emergency leave (optional since 2026-12-14). During those dates, approvals go to the deputy; with no deputy they stay with the approver. If the request is cancelled or rejected, the cover is removed.
 - **Lock-out:** after 6 wrong passwords a username is locked for 10 minutes, wherever the attempts come from. Admin can reset a password at any time.
+
+## 11. Review against the official Arabic text (2026-12-14)
+
+The owner supplied the official Arabic text (Official Gazette 1504, `oman-labour-law-RD-53-2023-ar-official-gazette.pdf`).
+The rules below were read on its pages (article numbers and pages from that PDF) and compared with the portal on `dev`.
+
+**Confirmed (the portal meets the law):** annual leave 30 days, not before 6 months, carry-over and the 2-year rule (78, 81);
+sick leave 182 days with the 100/75/50/35% bands and a medical certificate (82, 47); paternity 7 days within 98 days of the
+birth, bereavement days by relation, widow 130 / 14 days, Hajj 15 days once after 1 year, exams 15 days (Omani students),
+patient care 15 days (Omani, up to the 2nd degree), maternity 98 days with at most 14 before the birth, proof required (84);
+child care unpaid up to 1 year (83); special unpaid leave (80); overtime +25% day / +50% night (71); Ramadan hours (70);
+weekly rest 2 consecutive days (77); contracts in Arabic and English (33); the non-renewal clause "not less than one month" (36).
+
+**Open: not in line with the law (to fix)**
+
+| # | Law (Arabic text) | Portal today | Fix proposed |
+|---|---|---|---|
+| L1 | **Art. 84(2), p. 34:** marriage leave "3 days on his marriage" — no "once during service" | `marriage` is limited to **once** (`server/leave.mjs`) | Remove the once-only limit (3 days each marriage, with proof) |
+| L2 | **Art. 72, p. 31 / Art. 71, p. 30:** work on a weekly rest day or official holiday: **100% of the daily basic wage on top of the day's wage**, or one day off for each day worked | Extra time on a rest day / holiday is paid at the **night rate (1.5 × hourly basic) per hour** (`server/overtime.mjs`). A short spell (e.g. 2 h) gets 0.375 of a day instead of a full day | Rest-day / holiday extra time counts as at least one full daily basic wage (or a day off), not hours × 1.5 |
+| L3 | **Art. 71, p. 30:** basic plus extra hours **at most 12 a day** | No limit on extra time | Refuse (or flag to HR) extra time that takes the day over 12 hours |
+| L4 | **Art. 37, p. 17:** probation **at most 3 months** (monthly paid), **once** with the same employer | The contract editor accepts **0–12 months**; a renewal or rehire can get probation again | Cap at 3 months (2 for non-monthly); no probation on a renewal / rehire with the same employer |
+| L5 | **Art. 38, p. 18:** notice **30 days** (monthly paid) / 15 days, unless the contract gives longer | Notice days accept **0–365** | Minimum 30 days (15 for non-monthly) |
+| L6 | **Art. 36(5), p. 17:** non-renewal notice **not less than one month** | Non-renewal notice days accept **0–365** | Minimum 30 days |
+| L7 | **Art. 78, p. 32:** annual leave **not less than 30 days** | Contract annual leave days accept **0–365** | Minimum 30 days |
+| L8 | **Art. 34–35, p. 16:** a fixed-term contract **at most 5 years**; longer (with renewals) becomes unlimited | No check on the length of a fixed-term contract | Warn when start → end (with earlier renewals) is over 5 years |
+| L9 | **Art. 76, p. 32:** a nursing mother gets **1 hour a day for 1 year** after maternity leave, counted as working time | Not in the portal: the hour shows as late arrival / early leave | A "nursing hour" setting on the profile for 1 year after maternity leave; attendance doesn't count that hour |
+
+**To keep in mind for later phases:** notice period — 10 paid hours a week to look for work (39); dismissal for absence
+over 7 consecutive / 10 separate days in a year, with a written warning (40); discipline — written notice and investigation,
+30 / 60-day limits, a fine at most 5 days' wage a month (63–66); deductions at most 25% of the wage (68, 96); non-compete
+at most 2 years (69); end-of-service gratuity for non-Omanis — at least one month's basic wage a year, pro rata, on the last
+basic wage (61); wages paid by bank transfer, all dues at the end (87, 91); the employee file kept at least 1 year after the
+end, confidential (52); job ads without discrimination (32).
