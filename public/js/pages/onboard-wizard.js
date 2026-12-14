@@ -3,6 +3,7 @@
 // (optional). Each step is kept as a draft (the profile itself changes only when HR approves); the person can leave and
 // come back. Submit sends everything to HR as one profile to review.
 import { api } from "../api.js";
+import { scrollPageTo } from "../nav.js";
 import { t, getLang } from "../i18n.js";
 import { h, field, select, toast, errText, showFieldError, emailInput, busy, dmy, empty } from "../ui.js";
 import { relations, relationInput } from "../relation.js";
@@ -39,7 +40,7 @@ export async function render(el, _p, { me, query }) {
   el.append(h("p", { class: "sub" }, t("ob_wiz_sub")),
     D.state === "returned" && D.note ? h("div", { class: "note bad", "data-ob": "returned" }, t("ob_returned_note", { n: D.note })) : null, head, body);
 
-  const go = (s) => { cur = s; draw(); window.scrollTo({ top: 0 }); };
+  const go = (s) => { cur = s; draw(); scrollPageTo(0); };
   const drawHead = () => {
     const req = D.required, done = req.filter((s) => D.steps_done.includes(s)).length;
     head.replaceChildren(

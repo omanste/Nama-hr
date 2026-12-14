@@ -115,6 +115,9 @@ are the dates of each change on dev.
 - [General · Fix] On the iPhone the bottom bar stays at the bottom after typing | على الآيفون يبقى الشريط السفلي في أسفل الشاشة بعد الكتابة
   In the portal opened from the iPhone home screen, closing the keyboard after typing could leave the bottom bar (Home, Approvals, Messages, Staff, More) raised in the middle of the screen; it now goes back to the bottom by itself, also when returning to the app | في البوابة المفتوحة من أيقونة الشاشة الرئيسية على الآيفون، كان إغلاق لوحة المفاتيح بعد الكتابة قد يترك الشريط السفلي (الرئيسية، الموافقات، رسائل، الموظفون، المزيد) مرتفعاً في وسط الشاشة؛ أصبح يعود إلى الأسفل تلقائياً، وكذلك عند الرجوع إلى التطبيق
   key: ios-bottom-bar
+- [General · Fix] Phone: the bottom bar is part of the screen, only the page content scrolls | الجوال: الشريط السفلي جزء ثابت من الشاشة، والمحتوى وحده يتحرك
+  On a phone the top bar stays at the top, the bottom bar at the bottom, and only the page content between them scrolls, so closing the iPhone keyboard can no longer leave the bottom bar in the middle of the screen | على الجوال يبقى الشريط العلوي في الأعلى والشريط السفلي في الأسفل، ويتحرك محتوى الصفحة بينهما فقط، فلم يعد إغلاق لوحة المفاتيح على الآيفون يترك الشريط السفلي في وسط الشاشة
+  key: phone-app-layout
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»

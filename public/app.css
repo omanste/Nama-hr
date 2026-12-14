@@ -1479,3 +1479,16 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 .jf-table td{overflow-wrap:anywhere;vertical-align:top}
 .jf-tick{gap:8px;align-items:flex-start;margin-top:6px;font-size:13px;cursor:pointer}
 .jf-card input[type=file]{max-width:100%}
+/* phone and small tablet: the page content scrolls inside the screen and the bottom bar is part of the layout (not
+   floating over the page), so closing the iPhone keyboard can't leave the bar raised in the middle of the screen.
+   The header stays on top, the bar stays at the bottom; only the content between them scrolls. */
+@media (max-width:899px){
+  html.has-shell,html.has-shell body{height:100%;overflow:hidden}
+  html.has-shell #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+  html.has-shell header.top{flex:none;position:static}
+  html.has-shell .shell{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  html.has-shell main{flex:1 1 auto;width:100%;max-width:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:28px}
+  html.has-shell nav.bottom{position:static;flex:none}
+  html.has-shell .form-actions{bottom:0}
+  html.has-shell.st-fixed main{overflow:hidden;padding-bottom:0}
+}

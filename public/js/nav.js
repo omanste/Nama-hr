@@ -24,8 +24,9 @@ export function enterEntry() {
 /** Is there an earlier page of the portal in this tab to go back to? */
 export const canGoBack = () => !!(history.state && history.state.d > 0);
 
-/** What scrolls the page: on a computer the content area (#main) scrolls by itself, beside the menu (each with its own
- * scrollbar on its outer side); on a phone, and on the sign-in page, the whole window. */
+/** What scrolls the page: once signed in, the content area (#main) scrolls by itself — on a computer beside the menu
+ * (each with its own scrollbar on its outer side), on a phone between the top bar and the bottom bar; on the sign-in
+ * page and the public pages, the whole window. */
 export function pageScroller() {
   const m = document.getElementById("main");
   return m && /auto|scroll/.test(getComputedStyle(m).overflowY) ? m : null;
