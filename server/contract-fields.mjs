@@ -140,6 +140,13 @@ export function valueFor(values, key) {
 
 /** The base name of a template key (`job_title_ar` → `job_title`). */
 const PAIRED = ["employee_name", "nationality", "department", "reports_to", "company_rep", "company_name", "company_legal_name", "company_registered_address", "ceo_name", "chairman_name"];
+/** A bilingual field written bare and only once in the template sits in a shared column (Annex 1's "Details · التفاصيل",
+ * Annex 3's "Agreement · الاتفاق"): it shows both languages, the Arabic line first (once when both are the same). */
+export function bothSides(key, v, count) {
+  if (count !== 1 || !v || typeof v !== "object" || !(key in BI || PAIRED.includes(key))) return v;
+  const ar = String(v.ar ?? "").trim(), en = String(v.en ?? "").trim();
+  return ar && en && ar !== en ? `${ar}\n${en}` : ar || en;
+}
 export const baseKey = (key) => { const m = /^(.+)_(ar|en)$/.exec(key); return m && (m[1] in BI || PAIRED.includes(m[1])) ? m[1] : key; };
 
 /** Is this bilingual field needed for this contract? */

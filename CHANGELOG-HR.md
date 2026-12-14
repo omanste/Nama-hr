@@ -85,6 +85,9 @@ are the dates of each change on dev.
 - [Profiles · New feature] Upload the approved job titles file | رفع ملف المسميات الوظيفية المعتمد
   HR uploads the job titles file management approved in Excel and first sees, row by row, what will be added or changed and what is skipped and why; rows with a management note wait until HR confirms them. On “Apply” a full backup is made, the approved titles are added or updated, and each person gets their new title and department, with the old text kept in the history | ترفع الموارد البشرية ملف Excel للمسميات الذي اعتمدته الإدارة، فترى أولاً سطراً بسطر ما سيُضاف أو يُعدَّل وما سيُتخطّى ولماذا، والأسطر التي عليها ملاحظة من الإدارة تنتظر تأكيد الموارد البشرية. عند «تطبيق» تُؤخذ نسخة احتياطية كاملة، وتُضاف المسميات المعتمدة أو تُعدَّل، ويأخذ كل موظف مسماه وقسمه الجديد ويبقى النص القديم في السجل
   key: job-titles-approved-file
+- [Profiles · Improvement] Contract annexes in Arabic and English | ملاحق العقد بالعربي والإنجليزي
+  In the employment contract, the shared column of Annex 1 (job description and indicators) and Annex 3 (commissions) now shows each entry in Arabic with the English under it, instead of English only. The QR codes at the foot of each page are slightly smaller so a page no longer spills onto an almost empty one | في عقد العمل، العمود المشترك في الملحق الأول (الوصف الوظيفي والمؤشرات) والملحق الثالث (العمولات) يعرض الآن كل بيان بالعربية وتحته الإنجليزية بدلاً من الإنجليزية فقط. وصُغّرت رموز QR في أسفل الصفحات قليلاً حتى لا تنتقل سطور إلى صفحة شبه فارغة
+  key: contract-annex-both-languages
 
 ## 2026-12-12
 - [Profiles · New feature] New employees without paper: activation link and "Complete your profile" | موظف جديد بدون ورق: رابط تفعيل و«أكمل ملفك»

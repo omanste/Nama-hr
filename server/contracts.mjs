@@ -29,7 +29,7 @@ import { shiftDefs } from "./shifts.mjs";
 import { decodeQr, pdfText } from "./idread.mjs";
 import { makeZip } from "./zip.mjs";
 import { templateKeys, fillDocx, docxToPdf, pdfEngine } from "./docx.mjs";
-import { BI, BI_DEFAULTS, JD_KEYS, contractValues, valueFor, contractChecks, unknownKeys, salaryOf } from "./contract-fields.mjs";
+import { BI, BI_DEFAULTS, JD_KEYS, contractValues, valueFor, contractChecks, unknownKeys, salaryOf, bothSides } from "./contract-fields.mjs";
 import { recSettings, contractSigners, waitingFor, allSigners, storeRecFile, readRecFile, removeRecFile, sha256, translateText, rememberTranslation, getCandidate, isHr, needHr, CLOSED } from "./recruitment.mjs";
 import { companySnapshot, activeCompanies, defaultCompany } from "./companies.mjs";
 import { isOmani } from "../public/js/countries.js";
@@ -52,7 +52,7 @@ const userOfEmp = (db, empId) => (empId ? (db.prepare("SELECT id FROM users WHER
 const nameOf = (db, empId) => (empId ? db.prepare("SELECT id, emp_no, name_ar, name_en FROM employees WHERE id=?").get(empId) || null : null);
 const SIGN_ROLES = ["candidate", "ceo", "chairman"];
 // sizes on the page (cm)
-const SIG = { w: 4, h: 1.6 }, STAMP = { w: 3, h: 3 }, QRS = { w: 2.2, h: 2.2 };
+const SIG = { w: 4, h: 1.6 }, STAMP = { w: 3, h: 3 }, QRS = { w: 1.8, h: 1.8 };
 
 export function getContract(db, id) {
   const r = db.prepare("SELECT * FROM contracts WHERE id=?").get(Number(id));
@@ -137,6 +137,7 @@ export function renderDocx(ctx, c, mode, extra = {}) {
       const tr = c.translated[base];
       if (tr && !tr.ok && v) v = typeof v === "object" ? { ar: `⚠ ${v.ar}`, en: `⚠ ${v.en}` } : `⚠ ${v}`;
     }
+    v = bothSides(k, v, keys.get(k));
     if (v !== undefined) fields[k] = v;
   }
   const sigs = x.signatures, png = (row) => (row && row.image_file_id ? readRecFile(ctx, row.image_file_id) : null);
