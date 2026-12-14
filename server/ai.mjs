@@ -237,6 +237,25 @@ export async function aiReadVisa(ctx, buffer, mime, active = aiActive(ctx)) {
   return { text: ans.lines.map((l) => String(l).replace(/\s*:\s*/, " : ")).join("\n"), by: `ai:${active.provider}/${active.model}` };
 }
 
+// a company document (commercial registration, municipality licence, chamber certificate, lease, insurance …): its
+// type, number and dates. Our own check (company-read.mjs) keeps only real dates and a plausible number.
+const COMPANY_PROMPT = `This is a company document from Oman for an HR system's document tracker: a commercial registration
+(CR) certificate, a municipality licence, a Chamber of Commerce certificate, a real-estate / tourism licence, a lease
+(tenancy) contract, an insurance policy, or another licence. Return ONLY one JSON object, no other text, with these keys
+(leave out any you cannot read clearly; never guess):
+"kind": "cr" | "municipality" | "chamber" | "tourism" | "lease" | "insurance" | "other",
+"number": the document's own number as printed (the CR number for a CR, the licence / membership / contract / policy number otherwise),
+"issue_date": the date it was issued or registered (or the start of its period), as YYYY-MM-DD,
+"expiry_date": the date it expires (or the end of its period), as YYYY-MM-DD,
+"branch": a branch or place it is for, if the document names one (short).`;
+/** Read a company document with the AI that is on. Returns {ans, by} (the raw answer, checked by the caller) or throws AiError. */
+export async function aiReadCompanyDoc(ctx, buffer, mime, active = aiActive(ctx)) {
+  if (!active) throw new AiError("off", "AI is off");
+  const ans = jsonFrom(await ask(ctx, active, buffer, mime, COMPANY_PROMPT));
+  if (!ans) throw new AiError("bad_answer", "The AI's answer was not readable");
+  return { ans, by: `ai:${active.provider}/${active.model}` };
+}
+
 /** The provider's model list (ids), for the picker. Returns null when it can't be read. */
 async function liveModels(ctx, provider, key) {
   try {

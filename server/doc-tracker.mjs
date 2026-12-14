@@ -9,7 +9,7 @@
  * Reminders (runDocAlerts): the PRO and HR — and the person, for their own and their family's papers — before the expiry
  * (Settings: 90, 60, 30 days and on the day), then weekly until renewed; once per document per step. */
 import { tx, nowIso, getSetting, setSetting } from "./db.mjs";
-import { send, readJson, HttpError } from "./http.mjs";
+import { send, readJson, readBody, HttpError } from "./http.mjs";
 import { audit } from "./audit.mjs";
 import { notify, hrTeam } from "./notify.mjs";
 import { isIsoDate } from "./leave.mjs";
@@ -17,7 +17,8 @@ import { docAccess } from "./perm.mjs";
 import { expiringItems, TRACKED } from "./jobs.mjs";
 import { currentVisa, visaState, depCode, expiryTone, familyAlerts } from "./family.mjs";
 import { getEmployee, cleanEmployee } from "./employees.mjs";
-import { storeUpload } from "./files.mjs";
+import { storeUpload, MAX_FILE } from "./files.mjs";
+import { readCompanyDoc } from "./company-read.mjs";
 import { recordSelfChange } from "./profile-changes.mjs";
 
 export const COMPANY_DOC_TYPES = ["cr", "municipality", "chamber", "tourism", "lease", "insurance", "other"];
@@ -310,6 +311,16 @@ export function registerDocTracker(api, ctx) {
       audit(db, req.sess.user.id, "company_document.update", "company_document", cur.id, cur, v);
     });
     send(req, res, 200, { document: docRow(db, cur.id) });
+  });
+  // read a company document chosen in the form (nothing is stored): its type, number and dates, to fill the form for checking
+  api.post("/api/company-docs/read", async (req, res) => {
+    need(req.sess, "companyEdit");
+    const mime = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+    if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(mime)) throw new HttpError(415, "unsupported_type", "Only PDF, JPG, PNG or WebP files are accepted");
+    const body = await readBody(req, MAX_FILE);
+    if (!body.length) throw new HttpError(400, "empty_file", "The file is empty");
+    const r = await readCompanyDoc(ctx, body, mime);
+    send(req, res, 200, { found: r.found, by: r.by });
   });
   // the document's file (PDF or photo); a newer file replaces the old one, which is kept (archived)
   api.post("/api/company-docs/:id/file", async (req, res) => {

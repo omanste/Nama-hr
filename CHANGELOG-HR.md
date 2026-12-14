@@ -25,6 +25,9 @@ are the dates of each change on dev.
 - [Profiles · Fix] Company phone: country code, and the right order in Arabic | هاتف الشركة: رمز الدولة والترتيب الصحيح بالعربية
   In Settings › Companies the phone field now has the country picker like every phone in the portal (Oman +968 by default), and the number is saved with its code. In the letterhead preview the Arabic line now shows the phone, C.R., e-mail and website left to right (+968 8000 8555), as the contract prints them | أصبح لحقل الهاتف في «الإعدادات › الشركات» اختيار الدولة مثل كل أرقام الهاتف في البوابة (عُمان ‎+968 افتراضياً)، ويُحفظ الرقم مع رمزه. وفي معاينة الترويسة يظهر الهاتف والسجل التجاري والبريد والموقع في السطر العربي من اليسار إلى اليمين (‎+968 8000 8555) كما تُطبع في العقد
   key: company-phone-country-code
+- [Documents · New feature] Company documents: choosing the file fills in its details | وثائق الشركات: اختيار الملف يعبّئ بياناتها
+  In Document tracker › Company documents, "Add document" and "Renew" now read the chosen file (commercial registration, municipality licence, Chamber of Commerce, lease, insurance …) and fill in its type, number, issue date and expiry date, outlined for checking before saving. A PDF with text is read directly; a scan or photo is read by the AI chosen in Settings (when it is on) or by the server's own reader. Anything typed by hand is never replaced. | في متابعة الوثائق › وثائق الشركات أصبح «إضافة وثيقة» و«تجديد» يقرآن الملف المختار (السجل التجاري، رخصة البلدية، غرفة التجارة، عقد الإيجار، التأمين …) ويعبّئان نوع الوثيقة ورقمها وتاريخَي الإصدار والانتهاء مؤطّرة لمراجعتها قبل الحفظ. ملف PDF النصي يُقرأ مباشرة، والممسوح أو الصورة يقرؤه الذكاء الاصطناعي المختار في الإعدادات (إن كان مفعّلاً) أو قارئ الخادم. ما يُكتب يدوياً لا يُستبدل.
+  key: company-doc-read
 
 ## 2026-12-14
 - [Profiles · New feature] Recruitment and employment contracts without paper | التوظيف وعقود العمل بدون ورق

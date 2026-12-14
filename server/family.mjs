@@ -158,7 +158,7 @@ function cleanVisa(b) {
 
 // ---------- reading the visa ----------
 /** Page 1 of a PDF as a PNG (for OCR when it has no text). */
-async function pdfPage1(buffer) {
+export async function pdfPage1(buffer) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nama-ev-"));
   try {
     const f = path.join(dir, "d.pdf"); fs.writeFileSync(f, buffer);

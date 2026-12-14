@@ -1492,3 +1492,8 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
   html.has-shell .form-actions{bottom:0}
   html.has-shell.st-fixed main{overflow:hidden;padding-bottom:0}
 }
+
+/* company documents: values read from the chosen file, to be checked */
+.read-status{display:block;margin-top:4px;color:var(--muted)}
+.read-status:empty{display:none}
+.auto-filled{outline:2px solid var(--gold);outline-offset:1px}

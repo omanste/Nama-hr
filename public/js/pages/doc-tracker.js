@@ -212,9 +212,11 @@ function renewDialog(x, data, done) {
   const expiry = h("input", { type: "date", name: "expiry", required: true });
   const number = h("input", { name: "number", value: x.number || "", dir: "ltr", maxlength: 60 });
   const issue = x.owner_kind === "company" ? h("input", { type: "date", name: "issue_date" }) : null;
+  const status = h("div", { class: "read-status", "aria-live": "polite" });
+  if (x.owner_kind === "company") readOnChoose(file, status, { number: [number, t("dt_c_number")], issue_date: [issue, t("dt_issue_date")], expiry_date: [expiry, t("dt_new_expiry")] });
   formDialog(`${t("dt_renew_title")} · ${docTypeText(x)}`, [
     h("p", { class: "sub full" }, x.code ? h("span", { class: "dep-code", dir: "ltr" }, x.code) : null, " ", ownerName(x), " · ", t("dt_old_expiry", { d: dmy(x.expiry) })),
-    field(t("dt_new_file"), file, { full: true, req: true }), field(t("dt_new_expiry"), expiry, { req: true }), issue ? field(t("dt_issue_date"), issue) : null,
+    field(t("dt_new_file"), file, { full: true, req: true, hint: x.owner_kind === "company" ? status : null }), field(t("dt_new_expiry"), expiry, { req: true }), issue ? field(t("dt_issue_date"), issue) : null,
     field(t("dt_c_number"), number, { hint: t("dt_number_hint") }), h("p", { class: "note full" }, t("dt_renew_note"))].filter(Boolean), async () => {
     const f = file.files[0];
     if (expiry.value <= todayIso()) throw Object.assign(new Error(t("dt_expiry_future")), { field: null });
@@ -236,6 +238,34 @@ function renewDialog(x, data, done) {
       }
     } finally { wait.close(); }
     done();
+  });
+}
+
+/** Choosing a company document's file reads it on the server (type, number, dates) and fills those fields to be checked;
+ * a field the user has changed in this form is never overwritten. fields: { key: [control, label] }. */
+function readOnChoose(file, status, fields) {
+  const edited = new Set();
+  for (const [k, [el]] of Object.entries(fields)) {
+    if (!el) continue;
+    const mark = () => { edited.add(k); el.classList.remove("auto-filled"); };
+    el.addEventListener("input", mark); el.addEventListener("change", (e) => { if (e.isTrusted) mark(); });
+  }
+  file.addEventListener("change", async () => {
+    const f = file.files[0];
+    status.textContent = "";
+    if (!f) return;
+    status.textContent = t("dt_reading");
+    let found = {};
+    try { found = (await api.upload("/api/company-docs/read", f)).found || {}; } catch { found = {}; }
+    if (file.files[0] !== f) return; // another file was chosen meanwhile
+    const got = [];
+    for (const [k, [el, label]] of Object.entries(fields)) {
+      const v = found[k];
+      if (!el || !v || edited.has(k)) continue;
+      if (el.tagName === "SELECT" && ![...el.options].some((o) => o.value === v)) continue;
+      el.value = v; el.classList.add("auto-filled"); got.push(label);
+    }
+    status.textContent = got.length ? t("dt_read_done", { list: got.join(getLang() === "ar" ? "، " : ", ") }) : t("dt_read_none");
   });
 }
 
@@ -293,8 +323,14 @@ function docDialog(d, companies, done) {
   const expiry = h("input", { type: "date", name: "expiry_date", value: d ? d.expiry_date || "" : "", required: true });
   const notes = h("textarea", { name: "notes", rows: 3, maxlength: 1000, dir: "auto" }, d ? d.notes || "" : "");
   const file = h("input", { type: "file", name: "file", accept: ACCEPT });
-  formDialog(d ? t("dt_edit_doc") : t("dt_add_doc"), [field(t("dt_company"), co, { req: true }), field(t("dt_c_type"), type, { req: true }), field(t("dt_doc_title"), title, { hint: t("dt_doc_title_hint") }),
-    field(t("dt_c_number"), number), field(t("dt_issue_date"), issue), field(t("dt_c_expiry"), expiry, { req: true }), field(t("dt_file"), file, { hint: d && d.file_id ? t("dt_file_replace_hint") : null }),
+  const status = h("div", { class: "read-status", "aria-live": "polite" });
+  readOnChoose(file, status, { doc_type: [type, t("dt_c_type")], number: [number, t("dt_c_number")], issue_date: [issue, t("dt_issue_date")],
+    expiry_date: [expiry, t("dt_c_expiry")], description: [title, t("dt_doc_title")] });
+  formDialog(d ? t("dt_edit_doc") : t("dt_add_doc"), [field(t("dt_company"), co, { req: true }), field(t("dt_c_type"), type, { req: true }),
+    // the file first: choosing it reads the document and fills the fields below
+    field(t("dt_file"), file, { full: true, hint: h("span", null, d && d.file_id ? t("dt_file_replace_hint") : t("dt_file_read_hint"), status) }),
+    field(t("dt_doc_title"), title, { hint: t("dt_doc_title_hint") }),
+    field(t("dt_c_number"), number), field(t("dt_issue_date"), issue), field(t("dt_c_expiry"), expiry, { req: true }),
     field(t("dt_c_note"), notes, { full: true })], async () => {
     const b = { company_id: Number(co.value), doc_type: type.value, title: title.value, number: number.value, issue_date: issue.value || null, expiry_date: expiry.value, notes: notes.value };
     const r = d ? await api.put(`/api/company-docs/${d.id}`, b) : await api.post("/api/company-docs", b);

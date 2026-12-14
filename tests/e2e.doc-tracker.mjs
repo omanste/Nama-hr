@@ -85,9 +85,22 @@ try {
   await p.goto(`${t.base}/#/doc-tracker?tab=company`);
   await p.waitForSelector("[data-act=add-doc]");
   assert.equal(await p.locator("[data-act=add-company]").count(), 0, "the companies list: Admin only");
+  // a made-up CR certificate (a PDF with text): choosing it fills the number and the dates, marked for checking
+  const mk = await browser.newPage();
+  await mk.setContent(`<html><body style="font-family:sans-serif"><h1>Commercial Registration Certificate</h1><h2 dir="rtl">شهادة السجل التجاري</h2>
+    <p>Commercial Registration No. : 1234567</p><p>Company Name : Example Trading LLC</p><p>Registration Date : 05/03/2019</p><p>Expiry Date : 20/01/2027</p></body></html>`);
+  const crPdf = await mk.pdf({ format: "A4" }); await mk.close();
   await p.click("[data-act=add-doc]");
-  await p.fill("dialog input[name=number]", "CR-1234");
-  await p.fill("dialog input[name=expiry_date]", "2027-01-20");
+  await p.selectOption("dialog select[name=doc_type]", "other");
+  await p.setInputFiles("dialog input[name=file]", { name: "sample-cr.pdf", mimeType: "application/pdf", buffer: crPdf });
+  await p.waitForFunction(() => /قُرئ من الملف|تعذّرت/.test(document.querySelector("dialog .read-status")?.textContent || ""), null, { timeout: 60000 });
+  assert.equal(await p.inputValue("dialog input[name=number]"), "1234567");
+  assert.equal(await p.inputValue("dialog input[name=issue_date]"), "2019-03-05");
+  assert.equal(await p.inputValue("dialog input[name=expiry_date]"), "2027-01-20");
+  assert.equal(await p.inputValue("dialog select[name=doc_type]"), "other", "a field the user changed is never overwritten");
+  assert.equal(await p.locator("dialog .auto-filled").count(), 3);
+  await shot(p, "ar-phone-5a-company-read");
+  await p.selectOption("dialog select[name=doc_type]", "cr");
   await p.click("dialog button[type=submit]");
   await p.waitForSelector(".dt-co-doc");
   assert.match(await p.textContent(".dt-company"), /السجل التجاري/);

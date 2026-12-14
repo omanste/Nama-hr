@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.49",
- "updated": "2026-12-14",
- "hash": "9b8f25a1c60429c4",
+ "version": "1.50",
+ "updated": "2026-12-15",
+ "hash": "2c1a1924956cbd3b",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "وثائق الشركات: قراءة الملف لتعبئة النموذج",
+   "en": "Company documents: the file is read to fill the form"
+  },
   {
    "ar": "إشارة إلى دليل التوظيف وعقود العمل الجديد",
    "en": "Pointer to the new Recruitment & contracts guide"
@@ -31,10 +35,6 @@
   {
    "ar": "رفع ملف المسميات المعتمد",
    "en": "Upload the approved job titles file"
-  },
-  {
-   "ar": "المسميات الوظيفية قائمة واحدة ومطابقة القديم",
-   "en": "Job titles as one list and matching old titles"
   }
  ],
  "intro": [
@@ -482,8 +482,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تبويب «وثائق الشركات»: لكل شركة (نماء، أوبال، و«إضافة شركة» لغيرها، لمدير النظام) السجل التجاري ورخصة البلدية وغرفة التجارة والترخيص العقاري / السياحي وعقد الإيجار والتأمين وغيرها: الرقم وتاريخ الإصدار والانتهاء والملف والملاحظات. «تجديد» يضيف نسخة جديدة، و«السجل» يعرض القديمة بملفاتها.",
-        "en": "The “Company documents” tab: for each company (Nama, Opal, and “Add company” for others — System Admin) the commercial registration, municipality licence, Chamber of Commerce, real-estate / tourism licence, lease, insurance and others: number, issue and expiry dates, file and notes. “Renew” adds a new copy, and “History” shows the old ones with their files."
+        "ar": "تبويب «وثائق الشركات»: لكل شركة (نماء، أوبال، و«إضافة شركة» لغيرها، لمدير النظام) السجل التجاري ورخصة البلدية وغرفة التجارة والترخيص العقاري / السياحي وعقد الإيجار والتأمين وغيرها: الرقم وتاريخ الإصدار والانتهاء والملف والملاحظات. «تجديد» يضيف نسخة جديدة، و«السجل» يعرض القديمة بملفاتها. عند «إضافة وثيقة» أو «تجديد» اختر الملف أولاً: يقرأ النظام نوع الوثيقة ورقمها وتاريخَي الإصدار والانتهاء ويعبّئها مؤطّرة بالذهبي — راجعها قبل الحفظ (ما غيّرته بنفسك لا يُستبدل).",
+        "en": "The “Company documents” tab: for each company (Nama, Opal, and “Add company” for others — System Admin) the commercial registration, municipality licence, Chamber of Commerce, real-estate / tourism licence, lease, insurance and others: number, issue and expiry dates, file and notes. “Renew” adds a new copy, and “History” shows the old ones with their files. In “Add document” or “Renew”, choose the file first: the system reads the document's type, number, issue and expiry dates and fills them in, outlined in gold — check them before saving (anything you changed yourself is never replaced)."
        }
       },
       {
