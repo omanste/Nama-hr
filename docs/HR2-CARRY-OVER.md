@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · (company-phone-country-code)
+- EN: Settings › Companies: the company phone has the country picker and is saved as the full number (+96880008555); the letterhead prints it "+968 8000 8555". The Arabic letterhead preview keeps numbers, e-mail and website left to right (they were shown reversed, 8555 8000 968+).
+- AR: الإعدادات › الشركات: لهاتف الشركة اختيار الدولة ويُحفظ كاملاً (‎+96880008555)، وتطبعه الترويسة «‎+968 8000 8555». ومعاينة الترويسة العربية تُبقي الأرقام والبريد والموقع من اليسار إلى اليمين (كانت تظهر معكوسة 8555 8000 968+).
+- Rule: A company phone is always saved with its country code and printed with spaces; in any Arabic line a number, e-mail or website is wrapped so it reads left to right.
+- HR 2.0 phase: NEW — not in plan (recruitment & contracts: company profiles).
+- Migrate: company phones saved before this without a code are read as Omani (+968) when the profile is next saved.
+
 ## 2026-12-14 · 74c40f8 (ID reader: family name cut to one letter)
 - EN: When the electronic ID copy's coded line ends at a one-letter family name ("AL<H"), the reader takes the full name from the card's printed English name, which wraps onto a second line ("… HAMED AL" / "HARTHY").
 - AR: حين ينتهي السطر المرمّز في النسخة الإلكترونية للبطاقة بحرف واحد من اسم العائلة («AL<H»)، يأخذ القارئ الاسم كاملاً من الاسم الإنجليزي المطبوع على البطاقة الذي يمتد إلى سطر ثانٍ («… HAMED AL» / «HARTHY»).

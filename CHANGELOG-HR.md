@@ -21,6 +21,11 @@ How to write an entry (one per change, under the day it was made):
 The history before this page existed (26 October – 22 November 2026) was filled in from the project history; its dates
 are the dates of each change on dev.
 
+## 2026-12-15
+- [Profiles · Fix] Company phone: country code, and the right order in Arabic | هاتف الشركة: رمز الدولة والترتيب الصحيح بالعربية
+  In Settings › Companies the phone field now has the country picker like every phone in the portal (Oman +968 by default), and the number is saved with its code. In the letterhead preview the Arabic line now shows the phone, C.R., e-mail and website left to right (+968 8000 8555), as the contract prints them | أصبح لحقل الهاتف في «الإعدادات › الشركات» اختيار الدولة مثل كل أرقام الهاتف في البوابة (عُمان ‎+968 افتراضياً)، ويُحفظ الرقم مع رمزه. وفي معاينة الترويسة يظهر الهاتف والسجل التجاري والبريد والموقع في السطر العربي من اليسار إلى اليمين (‎+968 8000 8555) كما تُطبع في العقد
+  key: company-phone-country-code
+
 ## 2026-12-14
 - [Profiles · New feature] Recruitment and employment contracts without paper | التوظيف وعقود العمل بدون ورق
   HR records candidates (the civil ID or passport is read automatically), schedules interviews and the panel scores each candidate blind; HR proposes and the CEO approves; the bilingual contract is filled from the approved template and Settings › Companies, signed by the candidate (link and code), the CEO and the Chairman, stamped and locked with a QR that anyone can verify; the candidate then becomes an employee with the activation link, and the MoL contract is linked later | تسجّل الموارد البشرية المرشحين (تُقرأ البطاقة أو الجواز تلقائياً)، وتحدد المقابلات ويقيّم أعضاء اللجنة كلٌّ على حدة دون رؤية تقييم الآخرين؛ تقترح الموارد البشرية التعيين ويوافق الرئيس التنفيذي؛ يُعبّأ العقد ثنائي اللغة من القالب المعتمد ومن إعدادات الشركات، ويوقّعه المرشح (رابط ورمز) ثم الرئيس التنفيذي ثم رئيس مجلس الإدارة، ويُختم ويُقفل برمز QR يمكن لأي أحد التحقق منه؛ ثم يصبح المرشح موظفاً برابط التفعيل، ويُربط عقد الوزارة لاحقاً
