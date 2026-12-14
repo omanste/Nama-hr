@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-15 · (company-phone-country-code)
+## 2026-12-15 · ee664a7 (company-phone-country-code)
 - EN: Settings › Companies: the company phone has the country picker and is saved as the full number (+96880008555); the letterhead prints it "+968 8000 8555". The Arabic letterhead preview keeps numbers, e-mail and website left to right (they were shown reversed, 8555 8000 968+).
 - AR: الإعدادات › الشركات: لهاتف الشركة اختيار الدولة ويُحفظ كاملاً (‎+96880008555)، وتطبعه الترويسة «‎+968 8000 8555». ومعاينة الترويسة العربية تُبقي الأرقام والبريد والموقع من اليسار إلى اليمين (كانت تظهر معكوسة 8555 8000 968+).
 - Rule: A company phone is always saved with its country code and printed with spaces; in any Arabic line a number, e-mail or website is wrapped so it reads left to right.
