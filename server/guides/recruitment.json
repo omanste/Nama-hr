@@ -1,0 +1,655 @@
+{
+ "id": "recruitment",
+ "version": "1.0",
+ "updated": "2026-12-14",
+ "hash": "405f112d3eb7dda9",
+ "title": {
+  "ar": "دليل التوظيف وعقود العمل",
+  "en": "Recruitment & contracts guide"
+ },
+ "sub": {
+  "ar": "من الوظيفة الشاغرة إلى الموظف الجديد: التقديم والمقابلة والاعتماد والعقد والتوقيع والتفعيل.",
+  "en": "From the vacancy to the new employee: applying, interview, approval, contract, signing and activation."
+ },
+ "whatsNew": [
+  {
+   "ar": "دليل جديد: مسار التوظيف وعقود العمل في 8 خطوات",
+   "en": "New guide: the recruitment and contracts path in 8 steps"
+  }
+ ],
+ "intro": [
+  {
+   "icon": "↹",
+   "title": {
+    "ar": "المسار في 8 خطوات",
+    "en": "The path in 8 steps"
+   },
+   "blocks": [
+    {
+     "type": "chips",
+     "items": {
+      "ar": [
+       "الوظيفة الشاغرة",
+       "التقديم",
+       "المقابلة والتقييم",
+       "اقتراح التعيين والموافقة",
+       "إعداد العقد",
+       "التوقيع",
+       "الختم والقفل",
+       "التفعيل وعقد الوزارة"
+      ],
+      "en": [
+       "Vacancy",
+       "Applying",
+       "Interview & assessment",
+       "Proposal & approval",
+       "Contract",
+       "Signing",
+       "Stamp & lock",
+       "Activation & MoL"
+      ]
+     },
+     "arrow": true
+    },
+    {
+     "type": "p",
+     "text": {
+      "ar": "تُرسل الرسائل للمرشح بالواتساب والبريد حسب «القناة لكل رسالة»، وتصل الموظفين إشعارات داخل المنصة.",
+      "en": "Messages to the candidate go by WhatsApp and e-mail as set in “Channel for each message”; staff get notifications in the portal."
+     },
+     "small": true
+    }
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "title": {
+    "ar": "للموارد البشرية",
+    "en": "For HR"
+   },
+   "roles": [
+    "hr",
+    "admin"
+   ],
+   "steps": [
+    {
+     "title": {
+      "ar": "التهيئة: بريد الموارد البشرية والرسائل",
+      "en": "Setup: the HR mailbox and messages"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "الإعدادات",
+         "واتساب والبريد",
+         "تسجيل الدخول بحساب مايكروسوفت",
+         "إرسال رسالة تجريبية لي"
+        ],
+        "en": [
+         "Settings",
+         "WhatsApp & E-mail",
+         "Sign in with Microsoft",
+         "Send a test message to me"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "مدير النظام يربط بريد الموارد البشرية مرة واحدة. في «القناة لكل رسالة» اختر لكل رسالة: واتساب، أو البريد، أو الاثنين، ثم «حفظ».",
+        "en": "The system admin links the HR mailbox once. In “Channel for each message” choose WhatsApp, e-mail or both for each message, then “Save”."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "يجب أن يظهر «متصل» مع عنوان البريد، وتصلك الرسالة التجريبية وتظهر في «سجل الرسائل».",
+        "en": "You should see “Connected” with the mailbox address; the test message reaches you and shows in “Message log”."
+       },
+       "small": true
+      }
+     ],
+     "pill": {
+      "ar": "مدير النظام",
+      "en": "System admin"
+     }
+    },
+    {
+     "title": {
+      "ar": "1. الوظيفة الشاغرة ورابطها",
+      "en": "1. The vacancy and its link"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "التوظيف",
+         "الوظائف الشاغرة",
+         "وظيفة شاغرة جديدة"
+        ],
+        "en": [
+         "Recruitment",
+         "Vacancies",
+         "New vacancy"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "اختر الوظيفة من «الأوصاف الوظيفية»، والعدد المطلوب، وآخر موعد للتقديم، والوصف والمؤهلات بالعربية والإنجليزية.",
+         "اختر الحالة «مفتوحة» واحفظ.",
+         "في بطاقة الوظيفة: «نسخ الرابط» و«تنزيل رمز QR» و«فتح الصفحة». وفي أعلى الصفحة «صفحة الوظائف»: رابط واحد ورمز QR لكل الوظائف المفتوحة."
+        ],
+        "en": [
+         "Pick the job from “Job descriptions”, the number needed, the closing date, and the description and qualifications in Arabic and English.",
+         "Set the status to “Open” and save.",
+         "On the vacancy card: “Copy link”, “Download QR” and “Open page”. At the top, “Careers page”: one link and QR code for every open vacancy."
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "لا تظهر للعامة الوظيفة المسودة أو المغلقة أو التي انتهى موعدها.",
+        "en": "A draft, closed or expired vacancy never shows to the public."
+       },
+       "small": true
+      }
+     ],
+     "pill": {
+      "ar": "الموارد البشرية",
+      "en": "HR"
+     }
+    },
+    {
+     "title": {
+      "ar": "2. صفحة الوظائف والتقديم",
+      "en": "2. The careers page and applying"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "صفحة الوظائف",
+         "تقدّم الآن",
+         "إرسال الطلب"
+        ],
+        "en": [
+         "Careers page",
+         "Apply now",
+         "Send application"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "المتقدّم يفتح الرابط أو يمسح رمز QR من جواله بلا تسجيل دخول، ويرفع البطاقة المدنية والسيرة الذاتية، ويراجع البيانات المقروءة، ويوافق على إشعار الخصوصية.",
+        "en": "The applicant opens the link or scans the QR code on their phone, with no sign-in, uploads the civil ID and CV, checks the details read from the ID and accepts the privacy notice."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تظهر له شاشة شكر برقم مرجعي (APP-…)، ويظهر الطلب في «المرشحون» بحالة «جديد». ويصل الموارد البشرية إشعار «طلب توظيف إلكتروني جديد».",
+        "en": "They see a thank-you screen with a reference (APP-…); the application shows in “Candidates” as “New”, and HR gets “New online application”."
+       },
+       "small": true
+      }
+     ],
+     "pill": {
+      "ar": "المتقدّم",
+      "en": "Applicant"
+     }
+    },
+    {
+     "title": {
+      "ar": "3. المقابلة والتقييم",
+      "en": "3. Interview and assessment"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "المرشحون",
+         "جدولة مقابلة",
+         "إرسال دعوة للمرشح (واتساب ثم البريد)"
+        ],
+        "en": [
+         "Candidates",
+         "Schedule interview",
+         "Send the candidate an invitation (WhatsApp, then e-mail)"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "حدّد الموعد والمكان أو رابط الاجتماع و«لجنة المقابلة» واحفظ.",
+         "تصل الدعوة للمرشح بلغته (واتساب والبريد حسب الإعداد)، وتذكير قبل الموعد بيوم. وبعد الحفظ زر «إرسال بالبريد الإلكتروني».",
+         "عضو اللجنة يفتح التقييم من الإشعار، يعطي درجة من 1 إلى 5 لكل معيار، ويختار التوصية ثم «إرسال التقييم» — ولا يُعدّل بعدها."
+        ],
+        "en": [
+         "Set the time, the place or meeting link and the “Interview panel”, then save.",
+         "The candidate gets the invitation in their language (WhatsApp and e-mail as set) and a reminder the day before. After saving there is a “Send by e-mail” button.",
+         "A panel member opens the assessment from the notification, scores each item from 1 to 5, picks a recommendation and presses “Submit” — it can't be changed afterwards."
+        ]
+       }
+      }
+     ],
+     "pill": {
+      "ar": "الموارد البشرية ولجنة المقابلة",
+      "en": "HR and the panel"
+     }
+    },
+    {
+     "title": {
+      "ar": "4. اقتراح التعيين وموافقة الرئيس التنفيذي",
+      "en": "4. Hiring proposal and the CEO's approval"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "اقتراح التوظيف",
+         "الرئيس التنفيذي: اعتماد"
+        ],
+        "en": [
+         "Propose to hire",
+         "CEO: Approve"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في صفحة المرشح اضغط «اقتراح التوظيف» واكتب الملخص. يصل الرئيس التنفيذي «اقتراح توظيف بانتظار اعتمادك»، فيعتمد أو يعيد بملاحظة.",
+        "en": "On the candidate's page press “Propose to hire” and write the summary. The CEO gets “Hiring proposal waiting for your approval” and approves, or returns it with a note."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد الاعتماد تصبح حالة المرشح «عرض» ويظهر زر «عقد جديد».",
+        "en": "Once approved the candidate shows as “Offer” and the “New contract” button appears."
+       },
+       "small": true
+      }
+     ],
+     "pill": {
+      "ar": "الموارد البشرية ثم الرئيس التنفيذي",
+      "en": "HR, then the CEO"
+     }
+    },
+    {
+     "title": {
+      "ar": "5. إعداد العقد ومعاينته وإرساله",
+      "en": "5. Preparing, previewing and sending the contract"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "عقد جديد",
+         "حفظ",
+         "معاينة",
+         "إرسال للتوقيع"
+        ],
+        "en": [
+         "New contract",
+         "Save",
+         "Preview",
+         "Send for signing"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "أكمل البيانات والبنود؛ القائمة الصفراء في الأعلى تبيّن ما ينقص، ولا يُرسل العقد قبل اكتماله.",
+         "«معاينة» تعرض العقد كاملاً بصيغة PDF (مسودة بلا ختم).",
+         "«إرسال للتوقيع» يفتح نافذة «رابط التوقيع»: «نسخ الرابط»، «نسخ الرسالة»، واتساب، «إرسال بالبريد الإلكتروني». الرابط صالح 7 أيام."
+        ],
+        "en": [
+         "Fill in the details and terms; the yellow list at the top shows what is missing, and the contract can't be sent until it is complete.",
+         "“Preview” shows the whole contract as a PDF (a draft, no stamp).",
+         "“Send for signing” opens the “Signing link” window: “Copy link”, “Copy message”, WhatsApp, “Send by e-mail”. The link is valid for 7 days."
+        ]
+       }
+      }
+     ],
+     "pill": {
+      "ar": "الموارد البشرية",
+      "en": "HR"
+     }
+    },
+    {
+     "title": {
+      "ar": "6. التوقيع",
+      "en": "6. Signing"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "المرشح",
+         "الرئيس التنفيذي",
+         "رئيس مجلس الإدارة"
+        ],
+        "en": [
+         "Candidate",
+         "CEO",
+         "Chairman"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "المرشح يفتح الرابط من جواله، يضغط «أرسل الرمز» (أو «أرسل الرمز إلى بريدي»)، يُدخل «رمز التحقق» ثم «تحقق».",
+         "يقرأ العقد، يرسم توقيعه، يضع علامة على «قرأت العقد وأوافق على جميع بنوده» ثم «توقيع العقد».",
+         "ثم يصل الرئيس التنفيذي «عقد بانتظار توقيعك»، ثم رئيس مجلس الإدارة.",
+         "تذكير بعد يومين لمن لم يوقّع. ولأي موقّع أن يعيد العقد بملاحظة."
+        ],
+        "en": [
+         "The candidate opens the link on their phone, presses “Send code” (or “Send the code to my e-mail”), enters the “Verification code” and presses “Verify”.",
+         "They read the contract, draw their signature, tick “I have read the contract and agree to all its terms” and press “Sign the contract”.",
+         "Then the CEO gets “Contract waiting for your signature”, then the Chairman.",
+         "A reminder after two days for whoever hasn't signed. Any signatory can return the contract with a note."
+        ]
+       }
+      }
+     ],
+     "pill": {
+      "ar": "المرشح ثم الرئيس التنفيذي ثم رئيس مجلس الإدارة",
+      "en": "Candidate, CEO, Chairman"
+     }
+    },
+    {
+     "title": {
+      "ar": "7. الختم والقفل والتحقق والتحويل إلى موظف",
+      "en": "7. Stamp, lock, verify and convert to employee"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد آخر توقيع يضع النظام ختم الشركة مرة واحدة تحت توقيع الرئيس التنفيذي، ويقفل العقد بملف PDF ورمز QR، ويحوّل المرشح إلى موظف برقم NAMA. ويصل الموارد البشرية: «اكتمل توقيع العقد وخُتم — أرسل رابط التفعيل، ثم ارفع عقد وزارة العمل».",
+        "en": "After the last signature the system stamps the contract once under the CEO's signature, locks it as a PDF with a QR code and turns the candidate into an employee with a NAMA number. HR gets “Contract signed and stamped — send the activation link, then upload the Ministry of Labour contract”."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "امسح رمز QR في تذييل أي صفحة: تفتح صفحة التحقق وتعرض «عقد صالح».",
+        "en": "Scan the QR code in any page footer: the check page opens and shows “Valid contract”."
+       },
+       "small": true
+      }
+     ],
+     "pill": {
+      "ar": "النظام، ثم الموارد البشرية",
+      "en": "The system, then HR"
+     }
+    },
+    {
+     "title": {
+      "ar": "8. التفعيل واستكمال الملف وعقد الوزارة",
+      "en": "8. Activation, completing the profile and the MoL contract"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "إرسال رابط التفعيل",
+         "تفعيل والدخول",
+         "أكمل ملفك",
+         "رفع عقد الوزارة",
+         "ربط بعقدنا"
+        ],
+        "en": [
+         "Send activation link",
+         "Activate and sign in",
+         "Complete your profile",
+         "Upload MoL contract",
+         "Link to our contract"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "أرسل رابط التفعيل بالواتساب أو البريد أو iOmniHub (صالح 48 ساعة).",
+         "الموظف يختار كلمة المرور ويكمل «أكمل ملفك» ويرسله؛ تراجعه الموارد البشرية في «الموظفون الجدد» وتعتمده أو تعيده بملاحظة.",
+         "من صفحة العقد ← «عقد وزارة العمل» ← «رفع عقد الوزارة»، راجع الأرقام المقروءة ثم «ربط بعقدنا». يصل تذكير أسبوعي «عقد الوزارة معلّق» حتى يُربط."
+        ],
+        "en": [
+         "Send the activation link by WhatsApp, e-mail or iOmniHub (valid for 48 hours).",
+         "The employee picks a password, fills in “Complete your profile” and sends it; HR reviews it in “New employees” and approves it or returns it with a note.",
+         "From the contract page → “Ministry of Labour contract” → “Upload MoL contract”, check the numbers read, then “Link to our contract”. A weekly “MoL contract pending” reminder comes until it is linked."
+        ]
+       }
+      }
+     ],
+     "pill": {
+      "ar": "الموارد البشرية والموظف الجديد",
+      "en": "HR and the new employee"
+     }
+    },
+    {
+     "title": {
+      "ar": "سجل الرسائل",
+      "en": "Message log"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "الإعدادات",
+         "واتساب والبريد",
+         "سجل الرسائل"
+        ],
+        "en": [
+         "Settings",
+         "WhatsApp & E-mail",
+         "Message log"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "كل رسالة أُرسلت في المسار تظهر هنا: إلى من، والقناة، والنوع، والوقت، وهل أُرسلت أو فشلت ولماذا. صفِّ حسب القناة أو النوع أو «الفاشلة فقط».",
+        "en": "Every message sent along the path shows here: to whom, the channel, the type, the time, and whether it went or failed and why. Filter by channel, type or “Failed only”."
+       }
+      }
+     ],
+     "pill": {
+      "ar": "الموارد البشرية ومدير النظام",
+      "en": "HR and the system admin"
+     }
+    }
+   ]
+  },
+  {
+   "title": {
+    "ar": "للرئيس التنفيذي ورئيس مجلس الإدارة: الاعتماد والتوقيع",
+    "en": "For the CEO and the Chairman: approving and signing"
+   },
+   "roles": [
+    "hr",
+    "admin",
+    "ceo",
+    "chairman"
+   ],
+   "steps": [
+    {
+     "title": {
+      "ar": "اعتماد اقتراح التوظيف",
+      "en": "Approving a hiring proposal"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "الإشعار",
+         "التوظيف",
+         "اعتماد"
+        ],
+        "en": [
+         "Notification",
+         "Recruitment",
+         "Approve"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "يصلك «اقتراح توظيف بانتظار اعتمادك». افتح «التوظيف» فترى «اقتراحات توظيف بانتظار اعتمادك» مع ملخص الموارد البشرية. اضغط «اعتماد» ثم أكّد — أو «إعادة» مع ملاحظة.",
+        "en": "You get “Hiring proposal waiting for your approval”. Open “Recruitment” to see “Hiring proposals waiting for your approval” with HR's summary. Press “Approve” and confirm — or “Return” with a note."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد اعتمادك تعدّ الموارد البشرية العقد وترسله للمرشح.",
+        "en": "After your approval HR prepares the contract and sends it to the candidate."
+       },
+       "small": true
+      }
+     ],
+     "pill": {
+      "ar": "الرئيس التنفيذي",
+      "en": "CEO"
+     }
+    },
+    {
+     "title": {
+      "ar": "توقيع العقد بصفة الرئيس التنفيذي",
+      "en": "Signing as CEO"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "عقد بانتظار توقيعك",
+         "معاينة",
+         "التوقيع بصفة الرئيس التنفيذي"
+        ],
+        "en": [
+         "Contract waiting for your signature",
+         "Preview",
+         "Sign as CEO"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد توقيع المرشح يصلك الإشعار. افتح العقد، راجعه، ارسم توقيعك ثم اضغط «التوقيع بصفة الرئيس التنفيذي». يوضع ختم الشركة تحت توقيعك تلقائياً عند اكتمال التواقيع.",
+        "en": "After the candidate signs you get the notification. Open the contract, review it, draw your signature and press “Sign as CEO”. The company stamp is placed under your signature automatically once everyone has signed."
+       }
+      }
+     ],
+     "pill": {
+      "ar": "الرئيس التنفيذي",
+      "en": "CEO"
+     }
+    },
+    {
+     "title": {
+      "ar": "توقيع العقد بصفة رئيس مجلس الإدارة",
+      "en": "Signing as Chairman"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "عقد بانتظار توقيعك",
+         "التوقيع بصفة رئيس مجلس الإدارة"
+        ],
+        "en": [
+         "Contract waiting for your signature",
+         "Sign as Chairman"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد توقيع الرئيس التنفيذي يصلك الإشعار. ارسم توقيعك ثم «التوقيع بصفة رئيس مجلس الإدارة». بتوقيعك يُختم العقد ويُقفل ويصبح المرشح موظفاً.",
+        "en": "After the CEO signs you get the notification. Draw your signature and press “Sign as Chairman”. With your signature the contract is stamped and locked, and the candidate becomes an employee."
+       }
+      }
+     ],
+     "pill": {
+      "ar": "رئيس مجلس الإدارة",
+      "en": "Chairman"
+     }
+    },
+    {
+     "title": {
+      "ar": "إعادة العقد أو التحقق منه",
+      "en": "Returning or checking a contract"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "إن أردت تعديلاً قبل التوقيع اضغط «تريد تعديلاً قبل التوقيع؟» واكتب الملاحظة؛ تصل الموارد البشرية. وبعد القفل، امسح رمز QR في أي صفحة من العقد لترى «عقد صالح».",
+        "en": "If you want a change before signing, press “Want a change before signing?” and write the note; it goes to HR. After locking, scan the QR code on any contract page to see “Valid contract”."
+       }
+      }
+     ],
+     "pill": {
+      "ar": "الرئيس التنفيذي ورئيس مجلس الإدارة",
+      "en": "CEO and Chairman"
+     }
+    }
+   ]
+  }
+ ],
+ "foot": {
+  "title": {
+   "ar": "للتجربة",
+   "en": "Trying it out"
+  },
+  "text": {
+   "ar": "جرّب المسار على بيئة التجربة ببيانات تجريبية فقط، ولا تُدخل بيانات مرشح حقيقي. وللمساعدة تواصل مع الموارد البشرية.",
+   "en": "Try the path on the test site with made-up data only — never a real candidate's details. For help, contact HR."
+  }
+ }
+}

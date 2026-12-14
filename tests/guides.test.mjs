@@ -80,3 +80,16 @@ test("guide updates send no notification — not on the first launch, not when a
   assert.equal(count(), 0, "nothing in anyone's notifications");
   assert.equal(JSON.parse(db.prepare("SELECT value FROM settings WHERE key='guide_versions'").get().value).pantry, bumped.find((g) => g.id === "pantry").version, "the versions are still recorded");
 });
+
+test("the recruitment guide: HR and Admin see every part; the CEO and the Chairman only approving and signing", async () => {
+  const parts = async (c) => (await c.get("/api/guides/recruitment")).data.guide.parts.map((p) => p.title.en);
+  const all = ["For HR", "For the CEO and the Chairman: approving and signing"];
+  assert.deepEqual(await parts(P.hr.c), all);
+  assert.deepEqual(await parts(admin), all);
+  for (const p of [P.ceo, P.chair]) {
+    assert.deepEqual(await parts(p.c), ["For the CEO and the Chairman: approving and signing"]);
+    const card = (await p.c.get("/api/guides")).data.items.find((g) => g.id === "recruitment");
+    assert.equal(card.steps, 4, "the card counts only the steps they see");
+  }
+  for (const p of [P.staff, P.mgr, P.acc]) assert.equal((await p.c.get("/api/guides/recruitment")).status, 403);
+});

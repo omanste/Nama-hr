@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.48",
+ "version": "1.49",
  "updated": "2026-12-14",
- "hash": "8a6219cb714e6383",
+ "hash": "9b8f25a1c60429c4",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "إشارة إلى دليل التوظيف وعقود العمل الجديد",
+   "en": "Pointer to the new Recruitment & contracts guide"
+  },
   {
    "ar": "صفحة الوظائف: رابط واحد ورمز QR لكل الوظائف المفتوحة",
    "en": "Careers page: one link and QR for every open vacancy"
@@ -31,10 +35,6 @@
   {
    "ar": "المسميات الوظيفية قائمة واحدة ومطابقة القديم",
    "en": "Job titles as one list and matching old titles"
-  },
-  {
-   "ar": "رحلات العمل وقرارات التعويض",
-   "en": "Business trips and compensation decisions"
   }
  ],
  "intro": [
@@ -1824,6 +1824,14 @@
        "text": {
         "ar": "كل وظيفة تعرض المتقدّمين حسب المرحلة مع العدد (اضغط العدد لفتح القائمة). تُغلق تلقائياً عند توظيف العدد المطلوب أو انتهاء تاريخ الإغلاق، ويمكن «إعادة الفتح» (بتاريخ لاحق أو عدد أكبر). المرشحون القدامى بلا وظيفة يبقون ويمكن ربطهم لاحقاً.",
         "en": "Each vacancy shows its applicants by stage with counts (press a count to open the list). It closes by itself when the number needed is hired or the closing date passes; “Reopen” it with a later date or a higher number. Older candidates without a vacancy stay and can be linked later."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "للمسار كاملاً خطوة بخطوة — من الوظيفة الشاغرة إلى التوقيع والتفعيل — افتح «دليل التوظيف وعقود العمل» في «دليل الاستخدام».",
+        "en": "For the whole path step by step — from the vacancy to signing and activation — open the “Recruitment & contracts guide” in “User guides”."
        }
       }
      ]

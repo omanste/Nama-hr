@@ -10,8 +10,10 @@ large text, one step a page) or **Computer** (A4, two columns) — from the PDF 
 | Manager guide · دليل المدير المباشر | managers, department approvers, anyone's direct manager | `server/guides/manager.json` |
 | HR guide · دليل الموارد البشرية | HR | `server/guides/hr.json` |
 | Pantry guide · دليل البانتري | the office boy | `server/guides/pantry.json` |
+| Recruitment & contracts guide · دليل التوظيف وعقود العمل | HR and Admin; the CEO and the Chairman see only its approving-and-signing part | `server/guides/recruitment.json` |
 
-HR, the CEO, the Chairman and Admin see all four. Rules: `server/guides.mjs` (`guideIdsFor`).
+HR, the CEO, the Chairman and Admin see all five. A part can name its readers with `"roles": [...]` (the recruitment
+guide uses it); a part without `roles` is for everyone who sees the guide. Rules: `server/guides.mjs` (`guideIdsFor`).
 
 ## Changing a guide
 

@@ -59,7 +59,7 @@ export async function render(el, params, { can }) {
     el.append(pageHead(t(can.edit() ? "nav_hr_updates" : "gd_title")), can.edit() ? updatesTabs("guides") : null,
       h("p", { class: "sub" }, t("gd_intro")),
       items.length ? h("div", { class: "gd-list-cards" }, items.map((g) => h("a", { class: "card gd-card", href: `#/hr-updates/guides/${g.id}` },
-        h("div", { class: "gd-card-ic", "aria-hidden": "true" }, { staff: "👤", manager: "👥", hr: "🗂️", pantry: "☕" }[g.id] || "📘"),
+        h("div", { class: "gd-card-ic", "aria-hidden": "true" }, { staff: "👤", manager: "👥", hr: "🗂️", pantry: "☕", recruitment: "🤝" }[g.id] || "📘"),
         h("div", { class: "grow" }, h("h2", null, X(g.title, L0)), h("p", { class: "sub" }, X(g.sub, L0)),
           h("div", { class: "gd-meta" }, h("span", { class: "badge" }, t("gd_version", { v: g.version })), h("span", null, t("gd_updated", { d: dmy(g.updated) })), h("span", null, t("gd_steps", { n: num(g.steps) }))),
           g.whatsNew[0] ? h("p", { class: "gd-new1" }, "✨ ", X(g.whatsNew[0], L0)) : null)))) : empty(t("gd_none")));
