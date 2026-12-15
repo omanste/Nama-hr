@@ -63,7 +63,7 @@ try {
   await p.goto(`${t.base}/#/settings/whatsapp`);
   await p.waitForSelector("#email [data-em=off]");
   await p.waitForSelector("#channels tr[data-type=general]");
-  assert.equal(await p.locator("#channels tr[data-type]").count(), 8, "one row per message type");
+  assert.equal(await p.locator("#channels tr[data-type]").count(), 9, "one row per message type (Password reset included)");
   assert.equal(await p.locator("#channels tr[data-group]").count(), 6, "one row per group of portal notifications");
   await shot(p, "ar-phone-1-not-connected");
   await p.click("#email [data-act=ms-sign-in]");
