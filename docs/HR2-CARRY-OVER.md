@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · 35cac0a (Portal notifications by group)
+- EN: Admin chooses, for each group of portal notifications (check-in alerts, requests and approvals, attendance reminders, profile and documents, recruitment and onboarding, other), WhatsApp, E-mail, Both or Portal only. Each person can turn WhatsApp off for any group on the Notifications page. Flagged check-in alerts (outside work sites / unverified) go by message to the direct manager only; HR sees them in the portal.
+- AR: يختار مدير النظام لكل مجموعة من إشعارات البوابة (تنبيهات تسجيل الحضور، الطلبات والموافقات، تذكيرات الحضور، الملف والمستندات، التوظيف والتهيئة، أخرى) واتساب أو البريد أو كليهما أو البوابة فقط. ويستطيع كل شخص إيقاف الواتساب لأي مجموعة من صفحة الإشعارات. وتنبيهات التسجيل المعلَّم (خارج مواقع العمل أو غير موثق) تصل بالرسائل للمدير المباشر فقط، والموارد البشرية تراها في البوابة.
+- Rule: every notification is saved in the portal (and the device pop-up); messages follow the group's choice (`notice_channels`, default = the "general" message channel) and the person's `wa_off_groups`; the group comes from `msg.group` or the link (`server/notice-groups.mjs`).
+- HR 2.0 phase: NEW — not in plan (notifications / messaging settings).
+- Migrate: setting `notice_channels` `{group: whatsapp|email|both|portal}`; `employees.wa_off_groups` (JSON list) next to `wa_off`.
+
 ## 2026-12-15 · da6c474 (Labour Law N1–N8)
 - EN: Work done is always compensated (no "no compensation"; rest days in a trip always count; unused replacement leave is paid at expiry, with a reminder a week before). Shifts 10–5 / 10–6 now have a 1-hour break with the same end times; settings refuse more than 8 work hours, a day over 6 h without an hour's break, Ramadan over 6 h, and multipliers under ×1.25 / ×1.5. Under-18s: 6 work hours, no extra time or holiday work; no contract under 15. Terminating someone on maternity / nursing / sick leave needs the lawful reason (audited).
 - AR: العمل الذي تمّ يُعوَّض دائماً (لا «بلا تعويض»؛ أيام الراحة في الرحلة تُحتسب دائماً؛ الإجازة البديلة غير المستخدمة تُصرف أجراً عند انتهائها مع تذكير قبلها بأسبوع). ورديتا 10–5 و10–6 فيهما ساعة راحة وأوقات الانصراف كما هي؛ والإعدادات ترفض أكثر من 8 ساعات عمل، أو يوماً فوق 6 ساعات بلا ساعة راحة، أو رمضان فوق 6 ساعات، أو معاملاً أقل من ×1.25 / ×1.5. من هم دون 18: 6 ساعات عمل، بلا عمل إضافي أو عمل في العطل؛ ولا عقد لمن دون 15. وإنهاء خدمة من في إجازة أمومة أو سنة رضاعة أو إجازة مرضية يتطلب السبب القانوني (يُسجَّل).
