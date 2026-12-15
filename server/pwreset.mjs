@@ -14,11 +14,18 @@ import { send, readJson, HttpError } from "./http.mjs";
 import { can } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { setPassword, checkNewPassword, startSession, ipOf, publicUser, usable } from "./auth.mjs";
-import { waSendPurpose } from "./whatsapp.mjs";
+import { waSend } from "./whatsapp.mjs";
 import { deliver } from "./messages.mjs";
 import { normEmpNo } from "./employees.mjs";
 
 export const RESET_MINUTES = 30;
+/** The general template's values for the reset link: {{1}} the title, {{2}} the username and how long the link works,
+ * {{3}} the link. The time is in hours when it is whole hours, else in minutes (the link works 30 minutes). */
+export function waParams(lang, username, link, minutes = RESET_MINUTES) {
+  const h = minutes % 60 === 0 ? minutes / 60 : null;
+  if (lang === "en") return ["Password reset", `Username: ${username} — the link works once and is valid for ${h ? `${h} hour${h === 1 ? "" : "s"}` : `${minutes} minutes`}`, link];
+  return ["إعادة تعيين كلمة المرور", `اسم المستخدم: ${username} — الرابط يعمل مرة واحدة وصالح ${h ? `${h} ساعة` : `${minutes} دقيقة`}`, link];
+}
 const hashOf = (token) => crypto.createHash("sha256").update(String(token || "")).digest("hex");
 const digits = (x) => String(x || "").replace(/\D/g, "");
 const langOf = (u) => (u && u.lang === "en" ? "en" : "ar");
@@ -71,8 +78,9 @@ export function registerPwReset(api, ctx) {
       ? `Hello ${name.en},\nWe received a request to reset the password of your HR portal account (username: ${u.username}).\nOpen the link below within ${RESET_MINUTES} minutes and choose a new password. It works once.\nIf you did not ask for this, ignore this message — your password stays as it is.`
       : `مرحباً ${name.ar}،\nوصلنا طلب لإعادة تعيين كلمة مرور حسابك في بوابة الموارد البشرية (اسم المستخدم: ${u.username}).\nافتح الرابط أدناه خلال ${RESET_MINUTES} دقيقة واختر كلمة مرور جديدة. يعمل الرابط مرة واحدة.\nإن لم تطلب ذلك فتجاهل هذه الرسالة، وتبقى كلمة مرورك كما هي.`;
     const out = await deliver(ctx, { type: "password_reset", lang: L, name: name[L], phone: u.mobile, email: u.email, ref: `user:${u.id}`, by,
-      wa: u.mobile ? () => waSendPurpose(ctx, "password_reset", { to: u.mobile, lang: L, values: { name, username: u.username, link },
-        fallback: ["إعادة تعيين كلمة المرور · Password reset", `${u.username} — ${RESET_MINUTES} دقيقة / minutes`, link] }) : null,
+      // WhatsApp: the approved general template (nama_notification / nama_notification_en) in the person's language —
+      // {{1}} the title, {{2}} the username and how long the link works, {{3}} the link. Not approved or refused → e-mail.
+      wa: u.mobile ? () => waSend(ctx, { to: u.mobile, lang: L, params: waParams(L, u.username, link) }) : null,
       mail: { title: L === "en" ? "Reset your password" : "إعادة تعيين كلمة المرور", text, button: { url: link, label: L === "en" ? "Choose a new password" : "اختيار كلمة مرور جديدة" } } });
     audit(db, by, "user.reset_link", "user", u.id, null, { by_self: by === null, via: out.via || null }); // never the token
     return { via: out.via, link, error: out.via ? null : [out.whatsapp && out.whatsapp.error, out.email && out.email.error].filter(Boolean).join(" · ") || "No e-mail address or mobile number" };

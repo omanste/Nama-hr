@@ -101,12 +101,23 @@ try {
   await p.waitForSelector("#message-log li[data-channel=email][data-ok='1']");
   await shot(p, "ar-phone-2-connected");
 
+  // the reset link's last WhatsApp failed: a warning next to its row (made-up log row)
+  t.db.prepare("INSERT INTO message_log(at,type,channel,to_addr,ok,reason,via,title,test) VALUES(?,?,?,?,?,?,?,?,0)")
+    .run(new Date().toISOString(), "password_reset", "whatsapp", "96891000000", 0, "iOmniHub: template not approved", "iomnihub", "Password reset");
   // 2. Admin, English, computer: disconnect
   const d = await open("en", { width: 1366, height: 900 });
   await signIn(d, "en");
   await d.goto(`${t.base}/#/settings/whatsapp`);
   await d.waitForSelector("#email [data-em=on]");
   assert.ok(await d.isChecked("#channels input[name=ch_otp_email]") && !(await d.isChecked("#channels input[name=ch_otp_whatsapp]")), "the signing code: e-mail only");
+  // the general template's real names (never the old hr_notification); the reset link uses it, with the warning
+  const reset = d.locator("#channels tr[data-type=password_reset]");
+  assert.match(await reset.textContent(), /nama_notification · ar[\s\S]*nama_notification_en · en/);
+  assert.match(await d.textContent("#channels tr[data-type=general]"), /nama_notification_en/);
+  assert.ok(!(await d.textContent("#channels")).includes("hr_notification") && !(await d.content()).includes("nama_password_reset"));
+  await reset.locator("[data-warn=last]").waitFor();
+  assert.equal(await d.locator("#channels tr[data-type=general] [data-warn]").count(), 0);
+  if (SHOTS) await d.locator("#channels table").first().screenshot({ path: `${SHOTS}/en-desktop-3c-reset-row.png` });
   await shot(d, "en-desktop-3-settings");
   await d.evaluate(() => document.querySelector("#channels [data-ng]").scrollIntoView()); await shot(d, "en-desktop-3b-notice-ticks");
   if (SHOTS) { // the app scrolls inside its own panel: scroll each card into view, then take the screen

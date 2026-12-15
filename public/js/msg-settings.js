@@ -70,13 +70,28 @@ export function emailCard() {
 export function channelsCard() {
   const box = h("section", { class: "card", id: "channels", "data-own-save": "" }, h("p", { class: "sub" }, t("loading")));
   let S = null, check = null;
-  const load = async () => { S = await api.get("/api/settings/messages"); draw(); };
+  const load = async () => {
+    S = await api.get("/api/settings/messages"); draw();
+    // the templates are checked when the page opens (the list read in the last 10 minutes), so a template that isn't
+    // approved shows next to its row; "Check the templates" reads it again
+    if (!check && S.whatsapp) { try { check = await api.get("/api/settings/messages/templates?cached=1"); draw(); } catch { /* the button still works */ } }
+  };
   const STATUS = { approved: "b-approved", waiting: "b-pending", missing: "b-rejected", wrong_language: "b-rejected", not_set: "", not_checked: "" };
   const tplLine = (type, l, tp) => {
     if (!tp || !tp[l]) return null;
     const row = check && check.rows.find((x) => x.purpose === type && x.lang === l);
     return h("div", { class: "sub", dir: "ltr", style: { textAlign: "start" } }, `${l === "ar" ? "AR" : "EN"} · ${tp[l].name || "—"} · ${tp[l].lang}`,
       row ? h("span", { class: `badge ${STATUS[row.status] || ""}`, style: { marginInlineStart: "6px" }, "data-tpl": row.status }, t("mc_st_" + row.status), row.found ? ` (${row.found})` : "") : null);
+  };
+  // next to the row: the template isn't approved, or the last WhatsApp of this type failed (the e-mail goes instead)
+  const BAD = ["missing", "waiting", "wrong_language"];
+  const warnings = (x, key) => {
+    const out = [];
+    const bad = check && check.rows.filter((r) => r.purpose === key && BAD.includes(r.status));
+    if (bad && bad.length) out.push(h("div", { class: "note bad mc-warn", "data-warn": "template" }, "⚠️ ", t("mc_warn_tpl", { n: bad.map((r) => `${r.name} (${r.code})`).join("، ") })));
+    if (x.last_wa && !x.last_wa.ok) out.push(h("div", { class: "note bad mc-warn", "data-warn": "last" }, "⚠️ ", t("mc_warn_last", { d: dateTime(x.last_wa.at) }),
+      x.last_wa.reason ? h("div", { class: "sub", dir: "auto" }, x.last_wa.reason) : null));
+    return out;
   };
   // the icons side by side with their tick boxes (chan-ticks.js): [Portal, always on — groups only] WhatsApp · E-mail.
   // The stored value stays one word: both = WhatsApp + E-mail, whatsapp, email, portal = neither (the portal only).
@@ -90,7 +105,9 @@ export function channelsCard() {
     const sels = {};
     const rows = S.types.map((x) => {
       sels[x.type] = ticks(`ch_${x.type}`, x.mode, { label: t("mt_" + x.type) });
-      return h("tr", { "data-type": x.type }, h("td", null, h("b", null, t("mt_" + x.type)), x.template ? [tplLine(x.type, "ar", x.template), tplLine(x.type, "en", x.template)] : h("div", { class: "sub" }, t("mc_general_tpl"))), h("td", null, sels[x.type]));
+      const key = x.general ? "general" : x.type;
+      return h("tr", { "data-type": x.type }, h("td", null, h("b", null, t("mt_" + x.type)), x.general ? h("div", { class: "sub" }, t("mc_general_tpl")) : null,
+        tplLine(key, "ar", x.template), tplLine(key, "en", x.template), ...warnings(x, key)), h("td", null, sels[x.type]));
     });
     // portal notifications, by group: always in the portal, plus WhatsApp and / or E-mail
     const gsels = {};

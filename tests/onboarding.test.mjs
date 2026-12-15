@@ -122,7 +122,7 @@ test("sending: the wa.me link and its message, e-mail, the WhatsApp API — each
   assert.ok(!m.text.includes("Welcome to Nama") && m.html.includes('dir="rtl"') && m.html.includes(a.link), "Arabic only, right to left");
   // the WhatsApp API: only when set up
   assert.equal((await hr.c.post(`/api/employees/${e.id}/activation/send`, { token: a.token, channel: "api" })).status, 409);
-  assert.equal((await admin.put("/api/settings/whatsapp", { provider: "iomnihub", iomni: { tenant: TENANT, key: KEY, sender: "96890000099", tplArName: "hr_notification_ar", tplArLang: "ar" }, enabled: true })).data.ready, true);
+  assert.equal((await admin.put("/api/settings/whatsapp", { provider: "iomnihub", iomni: { tenant: TENANT, key: KEY, sender: "96890000099", tplArName: "nama_notification", tplArLang: "ar" }, enabled: true })).data.ready, true);
   assert.equal((await hr.c.post(`/api/employees/${e.id}/activation/send`, { token: a.token, channel: "api" })).status, 200);
   assert.equal(seen.at(-1).to, "96890000777"); assert.equal(seen.at(-1).whatsappNumber, "96890000099");
   assert.equal(seen.at(-1).templateName, "nama_onboarding_link", "the onboarding template"); assert.equal(seen.at(-1).bodyVariables[1], a.link);

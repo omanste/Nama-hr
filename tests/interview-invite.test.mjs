@@ -71,7 +71,7 @@ test("the interview type is required and each type needs its own field: never an
 });
 
 test("WhatsApp: the candidate's own language and its own template; {{3}} the date written out, {{4}} place + Maps link / meeting link", async () => {
-  await admin.put("/api/settings/whatsapp", { provider: "meta", meta: { phoneId: "123456789012", template: "hr_notification", token: TOKEN }, enabled: true });
+  await admin.put("/api/settings/whatsapp", { provider: "meta", meta: { phoneId: "123456789012", template: "nama_notification", token: TOKEN }, enabled: true });
   seen = []; mails = [];
   let r = await iv(S.ar, { kind: "place", place_id: S.place.id, invite_candidate: true });
   assert.equal(r.status, 201, JSON.stringify(r.data)); S.ivAr = r.data.id;
@@ -79,7 +79,7 @@ test("WhatsApp: the candidate's own language and its own template; {{3}} the dat
   let m = seen.find((x) => x.to === "96891000101").template;
   assert.equal(m.name, "nama_interview_invite"); assert.equal(m.language.code, "ar");
   assert.deepEqual(m.components, [{ type: "body", parameters: ["مرشحة تجريبية", "محاسبة", "الاثنين 14 ديسمبر 2026، الساعة 10:00 صباحاً", `المكتب الرئيسي — ${MAPS}`].map((text) => ({ type: "text", text })) }], "no button, no portal link");
-  assert.ok(!seen.some((x) => x.template.name === "hr_notification" && x.to === "96891000101"), "never the general template");
+  assert.ok(!seen.some((x) => x.template.name === "nama_notification" && x.to === "96891000101"), "never the general template");
   assert.equal(mails.filter((x) => x.to === "a@example.test").length, 0, "WhatsApp went: no e-mail");
   // the wa.me text for HR: Arabic only
   assert.ok(!/Dear|interview/i.test(r.data.message.text));
@@ -193,7 +193,7 @@ test("rejection: its own template in the candidate's language, never the general
   const m = seen.find((x) => x.to === "96891000102").template;
   assert.equal(m.name, "nama_application_update_en"); assert.equal(m.language.code, "en");
   assert.deepEqual(m.components[0].parameters.map((p) => p.text), ["Test Candidate B", "Engineer"]);
-  assert.ok(!seen.some((x) => x.template.name === "hr_notification"), "never the general template");
+  assert.ok(!seen.some((x) => x.template.name === "nama_notification"), "never the general template");
   // no Arabic rejection template: e-mail, Arabic only
   await admin.put("/api/settings/whatsapp", { purposes: { application_update: { ar: { name: "" } } } });
   seen = [];

@@ -554,6 +554,23 @@ const MIGRATIONS = [
     db.exec(`UPDATE users SET pw_chosen_at=(SELECT max(at) FROM audit_log a WHERE a.action IN ('password.change','user.activate') AND a.actor_user_id=users.id)
       WHERE must_change=0`);
   },
+  // WhatsApp: Meta rejected the password reset template — the link goes with the approved general template
+  // (nama_notification / nama_notification_en), which replaces the old never-approved name hr_notification
+  (db) => {
+    const r = db.prepare("SELECT value FROM settings WHERE key='whatsapp'").get();
+    if (!r) return;
+    let s; try { s = JSON.parse(r.value); } catch { return; }
+    if (!s || typeof s !== "object") return;
+    const old = /^hr_notification(_ar|_en)?$/;
+    if (s.purposes) delete s.purposes.password_reset;
+    if (s.meta) {
+      if (!s.meta.template || old.test(s.meta.template)) s.meta.template = "nama_notification";
+      if (!s.meta.templateEn || old.test(s.meta.templateEn)) s.meta.templateEn = "nama_notification_en";
+    }
+    if (s.iomni) for (const [k, n, l] of [["Ar", "nama_notification", "ar"], ["En", "nama_notification_en", "en"]])
+      if (!s.iomni[`tpl${k}Name`] || old.test(s.iomni[`tpl${k}Name`])) { s.iomni[`tpl${k}Name`] = n; s.iomni[`tpl${k}Lang`] = l; }
+    db.prepare("UPDATE settings SET value=? WHERE key='whatsapp'").run(JSON.stringify(s));
+  },
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record
