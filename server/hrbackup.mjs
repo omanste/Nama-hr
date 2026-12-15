@@ -87,8 +87,8 @@ export function buildBackup(ctx, { type = "full", photos = false, by = null } = 
       key: R(r.id), employee: E(r.employee_id), approver: U(r.approver_user_id), decided_by: U(r.decided_by), created_by: U(r.created_by), hr_by: U(r.hr_by),
       first_approved_by: U(r.first_approved_by), alt_approver: U(r.alt_approver_user_id) })),
     events: all("SELECT * FROM request_events ORDER BY id").map((e) => ({ ...without(e, "id", "request_id", "actor_user_id"), request: R(e.request_id), actor: U(e.actor_user_id) })),
-    ledger: all("SELECT * FROM leave_ledger ORDER BY id").map((l) => ({ ...without(l, "id", "employee_id", "request_id", "created_by", "file_id"),
-      employee: E(l.employee_id), request: R(l.request_id), created_by: U(l.created_by), file: F(l.file_id) })),
+    ledger: all("SELECT * FROM leave_ledger ORDER BY id").map((l) => ({ ...without(l, "id", "employee_id", "request_id", "created_by", "file_id", "edited_by"),
+      employee: E(l.employee_id), request: R(l.request_id), created_by: U(l.created_by), file: F(l.file_id), edited_by: U(l.edited_by) })),
     cap_reviews: all("SELECT * FROM cap_reviews ORDER BY id").map((c) => ({ ...without(c, "id", "employee_id", "decided_by"), employee: E(c.employee_id), decided_by: U(c.decided_by) })),
     // the days counted for the daily leave accrual (the key that keeps a day from being counted twice) and HR's switch checks
     accrual: all("SELECT * FROM leave_accrual ORDER BY employee_id, date").map((a) => ({ ...without(a, "employee_id"), employee: E(a.employee_id) })),
@@ -367,9 +367,11 @@ export function restoreBackup(ctx, b, { sections: chosen, dryRun = false, by = n
         const emp = empId(l.employee); if (!emp) continue;
         // a month's accrual line is updated every day: it is the same line whatever its amount
         const ex = l.kind === "accrual" ? one("SELECT * FROM leave_ledger WHERE employee_id=? AND kind='accrual' AND note=?", emp, l.note)
-          : one("SELECT * FROM leave_ledger WHERE employee_id=? AND kind=? AND effective_date IS ? AND minutes=? AND created_at=?", emp, l.kind, l.effective_date, l.minutes, l.created_at);
-        const { employee, request, created_by, file, ...row } = l;
-        upsert("requests", "leave_ledger", ex, { ...row, employee_id: emp, request_id: reqId(request), created_by: userId(created_by), file_id: fileId(file) });
+          // a row HR corrected (on either side) is the same row by its first amount; its date may have been corrected too
+          : one(`SELECT * FROM leave_ledger WHERE employee_id=? AND kind=? AND created_at=? AND coalesce(orig_minutes,minutes)=?
+              AND (effective_date IS ? OR orig_minutes IS NOT NULL OR ? IS NOT NULL)`, emp, l.kind, l.created_at, l.orig_minutes ?? l.minutes, l.effective_date, l.orig_minutes ?? null);
+        const { employee, request, created_by, file, edited_by, ...row } = l;
+        upsert("requests", "leave_ledger", ex, { ...row, employee_id: emp, request_id: reqId(request), created_by: userId(created_by), file_id: fileId(file), ...(edited_by !== undefined ? { edited_by: userId(edited_by) } : {}) });
       }
       for (const c of S.requests.cap_reviews || []) {
         const emp = empId(c.employee); if (!emp) continue;

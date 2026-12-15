@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.58",
+ "version": "1.59",
  "updated": "2026-12-15",
- "hash": "ab38b926bce39419",
+ "hash": "f79b47ee916b58f7",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "تصحيح قيد في حركة الرصيد أو حذفه",
+   "en": "Correct or delete a balance history entry"
+  },
   {
    "ar": "الإجازة المرضية تُرسل دون الشهادة",
    "en": "Sick leave can be sent without the certificate"
@@ -31,10 +35,6 @@
   {
    "ar": "علامات اختيار لكل رسالة ومجموعة إشعارات",
    "en": "Tick boxes for each message and notification group"
-  },
-  {
-   "ar": "إشعارات البوابة حسب المجموعة: واتساب أو البريد أو كلاهما أو البوابة فقط",
-   "en": "Portal notifications by group: WhatsApp, E-mail, Both or Portal only"
   }
  ],
  "intro": [
@@ -598,6 +598,14 @@
        "text": {
         "ar": "حركة الرصيد (ومنها سطر «استحقاق — <الشهر>» لكل شهر) تظهر لمدير الموارد البشرية ومدير النظام فقط في ملف الموظف؛ الموظف ومديره يرون الأرقام فقط.",
         "en": "The balance history (with one “Accrual — <month>” line a month) shows only to the HR Manager and Admin on the profile; the person and their manager see only the figures."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "تصحيح قيد في حركة الرصيد: زر «✎ تعديل» بجانب الرصيد الافتتاحي أو التعديل أو الاستحقاق السنوي أو استثناء السقف. غيّر عدد الأيام (وتاريخ التعديل) واكتب السبب، أو احذف تعديلاً أُدخل بالخطأ. يظهر القيد «معدَّل» مع القيمة الأولى مشطوبة، ويُسجَّل في سجل النشاط ويصل الموظفَ إشعار. الاستحقاق السنوي لا يقل عن ٣٠ يوماً (المادة ٧٨). لا تُعدَّل قيود الطلبات (عدّل الطلب أو ألغِه) ولا ما يحسبه النظام (الاستحقاق الشهري، الصرف النقدي، سقوط ما فوق ٦٠ يوماً)، ولا يعدّل أحد رصيده بنفسه.",
+        "en": "Correct an entry of the balance history: the “✎ Edit” button beside an opening balance, adjustment, yearly entitlement or cap exception. Change the days (and an adjustment's date) with a reason, or delete an adjustment entered by mistake. The entry shows “Edited” with the first value struck through; it is in the activity log and the person is notified. The yearly entitlement can't go below 30 days (Art. 78). Entries of a request (change or cancel the request) and what the system calculates (monthly accrual, cash payment, above the 60-day cap) can't be edited, and nobody edits their own balance."
        }
       }
      ]

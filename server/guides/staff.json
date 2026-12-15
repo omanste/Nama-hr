@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.36",
+ "version": "1.37",
  "updated": "2026-12-15",
- "hash": "5a077482f157bd58",
+ "hash": "a714e8a7be40fe31",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "إشعار عند تصحيح رصيدك",
+   "en": "Notified when HR corrects your balance"
+  },
   {
    "ar": "المستند المؤيد للإجازات اختياري والشهادة المرضية يمكن إرفاقها لاحقاً",
    "en": "Leave documents optional; sick certificate can be attached later"
@@ -31,10 +35,6 @@
   {
    "ar": "دوام 10–5 و10–6 فيه ساعة استراحة",
    "en": "10–5 and 10–6 include a 1-hour break"
-  },
-  {
-   "ar": "إجازة الزواج لكل زواج؛ ساعة الرضاعة",
-   "en": "Marriage leave for each marriage; the nursing hour"
   }
  ],
  "intro": [],
@@ -686,8 +686,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "رصيدك يُستحق يوماً بيوم: نحو 2.5 يوم شهرياً (30 يوماً في السنة) حتى 60 يوماً. ترى في «الرئيسية» المتاح للطلب بالأيام الكاملة (مثلاً 44.41 يظهر 44، والكسر يبقى محسوباً) و«المستحق هذا العام». عند الطلب يُحسب رصيدك في يوم بداية الإجازة، بما فيه ما ستستحقه حتى ذلك اليوم، بأيام كاملة.",
-        "en": "Your leave is earned day by day: about 2.5 days a month (30 a year), up to 60 days. “Home” shows what you can request in whole days (44.41 shows as 44; the part day still counts) and “Accrued this year”. A request uses your balance on the leave's first day, including what you'll have earned by then, in whole days."
+        "ar": "رصيدك يُستحق يوماً بيوم: نحو 2.5 يوم شهرياً (30 يوماً في السنة) حتى 60 يوماً. ترى في «الرئيسية» المتاح للطلب بالأيام الكاملة (مثلاً 44.41 يظهر 44، والكسر يبقى محسوباً) و«المستحق هذا العام». عند الطلب يُحسب رصيدك في يوم بداية الإجازة، بما فيه ما ستستحقه حتى ذلك اليوم، بأيام كاملة. وإذا صحّحت الموارد البشرية قيداً في رصيدك يصلك إشعار بالقيمة السابقة والجديدة والسبب.",
+        "en": "Your leave is earned day by day: about 2.5 days a month (30 a year), up to 60 days. “Home” shows what you can request in whole days (44.41 shows as 44; the part day still counts) and “Accrued this year”. A request uses your balance on the leave's first day, including what you'll have earned by then, in whole days. If HR corrects an entry of your balance, you get a notification with the old and new figures and the reason."
        }
       },
       {
@@ -715,8 +715,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "إجازة لأداء العمرة: حتى ٧ أيام مرة في السنة، تُخصم من رصيد إجازتك السنوية (سياسة الشركة). أرفق التأشيرة أو الحجز مع الطلب.",
-        "en": "Umrah leave: up to 7 days once a year, taken from your annual leave balance (company policy). Attach the visa or booking to the request."
+        "ar": "إجازة لأداء العمرة: حتى ٧ أيام مرة في السنة، تُخصم من رصيد إجازتك السنوية (سياسة الشركة). ويمكنك إرفاق التأشيرة أو الحجز مع الطلب (اختياري).",
+        "en": "Umrah leave: up to 7 days once a year, taken from your annual leave balance (company policy). You can attach the visa or booking to the request (optional)."
        },
        "small": true
       },

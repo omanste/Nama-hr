@@ -232,11 +232,17 @@ export async function render(el, params, { me, can, opts, query }) {
 
     p.ledger ? h("section", { class: "card" }, h("h2", null, t("sec_ledger")),
       h("div", { class: "table-wrap" }, h("table", null,
-        h("thead", null, h("tr", null, h("th", null, t("date")), h("th", null, t("action")), h("th", { class: "num" }, t("amount")), h("th", null, t("details")))),
-        h("tbody", null, p.ledger.slice().reverse().map((l) => h("tr", null,
+        h("thead", null, h("tr", null, h("th", null, t("date")), h("th", null, t("action")), h("th", { class: "num" }, t("amount")), h("th", null, t("details")), own ? null : h("th", null, ""))),
+        h("tbody", null, p.ledger.slice().reverse().map((l) => h("tr", { "data-ledger": l.id },
           h("td", { class: "num" }, dmy(l.effective_date)), h("td", null, l.kind === "accrual" && /^\d{4}-\d{2}$/.test(l.note || "") ? t("lk_accrual_month", { m: monthYear(l.note) }) : t("lk_" + l.kind)),
-          h("td", { class: "num", style: { color: l.minutes < 0 ? "var(--bad)" : "var(--ok)" } }, (l.minutes > 0 ? "+" : "") + num(daysOf(l.minutes))),
-          h("td", { class: "muted" }, l.request_id ? h("a", { href: `#/leave/${l.request_id}` }, `#${l.request_id}`) : null, " ", ["adjustment", "cap_exception"].includes(l.kind) ? l.note : ""))))))) : null,
+          h("td", { class: "num", style: { color: l.minutes < 0 ? "var(--bad)" : "var(--ok)" } }, (l.minutes > 0 ? "+" : "") + num(daysOf(l.minutes)),
+            // corrected by HR / Admin: the first value struck through, who and when on hover
+            l.edited_at && l.orig_minutes !== null && l.orig_minutes !== l.minutes ? h("s", { class: "muted", style: { marginInlineStart: "6px", fontSize: "12px" } }, (l.orig_minutes > 0 ? "+" : "") + num(daysOf(l.orig_minutes))) : null),
+          h("td", { class: "muted" }, l.request_id ? h("a", { href: `#/leave/${l.request_id}` }, `#${l.request_id}`) : null, " ", ["adjustment", "cap_exception"].includes(l.kind) ? l.note : "",
+            l.edited_at ? h("span", { class: "badge b-muted lge-mark", style: { marginInlineStart: "6px" }, title: `${t("lge_edited_by", { n: getLang() === "ar" ? l.edited_by_ar : l.edited_by_en, d: dateTime(l.edited_at) })}${l.edit_note ? " — " + l.edit_note : ""}` }, t("lge_edited")) : null),
+          own ? null : h("td", null, l.editable
+            ? h("button", { class: "btn small", type: "button", "data-act": "lge-edit", title: t("lge_edit"), "aria-label": t("lge_edit"), onclick: () => ledgerEditDialog(e, l, p.leave.remaining) }, "✎ ", t("lge_edit_short"))
+            : h("span", { class: "muted", title: t(l.request_id ? "lge_why_request" : "lge_why_auto"), style: { cursor: "help" } }, "🔒")))))))) : null,
 
     h("div", { class: "grid cols2" },
       h("section", { class: "card wide-facts", style: { gridColumn: "1 / -1" } }, h("div", { class: "card-head" }, h("h2", null, t("sec_personal")), badgeIfPending(p, "identity"), mayUpload ? h("button", { class: "btn small report-btn", type: "button", title: t("ri_hint"), onclick: () => reportDialog(e, p.files || []) }, "⚠ ", t("ri_button")) : null,
@@ -735,6 +741,44 @@ async function adjustDialog(e) {
     h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary", type: "submit" }, t("save")))));
   dlg.addEventListener("close", () => dlg.remove());
   document.body.append(dlg); dlg.showModal(); show(); amount.focus();
+}
+
+/** HR / Admin correct one entry of the balance history (opening, adjustment, yearly entitlement, cap exception): the days
+ * — and for an adjustment its date — with a reason; an adjustment can also be removed. The person is told. */
+function ledgerEditDialog(e, l, current) {
+  const adj = l.kind === "adjustment";
+  const daysIn = h("input", { type: "number", step: "0.5", min: adj ? null : (l.kind === "annual_credit" ? "30" : "0"), required: true, inputmode: "decimal", name: "lge_days", value: String(daysOf(l.minutes)) });
+  const dateIn = adj ? h("input", { type: "date", name: "lge_date", value: l.effective_date, max: todayIso() }) : null;
+  const note = h("textarea", { required: true, rows: 2, name: "lge_note" });
+  const err = h("div", { class: "form-error" });
+  const preview = h("p", { class: "sub", "aria-live": "polite" });
+  const show = () => {
+    const nv = daysIn.value === "" ? null : Math.round(Number(daysIn.value) * 2) * 240;
+    preview.textContent = `${t("adjust_current")}: ${balText(current)}` + (nv !== null && nv !== l.minutes ? ` · ${t("lge_after")}: ${balText(current - l.minutes + nv)}` : "");
+  };
+  daysIn.addEventListener("input", show);
+  const save = async (ev) => {
+    ev.preventDefault();
+    if (daysIn.value === "" || !note.value.trim()) { err.textContent = t("required"); return; }
+    try { await api.put(`/api/employees/${e.id}/ledger/${l.id}`, { days: Number(daysIn.value), date: dateIn ? dateIn.value : undefined, note: note.value.trim() }); dlg.close(); toast(t("saved")); rerender(); }
+    catch (er) { err.textContent = errText(er); }
+  };
+  const remove = async () => {
+    if (!note.value.trim()) { err.textContent = t("lge_reason_first"); note.focus(); return; }
+    if (!(await confirm(t("lge_delete_q", { n: num(daysOf(l.minutes)) }), { danger: true, okText: t("lge_delete") }))) return;
+    try { await api.post(`/api/employees/${e.id}/ledger/${l.id}/delete`, { note: note.value.trim() }); dlg.close(); toast(t("saved")); rerender(); }
+    catch (er) { err.textContent = errText(er); }
+  };
+  const dlg = h("dialog", { class: "dialog", id: "lge-dialog" }, h("form", { class: "form", onsubmit: save },
+    h("h2", null, t("lge_title"), " · ", t("lk_" + l.kind)),
+    h("p", { class: "sub" }, nm(e), " · ", dmy(l.effective_date), l.kind === "annual_credit" ? ` · ${t("lge_min30")}` : ""),
+    h("div", { class: "fields" }, field(t("lge_days"), daysIn, { hint: adj ? t("lge_days_hint_adj") : null }), dateIn ? field(t("date"), dateIn) : null),
+    preview, field(t("adjust_reason"), note, { full: true }), err,
+    h("div", { class: "row end" },
+      l.deletable ? h("button", { class: "btn danger", type: "button", "data-act": "lge-delete", style: { marginInlineEnd: "auto" }, onclick: remove }, t("lge_delete")) : null,
+      h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary", type: "submit" }, t("save")))));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg); dlg.showModal(); show(); daysIn.focus();
 }
 
 function encashDialog(e, consents) {

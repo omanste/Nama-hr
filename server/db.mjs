@@ -1,5 +1,6 @@
 /* Database: one SQLite file (/data/hr.db) with numbered migrations.
- * Balances live in leave_ledger as integer minutes (1 day = 480); nothing edits a balance in place. */
+ * Balances live in leave_ledger as integer minutes (1 day = 480). Only HR / Admin may correct a hand-entered row (opening,
+ * adjustment, yearly credit, cap exception) — kept with who, when, why and the first value, and audited. */
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -522,6 +523,9 @@ const MIGRATIONS = [
   (db) => db.exec("ALTER TABLE employees ADD COLUMN wa_off_groups TEXT;"),
   // a person's own check-in locations, added by HR or Admin in the profile (JSON list; see personal-sites.mjs)
   (db) => db.exec("ALTER TABLE employees ADD COLUMN checkin_sites TEXT;"),
+  // HR / Admin correct an entry of the balance history in place (see employees.mjs › ledger edit): who, when, why, the first value
+  (db) => db.exec(`ALTER TABLE leave_ledger ADD COLUMN edited_by INTEGER; ALTER TABLE leave_ledger ADD COLUMN edited_at TEXT;
+    ALTER TABLE leave_ledger ADD COLUMN edit_note TEXT; ALTER TABLE leave_ledger ADD COLUMN orig_minutes INTEGER;`),
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

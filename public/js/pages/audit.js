@@ -31,7 +31,7 @@ const ACT = {
   "jd.create": ["أضاف مسمى وظيفياً", "Added a job title"], "jd.update": ["عدّل مسمى وظيفياً", "Edited a job title"], "jd.delete": ["حذف مسمى وظيفياً", "Deleted a job title"],
   "job_titles.match": ["طابق المسميات الوظيفية", "Matched job titles"], "employee.job_match": ["طابق المسمى الوظيفي لموظف", "Matched a person's job title"], "job_titles.file": ["طبّق ملف المسميات المعتمد", "Applied the approved job titles file"],
   "department.create": ["أضاف قسماً", "Added a department"], "department.update": ["عدّل قسماً", "Edited a department"],
-  "ledger.adjust": ["عدّل رصيد الإجازة", "Adjusted leave balance"], "ledger.encash": ["صرف الرصيد نقداً", "Paid out leave balance"],
+  "ledger.adjust": ["عدّل رصيد الإجازة", "Adjusted leave balance"], "ledger.edit": ["صحّح قيداً في سجل الرصيد", "Corrected a balance entry"], "ledger.delete": ["حذف تعديلاً من سجل الرصيد", "Deleted a balance adjustment"], "ledger.encash": ["صرف الرصيد نقداً", "Paid out leave balance"],
   "file.upload": ["رفع مستنداً", "Uploaded a document"], "file.delete": ["حذف مستنداً", "Deleted a document"], "file.renew": ["جدّد مستنداً", "Renewed a document"],
   "import.commit": ["استورد بيانات Excel", "Imported from Excel"], "hr_backup.download": ["نزّل نسخة احتياطية", "Downloaded a backup"], "hr_backup.restore": ["استعاد نسخة احتياطية", "Restored a backup"],
   "org.save": ["عدّل الهيكل التنظيمي", "Changed the org chart"], "org.external.update": ["عدّل شخصاً في الهيكل", "Changed a person in the org chart"], "org.external.create": ["أضاف شخصاً إلى الهيكل", "Added a person to the org chart"], "org.draft.apply": ["طبّق مسودة الهيكل", "Applied an org chart draft"], "org.layout": ["رتّب الهيكل التنظيمي", "Arranged the org chart"],

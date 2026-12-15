@@ -6,7 +6,8 @@ import { send, readJson, HttpError } from "./http.mjs";
 import { can, canViewEmployee, approvedDepartments } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { isIsoDate, ANNUAL, DAY, fmtDays, fmtBal, addDays, TYPES, clockMin } from "./leave.mjs";
-import { postLedger, leaveSummary, ledgerRows, yearStartFor, balanceOf, pendingMinutes } from "./ledger.mjs";
+import { postLedger, leaveSummary, ledgerView, ledgerEditable, yearStartFor, balanceOf, pendingMinutes } from "./ledger.mjs";
+import { notify } from "./notify.mjs";
 import { isDaily, startEarning, accrualInfo, usable, projectBalance, availableFor } from "./accrual.mjs";
 import { tempPassword, hashPassword } from "./auth.mjs";
 import { toCountryCode } from "../public/js/countries.js";
@@ -228,7 +229,7 @@ export function profile(db, sess, emp, today) {
     shiftToday: shiftOn(db, emp, today), shiftNext: db.prepare("SELECT shift, from_date \"from\" FROM shift_history WHERE employee_id=? AND from_date>? ORDER BY from_date, id DESC LIMIT 1").get(emp.id, today) || null, login: can(sess, "employee.viewAll") ? user : undefined };
   out.leave.accrual = accrualInfo(db, emp, today); // daily accrual: earned this year, about 2.5 a month, the cap
   out.leave.usable = usable(db, out.leave.available);
-  if (can(sess, "ledger.adjust")) out.ledger = ledgerRows(db, emp.id); // the balance history: HR Manager and Admin only
+  if (can(sess, "ledger.adjust")) out.ledger = ledgerView(db, emp.id); // the balance history: HR Manager and Admin only
   return out;
 }
 
@@ -448,6 +449,65 @@ export function registerEmployees(api, ctx) {
       audit(db, req.sess.user.id, "ledger.adjust", "employee", emp.id, null, { ledger_id: id, minutes, note });
     });
     send(req, res, 200, { leave: leaveSummary(db, emp, ctx.today()) });
+  });
+
+  // correct an entry of the balance history in place (HR / Admin, not on their own record): days (and, for an adjustment,
+  // the date) with a reason. The yearly entitlement never goes below 30 days (Art. 78). The person is told.
+  const ledgerRow = (emp, lid) => {
+    const l = db.prepare("SELECT * FROM leave_ledger WHERE id=? AND employee_id=?").get(Number(lid), emp.id);
+    if (!l) throw new HttpError(404, "not_found", "Entry not found");
+    if (!ledgerEditable(l)) throw new HttpError(409, "not_editable", l.request_id ? "This entry belongs to a request — change or cancel the request instead" : "This entry is calculated by the system and can't be changed");
+    return l;
+  };
+  const tellOwner = (emp, ar, en) => {
+    const u = db.prepare("SELECT id FROM users WHERE employee_id=? AND active=1").get(emp.id);
+    if (u) notify(ctx, [u.id], { title_ar: "صحّحت الموارد البشرية رصيد إجازتك", title_en: "HR corrected your leave balance", body_ar: ar, body_en: en, link: "#/", inAppOnly: true });
+  };
+  const KIND_AR = { opening: "الرصيد الافتتاحي", adjustment: "تعديل", annual_credit: "الاستحقاق السنوي", cap_exception: "استثناء من السقف" };
+  const KIND_EN = { opening: "Opening balance", adjustment: "Adjustment", annual_credit: "Yearly entitlement", cap_exception: "Cap exception" };
+  api.put("/api/employees/:id/ledger/:lid", async (req, res) => {
+    need(req.sess, "ledger.adjust");
+    const emp = load(req.sess, req.params.id);
+    notSelf(req.sess, emp);
+    const b = await readJson(req), note = String(b.note || "").trim().slice(0, 500);
+    const before = ledgerRow(emp, req.params.lid);
+    const days = Number(b.days);
+    if (b.days === "" || b.days === null || !Number.isFinite(days)) throw bad("days", "Enter the number of days");
+    const minutes = Math.round(days * 2) * (DAY / 2); // to the half day
+    if (before.kind === "adjustment" ? minutes === 0 || Math.abs(minutes) > 100 * DAY : minutes < 0 || minutes > 100 * DAY) throw bad("days", before.kind === "adjustment" ? "An adjustment must be a non-zero number of days" : "Enter 0 days or more");
+    if (before.kind === "annual_credit" && minutes < ANNUAL) throw Object.assign(new HttpError(400, "below_law", "The yearly entitlement can't be less than 30 days (Labour Law, Art. 78)"), { field: "days" });
+    let date = before.effective_date;
+    if (before.kind === "adjustment" && b.date !== undefined && b.date !== null && b.date !== "") {
+      if (!isIsoDate(b.date) || b.date > ctx.today()) throw bad("date", "Enter a date up to today");
+      date = b.date;
+    }
+    if (!note) throw bad("note", "A reason is required");
+    if (minutes === before.minutes && date === before.effective_date) throw bad("days", "Nothing changed");
+    const after = tx(db, () => {
+      db.prepare("UPDATE leave_ledger SET minutes=?, effective_date=?, leave_year_start=?, note=CASE WHEN kind='adjustment' THEN ? ELSE note END, orig_minutes=coalesce(orig_minutes, ?), edited_by=?, edited_at=?, edit_note=? WHERE id=?")
+        .run(minutes, date, date === before.effective_date ? before.leave_year_start : yearStartFor(emp, date), note, before.minutes, req.sess.user.id, nowIso(), note, before.id);
+      const row = db.prepare("SELECT * FROM leave_ledger WHERE id=?").get(before.id);
+      audit(db, req.sess.user.id, "ledger.edit", "employee", emp.id, before, row);
+      return row;
+    });
+    tellOwner(emp, `${KIND_AR[before.kind]}: ${fmtDays(before.minutes)} ← ${fmtDays(after.minutes)} يوم — ${note}`, `${KIND_EN[before.kind]}: ${fmtDays(before.minutes)} → ${fmtDays(after.minutes)} days — ${note}`);
+    send(req, res, 200, { leave: leaveSummary(db, emp, ctx.today()), ledger: ledgerView(db, emp.id) });
+  });
+  // remove an adjustment entered by mistake (the row is kept in the activity log)
+  api.post("/api/employees/:id/ledger/:lid/delete", async (req, res) => {
+    need(req.sess, "ledger.adjust");
+    const emp = load(req.sess, req.params.id);
+    notSelf(req.sess, emp);
+    const note = String((await readJson(req)).note || "").trim().slice(0, 500);
+    const before = ledgerRow(emp, req.params.lid);
+    if (before.kind !== "adjustment") throw new HttpError(409, "not_editable", "Only an adjustment can be deleted — change the days instead");
+    if (!note) throw bad("note", "A reason is required");
+    tx(db, () => {
+      db.prepare("DELETE FROM leave_ledger WHERE id=?").run(before.id);
+      audit(db, req.sess.user.id, "ledger.delete", "employee", emp.id, before, { reason: note });
+    });
+    tellOwner(emp, `حُذف تعديل ${fmtDays(before.minutes)} يوم — ${note}`, `An adjustment of ${fmtDays(before.minutes)} days was removed — ${note}`);
+    send(req, res, 200, { leave: leaveSummary(db, emp, ctx.today()), ledger: ledgerView(db, emp.id) });
   });
 
   // Art. 81: unused leave may be paid in cash (basic wage) only with the worker's written consent, kept on file.

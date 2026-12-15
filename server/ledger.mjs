@@ -15,6 +15,16 @@ export function postLedger(db, emp, { kind, minutes, date, requestId = null, not
 }
 
 export const ledgerRows = (db, empId) => db.prepare("SELECT * FROM leave_ledger WHERE employee_id=? ORDER BY effective_date, id").all(empId);
+
+/** Rows HR / Admin may correct in place: entered by hand, no request behind them. Not editable: rows of a request (change
+ * the request), the monthly accrual (recomputed by the job), cash payment (tied to the signed consent, Art. 81) and the
+ * automatic rules (above the 60-day cap, expired compensation days). */
+export const EDITABLE_KINDS = ["opening", "adjustment", "annual_credit", "cap_exception"];
+export const ledgerEditable = (l) => !l.request_id && EDITABLE_KINDS.includes(l.kind);
+/** The balance history for the profile (HR / Admin): with who corrected a row and whether it can be corrected. */
+export const ledgerView = (db, empId) => db.prepare(`SELECT l.*, coalesce(e.name_ar, u.username) edited_by_ar, coalesce(e.name_en, e.name_ar, u.username) edited_by_en
+    FROM leave_ledger l LEFT JOIN users u ON u.id=l.edited_by LEFT JOIN employees e ON e.id=u.employee_id WHERE l.employee_id=? ORDER BY l.effective_date, l.id`)
+  .all(empId).map((l) => ({ ...l, editable: ledgerEditable(l), deletable: ledgerEditable(l) && l.kind === "adjustment" }));
 export const balanceOf = (db, empId) => db.prepare("SELECT coalesce(sum(minutes),0) n FROM leave_ledger WHERE employee_id=?").get(empId).n;
 
 const DEDUCT = Object.keys(TYPES).filter((k) => TYPES[k].effect === "deduct");

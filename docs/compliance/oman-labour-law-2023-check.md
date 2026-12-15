@@ -12,7 +12,7 @@ Legend: ✅ the portal meets the law · ⚠️ partly / needs a setting · ❌ g
 
 | Law | Portal today | Status |
 |---|---|---|
-| **Art. 78:** at least **30 days** a year with gross wage. | 30 days credited each leave year. | ✅ |
+| **Art. 78:** at least **30 days** a year with gross wage. | 30 days credited each leave year. HR may correct the yearly entitlement in the balance history, but never below 30 days (2026-12-15, ledger-edit). | ✅ |
 | **Art. 78:** leave can't be taken before **6 months** from the joining date. | Annual leave is blocked until join date + 6 months. | ✅ |
 | **Art. 78:** the worker can't waive annual leave. | No waiver function exists. | ✅ |
 | **Art. 78:** a worker who didn't use their leave may **keep a balance of up to 30 days**, *unless the non-use was due to the interest of work*. In that case the balance is kept in full. | The total is capped at 60 days (30 carried + 30 new). Any excess is **forfeited automatically** at the anniversary. Imported balances above 60 (106, 92, 74 days…) are cut at the next anniversary. | ❌ The automatic forfeit ignores the "interest of work" exception. Days lost because the company refused or postponed leave can't lawfully be forfeited. |
