@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · fae3db4 (my notification channels)
+- EN: In My profile › My notifications everyone chooses WhatsApp and e-mail for each group of notifications for themselves. Admin's choice per group (Settings › WhatsApp & E-mail) is the company default until the person changes it; "Back to the company default" restores it. WhatsApp still only for Admin's audience; e-mail needs a connected HR mailbox and an address on the profile; the portal keeps every notification.
+- AR: من «ملفي» ← «إشعاراتي» يختار كل شخص الواتساب والبريد لنفسه لكل مجموعة إشعارات. اختيار مسؤول النظام لكل مجموعة هو الافتراضي للشركة إلى أن يغيّره الشخص، وزر «العودة إلى الافتراضي للشركة» يعيده. يبقى الواتساب لجمهور المسؤول فقط، والبريد يحتاج صندوق الموارد البشرية مربوطاً وبريداً في الملف، وكل الإشعارات تبقى في البوابة.
+- Rule: per person and group, channel = own override else Admin's notice mode; both → both, WhatsApp only → WhatsApp (falls back to e-mail if WhatsApp can't reach), e-mail only → e-mail, neither → portal only. An override equal to the default is not stored. The master "Turn off for me" (wa_off) still stops all WhatsApp.
+- HR 2.0 phase: Notifications & messaging.
+- Migrate: employees.notice_prefs (JSON {group: {wa, email}}); wa_off_groups is folded into it and no longer written.
+
 ## 2026-12-15 · b7bae71 (correct a balance history entry)
 - EN: HR and Admin can correct an entry of a person's balance history in the profile — opening balance, adjustment, yearly entitlement, cap exception: the days (and an adjustment's date) with a reason — or delete an adjustment entered by mistake. The row shows "Edited" with the first value struck through; it is audited and the person is notified in the app.
 - AR: يمكن للموارد البشرية ومسؤول النظام تصحيح قيد في حركة رصيد الموظف من ملفه — الرصيد الافتتاحي أو التعديل أو الاستحقاق السنوي أو استثناء السقف: عدد الأيام (وتاريخ التعديل) مع السبب — أو حذف تعديل أُدخل بالخطأ. يظهر القيد «معدَّل» مع القيمة الأولى مشطوبة، ويُسجَّل في سجل النشاط ويُشعَر الموظف.
