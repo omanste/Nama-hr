@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · b7bae71 (correct a balance history entry)
+- EN: HR and Admin can correct an entry of a person's balance history in the profile — opening balance, adjustment, yearly entitlement, cap exception: the days (and an adjustment's date) with a reason — or delete an adjustment entered by mistake. The row shows "Edited" with the first value struck through; it is audited and the person is notified in the app.
+- AR: يمكن للموارد البشرية ومسؤول النظام تصحيح قيد في حركة رصيد الموظف من ملفه — الرصيد الافتتاحي أو التعديل أو الاستحقاق السنوي أو استثناء السقف: عدد الأيام (وتاريخ التعديل) مع السبب — أو حذف تعديل أُدخل بالخطأ. يظهر القيد «معدَّل» مع القيمة الأولى مشطوبة، ويُسجَّل في سجل النشاط ويُشعَر الموظف.
+- Rule: editable = no request_id and kind in opening / adjustment / annual_credit / cap_exception; delete = adjustment only; annual_credit ≥ 30 days (Art. 78); request rows, accrual (recomputed monthly), encashment (consent, Art. 81), cap_forfeit and comp_expiry locked; `ledger.adjust` permission and not on one's own record (Admin excepted). Audit actions `ledger.edit` / `ledger.delete`.
+- HR 2.0 phase: Leave & balances.
+- Migrate: leave_ledger.edited_by, edited_at, edit_note, orig_minutes (the first value, kept across edits).
+
 ## 2026-12-15 · 9c6af12 (leave documents optional, sick certificate before approval)
 - EN: Any leave request can be sent without a document. Marriage, bereavement, paternity, maternity, Hajj, Umrah, exam and patient-care leave can be approved without one; the history then shows "Approved without a supporting document" and it can be attached later. Sick leave can be sent first with the medical certificate attached later, but it can't be approved until it is attached. In Approvals the "No document" badge is red for sick leave and grey for the others.
 - AR: يمكن إرسال أي طلب إجازة دون مستند. ويمكن الموافقة على إجازات الزواج والوفاة والأبوة والأمومة والحج والعمرة والامتحانات ومرافقة المريض دونه، ويُسجَّل في سجل الطلب «وافق دون مستند مؤيد» ويمكن إرفاقه لاحقاً. أما الإجازة المرضية فتُرسل وتُرفق الشهادة لاحقاً، ولا يُوافق عليها قبل إرفاقها. وفي «الموافقات» شارة «بدون مستند» حمراء للمرضية ورمادية للبقية.
