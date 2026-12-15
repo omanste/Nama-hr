@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.31",
+ "version": "1.32",
  "updated": "2026-12-16",
- "hash": "d96dfe5e0ef127c1",
+ "hash": "8089b9b2984bb377",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "الموافقات كجدول بعناوين",
+   "en": "Approvals as a table with headings"
+  },
   {
    "ar": "النائب يُختار من الموظفين",
    "en": "Deputy chosen from staff"
@@ -31,10 +35,6 @@
   {
    "ar": "اختر الواتساب والبريد لإشعاراتك",
    "en": "Choose WhatsApp and e-mail for your notifications"
-  },
-  {
-   "ar": "الموافقة على الإجازة دون مستند، والمرضية تحتاج الشهادة",
-   "en": "Approve leave without a document; sick leave still needs the certificate"
   }
  ],
  "intro": [
@@ -125,8 +125,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تبويب «الموافقات» في الشريط السفلي (أو القائمة على الكمبيوتر) وعليه عدد الطلبات المنتظرة. كل طلب في صف واحد: نوع الطلب فوق اسم الموظف كاملاً، ثم التاريخ والوقت والمدة، والحالة ومنذ متى ينتظر. اضغط الصف لفتح التفاصيل (السبب، الرصيد، المستندات، رصيد الاستئذان الشهري).",
-        "en": "The “Approvals” tab on the bottom bar (or the menu on a computer) shows how many requests are waiting. Each request is one row: the request type above the person’s full name, then the date, time and length, and its status and how long it has waited. Click the row for the details (reason, balance, documents, the monthly permission allowance)."
+        "ar": "تبويب «الموافقات» في الشريط السفلي (أو القائمة على الكمبيوتر) وعليه عدد الطلبات المنتظرة. كل طلب في صف واحد بأعمدة ثابتة تحت عناوينها: الموظف، النوع، التاريخ والوقت، الحالة، القرار (من بتّ ومتى)، إجراء. اضغط عنوان «الموظف» أو «التاريخ والوقت» أو «الحالة» للترتيب، ومرة ثانية لعكسه. على الهاتف يظهر كل طلب كبطاقة. اضغط الصف لفتح التفاصيل (السبب، الرصيد، المستندات، رصيد الاستئذان الشهري).",
+        "en": "The “Approvals” tab on the bottom bar (or the menu on a computer) shows how many requests are waiting. Each request is one row in fixed columns under their headings: employee, type, date and time, status, decision (who decided and when), action. Click the “Employee”, “Date and time” or “Status” heading to sort, and again to reverse. On a phone each request is a card. Click the row for the details (reason, balance, documents, the monthly permission allowance)."
        }
       },
       {

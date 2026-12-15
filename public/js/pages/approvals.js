@@ -84,6 +84,8 @@ function buildRows({ items, comp, outside, decided, ciDone }) {
   return rows;
 }
 
+/** Numbers and dates read left to right, also inside Arabic text. */
+const ltr = (s) => (s && !/[\u0600-\u06FF]/.test(s) ? h("bdi", { dir: "ltr" }, s) : s);
 const typeLabel = (type) => (type === "comp" ? t("apv_type_comp") : type === "checkin" ? t("apv_type_ci") : t("lt_" + type));
 const STATUS_BADGE = { pending: "b-pending", approved: "b-approved", passed: "b-approved", rejected: "b-rejected", returned: "b-muted", comp: "b-approved", cancelled: "b-muted" };
 
@@ -105,22 +107,20 @@ function rowDetails(x, me, days) {
       x.pending && hr ? h("div", { class: "row" }, h("button", { class: "btn small", type: "button", onclick: () => tripFromCheckins(x.cs[0], days(x.cs[0].employee_id)) }, "✈️ ", t("ci_to_trip"))) : null);
   }
   const r = x.r;
+  // the date, length, status and decision are in the row's columns; the details add only what the row doesn't show
   if (x.src === "comp") return h("div", { class: "apv-details" }, h("dl", { class: "facts" },
-    h("div", null, h("dt", null, t("date")), h("dd", null, when(r))),
     r.place ? h("div", null, h("dt", null, t("trip_destination")), h("dd", null, r.place)) : null,
     h("div", null, h("dt", null, t("status")), h("dd", null, r.stage === "ceo" ? `${t("comp_st_ceo")} · ${Number(r.proposal.amount).toFixed(3)}` : r.stage === "chair" ? t("comp_st_chair") : t("comp_st_decide"))),
     h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("pref_box")), h("dd", null, prefText(r.pref)))),
     h("p", { class: "sub" }, t("comp_queue_hint")));
   return h("div", { class: "apv-details" },
     h("dl", { class: "facts" },
-      h("div", null, h("dt", null, t("date")), h("dd", null, when(r))),
-      h("div", null, h("dt", null, t("amount")), h("dd", null, amountText(r))),
       ["annual", "emergency", "umrah"].includes(r.type) ? h("div", null, h("dt", null, t("current_balance")), h("dd", null, balText(r.balance))) : null,
       r.type === "trip" ? tripFacts(r) : null,
       compOf(r) ? h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("pref_box")), h("dd", null, prefText(compOf(r).pref))) : null,
       r.reason ? h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("reason")), h("dd", { dir: "auto" }, r.reason)) : null,
-      !x.pending ? h("div", null, h("dt", null, t("apv_decided_on")), h("dd", null, x.decidedAt ? `${dmy(x.decidedAt.slice(0, 10))} ${x.decidedAt.slice(11, 16)}` : "—")) : null,
-      !x.pending ? h("div", null, h("dt", null, t("apv_now_status")), h("dd", null, h("span", { class: `badge ${STATUS_BADGE[r.status] || "b-muted"}` }, t("rs_" + r.status)))) : null,
+      // where the request is now, only when it moved on after my decision (e.g. I approved, it waits for HR)
+      !x.pending && r.status !== x.status ? h("div", null, h("dt", null, t("apv_now_status")), h("dd", null, h("span", { class: `badge ${STATUS_BADGE[r.status] || "b-muted"}` }, t("rs_" + r.status)))) : null,
       !x.pending && r.my_comment ? h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("apv_my_note")), h("dd", { dir: "auto" }, r.my_comment)) : null),
     x.pending && r.usage ? usageBox(r.usage, r.minutes, { pending: false }) : null, // the person's monthly permission allowance
     x.pending && x.sick ? h("p", { class: "sub" }, "🩺 ", t("sick_to_verify_hint")) : null);
@@ -212,7 +212,9 @@ async function bulkApprove(rows) {
   rerender();
 }
 
-const SORTS = ["old", "new", "emp", "start"];
+const SORTS = ["old", "new", "emp", "emp_desc", "start", "start_desc", "status", "status_desc"];
+// the column headings that sort the list (a second click turns the order round)
+const COL_SORT = { emp: "emp", when: "start", st: "status" };
 const TABS = ["pending", "decided", "all"];
 
 export async function render(el, _p, { me, query }) {
@@ -273,6 +275,15 @@ export async function render(el, _p, { me, query }) {
   const bulkBar = h("div", { class: "apv-bulk" }, h("label", { class: "row" }, all, h("span", null, t("apv_select_all"))), bulkBtn, h("span", { class: "muted small-note" }, t("apv_bulk_hint")));
 
   const list = h("div", { class: "apv-list", role: "list" });
+  // the column headings (they stay on top while the list scrolls; name, date and status sort the list)
+  const colHead = (k) => {
+    const label = t("apv_col_" + k), sk = COL_SORT[k];
+    if (!sk) return h("div", { class: `apv-th apv-th-${k}` }, label);
+    return h("button", { type: "button", class: `apv-th apv-th-${k} apv-sort`, "data-sort": k,
+      onclick: () => { st.sort = st.sort === sk ? sk + "_desc" : sk; draw(); } }, label, h("span", { class: "apv-arrow", "aria-hidden": "true" }));
+  };
+  const thead = h("div", { class: "apv-thead", role: "presentation" }, h("span"), ...["emp", "type", "when", "st", "dec", "act"].map(colHead), h("span"));
+  const table = h("div", { class: "apv-table" }, thead, list);
   const count = h("p", { class: "muted apv-count" });
 
   const matches = (x, skipStatus) => {
@@ -292,18 +303,23 @@ export async function render(el, _p, { me, query }) {
   const sorter = () => {
     const k = st.sort || (st.tab === "decided" ? "new" : "old");
     const at = (x) => (x.pending ? x.since : x.decidedAt) || "";
-    return { old: (a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0), new: (a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : 0),
-      emp: (a, b) => nm(a.emp).localeCompare(nm(b.emp), getLang()), start: (a, b) => ((a.start || "") < (b.start || "") ? -1 : (a.start || "") > (b.start || "") ? 1 : 0) }[k];
+    const cmp = (f) => (a, b) => (f(a) < f(b) ? -1 : f(a) > f(b) ? 1 : 0);
+    const by = { old: cmp(at), emp: (a, b) => nm(a.emp).localeCompare(nm(b.emp), getLang()), start: cmp((x) => x.start || ""),
+      status: (a, b) => t("apv_st_" + a.status).localeCompare(t("apv_st_" + b.status), getLang()) };
+    if (k === "new") return (a, b) => by.old(b, a);
+    if (k.endsWith("_desc")) { const f = by[k.slice(0, -5)]; return (a, b) => f(b, a); }
+    return by[k];
   };
   const shown = () => rows.filter((x) => matches(x)).sort(sorter());
 
+  const myName = nm(me.employee || {}) || me.user.username; // the Decision column: everything in «Decided» was decided by me
   const rowEl = (x) => {
     const age = x.pending ? ageDays(x.since) : 0;
     const isOpen = open.has(x.key);
     const toggle = () => { isOpen ? open.delete(x.key) : open.add(x.key); draw(); };
     const tick = x.pending ? h("input", { type: "checkbox", "data-ap": "pick", disabled: !x.bulk, checked: picked.has(x.key), title: x.bulk ? t("apv_select") : t("apv_bulk_no"), "aria-label": t("apv_select"),
       onclick: (e) => e.stopPropagation(), onchange: (e) => { e.target.checked ? picked.add(x.key) : picked.delete(x.key); draw(); } }) : h("span");
-    const statusText = x.pending ? (age > LATE_DAYS ? t("apv_waiting_days", { n: age }) : age > 0 ? t("apv_waiting_days", { n: age }) : t("apv_today")) : x.decidedAt ? dmy(x.decidedAt.slice(0, 10)) : "";
+    const statusText = x.pending ? (age > 0 ? t("apv_waiting_days", { n: age }) : t("apv_today")) : "";
     const tags = [
       x.src === "req" && x.pending && PROOF.has(x.r.type) && !x.r.file_count ? h("span", { class: x.r.type === "sick" ? "badge b-rejected" : "badge b-muted" }, t("proof_missing")) : null,
       x.src === "req" && x.pending && x.r.first_approved_by ? h("span", { class: "badge b-approved" }, "✓ ", t("first_approved")) : null,
@@ -311,12 +327,15 @@ export async function render(el, _p, { me, query }) {
     return h("div", { class: `apv-row${isOpen ? " open" : ""}${x.pending && age > LATE_DAYS ? " late" : ""}`, role: "listitem", "data-row": x.key, "data-src": x.src },
       h("div", { class: "apv-main", tabindex: 0, "aria-expanded": String(isOpen), onclick: toggle, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } } },
         tick,
-        h("div", { class: "apv-who" }, avatar({ ...x.emp, photo_file_id: x.emp.emp_photo || x.emp.photo_file_id }, 32),
-          h("div", { class: "grow" },
-            h("div", { class: "apv-type" }, h("span", { class: `badge apv-t apv-t-${x.src}` }, typeLabel(x.type)), ...tags.filter(Boolean)),
-            h("div", { class: "title" }, nm(x.emp)), h("div", { class: "meta" }, x.emp.emp_no || ""))),
-        h("div", { class: "apv-when" }, ...String(rowWhen(x) || "").split(" · ").map((p) => h("div", { class: "apv-nw" }, p)), h("div", { class: "meta" }, rowAmount(x))),
-        h("div", { class: "apv-st" }, h("span", { class: `badge ${STATUS_BADGE[x.status] || "b-muted"}` }, t("apv_st_" + x.status)), h("div", { class: `meta${x.pending && age > LATE_DAYS ? " apv-late" : ""}` }, statusText)),
+        h("div", { class: "apv-who" }, avatar({ ...x.emp, photo_file_id: x.emp.emp_photo || x.emp.photo_file_id }, 28),
+          h("div", { class: "grow" }, h("div", { class: "title" }, nm(x.emp)), h("div", { class: "meta" }, ltr(x.emp.emp_no || "")))),
+        h("div", { class: "apv-type" }, h("span", { class: `badge apv-t apv-t-${x.src}` }, typeLabel(x.type)), ...tags.filter(Boolean)),
+        h("div", { class: "apv-when" }, ...String(rowWhen(x) || "").split(" · ").map((p) => h("div", { class: "apv-nw" }, ltr(p))), h("div", { class: "meta" }, ltr(rowAmount(x)))),
+        h("div", { class: "apv-st" }, h("span", { class: `badge ${STATUS_BADGE[x.status] || "b-muted"}` }, t("apv_st_" + x.status)),
+          statusText ? h("div", { class: `meta${x.pending && age > LATE_DAYS ? " apv-late" : ""}` }, statusText) : null),
+        h("div", { class: `apv-dec${x.decidedAt ? "" : " none"}` }, x.decidedAt
+          ? [h("div", null, myName), h("div", { class: "meta apv-nw" }, ltr(`${dmy(x.decidedAt.slice(0, 10))} ${x.decidedAt.slice(11, 16)}`.trim()))]
+          : h("span", { class: "meta" }, "—")),
         rowActions(x),
         h("span", { class: "apv-chev", "aria-hidden": "true" }, "▾")),
       isOpen ? rowDetails(x, me, ciDays) : null);
@@ -345,12 +364,17 @@ export async function render(el, _p, { me, query }) {
     count.textContent = t("apv_count", { n: vis.length });
     const active = [st.type, st.status, st.from, st.to, st.sort].filter(Boolean).length;
     more.textContent = `⚙ ${t("apv_filters")}${active ? ` (${active})` : ""}`;
+    for (const b of thead.querySelectorAll("[data-sort]")) {
+      const sk = COL_SORT[b.dataset.sort], dir = st.sort === sk ? "ascending" : st.sort === sk + "_desc" ? "descending" : "none";
+      b.setAttribute("aria-sort", dir); b.querySelector(".apv-arrow").textContent = dir === "ascending" ? " ▲" : dir === "descending" ? " ▼" : "";
+    }
+    thead.hidden = !vis.length;
     list.replaceChildren(...(vis.length ? vis.map(rowEl) : [empty(st.tab === "pending" && !st.q && !st.type && !st.late ? t("no_approvals") : t("apv_none_match"))]));
   };
 
   el.append(pageHead(t("nav_approvals")),
     kpiBox,
-    h("section", { class: "card apv-card" }, h("div", { class: "apv-head" }, tabs, count), bar, bulkBar, list),
+    h("section", { class: "card apv-card" }, h("div", { class: "apv-head" }, tabs, count), bar, bulkBar, table),
     coverSection(cover, me));
   draw();
 }

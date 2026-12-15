@@ -16,10 +16,16 @@ const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth > 
 const shot = (p, n) => (SHOTS ? p.screenshot({ path: path.join(SHOTS, n + ".png"), fullPage: true }) : null);
 const rows = (p) => p.locator(".apv-list .apv-row").count();
 // every row puts the date, the status and the buttons in the same place, whatever its buttons are
+// (the heading row's cells start where the row cells do)
 const columnsLineUp = (p) => p.evaluate(() => {
-  const xs = (sel) => new Set([...document.querySelectorAll(`.apv-list .apv-main ${sel}`)].map((e) => Math.round(e.getBoundingClientRect().left)));
+  const edge = (e) => Math.round(e.getBoundingClientRect().right); // Arabic: a column starts on its right
+  const cols = [["who", "emp"], ["type", "type"], ["when", "when"], ["st", "st"], ["dec", "dec"], ["actions", "act"]];
   const fits = [...document.querySelectorAll(".apv-list .apv-actions")].every((e) => e.scrollWidth <= e.clientWidth + 1);
-  return xs(".apv-when").size === 1 && xs(".apv-st").size === 1 && xs(".apv-actions").size === 1 && fits;
+  return fits && cols.every(([cell, th]) => {
+    const xs = new Set([...document.querySelectorAll(`.apv-list .apv-main > .apv-${cell}`)].map(edge));
+    const head = document.querySelector(`.apv-thead .apv-th-${th}`);
+    return xs.size === 1 && head && Math.abs(edge(head) - [...xs][0]) <= 1;
+  });
 });
 setTransport(async () => {});
 try {
@@ -53,6 +59,18 @@ try {
   assert.equal(await m.locator(`.apv-row[data-row=r${r4.id}] input[data-ap=pick]`).isDisabled(), true);
   await shot(m, "apv-desktop-dark-1-list");
   assert.ok(await columnsLineUp(m), "pending rows line up");
+  // sort by a column heading: name A–Z, then Z–A; the sort list follows
+  const names = () => m.$$eval(".apv-list .apv-main .apv-who .title", (els) => els.map((e) => e.textContent));
+  await m.click(".apv-thead [data-sort=emp]");
+  assert.equal(await m.getAttribute(".apv-thead [data-sort=emp]", "aria-sort"), "ascending");
+  assert.deepEqual(await names(), [...(await names())].sort((a, b) => a.localeCompare(b, "ar")));
+  await m.click(".apv-thead [data-sort=emp]");
+  assert.equal(await m.inputValue("[data-f=sort]"), "emp_desc");
+  assert.deepEqual(await names(), [...(await names())].sort((a, b) => b.localeCompare(a, "ar")));
+  await m.click(".apv-thead [data-sort=when]");
+  assert.equal(await m.inputValue("[data-f=sort]"), "start");
+  await m.selectOption("[data-f=sort]", "old");
+  assert.equal(await m.getAttribute(".apv-thead [data-sort=when]", "aria-sort"), "none");
 
   // search and filters (kept in the address)
   await m.fill("[data-f=q]", "سالم");
@@ -68,7 +86,7 @@ try {
 
   // a row opens to its details
   // the type sits above the name; the reason is not in the closed row, only in its details
-  assert.equal(await m.locator(`.apv-row[data-row=r${r1.id}] .apv-who .apv-type`).count(), 1);
+  assert.equal(await m.locator(`.apv-row[data-row=r${r1.id}] .apv-main > .apv-type`).count(), 1);
   assert.doesNotMatch(await m.textContent(`.apv-row[data-row=r${r1.id}] .apv-main`), /صلالة/);
   await m.click(`.apv-row[data-row=r${r1.id}] .apv-main`);
   await m.waitForSelector(`.apv-row[data-row=r${r1.id}] .apv-details`);
@@ -118,6 +136,7 @@ try {
   await p.waitForSelector(".apv-row");
   assert.equal(await rows(p), 4);
   assert.equal(await sideways(p), false, "no sideways scroll (phone)");
+  assert.equal(await p.isVisible(".apv-thead"), false, "phone: cards, no heading row");
   await shot(p, "apv-phone-light");
   await pc.close();
 

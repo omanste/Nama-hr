@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-16 · (approvals as a table)
+- EN: The Approvals list (#/approvals) is a table: a sticky heading row (Employee · Type · Date and time · Status · Decision · Action) over rows that share one set of column widths; the action column is always kept, even when a row has no button. Long names wrap in their column, dates and numbers read left to right, the open arrow stays at the row end. Clicking Employee, Date and time or Status sorts (a second click reverses); the sort list gained “Z–A”, “latest start” and “by status”. Narrow screens keep the request cards (type, name, date, status, decision, buttons). The opened details no longer repeat the date, length, my decision date or the status; “Status now” shows only when the request moved on after my decision.
+- AR: قائمة الموافقات صارت جدولاً: صف عناوين ثابت أثناء التمرير (الموظف · النوع · التاريخ والوقت · الحالة · القرار · إجراء) فوق صفوف بعرض أعمدة واحد، وعمود الإجراء محجوز دائماً حتى لو لم يكن في الصف زر. الأسماء الطويلة تلتف داخل عمودها، والتواريخ والأرقام من اليسار لليمين، وسهم الفتح في آخر الصف. الضغط على الموظف أو التاريخ والوقت أو الحالة يرتّب (والثانية تعكس)، وأُضيف إلى قائمة الترتيب «عكسي» و«الأحدث بداية» و«حسب الحالة». الشاشات الضيقة تبقى بطاقات. التفاصيل عند فتح الصف لا تكرر التاريخ والمدة وتاريخ القرار والحالة، و«حالة الطلب الآن» تظهر فقط إذا تغيّرت بعد قراري.
+- Rule: An approver scans one column per field; the Decision column shows who decided (the approver) and when. HR queue and the requests log were not changed: they don't use this row.
+- HR 2.0 phase: 3 (calendar, leave & permissions) — approvals screen
+- Migrate: none (the sort choice lives in the address: ?sort=emp|emp_desc|start|start_desc|status|status_desc|old|new)
+
 ## 2026-12-16 · (deputy = staff only)
 - EN: The deputy list (cover while away, and the deputy on a leave request) offers and accepts only active logins of current employees, plus CEO/Chairman logins; admin-only logins are left out.
 - AR: قائمة النائب (أثناء الغياب، وفي طلب الإجازة) تعرض وتقبل حسابات الموظفين الحاليين فقط، مع الرئيس التنفيذي ورئيس المجلس؛ حسابات الإدارة وحدها مستبعدة.
