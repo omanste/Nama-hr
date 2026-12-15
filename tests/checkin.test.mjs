@@ -266,7 +266,7 @@ test("every sign-in is logged; the browser adds its location; HR sees a person's
   assert.equal((await s.c.get(`/api/employees/${s.emp.id}/logins`)).status, 403);
 });
 
-test("leaving after hours: a reason; the extra time goes to the manager (who may adjust the end; final, no HR step); \"still working\"", async () => {
+test("leaving after hours: a type and a reason; overtime goes to the manager (who may adjust the end; final, no HR step); \"still working\" only pauses", async () => {
   const w = await makePerson(t.base, admin, { emp_no: "OT1", name_ar: "إضافي", join_date: "2022-01-01", department_id: dept.id, shift: 2 }, "staff");
   await w.c.post("/api/attendance/checkin/consent", {});
   const day = "2026-11-03"; // a Tuesday
@@ -277,15 +277,22 @@ test("leaving after hours: a reason; the extra time goes to the manager (who may
   t.app.ctx.fakeClock = "18:45";
   let st = (await w.c.get("/api/attendance/checkin/today")).data;
   assert.equal(st.after_hours, true); assert.equal(st.shift_end, "18:00"); assert.equal(st.staying, null);
-  assert.equal((await w.c.post("/api/attendance/checkin/stay", {})).status, 400, "a reason is needed");
-  assert.equal((await w.c.post("/api/attendance/checkin/stay", { reason: "إغلاق تقرير المشروع" })).status, 200);
-  assert.equal((await w.c.get("/api/attendance/checkin/today")).data.staying.reason, "إغلاق تقرير المشروع");
-  // checking out at 21:10: the open request gets its end (no second question)
+  // "I'm still working": no reason, no request — the reminders pause for 60 minutes (Settings)
+  const sty = await w.c.post("/api/attendance/checkin/stay", {});
+  assert.equal(sty.status, 200); assert.equal(sty.data.staying.until, "19:45");
+  assert.equal((await w.c.get("/api/attendance/checkin/today")).data.staying.until, "19:45");
+  assert.equal(t.db.prepare("SELECT count(*) n FROM leave_requests WHERE employee_id=? AND type='overtime'").get(w.emp.id).n, 0, "no request yet");
+  // checking out at 21:10: what it was and why are asked once, here
   t.app.ctx.fakeClock = "21:10";
-  const out = await ci(w, "out");
+  const ask = await ci(w, "out");
+  assert.equal(ask.status, 400); assert.equal(ask.data.field, "extra_type"); assert.equal(ask.data.after_hours, true); assert.deepEqual(ask.data.comp, { leave: true, pay: true });
+  assert.equal((await ci(w, "out", OFFICE, "&extra_type=overtime")).data.field, "extra_reason");
+  const out = await ci(w, "out", OFFICE, "&extra_type=overtime&extra_pref=pay&extra_reason=" + encodeURIComponent("إغلاق تقرير المشروع"));
   assert.equal(out.status, 201); assert.ok(out.data.extra);
   let r = t.db.prepare("SELECT * FROM leave_requests WHERE employee_id=? AND type='overtime'").get(w.emp.id);
-  assert.equal(r.early_time, "18:00"); assert.equal(r.end_time, "21:10"); assert.equal(r.minutes, 190); assert.equal(r.status, "pending");
+  assert.equal(r.early_time, "18:00"); assert.equal(r.end_time, "21:10"); assert.equal(r.minutes, 190); assert.equal(r.status, "pending"); assert.equal(r.reason, "إغلاق تقرير المشروع");
+  assert.equal(JSON.parse(r.details).comp.pref.choice, "pay", "the person's preference, as on the overtime form");
+  assert.equal(t.db.prepare("SELECT extra_type FROM att_checkins WHERE id=?").get(out.data.checkin.id).extra_type, "overtime");
   // the manager approves it, ending it at 19:30
   assert.equal((await w.c.post("/api/requests", { type: "overtime", date: day })).status, 400, "not filed by hand");
   const a = await mgr.c.post(`/api/requests/${r.id}/approve`, { end_time: "19:30" });
@@ -324,8 +331,8 @@ test("leaving after hours: a reason; the extra time goes to the manager (who may
   t.app.ctx.fakeClock = "08:58"; await ci(w, "in");
   t.app.ctx.fakeClock = "19:00";
   const q = await ci(w, "out");
-  assert.equal(q.status, 400); assert.equal(q.data.after_hours, true); assert.equal(q.data.field, "extra_reason");
-  const ok = await ci(w, "out", OFFICE, "&extra_reason=" + encodeURIComponent("اجتماع مع العميل"));
+  assert.equal(q.status, 400); assert.equal(q.data.after_hours, true); assert.equal(q.data.field, "extra_type");
+  const ok = await ci(w, "out", OFFICE, "&extra_type=overtime&extra_reason=" + encodeURIComponent("اجتماع مع العميل"));
   assert.equal(ok.status, 201);
   const r2 = t.db.prepare("SELECT * FROM leave_requests WHERE employee_id=? AND type='overtime' AND start_date=?").get(w.emp.id, day2);
   assert.equal(r2.minutes, 60); assert.equal(r2.reason, "اجتماع مع العميل");

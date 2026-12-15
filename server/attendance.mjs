@@ -181,7 +181,16 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     const s = c.site_id && sites.get(c.site_id);
     byDay.get(k).push({ id: c.id, kind: c.kind, time: c.at.slice(11, 16), outside: !!c.outside, reason: c.reason, site_ar: s ? s.name_ar : null, site_en: s ? s.name_en : null,
       photo_file_id: c.photo_file_id, lat: c.lat, lng: c.lng, accuracy: c.accuracy_m, approval: c.approval, decision_note: c.decision_note, verified: !!c.verified,
-      checks: parseJson(c.checks, null), flags: parseJson(c.flags, []), flag_status: c.flag_status || null, flag_note: c.flag_note || null });
+      checks: parseJson(c.checks, null), flags: parseJson(c.flags, []), flag_status: c.flag_status || null, flag_note: c.flag_note || null,
+      ...(c.extra_type ? { extra_type: c.extra_type, extra_note: c.extra_note } : {}) });
+  }
+  // the day's "Update location" presses (in the office / outside / external task): the timeline between check-in and check-out
+  const locByDay = new Map();
+  if (useOnline) for (const l of db.prepare("SELECT * FROM att_locations WHERE employee_id=? AND date>=? AND date<=? ORDER BY at, id").all(emp.id, from, to)) {
+    if (!locByDay.has(l.date)) locByDay.set(l.date, []);
+    const s = l.site_id && sites.get(l.site_id);
+    locByDay.get(l.date).push({ id: l.id, time: l.at.slice(11, 16), status: l.status, reason: l.reason, site_ar: s ? s.name_ar : null, site_en: s ? s.name_en : null,
+      lat: l.lat, lng: l.lng, photo_file_id: l.photo_file_id, approval: l.approval, decision_note: l.decision_note, flags: parseJson(l.flags, []) });
   }
   const grace = Number(getSetting(db, "late_grace_min", 15)) || 0;
   const reqs = db.prepare("SELECT * FROM leave_requests WHERE employee_id=? AND status IN ('pending','approved') AND start_date<=? AND end_date>=?").all(emp.id, to, from);
@@ -244,6 +253,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     day.info = !start || date < start; // before the policy applies: for information only (§17)
     if (holidays.has(date)) day.holiday = holidays.get(date);
     if (useOnline && byDay.has(date)) day.checkins = byDay.get(date);
+    if (locByDay.has(date)) day.locations = locByDay.get(date);
     day.requests = on.map((r) => ({ id: r.id, type: r.type, status: r.status, hr_class: r.hr_class, minutes: r.minutes, end_time: r.end_time, allow_min: r.allow_min ?? null, over_min: r.over_min ?? null }));
     // extra time after hours approved by the manager (final; paid as overtime: see overtime.mjs)
     const extra = on.filter((r) => r.type === "overtime" && r.status === "approved" && r.hr_class !== "refused").reduce((a, r) => a + (r.minutes || 0), 0);
@@ -644,7 +654,8 @@ function presence(db, emp, today, nowMin) {
   const offDay = isRestDay(today) ? "rest" : getSetting(db, "official_holidays", []).some((x) => x.date === today) ? "holiday" : null;
   const reqs = db.prepare("SELECT type, early_time, end_time, details FROM leave_requests WHERE employee_id=? AND status='approved' AND start_date<=? AND end_date>=?").all(emp.id, today, today);
   // "I'm still working" (extra time after hours, waiting or approved): they are expected to be there after the shift
-  const stayingOn = !!db.prepare("SELECT 1 FROM leave_requests WHERE employee_id=? AND type='overtime' AND status IN ('pending','approved') AND start_date<=? AND end_date>=?").get(emp.id, today, today);
+  const stayingOn = !!db.prepare("SELECT 1 FROM leave_requests WHERE employee_id=? AND type='overtime' AND status IN ('pending','approved') AND start_date<=? AND end_date>=?").get(emp.id, today, today)
+    || !!db.prepare("SELECT 1 FROM att_reminders WHERE employee_id=? AND date=? AND kind='stay'").get(emp.id, today); // "I'm still working" (pauses the reminders)
   const within = (a, b) => a !== null && b !== null && nowMin !== null && nowMin >= a && nowMin < b;
   const sh = d.shift || { start: 540, end: 1020 };
   const brk = reqs.find((r) => r.type === "break");
@@ -660,7 +671,11 @@ function presence(db, emp, today, nowMin) {
     // past the expected check-out (Flexible: arrival + 9 h; otherwise the shift's end) with no check-out
     const expectedOut = d.expectedOut ?? sh.end;
     if (nowMin !== null && nowMin >= expectedOut && !stayingOn) return { code: "no_checkout", in: d.in, expectedOut };
-    return { code: "on_duty", in: d.in };
+    // the latest "Update location" after the last check-in: outside the office, or on an external task
+    const lastIn = [...(d.checkins || [])].reverse().find((c) => c.kind === "in");
+    const loc = [...(d.locations || [])].reverse().find((l) => !lastIn || l.time >= lastIn.time);
+    const where = loc ? loc.status : lastIn && lastIn.outside ? "outside" : null;
+    return { code: "on_duty", in: d.in, ...(where && where !== "office" ? { where, since: loc ? loc.time : lastIn.time } : {}) };
   }
   if (excused) return { code: "excused" };
   if (offDay) return { code: offDay };

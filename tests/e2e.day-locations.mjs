@@ -1,0 +1,104 @@
+// End-to-end (Playwright): the day's location updates and the late check-out. On a phone: checked in at the office, the
+// card shows "In the office" and the "Update location" button; an update from outside asks for a reason and the card
+// then shows "Outside the office"; after hours "I'm still working" pauses the reminders (no reason); the late check-out
+// asks what it was (overtime → the compensation preference) and why; the attendance record's 🧭 opens the day's
+// timeline. On a desktop in dark mode the manager sees the update in the day's card. No sideways scroll. Made-up data.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { boot, adminClient, makePerson } from "./helpers.mjs";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const OFFICE = { latitude: 23.588, longitude: 58.3829 }, FAR = { latitude: 23.6, longitude: 58.4 };
+const t = await boot({ FAKE_TODAY: "2026-11-03" }); // a Tuesday
+const browser = await chromium.launch();
+const pageErrors = [];
+const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+try {
+  const admin = await adminClient(t.base);
+  const dept = (await admin.post("/api/departments", { name_ar: "قسم تجريبي", name_en: "Sample dept" })).data.department;
+  const mgr = await makePerson(t.base, admin, { emp_no: "DL1", name_ar: "مدير تجريبي", name_en: "Sample Manager", join_date: "2020-01-01", department_id: dept.id }, "manager");
+  await admin.put(`/api/departments/${dept.id}`, { approver_employee_id: mgr.emp.id });
+  const s = await makePerson(t.base, admin, { emp_no: "DL2", name_ar: "موظف تجريبي", name_en: "Sample Person", join_date: "2022-01-01", department_id: dept.id, shift: 2, manager_employee_id: mgr.emp.id }, "staff");
+  await admin.put("/api/settings", { att_sites: [{ name_ar: "المكتب التجريبي", name_en: "Sample office", lat: OFFICE.latitude, lng: OFFICE.longitude, radius_m: 150 }] });
+  // this person is checked by location only (no camera in a headless browser)
+  t.db.prepare("UPDATE employees SET verify_photo='off', verify_faceid='off', verify_location='on' WHERE id=?").run(s.emp.id);
+  await s.c.post("/api/attendance/checkin/consent", {});
+  t.app.ctx.fakeClock = "08:40";
+  assert.equal((await s.c.upload(`/api/attendance/checkin?kind=in&lat=${OFFICE.latitude}&lng=${OFFICE.longitude}&acc=10&device=e2e`, new Uint8Array(0), "image/jpeg")).status, 201);
+
+  // ---- phone, light
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, geolocation: OFFICE, permissions: ["geolocation"] });
+  const p = await ctx.newPage(); p.on("pageerror", (e) => pageErrors.push(e.message));
+  await p.goto(`${t.base}/#/login`); await p.fill("#u", "dl2"); await p.fill("#p", "Passw0rd!" + s.emp.id); await p.click("button[type=submit]"); await p.waitForSelector("header.top");
+  await p.goto(`${t.base}/#/`);
+  await p.waitForSelector(".checkin-card .ci-loc-btn");
+  assert.match(await p.textContent(".checkin-card .ci-here"), /في المكتب/);
+
+  // an update from outside: a reason first
+  t.app.ctx.fakeClock = "11:15";
+  await ctx.setGeolocation(FAR);
+  await p.click(".checkin-card .ci-loc-btn");
+  await p.waitForSelector("dialog textarea");
+  assert.match(await p.textContent("dialog h2"), /خارج المكتب/);
+  await p.fill("dialog textarea", "زيارة عميل تجريبي");
+  await p.click("dialog button[type=submit]");
+  await p.waitForSelector(".checkin-card .ci-here-outside");
+  const l = t.db.prepare("SELECT * FROM att_locations WHERE employee_id=?").get(s.emp.id);
+  assert.equal(l.status, "outside"); assert.equal(l.reason, "زيارة عميل تجريبي"); assert.equal(l.approval, "pending");
+  if (process.env.SHOTS) await p.locator(".checkin-card").screenshot({ path: `${process.env.SHOTS}/adl-card-outside-ar.png` });
+  assert.equal(await sideways(p), false, "no sideways scroll on a phone");
+
+  // after hours: "I'm still working" asks nothing and pauses the reminders
+  t.app.ctx.fakeClock = "18:45";
+  await ctx.setGeolocation(OFFICE);
+  await p.goto(`${t.base}/#/attendance`); await p.goto(`${t.base}/#/`);
+  await p.waitForSelector(".checkin-card .ci-btn:has-text('ما زلت في العمل')");
+  await p.click(".checkin-card .ci-btn:has-text('ما زلت في العمل')");
+  await p.waitForSelector(".checkin-card .note:has-text('19:45')");
+  assert.equal(await p.locator("dialog").count(), 0, "no reason asked");
+
+  // the late check-out: what it was (overtime → the preference) and why
+  t.app.ctx.fakeClock = "19:10";
+  await p.click(".checkin-card .ci-btn.gold");
+  await p.waitForSelector("dialog select[name=adl_type]");
+  assert.equal(await p.isVisible("dialog select[name=adl_pref]"), false);
+  await p.selectOption("dialog select[name=adl_type]", "overtime");
+  assert.equal(await p.isVisible("dialog select[name=adl_pref]"), true);
+  await p.selectOption("dialog select[name=adl_pref]", "leave");
+  await p.fill("dialog textarea[name=adl_reason]", "تسليم تقرير تجريبي");
+  if (process.env.SHOTS) await p.locator("dialog").screenshot({ path: `${process.env.SHOTS}/adl-late-dialog-ar.png` });
+  await p.click("dialog button[type=submit]");
+  await p.waitForSelector(".checkin-card .ci-btn.primary");
+  const r = t.db.prepare("SELECT * FROM leave_requests WHERE employee_id=? AND type='overtime'").get(s.emp.id);
+  assert.equal(r.minutes, 70); assert.equal(r.reason, "تسليم تقرير تجريبي"); assert.equal(JSON.parse(r.details).comp.pref.choice, "leave");
+
+  // the attendance record: 🧭 the day's timeline (check-in → update → check-out)
+  await p.goto(`${t.base}/#/attendance?m=2026-11`);
+  await p.waitForSelector(".dd-cards .tl-chip");
+  await p.click(".dd-cards .tl-chip");
+  await p.waitForSelector("dialog.tl-dialog .ci-timeline");
+  assert.equal(await p.locator("dialog.tl-dialog .tl-step").count(), 3);
+  const tl = await p.textContent("dialog.tl-dialog");
+  assert.ok(/08:40/.test(tl) && /11:15/.test(tl) && /19:10/.test(tl) && /زيارة عميل تجريبي/.test(tl) && /عمل إضافي/.test(tl), tl);
+  if (process.env.SHOTS) await p.locator("dialog.tl-dialog").screenshot({ path: `${process.env.SHOTS}/adl-timeline-ar.png` });
+  assert.equal(await sideways(p), false);
+  await ctx.close();
+
+  // ---- desktop, dark: the manager sees the update in the day's card and accepts it
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: "dark" });
+  const m = await ctx2.newPage(); m.on("pageerror", (e) => pageErrors.push(e.message));
+  await m.goto(`${t.base}/#/login`); await m.fill("#u", "dl1"); await m.fill("#p", "Passw0rd!" + mgr.emp.id); await m.click("button[type=submit]"); await m.waitForSelector("header.top");
+  await m.goto(`${t.base}/#/approvals`);
+  await m.waitForSelector(".ci-group .ci-entry:has-text('تحديث الموقع')");
+  if (process.env.SHOTS) await m.locator(".ci-group").first().screenshot({ path: `${process.env.SHOTS}/adl-approvals-dark.png` });
+  await m.click(".ci-group .ci-entry:has-text('تحديث الموقع') .btn.ok");
+  await m.click("dialog .btn.primary[type=submit], dialog button[type=submit]");
+  await m.waitForFunction(() => !document.querySelector(".ci-group .ci-entry"));
+  assert.equal(t.db.prepare("SELECT approval FROM att_locations WHERE id=?").get(l.id).approval, "approved");
+  assert.equal(await sideways(m), false);
+  await ctx2.close();
+
+  assert.deepEqual(pageErrors, []);
+  console.log("e2e day locations: ok");
+} finally { await browser.close(); t.stop?.(); }
+process.exit(0);

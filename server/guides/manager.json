@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.27",
+ "version": "1.28",
  "updated": "2026-12-15",
- "hash": "080a15f84d8ba05d",
+ "hash": "b692342458fd82fb",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "تحديثات الموقع في بطاقة اليوم و🧭 مسار اليوم؛ العمل الإضافي وحده يصلك طلباً",
+   "en": "Location updates in the day’s card and the 🧭 day timeline; only overtime comes as a request"
+  },
   {
    "ar": "اختر الواتساب والبريد لإشعاراتك",
    "en": "Choose WhatsApp and e-mail for your notifications"
@@ -31,10 +35,6 @@
   {
    "ar": "لا خيار «بلا تعويض»؛ الإجازة البديلة غير المستخدمة تُصرف أجراً",
    "en": "No \"no compensation\" option; unused replacement leave is paid"
-  },
-  {
-   "ar": "قانون العمل: العمل في يوم الراحة وسقف 12 ساعة",
-   "en": "Labour Law: rest-day overtime and the 12-hour day"
   }
  ],
  "intro": [
@@ -403,10 +403,18 @@
       {
        "type": "p",
        "text": {
-        "ar": "تسجيلات الشخص الواحد في اليوم الواحد تظهر في بطاقة واحدة (الحضور والانصراف معاً) مع «قبول الكل» و«رفض الكل» وأزرار لكل تسجيل.",
-        "en": "One person's check-ins on one day sit in one card (check-in and check-out together) with “Approve all” and “Reject all”, plus buttons for each entry."
+        "ar": "تسجيلات الشخص الواحد في اليوم الواحد تظهر في بطاقة واحدة (الحضور والانصراف و«تحديث الموقع» خارج المكتب معاً، بترتيب الوقت) مع «قبول الكل» و«رفض الكل» وأزرار لكل تسجيل — لا بطاقة لكل تحديث. تحديث الموقع للمعلومية: الساعات تُحسب من الحضور والانصراف.",
+        "en": "One person's check-ins on one day sit in one card (check-in, check-out and any “Update location” outside the office together, in time order) with “Approve all” and “Reject all”, plus buttons for each entry — never one card per update. A location update is for the record: the hours come from the check-in and check-out."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "في كشف حضور الموظف يفتح 🧭 «مسار اليوم»: الحضور ← كل تحديث موقع (المكان، الوقت، المدة، داخل/خارج، الخريطة) ← الانصراف، مع نوع البقاء وسببه عند الانصراف المتأخر (عمل إضافي / إنهاء مهمة / شخصي). العمل الإضافي وحده يصلك طلباً للموافقة. و«أين الجميع الآن» تُظهر «خارج المكتب» أو «مهمة خارجية» حسب آخر تحديث.",
+        "en": "In a person's attendance sheet, 🧭 “Day timeline” shows check-in → each location update (place, time, how long, inside/outside, map) → check-out, with what kept them and why on a late check-out (overtime / finishing a task / personal). Only overtime comes to you as a request. “Where is everyone now” shows “Outside the office” or “External task” from the latest update."
+       }
       },
       {
        "type": "p",

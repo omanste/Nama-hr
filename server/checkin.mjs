@@ -20,7 +20,7 @@ import { removeUpload } from "./files.mjs";
 import { faceidNeeded, peekVerified, takeVerified } from "./webauthn.mjs";
 import { verifyFor, flagsText } from "./verify.mjs";
 import { sitesFor, siteNames } from "./personal-sites.mjs";
-import { activeTrip, tripRulesOf } from "./trips.mjs";
+import { activeTrip, tripRulesOf, overtimeComp } from "./trips.mjs";
 
 const bad = (field, message) => Object.assign(new HttpError(400, "invalid", message), { field });
 const ipOf = (req) => String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",").pop().trim();
@@ -40,9 +40,39 @@ export function siteOf(sites, p) {
   return { inside, nearest: near ? near.site : null, distance: near ? Math.round(near.d) : null };
 }
 
-/** Extra time is asked about this many minutes after the shift's end. */
-export const AFTER_HOURS_MIN = 30;
+/** Settings › Attendance › During the day: "Update location" on or off; how many minutes after the shift's end a
+ * check-out asks why (and its type); how long "I'm still working" pauses the check-out reminders. */
+export const ATT_DAY_DEFAULTS = { loc_on: true, extra_after_min: 30, snooze_min: 60 };
+export function attDay(db) {
+  const v = getSetting(db, "att_day", null) || {};
+  return { loc_on: v.loc_on !== false, extra_after_min: Number.isInteger(v.extra_after_min) ? v.extra_after_min : ATT_DAY_DEFAULTS.extra_after_min,
+    snooze_min: Number.isInteger(v.snooze_min) ? v.snooze_min : ATT_DAY_DEFAULTS.snooze_min };
+}
+export function cleanAttDay(b) {
+  const bad = (f, m) => Object.assign(new HttpError(400, "invalid", m), { field: `att_day.${f}` });
+  const x = b || {}, after = Number(x.extra_after_min ?? ATT_DAY_DEFAULTS.extra_after_min), snooze = Number(x.snooze_min ?? ATT_DAY_DEFAULTS.snooze_min);
+  if (!Number.isInteger(after) || after < 0 || after > 240) throw bad("extra_after_min", "0–240 minutes");
+  if (!Number.isInteger(snooze) || snooze < 10 || snooze > 240) throw bad("snooze_min", "10–240 minutes");
+  return { loc_on: x.loc_on !== false, extra_after_min: after, snooze_min: snooze };
+}
+/** Extra time is asked about this many minutes after the shift's end (the default; Settings can change it). */
+export const AFTER_HOURS_MIN = ATT_DAY_DEFAULTS.extra_after_min;
 const pad2 = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+/** "I'm still working" pressed today: the time (minutes) it was last pressed, or null. Older presses (before the pause,
+ * when it asked for a reason) kept the server's own timestamp: they read as "staying" without a time. */
+export function stayOf(db, empId, date) {
+  const r = db.prepare("SELECT sent_at FROM att_reminders WHERE employee_id=? AND date=? AND kind='stay'").get(empId, date);
+  if (!r) return null;
+  return /^\d\d:\d\d$/.test(r.sent_at) ? { at: clockMin(r.sent_at) } : { at: null };
+}
+/** Is the person on an approved external task or business trip right now (no reason asked for a place outside the office)? */
+export function coveredNow(db, empId, date, now) {
+  const trip = db.prepare("SELECT * FROM leave_requests WHERE employee_id=? AND type='trip' AND status='approved' AND start_date<=? AND end_date>=? ORDER BY id DESC LIMIT 1").get(empId, date, date);
+  if (trip) return { kind: "trip", id: trip.id };
+  const ms = db.prepare("SELECT * FROM leave_requests WHERE employee_id=? AND type='mission' AND status='approved' AND start_date<=? AND end_date>=? ORDER BY id DESC").all(empId, date, date);
+  const m = ms.find((r) => { const a = clockMin(r.early_time), b = clockMin(r.end_time); return a === null || b === null || (now >= a && now < b); });
+  return m ? { kind: "mission", id: m.id } : null;
+}
 /** Is this a working day for the person (not a rest day, an official holiday, approved leave or an external task)? */
 export function workingDay(db, emp, date) {
   if (isRestDay(date)) return false;
@@ -124,6 +154,7 @@ export function mayDecideCheckin(db, sess, c) {
  * with an online check-in in the last 14 days — on a working day, once a day each:
  *   start + N min with no check-in → "you haven't checked in yet" (N: Settings, 10 by default);
  *   end + N min still checked in → "check out now, or tell us you're still working" (buttons on the pop-up; 10 by default);
+ *   "I'm still working" pauses those reminders for a while (Settings, 60 minutes by default), then one more reminder;
  *   23:00, said "still working" and still checked in → one last reminder;
  *   from 09:00, each manager gets one list of their people with no check-out (or no check-in) on the last working day. */
 /** The forgotten check-in / check-out reminders (Settings › Attendance): on or off, every how many minutes, how many. */
@@ -187,10 +218,10 @@ export function runReminders(ctx, today, now) {
           body_ar: `بعد ${shift.end - now} دقيقة — لا تنسَ تسجيل الانصراف`, body_en: `In ${shift.end - now} minutes — remember to check out`, link: "#/", inAppOnly: true, tag: "ci-soon" });
         sent++;
       }
-      const open = openExtra(db, e.id, today);
+      const open = openExtra(db, e.id, today), stay = stayOf(db, e.id, today);
       // still checked in after the person's own check-out time: a reminder a few minutes after it, then every interval, up to the most
       const outFrom = shift.end + afterEnd;
-      if (RM.out.on && last && last.kind === "in" && !open && now >= outFrom && now < 23 * 60 + 59) {
+      if (RM.out.on && last && last.kind === "in" && !open && !stay && now >= outFrom && now < 23 * 60 + 59) {
         const k = Math.min(RM.out.max, Math.floor((now - outFrom) / RM.out.every) + 1);
         if (once(db, e.id, today, `out${k}`)) {
           notify(ctx, [e.user_id], { title_ar: "لم تسجّل الانصراف بعد", title_en: "You haven't checked out yet", body_ar: `انتهى دوامك الساعة ${pad2(shift.end)} — سجّل انصرافك، أو أخبرنا إن كنت ما زلت في العمل · تذكير ${k} من ${RM.out.max}`,
@@ -199,7 +230,14 @@ export function runReminders(ctx, today, now) {
           sent++;
         }
       }
-      if (last && last.kind === "in" && open && now >= 23 * 60 && once(db, e.id, today, "late")) {
+      // "I'm still working": the reminders wait for the pause (Settings), then one more — "Check out now" or "I'm still working"
+      if (RM.out.on && last && last.kind === "in" && stay && stay.at !== null && now >= stay.at + attDay(db).snooze_min && now < 23 * 60 && once(db, e.id, today, "stay_after")) {
+        notify(ctx, [e.user_id], { title_ar: "ما زلت في العمل؟", title_en: "Still working?", body_ar: `انتهى دوامك الساعة ${pad2(shift.end)} — سجّل انصرافك عند الانتهاء`,
+          body_en: `Your shift ended at ${pad2(shift.end)} — check out when you finish`, link: "#/?ci=out", inAppOnly: true, tag: "ci-out",
+          actions: [{ action: "#/?ci=out", title_ar: "انصراف الآن", title_en: "Check out now" }, { action: "#/?ci=stay", title_ar: "ما زلت في العمل", title_en: "I'm still working" }] });
+        sent++;
+      }
+      if (last && last.kind === "in" && (open || stay) && now >= 23 * 60 && once(db, e.id, today, "late")) {
         notify(ctx, [e.user_id], { title_ar: "ما زلت مسجّلاً في العمل", title_en: "You're still checked in", body_ar: "سجّل انصرافك عند الانتهاء", body_en: "Check out when you finish", link: "#/?ci=out", inAppOnly: true, tag: "ci-out" });
         sent++;
       }
@@ -233,20 +271,23 @@ export function runCheckinRetention(ctx, today) {
   const d90 = new Date(Date.parse(today + "T00:00:00Z") - 90 * 864e5).toISOString().slice(0, 10);
   const d365 = new Date(Date.parse(today + "T00:00:00Z") - 365 * 864e5).toISOString().slice(0, 10);
   const old = db.prepare("SELECT id, photo_file_id FROM att_checkins WHERE photo_file_id IS NOT NULL AND at<?").all(d90);
-  const loc = db.prepare("SELECT count(*) n FROM att_checkins WHERE lat IS NOT NULL AND at<?").get(d365).n;
+  // the day's location updates: the same rules (photos 90 days, places a year)
+  const oldLoc = db.prepare("SELECT id, photo_file_id FROM att_locations WHERE photo_file_id IS NOT NULL AND at<?").all(d90);
+  const loc = db.prepare("SELECT count(*) n FROM att_checkins WHERE lat IS NOT NULL AND at<?").get(d365).n + db.prepare("SELECT count(*) n FROM att_locations WHERE lat IS NOT NULL AND at<?").get(d365).n;
   const signIns = db.prepare("SELECT count(*) n FROM login_log WHERE lat IS NOT NULL AND at<?").get(d365).n;
   if (signIns) db.prepare("UPDATE login_log SET lat=NULL, lng=NULL, accuracy_m=NULL WHERE lat IS NOT NULL AND at<?").run(d365); // sign-in locations: a year too
-  if (!old.length && !loc) return { photos: 0, locations: 0 };
+  if (!old.length && !oldLoc.length && !loc) return { photos: 0, locations: 0 };
   tx(db, () => {
-    for (const c of old) {
+    for (const [table, rows] of [["att_checkins", old], ["att_locations", oldLoc]]) for (const c of rows) {
       db.prepare("DELETE FROM files WHERE id=? AND kind='checkin'").run(c.photo_file_id);
-      db.prepare("UPDATE att_checkins SET photo_file_id=NULL WHERE id=?").run(c.id);
+      db.prepare(`UPDATE ${table} SET photo_file_id=NULL WHERE id=?`).run(c.id);
     }
     db.prepare("UPDATE att_checkins SET lat=NULL, lng=NULL, accuracy_m=NULL WHERE lat IS NOT NULL AND at<?").run(d365);
-    audit(db, null, "checkin.retention", "attendance", null, null, { photos: old.length, locations: loc, before_photos: d90, before_locations: d365 });
+    db.prepare("UPDATE att_locations SET lat=NULL, lng=NULL, accuracy_m=NULL WHERE lat IS NOT NULL AND at<?").run(d365);
+    audit(db, null, "checkin.retention", "attendance", null, null, { photos: old.length + oldLoc.length, locations: loc, before_photos: d90, before_locations: d365 });
   });
-  for (const c of old) removeUpload(ctx, c.photo_file_id); // the photo and its smaller copies
-  return { photos: old.length, locations: loc };
+  for (const c of [...old, ...oldLoc]) removeUpload(ctx, c.photo_file_id); // the photo and its smaller copies
+  return { photos: old.length + oldLoc.length, locations: loc };
 }
 
 /** Coordinates in a Google Maps link or text: "@23.58,58.38", "!3d23.58!4d58.38", "?q=23.58,58.38", "ll=…", or "23.58, 58.38". */
@@ -291,7 +332,42 @@ export function registerCheckin(api, ctx) {
   const { db } = ctx;
   // the company's work sites and, for this person, their own check-in locations (from their profile)
   const sitesNow = (emp) => sitesFor(db, emp, ctx.today());
-  const today = (sess) => db.prepare("SELECT c.id, c.kind, c.at, c.site_id, c.outside, c.reason, c.approval, c.decision_note, c.verified, c.checks, c.flags, c.flag_status, c.flag_note FROM att_checkins c WHERE c.employee_id=? AND substr(c.at,1,10)=? ORDER BY c.at, c.id")
+  /* The checks a check-in and a location update share. The place: the device's location (required when the person's
+   * settings ask for it — always for a location update) and the work site it is in. Who: Face ID, else the photo. */
+  function placeOf(emp, q, { required = false } = {}) {
+    const V = verifyFor(db, emp), need = V.location || required;
+    let lat = Number(q.get("lat")), lng = Number(q.get("lng"));
+    const acc = q.get("acc") === null ? null : Number(q.get("acc"));
+    const hasLoc = need && !!q.get("lat") && !!q.get("lng") && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+    if (need && !hasLoc) throw Object.assign(new HttpError(400, "location_required", "Your location is needed — allow location for this site and try again"), { field: "location" });
+    if (!hasLoc) { lat = null; lng = null; }
+    const where = hasLoc ? siteOf(sitesNow(emp), { lat, lng }) : { inside: null, nearest: null, distance: null };
+    return { V, hasLoc, lat, lng, acc: hasLoc && Number.isFinite(acc) ? Math.round(acc) : null, where };
+  }
+  function whoCheck(sess, V, q, photoBody, flags) {
+    const faceCred = V.faceid ? peekVerified(sess) : null; // the server's own record of a Face ID check just now (used up once saved)
+    const gotPhoto = !!(photoBody && photoBody.length), goodPhoto = gotPhoto && q.get("photo_bad") !== "1";
+    // Face ID done: no photo needed. Failed (or off) → the photo is the check; none usable → unverified
+    const needPhoto = !faceCred && (V.faceid || V.photo);
+    if (needPhoto) {
+      if (V.photo && goodPhoto) { if (V.faceid) flags.push({ code: "faceid_failed_photo" }); }
+      else flags.push({ code: "unverified", why: V.faceid ? (V.photo ? "faceid_photo" : "faceid") : "photo" });
+    }
+    return { faceCred, gotPhoto, goodPhoto, keepPhoto: needPhoto && V.photo && gotPhoto };
+  }
+  // the compensation choices for extra time today (time off / pay), for the late check-out's preference
+  const compChoices = (day) => { const c = overtimeComp(db, day); return { leave: !!c.rules.options.leave, pay: !!c.rules.options.pay }; };
+  const lastKind = (empId, day) => (db.prepare("SELECT kind FROM att_checkins WHERE employee_id=? AND substr(at,1,10)=? AND coalesce(approval,'approved')<>'rejected' ORDER BY at DESC, id DESC LIMIT 1").get(empId, day) || {}).kind || null;
+  // the day's location updates, with the site's name
+  const locationsOf = (emp, day) => {
+    const sites = sitesNow(emp);
+    return db.prepare("SELECT * FROM att_locations WHERE employee_id=? AND date=? ORDER BY at, id").all(emp.id, day).map((l) => {
+      const s = sites.find((x) => x.id === l.site_id);
+      return { id: l.id, at: l.at, time: l.at.slice(11, 16), status: l.status, reason: l.reason, approval: l.approval, site: s ? { name_ar: s.name_ar, name_en: s.name_en } : null };
+    });
+  };
+
+  const today = (sess) => db.prepare("SELECT c.id, c.kind, c.at, c.site_id, c.outside, c.reason, c.trip_request_id, c.extra_type, c.extra_note, c.approval, c.decision_note, c.verified, c.checks, c.flags, c.flag_status, c.flag_note FROM att_checkins c WHERE c.employee_id=? AND substr(c.at,1,10)=? ORDER BY c.at, c.id")
     .all(sess.employee.id, ctx.today()).map(withChecks);
 
   // the home page card: may I check in, have I accepted the notice, what did I record today
@@ -303,8 +379,13 @@ export function registerCheckin(api, ctx) {
     const sites = sitesNow(sess.employee);
     const emp = sess.employee, day = ctx.today(), now = clockMin(ctx.clock()), shift = dayShift(db, emp, day);
     const next = items.length && items[items.length - 1].kind === "in" ? "out" : "in";
-    const open = openExtra(db, emp.id, day);
+    const open = openExtra(db, emp.id, day), stay = stayOf(db, emp.id, day), AD = attDay(db);
     const brk = todaysBreak(emp.id, day);
+    // where the person is now: the latest location update, else the check-in (in the office / outside / external task)
+    const locs = next === "out" ? locationsOf(emp, day) : [];
+    const lastIn = [...items].reverse().find((c) => c.kind === "in");
+    const here = !lastIn ? null : locs.length && locs[locs.length - 1].at >= lastIn.at ? { ...locs[locs.length - 1], from: "update" }
+      : { time: lastIn.at.slice(11, 16), status: lastIn.outside ? (lastIn.trip_request_id || coveredNow(db, emp.id, day, now) ? "task" : "outside") : "office", site: (sites.find((x) => x.id === lastIn.site_id) || null), from: "checkin" };
     send(req, res, 200, { enabled: true, verify: verifyFor(db, emp), personal_break: brk, consent: !!sess.user.checkin_consent_at, items: items.map((c) => ({ ...c, site: sites.find((s) => s.id === c.site_id) || null })),
       next, sites: sites.length, shift_end: pad2(shift.end),
       // flexible hours: the on-time window, and once arrived, today's own check-out time (the home badge counts down to it)
@@ -312,8 +393,11 @@ export function registerCheckin(api, ctx) {
       // Fully flexible: no start time; the day's hours (work + break) and the safety window
       hours_only: shift.hoursOnly ? { from: pad2(shift.hoursOnly.from), to: pad2(shift.hoursOnly.to), hours: shift.hoursOnly.hours, need: shift.hoursOnly.need } : null,
       expected_out: arrivedOrFixed(shift) && next === "out" && workingDay(db, emp, day) ? pad2(shift.end) : null, now: pad2(now),
-      // 30 minutes after the shift and still checked in: "check out now" or "I'm still working" (with a reason)
-      after_hours: next === "out" && workingDay(db, emp, day) && now > shift.end + AFTER_HOURS_MIN, staying: open ? { reason: open.reason } : null,
+      // N minutes (Settings) after the shift and still checked in: "check out now" or "I'm still working" (pauses the reminders)
+      after_hours: next === "out" && workingDay(db, emp, day) && now > shift.end + AD.extra_after_min,
+      staying: open || stay ? { reason: open ? open.reason : null, until: stay && stay.at !== null ? pad2(Math.min(stay.at + AD.snooze_min, 23 * 60 + 59)) : null } : null,
+      // "Update location" (Settings › Attendance): shown while checked in; where the person is now and today's updates
+      loc_on: AD.loc_on && next === "out", here, locations: locs,
       missed: missedCheckout(db, emp, day),
       // the leaving-site reminder: the page watches the phone's location while it is open and checked in
       site_watch: next === "out" && attReminders(db).site.on && verifyFor(db, emp).location && sites.length ? sites.map((x) => ({ lat: Number(x.lat), lng: Number(x.lng), r: Number(x.radius_m) || 150 })) : null });
@@ -391,15 +475,10 @@ export function registerCheckin(api, ctx) {
     const q = req.query;
     // what this person is asked for (Admin's switches, or their own). Location first (required when on); then Face ID;
     // a photo only when Face ID failed (or is off) — decided here, never by the page
-    const V = verifyFor(db, emp), flags = [];
+    const flags = [];
     const kind = q.get("kind");
     if (!["in", "out"].includes(kind)) throw bad("kind", "Check in or check out?");
-    let lat = Number(q.get("lat")), lng = Number(q.get("lng"));
-    const acc = q.get("acc") === null ? null : Number(q.get("acc"));
-    const hasLoc = V.location && !!q.get("lat") && !!q.get("lng") && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-    if (V.location && !hasLoc) throw Object.assign(new HttpError(400, "location_required", "Your location is needed — allow location for this site and try again"), { field: "location" });
-    if (!hasLoc) { lat = null; lng = null; }
-    const where = hasLoc ? siteOf(sitesNow(emp), { lat, lng }) : { inside: null, nearest: null, distance: null };
+    const { V, hasLoc, lat, lng, acc, where } = placeOf(emp, q);
     const reason = String(q.get("reason") || "").trim().slice(0, 300);
     // on an approved business trip: a check-in from there is accepted by itself (Settings), kept with its location
     const trip = activeTrip(db, emp.id, ctx.today()), onTrip = !!(trip && tripRulesOf(db, trip).auto_accept);
@@ -423,33 +502,32 @@ export function registerCheckin(api, ctx) {
         if (away > 5) flags.push({ code: "away", min: away, from: prev.at.slice(11, 16) });
       }
     }
-    const faceCred = V.faceid ? peekVerified(sess) : null; // the server's own record of a Face ID check just now (used up once saved)
-    const gotPhoto = !!(photoBody && photoBody.length), goodPhoto = gotPhoto && q.get("photo_bad") !== "1";
-    // Face ID done: no photo needed. Failed (or off) → the photo is the check; none usable → unverified
-    const needPhoto = !faceCred && (V.faceid || V.photo);
-    if (needPhoto) {
-      if (V.photo && goodPhoto) { if (V.faceid) flags.push({ code: "faceid_failed_photo" }); }
-      else flags.push({ code: "unverified", why: V.faceid ? (V.photo ? "faceid_photo" : "faceid") : "photo" });
-    }
-    // leaving more than 30 minutes after the shift on a working day: why (the extra time goes to the manager, then HR)
+    const { faceCred, goodPhoto, keepPhoto } = whoCheck(sess, V, q, photoBody, flags);
+    // leaving more than N minutes (Settings, 30) after the shift on a working day: why, and what it was — extra work (the
+    // overtime request: manager, then the compensation rules), finishing a task or personal (kept on the day, no pay)
     const today = ctx.today(), now = clockMin(ctx.clock()), shift = dayShift(db, emp, today);
-    const lateOut = kind === "out" && workingDay(db, emp, today) && now > shift.end + AFTER_HOURS_MIN;
+    const lateOut = kind === "out" && workingDay(db, emp, today) && now > shift.end + attDay(db).extra_after_min;
     const open = lateOut ? openExtra(db, emp.id, today) : null;
     const extraReason = String(q.get("extra_reason") || "").trim().slice(0, 300) || (open && open.reason) || "";
-    if (lateOut && !extraReason)
-      throw Object.assign(bad("extra_reason", "You're leaving after your working hours — say why"), { extra: { after_hours: true, shift_end: pad2(shift.end) } });
+    const extraType = ["overtime", "task", "personal"].includes(q.get("extra_type")) ? q.get("extra_type") : open ? "overtime" : null;
+    const juvenile = isJuvenile(emp.dob, today);
+    const lateInfo = { after_hours: true, shift_end: pad2(shift.end), juvenile, comp: compChoices(today) };
+    if (lateOut && !extraType) throw Object.assign(bad("extra_type", "You're leaving after your working hours — choose what it was"), { extra: lateInfo });
+    if (lateOut && !extraReason) throw Object.assign(bad("extra_reason", "You're leaving after your working hours — say why"), { extra: lateInfo });
+    if (lateOut && extraType === "overtime" && juvenile) throw Object.assign(bad("extra_type", "A worker under 18 can't work extra time (Labour Law, Art. 100)"), { extra: lateInfo });
     // the photo is kept when it was the check (even a poor one: the manager looks at it)
-    const photo = needPhoto && V.photo && gotPhoto ? await storeUpload(ctx, req, { employeeId: emp.id, kind: "checkin", body: photoBody }) : null;
+    const photo = keepPhoto ? await storeUpload(ctx, req, { employeeId: emp.id, kind: "checkin", body: photoBody }) : null;
     const verifiedFace = faceCred ? 1 : 0;
     const checks = { photo: !!photo && goodPhoto, faceid: !!verifiedFace, location: hasLoc, ...(flags.some((f) => f.code === "unverified") ? { unverified: true } : {}), ...(onTrip ? { trip: trip.id } : {}) };
     const at = `${today} ${ctx.clock()}`;
     const row = tx(db, () => {
       const r = db.prepare(`INSERT INTO att_checkins(employee_id,kind,at,lat,lng,accuracy_m,site_id,outside,reason,photo_file_id,device_id,ip,user_agent,created_at,checks,flags,flag_status)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(emp.id, kind, at, lat, lng, hasLoc && Number.isFinite(acc) ? Math.round(acc) : null, where.inside ? where.inside.id : null,
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(emp.id, kind, at, lat, lng, acc, where.inside ? where.inside.id : null,
         hasLoc && !where.inside ? 1 : 0, reason || null, photo ? photo.id : null, String(q.get("device") || "").slice(0, 64) || null, ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200), nowIso(),
         JSON.stringify(checks), flags.length ? JSON.stringify(flags) : null, flags.length ? "open" : null);
       if (verifiedFace) { db.prepare("UPDATE att_checkins SET verified=1 WHERE id=?").run(r.lastInsertRowid); takeVerified(sess); }
       if (onTrip) db.prepare("UPDATE att_checkins SET trip_request_id=? WHERE id=?").run(trip.id, r.lastInsertRowid);
+      if (lateOut) db.prepare("UPDATE att_checkins SET extra_type=?, extra_note=? WHERE id=?").run(extraType, extraReason, r.lastInsertRowid);
       const c = db.prepare("SELECT * FROM att_checkins WHERE id=?").get(r.lastInsertRowid);
       audit(db, sess.user.id, `checkin.${kind}`, "employee", emp.id, null, { id: c.id, at, site: c.site_id, outside: c.outside, checks, flags: flags.map((f) => f.code) }); // no location or photo in the log
       return c;
@@ -470,12 +548,21 @@ export function registerCheckin(api, ctx) {
       notify(ctx, hrOnly, { ...alert, inAppOnly: true });
     }
     let extra = null;
-    if (lateOut && !isJuvenile(emp.dob, today)) { // no extra time under 18 (Labour Law, Art. 100)
+    if (lateOut && !juvenile && (extraType === "overtime" || open)) { // no extra time under 18 (Labour Law, Art. 100)
       const v = { start_date: today, end_date: today, early_time: pad2(shift.end), end_time: pad2(now), minutes: now - shift.end };
-      if (open) { // they said "I'm still working": the request gets its end now
+      if (open) { // an older "I'm still working" request (it asked for a reason then): it gets its end now
         db.prepare("UPDATE leave_requests SET end_time=?, minutes=?, reason=? WHERE id=?").run(v.end_time, v.minutes, extraReason, open.id);
         extra = db.prepare("SELECT * FROM leave_requests WHERE id=?").get(open.id);
       } else extra = fileForPerson(ctx, emp, sess.user.id, { type: "overtime", ...v, reason: extraReason, details: { source: "checkout", checkin_id: row.id } });
+      // the person's compensation preference (time off / pay / either), as on the overtime form
+      const pref = q.get("extra_pref");
+      if (extra && ["leave", "pay", "any"].includes(pref)) {
+        let d = {}; try { d = JSON.parse(extra.details || "{}") || {}; } catch { d = {}; }
+        if (d.comp && d.comp.rules && (pref === "any" || (d.comp.rules.options || {})[pref])) {
+          d.comp.pref = { choice: pref, comment: null, at: nowIso() };
+          db.prepare("UPDATE leave_requests SET details=? WHERE id=?").run(JSON.stringify(d), extra.id);
+        }
+      }
     }
     const after = dayShift(db, emp, today); // with today's arrival saved: the person's own check-out time
     // an approved early leave today: counted from this (actual) check-out — the latest one decides
@@ -488,16 +575,20 @@ export function registerCheckin(api, ctx) {
   api.get("/api/attendance/checkin/check", (req, res) => {
     const sess = req.sess, emp = sess.employee, q = req.query;
     if (!canCheckIn(db, emp, ctx.today()).ok) throw new HttpError(403, "forbidden", "Online check-in isn't on for you");
-    const kind = q.get("kind") === "out" ? "out" : "in", lat = Number(q.get("lat")), lng = Number(q.get("lng"));
-    // no location (switched off for this person, or the phone couldn't give one): nothing to compare with the sites
-    const hasLoc = verifyFor(db, emp).location && !!q.get("lat") && !!q.get("lng") && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-    if (verifyFor(db, emp).location && !hasLoc) throw Object.assign(new HttpError(400, "location_required", "Your location is needed — allow location for this site and try again"), { field: "location" });
-    const where = hasLoc ? siteOf(sitesNow(emp), { lat, lng }) : { inside: true, nearest: null, distance: null };
+    const kind = q.get("kind") === "out" ? "out" : "in";
+    // no location (switched off for this person, or the phone couldn't give one): nothing to compare with the sites.
+    // A location update always needs one.
+    const p = placeOf(emp, q, { required: q.get("kind") === "loc" }), hasLoc = p.hasLoc;
+    const where = hasLoc ? p.where : { inside: true, nearest: null, distance: null };
     const today = ctx.today(), now = clockMin(ctx.clock()), shift = dayShift(db, emp, today);
-    const after = kind === "out" && workingDay(db, emp, today) && now > shift.end + AFTER_HOURS_MIN;
+    const after = kind === "out" && workingDay(db, emp, today) && now > shift.end + attDay(db).extra_after_min;
     const open = after ? openExtra(db, emp.id, today) : null;
     send(req, res, 200, { inside: !!where.inside, site: where.inside === true ? null : where.inside, nearest: where.nearest, distance: where.distance,
       after_hours: after && !(open && open.reason), shift_end: pad2(shift.end),
+      // the late check-out's questions: under 18 there is no extra time (Art. 100); the compensation choices for it
+      juvenile: after ? isJuvenile(emp.dob, today) : false, comp: after ? compChoices(today) : null,
+      // a location update outside the office: an approved external task or business trip now means no reason is asked
+      task: q.get("kind") === "loc" && hasLoc && !where.inside ? coveredNow(db, emp.id, today, now) : null,
       // flexible hours: checking out before one's own check-out time counts as leaving early (the page asks first)
       early: kind === "out" && arrivedOrFixed(shift) && workingDay(db, emp, today) && now < shift.end ? shift.end - now : 0,
       // an approved early leave today: "You have approved early leave from 15:00 — check out now?"
@@ -524,20 +615,67 @@ export function registerCheckin(api, ctx) {
     }
     send(req, res, 200, { outside: !!outside, notified });
   });
+  // "I'm still working": no reason and no request now — it only pauses the check-out reminders (Settings, 60 minutes by
+  // default), then one more comes. The reason (and its type) is asked once, at the check-out.
   api.post("/api/attendance/checkin/stay", async (req, res) => {
     const sess = req.sess, emp = sess.employee;
     if (!canCheckIn(db, emp, ctx.today()).ok) throw new HttpError(403, "forbidden", "Online check-in isn't on for you");
-    const reason = String((await readJson(req)).reason || "").trim().slice(0, 300);
-    if (!reason) throw bad("reason", "Say why you're staying after your working hours");
-    const today = ctx.today(), last = db.prepare("SELECT kind FROM att_checkins WHERE employee_id=? AND substr(at,1,10)=? ORDER BY at DESC, id DESC LIMIT 1").get(emp.id, today);
-    if (!last || last.kind !== "in") throw new HttpError(409, "not_checked_in", "You haven't checked in today");
-    if (isJuvenile(emp.dob, today)) throw new HttpError(403, "juvenile", "A worker under 18 can't work extra time (Labour Law, Art. 100)");
-    const shift = dayShift(db, emp, today), open = openExtra(db, emp.id, today);
-    const r = open
-      ? (db.prepare("UPDATE leave_requests SET reason=? WHERE id=?").run(reason, open.id), db.prepare("SELECT * FROM leave_requests WHERE id=?").get(open.id))
-      : fileForPerson(ctx, emp, sess.user.id, { type: "overtime", start_date: today, end_date: today, early_time: pad2(shift.end), end_time: null, minutes: 0, reason, details: { source: "staying" } });
-    db.prepare("INSERT OR IGNORE INTO att_reminders(employee_id,date,kind,sent_at) VALUES(?,?,?,?)").run(emp.id, today, "stay", nowIso());
-    send(req, res, 200, { request: { id: r.id } });
+    await readJson(req).catch(() => ({}));
+    const today = ctx.today(), now = clockMin(ctx.clock());
+    if (lastKind(emp.id, today) !== "in") throw new HttpError(409, "not_checked_in", "You haven't checked in today");
+    tx(db, () => {
+      db.prepare("DELETE FROM att_reminders WHERE employee_id=? AND date=? AND kind IN ('stay','stay_after')").run(emp.id, today);
+      db.prepare("INSERT INTO att_reminders(employee_id,date,kind,sent_at) VALUES(?,?,?,?)").run(emp.id, today, "stay", pad2(now));
+    });
+    audit(db, sess.user.id, "checkin.stay", "employee", emp.id, null, { at: pad2(now) });
+    const until = pad2(Math.min(now + attDay(db).snooze_min, 23 * 60 + 59));
+    send(req, res, 200, { staying: { until } });
+  });
+
+  // "Update location" while checked in: where the person is now (pressed by them — never tracked in the background), with
+  // the same checks as a check-in (location; Face ID or the photo). At a work site → in the office; outside → a short
+  // reason and the manager reviews it in the day's card (an approved external task or business trip → no reason, nothing
+  // to review). Not a check-in or a check-out: the hours still come from those.
+  api.post("/api/attendance/location", async (req, res) => {
+    const sess = req.sess, emp = sess.employee;
+    const photoBody = await readBody(req, MAX_FILE); // read in full first (see the check-in)
+    const may = canCheckIn(db, emp, ctx.today());
+    if (!may.ok) throw new HttpError(403, "forbidden", "Online check-in isn't on for you");
+    if (!sess.user.checkin_consent_at) throw new HttpError(409, "consent_required", "Please read and accept the notice first");
+    if (!attDay(db).loc_on) throw new HttpError(409, "loc_off", "Updating the location is switched off");
+    const day = ctx.today(), now = clockMin(ctx.clock()), q = req.query;
+    if (lastKind(emp.id, day) !== "in") throw new HttpError(409, "not_checked_in", "Check in first");
+    const flags = [];
+    const { V, lat, lng, acc, where } = placeOf(emp, q, { required: true });
+    const task = where.inside ? null : coveredNow(db, emp.id, day, now);
+    const status = where.inside ? "office" : task ? "task" : "outside";
+    const reason = String(q.get("reason") || "").trim().slice(0, 300);
+    if (status === "outside" && !reason) throw Object.assign(bad("reason", "You're outside the office — say why"), { extra: { outside: true, nearest: where.nearest, distance: where.distance } });
+    if (status === "outside") flags.push({ code: "outside", km: where.distance === null ? null : Math.round(where.distance / 100) / 10 });
+    const { faceCred, goodPhoto, keepPhoto } = whoCheck(sess, V, q, photoBody, flags);
+    const photo = keepPhoto ? await storeUpload(ctx, req, { employeeId: emp.id, kind: "checkin", body: photoBody }) : null;
+    const checks = { photo: !!photo && goodPhoto, faceid: !!faceCred, location: true, ...(flags.some((f) => f.code === "unverified") ? { unverified: true } : {}), ...(task ? { [task.kind]: task.id } : {}) };
+    const at = `${day} ${ctx.clock()}`;
+    const row = tx(db, () => {
+      const r = db.prepare(`INSERT INTO att_locations(employee_id,date,at,lat,lng,accuracy_m,site_id,status,reason,trip_request_id,photo_file_id,verified,checks,flags,approval,device_id,ip,user_agent,created_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(emp.id, day, at, lat, lng, acc, where.inside ? where.inside.id : null, status, reason || null, task ? task.id : null,
+        photo ? photo.id : null, faceCred ? 1 : 0, JSON.stringify(checks), flags.length ? JSON.stringify(flags) : null, status === "outside" ? "pending" : null,
+        String(q.get("device") || "").slice(0, 64) || null, ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200), nowIso());
+      if (faceCred) takeVerified(sess);
+      const l = db.prepare("SELECT * FROM att_locations WHERE id=?").get(r.lastInsertRowid);
+      audit(db, sess.user.id, "checkin.location", "employee", emp.id, null, { id: l.id, at, status, site: l.site_id, flags: flags.map((f) => f.code) }); // no location or photo in the log
+      return l;
+    });
+    // outside the office: the manager (WhatsApp / e-mail as set for check-in alerts) and HR (in the portal) — one card a day
+    if (status === "outside") {
+      const mgrs = [...new Set(approversOf(db, emp))].filter((id) => id !== sess.user.id);
+      const hrOnly = [...new Set(hrTeam(db, { except: [sess.user.id] }))].filter((id) => id !== sess.user.id && !mgrs.includes(id));
+      const alert = { group: "checkin", tag: `ci-loc-${emp.id}-${day}`, title_ar: `📍 ${emp.name_ar || emp.name_en} خارج المكتب ${at.slice(11, 16)} — ${flagsText(flags, "ar")}`,
+        title_en: `📍 ${emp.name_en || emp.name_ar} outside the office ${at.slice(11, 16)} — ${flagsText(flags, "en")}`, body_ar: `السبب: ${reason}`, body_en: `Reason: ${reason}`, link: "#/approvals" };
+      notify(ctx, mgrs, alert);
+      notify(ctx, hrOnly, { ...alert, inAppOnly: true });
+    }
+    send(req, res, 201, { location: { id: row.id, at: row.at, time: row.at.slice(11, 16), status, approval: row.approval, site: where.inside, checks, flags } });
   });
 
   // ---- check-ins outside the work sites: the manager approves or rejects (HR/Admin can too; never one's own)
@@ -604,8 +742,30 @@ export function registerCheckin(api, ctx) {
   api.get("/api/attendance/checkins/pending", (req, res) => {
     const items = db.prepare(`SELECT c.*, e.emp_no, e.name_ar, e.name_en, e.photo_file_id emp_photo FROM att_checkins c JOIN employees e ON e.id=c.employee_id
       WHERE (c.approval='pending' OR c.flag_status='open') AND c.trip_request_id IS NULL ORDER BY c.at`).all().filter((c) => mayDecideCheckin(db, req.sess, c)).map(withChecks);
+    // the day's location updates outside the office join the same card (one card per person per day)
+    const locs = db.prepare(`SELECT l.*, e.emp_no, e.name_ar, e.name_en, e.photo_file_id emp_photo FROM att_locations l JOIN employees e ON e.id=l.employee_id
+      WHERE l.approval='pending' ORDER BY l.at`).all().filter((c) => mayDecideCheckin(db, req.sess, c))
+      .map((l) => ({ ...withChecks(l), type: "loc", kind: "loc", outside: 1, flag_status: "open" }));
     const sites = getSetting(db, "att_sites", []);
-    send(req, res, 200, { items: items.map((c) => ({ ...c, nearest: c.lat === null ? null : siteOf(sites, c).nearest, distance: c.lat === null ? null : siteOf(sites, c).distance })) });
+    const all = [...items, ...locs].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    send(req, res, 200, { items: all.map((c) => ({ ...c, nearest: c.lat === null ? null : siteOf(sites, c).nearest, distance: c.lat === null ? null : siteOf(sites, c).distance })) });
+  });
+  // a location update outside the office: Accepted / Not accepted (a comment optional) — for the record only, the hours
+  // come from the check-in and check-out
+  for (const action of ["approve", "reject"]) api.post(`/api/attendance/locations/:id/${action}`, async (req, res) => {
+    const sess = req.sess, b = await readJson(req), note = String(b.note || "").trim().slice(0, 300);
+    const l = db.prepare("SELECT * FROM att_locations WHERE id=?").get(Number(req.params.id));
+    if (!l) throw new HttpError(404, "not_found", "Not found");
+    if (!mayDecideCheckin(db, sess, l)) throw new HttpError(403, "forbidden", "You do not have permission for this");
+    if (l.approval !== "pending") throw new HttpError(409, "not_pending", "This has already been decided");
+    const approval = action === "approve" ? "approved" : "rejected";
+    db.prepare("UPDATE att_locations SET approval=?, decided_by=?, decided_at=?, decision_note=? WHERE id=?").run(approval, sess.user.id, nowIso(), note || null, l.id);
+    audit(db, sess.user.id, `checkin.location_${action}`, "employee", l.employee_id, { id: l.id, approval: "pending" }, { id: l.id, approval, note });
+    const owner = (db.prepare("SELECT id FROM users WHERE employee_id=? AND active=1").get(l.employee_id) || {}).id;
+    if (owner) notify(ctx, [owner], { group: "checkin", title_ar: approval === "approved" ? "قُبل تحديث موقعك خارج المكتب" : "لم يُقبل تحديث موقعك خارج المكتب",
+      title_en: approval === "approved" ? "Your location update outside the office was accepted" : "Your location update outside the office was not accepted",
+      body_ar: `${l.at.slice(0, 16)}${note ? ` — ${note}` : ""}`, body_en: `${l.at.slice(0, 16)}${note ? ` — ${note}` : ""}`, link: `#/attendance?m=${l.date.slice(0, 7)}` });
+    send(req, res, 200, { ok: true, approval });
   });
   for (const action of ["approve", "reject"]) api.post(`/api/attendance/checkins/:id/${action}`, async (req, res) => {
     const sess = req.sess;

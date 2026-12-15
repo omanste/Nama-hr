@@ -18,7 +18,8 @@ function outsideSection(list, me) {
   if (!list.length) return null;
   const send = async (items, action, note) => {
     let bad = 0;
-    for (const c of items) { try { await api.post(`/api/attendance/checkins/${c.id}/${action}`, { note }); } catch (e) { bad++; toast(errText(e), "bad"); } }
+    // a location update during the day has its own address; it sits in the same day card
+    for (const c of items) { try { await api.post(`/api/attendance/${c.type === "loc" ? "locations" : "checkins"}/${c.id}/${action}`, { note }); } catch (e) { bad++; toast(errText(e), "bad"); } }
     if (!bad) toast(t("saved"));
     rerender();
   };
@@ -37,7 +38,7 @@ function outsideSection(list, me) {
   const hr = ["hr", "admin"].includes(me.user.role);
   const entry = (c) => h("div", { class: "ci-entry" },
     h("div", { class: "grow" },
-      h("div", { class: "meta" }, h("b", null, t(c.kind === "in" ? "ci_check_in" : "ci_check_out"), ` ${c.at.slice(11)}`), near(c) ? ` · ${near(c)}` : ""),
+      h("div", { class: "meta" }, h("b", null, c.type === "loc" ? "📍 " : "", t(c.type === "loc" ? "adl_update_short" : c.kind === "in" ? "ci_check_in" : "ci_check_out"), ` ${c.at.slice(11, 16)}`), near(c) ? ` · ${near(c)}` : ""),
       c.flags && c.flags.length ? h("div", { class: "ci-flag" }, "⚠️ ", c.flags.map(flagLabel).join(getLang() === "ar" ? "، " : ", ")) : null,
       c.reason ? h("div", { dir: "auto" }, "“", c.reason, "”") : null),
     h("div", { class: "row doc-actions" },

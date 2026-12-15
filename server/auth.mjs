@@ -212,6 +212,10 @@ export function registerAuth(api, ctx) {
     const myDepts = s.employee ? approvedDepartments(db, s.employee.id) : [];
     const pendingCheckins = db.prepare(`SELECT count(*) n FROM att_checkins c JOIN employees e ON e.id=c.employee_id WHERE (c.approval='pending' OR c.flag_status='open') AND c.employee_id<>?
       ${["hr", "admin"].includes(s.user.role) ? "" : `AND (e.manager_employee_id=? ${myDepts.length ? `OR e.department_id IN (${myDepts.join(",")})` : ""} ${["ceo", "chairman"].includes(s.user.role) ? `OR e.reports_to_top IN ('${s.user.role}','both')` : ""})`}`)
+      .get(...(["hr", "admin"].includes(s.user.role) ? [own] : [own, own])).n
+      // and the day's location updates outside the office (they join the same day card)
+      + db.prepare(`SELECT count(*) n FROM att_locations c JOIN employees e ON e.id=c.employee_id WHERE c.approval='pending' AND c.employee_id<>?
+      ${["hr", "admin"].includes(s.user.role) ? "" : `AND (e.manager_employee_id=? ${myDepts.length ? `OR e.department_id IN (${myDepts.join(",")})` : ""} ${["ceo", "chairman"].includes(s.user.role) ? `OR e.reports_to_top IN ('${s.user.role}','both')` : ""})`}`)
       .get(...(["hr", "admin"].includes(s.user.role) ? [own] : [own, own])).n;
     const pendingCapReviews = ["hr", "admin"].includes(s.user.role) ? db.prepare("SELECT count(*) n FROM cap_reviews WHERE status='pending'").get().n : 0;
     // HR: sick leave waiting for HR to verify the certificate (every other request is final at the manager)

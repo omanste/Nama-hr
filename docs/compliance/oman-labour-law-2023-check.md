@@ -206,6 +206,15 @@ All eight were fixed on `dev` on 2026-12-15 (commit da6c474) — see **Fixed** u
 - **N10** ✅ **Art. 61, p. 26–27:** the non-Omani worker's end-of-service gratuity (at least one month's basic wage per year, pro rata, on the last basic wage) was not written in the contract (Article 21 named only licences and repatriation). Fixed in the template, version 4 (Article 21), which HR uploads and Admin approves in Settings › Recruitment. The real template stays out of the repository.
 - The commission annex (Annex 3) printed "not applicable" on every contract without commission. In version 4 it sits between `{{commission_annex_start}}` / `{{commission_annex_end}}` and is left out. In version 5 it is named «ملحق العمولات والحوافز» (no number), Article 7 and Annex 2 refer to it by name, and the policies annex becomes Annex 3, so no contract refers to a missing annex.
 
+**Attendance during the day (found 2026-12-15 while building "Update location" and the late check-out reason):**
+- **N11** ✅ **Art. 71, p. 30:** extra work the employer asks for is paid (+25% / +50%) or given as time off. The late check-out now asks
+  what kept the person: *Overtime* (the overtime request, the compensation rules — unchanged), *Finishing a task* or *Personal*
+  (recorded for information, no pay). "Finishing a task" without pay is lawful only when the person stayed by their own choice:
+  if the manager asked for the work, it is overtime. The dialog, the guides and the manager's day timeline say so, and the
+  manager sees the type and reason on the day. Under 18 the Overtime type is not offered (Art. 100). Location updates are
+  recorded only when the person presses the button (no background tracking), with the same retention (places 1 year, photos 90 days).
+  If management wants "Finishing a task" removed (every late stay = overtime), that is a one-line change.
+
 **Company decisions already recorded that should be looked at again** (section 8 / 10): emergency leave and early-leave hours over the free monthly
 hours are taken from **annual leave**. The law defines annual leave in days (Art. 78) and the worker can't give it up; taking hours from it needs
 a written policy staff accept, or count the hours as unpaid instead.

@@ -26,8 +26,11 @@ export async function checkinCard() {
   const next = st.next;
   const mainBtn = h("button", { class: `btn ${next === "in" ? "primary" : "gold"} ci-btn`, type: "button", onclick: (ev) => start(next, st, ev.currentTarget) },
     next === "in" ? "⏱ " : "🏁 ", t(next === "in" ? "ci_check_in" : "ci_check_out"));
-  // 30 minutes after the shift and still checked in: check out now, or say why you're staying (the manager reviews it)
-  const stayBtn = st.after_hours && !st.staying ? h("button", { class: "btn ci-btn", type: "button", onclick: () => stay() }, "🕘 ", t("ci_still_working")) : null;
+  // N minutes after the shift and still checked in: check out now, or "I'm still working" (pauses the reminders; the reason
+  // is asked once, at the check-out)
+  const stayBtn = st.after_hours ? h("button", { class: "btn ci-btn", type: "button", onclick: () => stay() }, "🕘 ", t("ci_still_working")) : null;
+  // "Update location" while checked in (Settings › Attendance): where you are now — pressed by you, never in the background
+  const locBtn = st.loc_on && next === "out" ? h("button", { class: "btn ci-btn ci-loc-btn", type: "button", onclick: (ev) => start("loc", st, ev.currentTarget) }, "📍 ", t("adl_update")) : null;
   const card = h("section", { class: `card checkin-card ${next === "out" ? "is-in" : ""}` },
     h("div", { class: "card-head" }, h("h2", null, t("ci_title")), last ? h("span", { class: `badge ${last.kind === "in" ? "b-approved" : ""}` }, t(last.kind === "in" ? "ci_state_in" : "ci_state_out")) : null),
     // yesterday (or the last working day) without a check-out: no hours count until a correction is approved
@@ -39,8 +42,9 @@ export async function checkinCard() {
     st.hours_only && !st.items.length ? h("p", { class: "sub" }, t("ci_hours_only_hint", { n: hm(st.hours_only.need), a: st.hours_only.from, b: st.hours_only.to })) : null,
     st.expected_out && next === "out" ? h("div", { class: "ci-outtime" }, "🏁 ", h("b", null, t("ci_out_time_today", { t: st.expected_out })), " · ", h("span", { class: "ci-countdown" }, leftText())) : null,
     !st.sites ? h("p", { class: "sub" }, t("ci_no_sites")) : null,
-    st.after_hours ? h("p", { class: "note" }, st.staying ? [t("ci_staying"), st.staying.reason ? ` — “${st.staying.reason}”` : ""] : t("ci_after_hours", { t: st.shift_end })) : null,
-    mainBtn, stayBtn, breakBox(st, next),
+    next === "out" && st.here ? hereLine(st.here) : null,
+    st.after_hours ? h("p", { class: "note" }, st.staying ? (st.staying.until ? t("adl_paused_until", { t: st.staying.until }) : [t("ci_staying"), st.staying.reason ? ` — “${st.staying.reason}”` : ""]) : t("ci_after_hours", { t: st.shift_end })) : null,
+    mainBtn, locBtn, stayBtn, breakBox(st, next),
     h("a", { class: "btn small ci-mine", href: "#/attendance" }, "📊 ", t("nav_attendance")));
   // opened from a reminder's buttons ("check out now" / "I'm still working")
   const want = new URLSearchParams(location.hash.split("?")[1] || "").get("ci");
@@ -88,12 +92,45 @@ function breakBox(st, next) {
 }
 const dmyShort = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
-/** "I'm still working": a reason (required); the extra time goes to the manager once you check out. */
+/** "I'm still working": no reason now — the check-out reminders wait (Settings, 60 minutes by default), then one more. */
 async function stay() {
-  const why = await reasonDialog(null, { title: t("ci_stay_title"), hint: t("ci_stay_hint") });
-  if (!why) return;
-  try { await api.post("/api/attendance/checkin/stay", { reason: why }); toast(t("ci_stay_saved")); rerender(); }
+  try { const r = await api.post("/api/attendance/checkin/stay", {}); toast(t("adl_paused_until", { t: r.staying.until }), "ok", 6000); rerender(); }
   catch (e) { toast(errText(e), "bad"); }
+}
+/** Where you are now: 🏢 In the office (site) / 🚶 Outside the office / 🧳 External task, since when. */
+const STATUS_ICON = { office: "🏢", outside: "🚶", task: "🧳" };
+function hereLine(x) {
+  return h("div", { class: `ci-here ci-here-${x.status}` }, STATUS_ICON[x.status] || "📍", " ", h("b", null, t("adl_st_" + x.status)),
+    x.site && x.status === "office" ? ` · ${siteName(x.site)}` : "", ` · ${t("adl_since", { t: x.time })}`);
+}
+/** Leaving well after the shift: what it was and why (both required); for extra work, the compensation you prefer.
+ * Resolves { type, reason, pref } or null (closed). */
+export function lateDialog(info) {
+  return new Promise((resolve) => {
+    const types = (info.juvenile ? ["task", "personal"] : ["overtime", "task", "personal"]);
+    const sel = h("select", { name: "adl_type", required: true }, h("option", { value: "" }, t("adl_type_choose")), types.map((k) => h("option", { value: k }, t("adl_type_" + k))));
+    const box = h("textarea", { name: "adl_reason", rows: 3, maxlength: 300, required: true, dir: "auto" });
+    const comp = info.comp || { leave: true, pay: true };
+    const prefs = ["leave", "pay", "any"].filter((k) => k === "any" || comp[k]);
+    const prefSel = h("select", { name: "adl_pref" }, prefs.map((k) => h("option", { value: k }, t("pref_" + k))));
+    const prefWrap = h("label", { class: "field", hidden: true }, h("span", null, t("adl_pref")), prefSel);
+    const typeHint = h("p", { class: "sub adl-type-hint" }, t(info.juvenile ? "adl_juvenile" : "adl_type_hint"));
+    sel.addEventListener("change", () => { prefWrap.hidden = sel.value !== "overtime"; });
+    const err = h("div", { class: "form-error" });
+    const dlg = h("dialog", { class: "dialog" }, h("form", { class: "form", onsubmit: (e) => {
+      e.preventDefault();
+      if (!sel.value || !box.value.trim()) { err.textContent = t("required"); return; }
+      const v = { type: sel.value, reason: box.value.trim(), pref: sel.value === "overtime" ? prefSel.value : null };
+      dlg.close(); resolve(v);
+    } },
+      h("h2", null, t("ci_extra_title")), h("p", { class: "sub" }, t("adl_late_hint", { t: info.shift_end })),
+      h("label", { class: "field" }, h("span", null, t("adl_type")), sel), typeHint,
+      h("label", { class: "field" }, h("span", null, t("adl_reason")), box), prefWrap, err,
+      h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")),
+        h("button", { class: "btn primary", type: "submit" }, t("send")))));
+    dlg.addEventListener("close", () => { dlg.remove(); resolve(null); }); // after a choice: already settled
+    document.body.append(dlg); dlg.showModal(); sel.focus();
+  });
 }
 
 let running = false; // one check-in at a time, however often the card is redrawn or the button tapped
@@ -108,7 +145,7 @@ async function start(kind, st, btn) {
   try {
     if (!st.consent) { if (!(await notice())) return; await api.post("/api/attendance/checkin/consent", {}); st.consent = true; }
     let pos = null;
-    if (V.location) {
+    if (V.location || kind === "loc") { // a location update always needs the location
       // the phone hasn't been asked yet: first a clear screen — "press Allow on the next message"
       if (!geoWorkedHere() && ["prompt", "unknown"].includes(await geoState()) && !(await askFirst())) return;
       toast(t("ci_locating"));
@@ -118,16 +155,18 @@ async function start(kind, st, btn) {
         toast(`${e.message} ${t("ci_loc_required")}`, "bad", 9000); return;
       }
     }
-    // before Face ID / the photo: outside the work sites (why), leaving early (sure?), after hours (why)?
-    let reason = "", extraReason = "";
+    // before Face ID / the photo: outside the work sites (why), leaving early (sure?), after hours (what and why)?
+    let reason = "", extra = null;
     try {
       const q = { kind, ...(pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude } : {}) };
       const c = await api.get(`/api/attendance/checkin/check?${new URLSearchParams(q)}`);
-      if (pos && !c.inside) { reason = await reasonDialog(c); if (!reason) return; }
+      // a location update outside the office: why — unless an approved external task or business trip covers now
+      if (kind === "loc" && pos && !c.inside && !c.task) { reason = await reasonDialog(c, { title: t("adl_outside_title"), hint: t("adl_outside_hint") }); if (!reason) return; }
+      if (kind !== "loc" && pos && !c.inside) { reason = await reasonDialog(c); if (!reason) return; }
       // an approved early leave: "You have approved early leave from 15:00 — check out now?"; otherwise the early-exit warning
       if (kind === "out" && c.early && c.approved_early && !(await confirm(t("ci_early_ok_q", { t: c.approved_early }), { okText: t("ci_check_out") }))) return;
       if (kind === "out" && c.early && !c.approved_early && !(await confirm(c.hours_only ? t("ci_short_q", { t: c.shift_end, h: hm(c.early) }) : t("ci_early_q", { t: c.shift_end }), { okText: t("ci_early_go") }))) return;
-      if (c.after_hours) { extraReason = await reasonDialog(null, { title: t("ci_extra_title"), hint: t("ci_extra_hint", { t: c.shift_end }) }); if (!extraReason) return; }
+      if (kind === "out" && c.after_hours) { extra = await lateDialog(c); if (!extra) return; }
     } catch (e) { if (e.status && e.status !== 404) throw e; } // an older server: it asks after the photo instead
     const faceOk = V.faceid ? await faceId() : false;
     let photo = null, bad = false;
@@ -137,7 +176,7 @@ async function start(kind, st, btn) {
       if (!r) return; // closed: nothing is saved
       photo = r.photo; bad = !!r.bad;
     }
-    await send(kind, pos, photo, reason, extraReason, bad);
+    await send(kind, pos, photo, reason, extra, bad);
   } catch (e) { toast(e.status || e.error ? errText(e) : (e.message && !/load failed|failed to fetch|network/i.test(e.message) ? e.message : t("ci_conn_lost")), "bad"); }
   finally { btn.disabled = false; running = false; if (again) start(kind, st, btn); }
 }
@@ -161,15 +200,23 @@ async function photoStep() {
   return { photo: last, bad: true };
 }
 
-async function send(kind, pos, photo, reason, extraReason = "", bad = false) {
+async function send(kind, pos, photo, reason, extra = null, bad = false) {
   const qs = new URLSearchParams({ kind, ...(pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy || 0) } : {}), device: deviceId(), name: `checkin-${kind}.jpg` });
   if (bad) qs.set("photo_bad", "1"); // not a usable photo: the server saves the punch Unverified
   if (reason) qs.set("reason", reason);
-  if (extraReason) qs.set("extra_reason", extraReason);
+  if (extra) { qs.set("extra_type", extra.type); qs.set("extra_reason", extra.reason); if (extra.pref) qs.set("extra_pref", extra.pref); }
   // a dropped connection while sending: two more tries with the same photo
-  const upload = async () => { for (let i = 0; ; i++) { try { return await api.upload(`/api/attendance/checkin?${qs}`, photo || new Blob([], { type: "image/jpeg" })); } catch (e) { if (i >= 2 || (e && (e.status || e.error))) throw e; await new Promise((r) => setTimeout(r, 1500)); } } };
+  const url = kind === "loc" ? "/api/attendance/location" : "/api/attendance/checkin";
+  const upload = async () => { for (let i = 0; ; i++) { try { return await api.upload(`${url}?${qs}`, photo || new Blob([], { type: "image/jpeg" })); } catch (e) { if (i >= 2 || (e && (e.status || e.error))) throw e; await new Promise((r) => setTimeout(r, 1500)); } } };
   try {
     const r = await upload();
+    if (kind === "loc") { // the place is saved: in the office / outside (the manager sees it) / on an external task
+      const l = r.location;
+      toast(`${STATUS_ICON[l.status]} ${t("adl_saved_" + l.status, { time: l.time })}${l.site ? ` · ${siteName(l.site)}` : ""}`, "ok", 6000);
+      if ((l.flags || []).some((f) => f.code === "unverified")) setTimeout(() => toast(`⚠️ ${t("ci_saved_unverified")}`, "ok", 6000), 3000);
+      rerender();
+      return;
+    }
     const done = r.checkin.site ? `${t(kind === "in" ? "ci_done_in" : "ci_done_out", { time: r.checkin.at.slice(11, 16) })} · ${siteName(r.checkin.site)}` : t("ci_outside_needs_ok");
     // flexible hours: say when the day ends for them (in 08:45 → "Your check-out time today: 16:45")
     const fl = (r.checkin.flags || []).map((f) => f.code);
@@ -180,14 +227,14 @@ async function send(kind, pos, photo, reason, extraReason = "", bad = false) {
   } catch (e) {
     // outside every work site: ask why, then send again with the same photo and location
     if (e.outside) {
-      const why = await reasonDialog(e);
-      if (why) return send(kind, pos, photo, why, extraReason, bad);
+      const why = await reasonDialog(e, kind === "loc" ? { title: t("adl_outside_title"), hint: t("adl_outside_hint") } : undefined);
+      if (why) return send(kind, pos, photo, why, extra, bad);
       return;
     }
-    // leaving well after the shift: why (the extra time goes to the manager, then HR)
+    // leaving well after the shift: what it was and why (extra work goes to the manager as overtime)
     if (e.after_hours) {
-      const why = await reasonDialog(null, { title: t("ci_extra_title"), hint: t("ci_extra_hint", { t: e.shift_end }) });
-      if (why) return send(kind, pos, photo, reason, why, bad);
+      const x = await lateDialog(e);
+      if (x) return send(kind, pos, photo, reason, x, bad);
       return;
     }
     throw e;

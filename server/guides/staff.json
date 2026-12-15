@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.38",
+ "version": "1.39",
  "updated": "2026-12-15",
- "hash": "6d95cd145338891e",
+ "hash": "45134c99192c831d",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "تحديث الموقع خلال اليوم؛ «ما زلت في العمل» يوقف التذكيرات فقط؛ عند الانصراف المتأخر تختار نوع البقاء",
+   "en": "Update your location during the day; “I’m still working” only pauses reminders; at a late check-out choose what kept you"
+  },
   {
    "ar": "اختر الواتساب والبريد لكل مجموعة",
    "en": "Choose WhatsApp and e-mail for each group"
@@ -31,10 +35,6 @@
   {
    "ar": "إعدادات الإشعارات انتقلت إلى «ملفي» بالشعارات",
    "en": "Notification settings moved to My profile, with icons"
-  },
-  {
-   "ar": "اختر الإشعارات التي تصلك بالواتساب",
-   "en": "Choose which notifications come by WhatsApp"
   }
  ],
  "intro": [],
@@ -992,25 +992,30 @@
       {
        "type": "p",
        "text": {
-        "ar": "بعد 10 دقائق من نهاية دوامك (أو ما يحدده مسؤول النظام) يصلك تنبيه: «انصراف الآن» أو «ما زلت في العمل» مع ذكر السبب. والانصراف بعد 30 دقيقة من نهاية الدوام يطلب السبب أيضاً:",
-        "en": "10 minutes after your shift ends (or the time the system admin sets) you’re asked: “Check out now” or “I’m still working” with a reason. Checking out more than 30 minutes after the shift also asks for the reason:"
+        "ar": "بعد 10 دقائق من نهاية دوامك (أو ما يحدده مسؤول النظام) يصلك تنبيه: «انصراف الآن» أو «ما زلت في العمل». «ما زلت في العمل» لا يطلب سبباً: يوقف التذكيرات 60 دقيقة (أو ما يحدده مسؤول النظام) ثم يصلك تذكير واحد آخر. وعند الانصراف بعد 30 دقيقة من نهاية الدوام تختار نوع البقاء وتكتب السبب مرة واحدة:",
+        "en": "10 minutes after your shift ends (or the time the system admin sets) you’re asked: “Check out now” or “I’m still working”. “I’m still working” asks for no reason: it stops the reminders for 60 minutes (or the time the system admin sets), then one more comes. Checking out more than 30 minutes after the shift asks once what kept you and why:"
        }
       },
       {
        "type": "chips",
        "items": {
         "ar": [
-         "السبب",
-         "المدير يعتمد أو يعدّل",
-         "الموارد البشرية"
+         "عمل إضافي: طلب عمل إضافي مع التعويض الذي تفضّله",
+         "إنهاء مهمة أو شخصي: للمعلومية دون أجر"
         ],
         "en": [
-         "Reason",
-         "Manager approves or adjusts",
-         "HR"
+         "Overtime: an overtime request, with the compensation you prefer",
+         "Finishing a task or personal: for information, no pay"
         ]
-       },
-       "arrow": true
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "العمل الإضافي يعتمده مديرك ثم يُعوَّض بأجر أو إجازة بديلة (المادة 71). إن طلب مديرك منك إنهاء العمل بعد الدوام فاختر «عمل إضافي». ومن هم دون 18 سنة لا يُطلب منهم عمل إضافي (المادة 100).",
+        "en": "Overtime is approved by your manager, then paid or given as time off (Art. 71). If your manager asked you to finish the work after hours, choose “Overtime”. Under 18, no overtime is asked (Art. 100)."
+       }
       },
       {
        "type": "p",
@@ -1019,6 +1024,44 @@
         "en": "Forgot to check out? At 23:59 the day is closed and marked “Missing check-out”; its hours don’t count until a correction is approved, and the next day’s check-in is never added to it. The next morning Home shows a banner to send the request."
        },
        "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "تحديث الموقع خلال اليوم",
+      "en": "Update your location during the day"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد تسجيل الحضور يظهر زر «📍 تحديث الموقع» في بطاقة الحضور. اضغطه عندما تنتقل — مثلاً من المكتب إلى عميل ثم العودة. يسجّل موقعك ووقتك بنفس تحقق الحضور (البصمة بالوجه أو الصورة حسب إعداداتك)، ولا يُعدّ حضوراً أو انصرافاً.",
+        "en": "After you check in, the check-in card shows “📍 Update location”. Press it when you move — for example from the office to a client and back. It records where you are and the time, with the same checks as your check-in (Face ID or the photo, as set for you), and is not a check-in or a check-out."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "في موقع العمل: «في المكتب»",
+         "خارج المواقع: سبب قصير، يراه مديرك",
+         "مهمة خارجية أو رحلة عمل معتمدة: «مهمة خارجية» دون سبب"
+        ],
+        "en": [
+         "At a work site: “In the office”",
+         "Outside: a short reason, your manager sees it",
+         "An approved external task or business trip: “External task”, no reason"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "العودة إلى المكتب بعد حضور من الخارج تُسجّل «في المكتب» من تلك اللحظة، دون طلب موافقة جديد. يُسجَّل الموقع فقط عند ضغطك الزر — لا تتبّع في الخلفية — ويُحفظ سنة، والصور 90 يوماً. في «حضوري وانصرافي» يفتح 🧭 «مسار اليوم»: الحضور ← كل تحديث (المكان، الوقت، المدة، داخل/خارج، الخريطة) ← الانصراف.",
+        "en": "Coming back to the office after checking in outside records “In the office” from then on, with nothing new to approve. The place is recorded only when you press the button — never in the background — and kept a year, photos 90 days. In “My attendance”, 🧭 “Day timeline” shows check-in → each update (place, time, how long, inside/outside, map) → check-out."
+       }
       }
      ]
     },

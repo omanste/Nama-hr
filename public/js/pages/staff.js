@@ -78,7 +78,8 @@ export async function render(el, _p, { can, query }) {
     missing_in: "b-pending", no_record: "b-disabled", exempt: "b-disabled", unknown: "b-disabled", no_checkout: "b-pending" };
   const live = (e) => (["active", "on_leave"].includes(e.status) && e.now && NOW_CLASS[e.now.code] ? e.now : null);
   const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-  const nowText = (n) => t("now_" + n.code) + (n.code === "on_duty" || n.code === "excused" ? (n.in !== undefined && n.in !== null ? ` ${hm(n.in)}` : "") : n.code === "checked_out" ? ` ${hm(n.out)}` : n.code === "on_break" && n.since ? ` ${n.since}` : "");
+  const nowText = (n) => t("now_" + n.code) + (n.code === "on_duty" || n.code === "excused" ? (n.in !== undefined && n.in !== null ? ` ${hm(n.in)}` : "") : n.code === "checked_out" ? ` ${hm(n.out)}` : n.code === "on_break" && n.since ? ` ${n.since}` : "")
+    + (n.code === "on_duty" && n.where ? ` · ${t("adl_st_" + n.where)}${n.since ? ` ${n.since}` : ""}` : ""); // the latest "Update location": outside / external task
   const statusText = (e) => (live(e) ? nowText(live(e)) : t("st_" + e.status));
   const tipOf = (e, n) => (n.code === "no_checkout" ? `${t("att_in")} ${hm(n.in)} · ${t("now_expected_out", { t: hm(n.expectedOut) })}` : n.code === "no_record" ? t("now_no_record_tip", { d: n.lastUpload ? dmy(n.lastUpload) : "—" }) : t("st_" + e.status));
   const statusBadge = (e) => (live(e) ? h("span", { class: `badge ${NOW_CLASS[live(e).code]}`, title: tipOf(e, live(e)) }, nowText(live(e))) : badge(e.status, "st_"));

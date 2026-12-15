@@ -253,6 +253,12 @@ function sitesCard(settings, save) {
   const rin = { on: box(R.in.on), every: n(R.in.every, 5, 240), max: n(R.in.max, 1, 10) }, rout = { on: box(R.out.on), every: n(R.out.every, 5, 240), max: n(R.out.max, 1, 10) }, rsite = box(R.site.on);
   const remBlock = (title, hint, x) => h("div", { class: "rem-block" }, h("label", { class: "row", style: { gap: "8px", alignItems: "center", fontWeight: "600" } }, x.on, title),
     h("div", { class: "fields" }, field(t("rem_every"), x.every), field(t("rem_max"), x.max)), h("p", { class: "sub" }, hint));
+  // during the day: "Update location" on / off; minutes after the shift's end before a check-out asks why; the
+  // "I'm still working" pause
+  const AD = settings.att_day || { loc_on: true, extra_after_min: 30, snooze_min: 60 };
+  const adLoc = box(AD.loc_on !== false); adLoc.name = "att_day_loc";
+  const adAfter = n(AD.extra_after_min ?? 30, 0, 240); adAfter.name = "att_day_after";
+  const adSnooze = n(AD.snooze_min ?? 60, 10, 240); adSnooze.name = "att_day_snooze";
   const remOut = h("input", { type: "number", name: "remind_checkout_min", min: 1, max: 120, step: 1, value: settings.remind_checkout_min ?? 10, style: { maxWidth: "120px" } });
   const row = (s = {}) => {
     const inp = (k, attrs) => h("input", { name: k, value: s[k] ?? "", ...attrs });
@@ -286,7 +292,11 @@ function sitesCard(settings, save) {
     h("h3", { style: { marginTop: "16px" } }, t("rem_title")),
     remBlock(t("rem_in"), t("rem_in_hint"), rin), remBlock(t("rem_out"), t("rem_out_hint"), rout),
     h("label", { class: "row", style: { gap: "8px", alignItems: "center", fontWeight: "600", marginTop: "8px" } }, rsite, t("rem_site")), h("p", { class: "sub" }, t("rem_site_hint")),
+    h("h3", { style: { marginTop: "16px" } }, t("adl_set_title")),
+    h("label", { class: "row", style: { gap: "8px", alignItems: "center", fontWeight: "600" } }, adLoc, t("adl_set_loc")), h("p", { class: "sub" }, t("adl_set_loc_hint")),
+    h("div", { class: "fields" }, field(t("adl_set_after"), adAfter, { hint: t("adl_set_after_hint") }), field(t("adl_set_snooze"), adSnooze, { hint: t("adl_set_snooze_hint") })),
     h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
       att_sites: [...rows.children].map((r) => r.read()), late_grace_min: Number(grace.value), remind_checkout_min: Number(remOut.value),
+      att_day: { loc_on: adLoc.checked, extra_after_min: Number(adAfter.value), snooze_min: Number(adSnooze.value) },
       att_reminders: { in: { on: rin.on.checked, every: Number(rin.every.value), max: Number(rin.max.value) }, out: { on: rout.on.checked, every: Number(rout.every.value), max: Number(rout.max.value) }, site: { on: rsite.checked } } })) }, t("save"))));
 }

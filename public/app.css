@@ -1509,3 +1509,15 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 .my-notif .push-card h3{margin-top:4px}
 .ch-ico{color:var(--fg)}
 .ch-ico svg{width:22px;height:22px;flex:none;display:block}
+/* the day's location updates: where you are now (check-in card) and the day's path (attendance, approvals) */
+.ci-here{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:6px 0;padding:6px 10px;border-radius:10px;background:var(--ok-soft);color:var(--fg);font-size:14px}
+.ci-here-outside{background:var(--warn-soft)} .ci-here-task{background:var(--info-soft)}
+.ci-timeline{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:0}
+.ci-timeline .tl-step{display:flex;gap:10px;position:relative;padding-bottom:12px;min-width:0}
+.ci-timeline .tl-step:not(:last-child)::before{content:"";position:absolute;inset-inline-start:13px;top:28px;bottom:0;border-inline-start:2px solid var(--line)}
+.ci-timeline .tl-dot{flex:none;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface-2);font-size:14px}
+.ci-timeline .tl-outside .tl-dot{background:var(--warn-soft)} .ci-timeline .tl-task .tl-dot{background:var(--info-soft)}
+.ci-timeline .tl-body{flex:1;min-width:0;overflow-wrap:anywhere}
+.ci-timeline .tl-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ci-timeline .tl-map{margin-top:4px;min-height:32px;padding:4px 10px}
+dialog.dialog.tl-dialog{max-width:min(520px,calc(100vw - 24px))} .tl-dialog .ci-timeline{max-height:70vh;overflow:auto;padding:4px 2px}

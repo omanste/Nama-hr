@@ -535,6 +535,14 @@ const MIGRATIONS = [
       if (Array.isArray(gs) && gs.length) db.prepare("UPDATE employees SET notice_prefs=? WHERE id=?").run(JSON.stringify(Object.fromEntries(gs.map((g) => [String(g), { wa: false }]))), r.id);
     }
   },
+  // "Update location" during the day (see checkin.mjs): one row per press, never in the background — the place, in the
+  // office / outside (with a reason, the manager reviews it) / on an external task; and the type of a late check-out
+  (db) => db.exec(`CREATE TABLE att_locations(id INTEGER PRIMARY KEY, employee_id INTEGER NOT NULL REFERENCES employees(id), date TEXT NOT NULL, at TEXT NOT NULL,
+      lat REAL, lng REAL, accuracy_m REAL, site_id TEXT, status TEXT NOT NULL CHECK(status IN ('office','outside','task')), reason TEXT, trip_request_id INTEGER,
+      photo_file_id INTEGER, verified INTEGER NOT NULL DEFAULT 0, checks TEXT, flags TEXT, approval TEXT CHECK(approval IN ('pending','approved','rejected')),
+      decided_by INTEGER, decided_at TEXT, decision_note TEXT, device_id TEXT, ip TEXT, user_agent TEXT, created_at TEXT NOT NULL);
+    CREATE INDEX al_emp_date ON att_locations(employee_id, date);
+    ALTER TABLE att_checkins ADD COLUMN extra_type TEXT; ALTER TABLE att_checkins ADD COLUMN extra_note TEXT;`),
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

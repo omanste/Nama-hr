@@ -51,12 +51,59 @@ function checkinAt(x, kind, min) {
   return c && c.approval && c.approval !== "approved" ? c : null;
 }
 
+/** The day's path: check-in → each "Update location" → check-out, with the place, the time, how long there,
+ * in the office / outside / external task, the reason and the map. Shown in a small window from the day's 🧭 chip. */
+const ST_ICON = { office: "🏢", outside: "🚶", task: "🧳" };
+const toMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+export function timelineSteps(x, nowMin = null) {
+  const steps = [...(x.checkins || []).map((c) => ({ ...c, step: c.kind, status: c.outside ? "outside" : "office" })), ...(x.locations || []).map((l) => ({ ...l, step: "loc" }))]
+    .sort((a, b) => (a.time === b.time ? (a.step === "in" ? -1 : b.step === "in" ? 1 : a.step === "out" ? 1 : -1) : a.time < b.time ? -1 : 1));
+  // how long there: up to the next step (the last one, while still checked in today: up to now)
+  steps.forEach((st, i) => {
+    if (st.step === "out") return;
+    const next = steps[i + 1];
+    const end = next ? toMin(next.time) : nowMin;
+    if (end !== null && end !== undefined && end >= toMin(st.time)) st.dur = end - toMin(st.time);
+    if (!next) st.open = true;
+  });
+  return steps;
+}
+export function dayTimeline(x, { nowMin = null } = {}) {
+  const steps = timelineSteps(x, nowMin);
+  const row = (st) => {
+    const place = st.step === "out" ? "" : st.status === "office" ? siteName(st) || t("adl_st_office") : t("adl_st_" + st.status);
+    return h("li", { class: `tl-step tl-${st.step} tl-${st.status || ""}` },
+      h("div", { class: "tl-dot", "aria-hidden": "true" }, st.step === "in" ? "⏱" : st.step === "out" ? "🏁" : ST_ICON[st.status] || "📍"),
+      h("div", { class: "tl-body" },
+        h("div", { class: "tl-head" }, h("b", null, st.time), " ", h("span", null, t(st.step === "in" ? "ci_check_in" : st.step === "out" ? "ci_check_out" : "adl_update_short")),
+          st.step !== "out" ? h("span", { class: `badge ${st.status === "office" ? "b-approved" : st.status === "task" ? "b-on_leave" : "b-pending"}` }, t("adl_st_" + st.status)) : null,
+          st.approval && st.approval !== "approved" ? h("span", { class: `badge ${st.approval === "pending" ? "b-pending" : "b-rejected"}` }, t("ci_appr_" + st.approval)) : null),
+        place || st.dur !== undefined ? h("div", { class: "muted" }, place, st.dur !== undefined ? `${place ? " · " : ""}${st.open ? t("adl_for_now", { d: durText(st.dur) }) : t("adl_for", { d: durText(st.dur) })}` : "") : null,
+        st.reason ? h("div", { dir: "auto" }, "“", st.reason, "”") : null,
+        st.extra_type ? h("div", { class: "tl-extra" }, "🕘 ", h("b", null, t("adl_type_" + st.extra_type)), st.extra_note ? h("span", { dir: "auto" }, ` — “${st.extra_note}”`) : null) : null,
+        st.lat !== null && st.lat !== undefined ? h("button", { type: "button", class: "btn small tl-map", onclick: () => mapPopup(st) }, "🗺️ ", t("ci_map")) : null));
+  };
+  return h("ol", { class: "ci-timeline" }, steps.map(row));
+}
+function timelineDialog(x) {
+  const dlg = h("dialog", { class: "dialog tl-dialog" },
+    h("div", { class: "viewer-head" }, h("b", null, "🧭 ", t("adl_timeline"), " · ", dmy(x.date)), h("button", { class: "btn small", type: "button", "aria-label": t("close"), onclick: () => dlg.close() }, "✕")),
+    dayTimeline(x, { nowMin: x.date === new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10) ? (() => { const d = new Date(Date.now() + 4 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); })() : null }));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg); dlg.showModal();
+}
+
 /** The day's chips: requests (external task, permissions, corrections), time away, the break taken, the holiday. */
 const back7 = (today) => { const d = new Date(today + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().slice(0, 10); };
 function notes(x, { own, today, onCorrect }) {
   const chips = x.requests.filter((r) => r.type !== "comp_day").map((r) => h("a", { class: "chip", href: `#/leave/${r.id}` }, t("lt_" + r.type),
     r.type === "overtime" && r.minutes ? ` ${durText(r.minutes)}` : "", r.status === "pending" ? ` · ${t("rs_pending")}` : ""));
   if (x.holiday) chips.push(h("span", { class: "chip" }, tx(x.holiday)));
+  // the day's path (location updates during the day, a late check-out's reason): 🧭 opens the timeline
+  const lateOut = (x.checkins || []).find((c) => c.extra_type);
+  if ((x.locations && x.locations.length) || lateOut) chips.push(h("button", { class: "chip act tl-chip", type: "button", onclick: () => timelineDialog(x) }, "🧭 ", t("adl_timeline"),
+    x.locations && x.locations.length ? ` · ${x.locations.length}` : "", (x.locations || []).some((l) => l.status === "outside") ? " 🚶" : ""));
+  if (lateOut) chips.push(h("span", { class: "chip", title: lateOut.extra_note || "" }, "🕘 ", t("adl_type_" + lateOut.extra_type)));
   // approved permission time is working time: "Late — with permission" / "Left early — with permission" (not a violation)
   if (x.latePerm) chips.push(h("span", { class: "chip ok perm-ok", "data-k": "late", title: x.permCredit ? t("att_perm_credit", { d: durText(x.permCredit) }) : null }, "✓ ", t("att_late_perm"), " ", durText(x.latePerm)));
   if (x.earlyPerm) chips.push(h("span", { class: "chip ok perm-ok", "data-k": "early", title: x.permCredit ? t("att_perm_credit", { d: durText(x.permCredit) }) : null }, "✓ ", t("att_early_perm"), " ", durText(x.earlyPerm)));
