@@ -53,8 +53,8 @@ try {
   await m.click("header button.lang-btn");
   await m.waitForFunction(() => document.documentElement.dir === "ltr");
   await m.goto(`${t.base}/#/approvals`);
-  await m.waitForSelector("article.card button.ok");
-  await m.click("article.card button.ok");
+  await m.waitForSelector(".apv-row button[data-ap=approve]");
+  await m.click(".apv-row button[data-ap=approve]");
   await m.waitForSelector("dialog.dialog");
   await m.fill("dialog textarea", "Enjoy");
   await m.click("dialog button[type=submit]");

@@ -89,11 +89,13 @@ try {
   const m = await ctx2.newPage(); m.on("pageerror", (e) => pageErrors.push(e.message));
   await m.goto(`${t.base}/#/login`); await m.fill("#u", "dl1"); await m.fill("#p", "Passw0rd!" + mgr.emp.id); await m.click("button[type=submit]"); await m.waitForSelector("header.top");
   await m.goto(`${t.base}/#/approvals`);
-  await m.waitForSelector(".ci-group .ci-entry:has-text('تحديث الموقع')");
-  if (process.env.SHOTS) await m.locator(".ci-group").first().screenshot({ path: `${process.env.SHOTS}/adl-approvals-dark.png` });
-  await m.click(".ci-group .ci-entry:has-text('تحديث الموقع') .btn.ok");
+  // one row for the person's day; opening it shows the check-ins and the location update
+  await m.click(".apv-row[data-src=ci] .apv-main");
+  await m.waitForSelector(".apv-details .ci-entry:has-text('تحديث الموقع')");
+  if (process.env.SHOTS) await m.locator(".apv-row[data-src=ci]").first().screenshot({ path: `${process.env.SHOTS}/adl-approvals-dark.png` });
+  await m.click(".apv-details .ci-entry:has-text('تحديث الموقع') .btn.ok");
   await m.click("dialog .btn.primary[type=submit], dialog button[type=submit]");
-  await m.waitForFunction(() => !document.querySelector(".ci-group .ci-entry"));
+  await m.waitForFunction(() => !document.querySelector("dialog[open]") && ![...document.querySelectorAll(".ci-entry")].some((e) => e.textContent.includes("تحديث الموقع")));
   assert.equal(t.db.prepare("SELECT approval FROM att_locations WHERE id=?").get(l.id).approval, "approved");
   assert.equal(await sideways(m), false);
   await ctx2.close();

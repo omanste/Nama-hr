@@ -215,6 +215,13 @@ All eight were fixed on `dev` on 2026-12-15 (commit da6c474) — see **Fixed** u
   recorded only when the person presses the button (no background tracking), with the same retention (places 1 year, photos 90 days).
   If management wants "Finishing a task" removed (every late stay = overtime), that is a one-line change.
 
+**Approvals as a list (found 2026-12-16 while building rows, filters and approving several at once):**
+- **N12** ✅ **Art. 47 and 84:** the manager guide said bereavement, marriage, Hajj and Umrah leave need a document before
+  approval, while the portal makes it optional (owner's decision; Art. 84 lets the employer ask for proof, it doesn't require
+  it) and only sick leave needs the medical certificate first (Art. 47). The guide now says so, and the row shows
+  "No document". Approving several at once never includes sick leave without its certificate, extra time or compensation
+  (Art. 71–72 choices): those stay one by one. Rejecting and returning stay one by one with a reason.
+
 **Company decisions already recorded that should be looked at again** (section 8 / 10): emergency leave and early-leave hours over the free monthly
 hours are taken from **annual leave**. The law defines annual leave in days (Art. 78) and the worker can't give it up; taking hours from it needs
 a written policy staff accept, or count the hours as unpaid instead.

@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.62",
+ "version": "1.63",
  "updated": "2026-12-16",
- "hash": "520d8d17c816e981",
+ "hash": "dd1d8cd7c7e312ea",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "صفوف الموافقات: تسجيلات خارج المواقع والإجازات المرضية للتحقق",
+   "en": "Approvals rows: check-ins outside the sites and sick leave to verify"
+  },
   {
    "ar": "المستخدمون: تصدير واستيراد Excel ورابط إعادة التعيين؛ نسخة بلا مستندات وصور",
    "en": "Users: Excel export/import and reset link; backup without media"
@@ -31,10 +35,6 @@
   {
    "ar": "الإجازة المرضية تُرسل دون الشهادة",
    "en": "Sick leave can be sent without the certificate"
-  },
-  {
-   "ar": "مواقع تسجيل الحضور الخاصة في ملف الموظف",
-   "en": "Own check-in locations on a profile (HR / Admin)"
   }
  ],
  "intro": [
@@ -148,8 +148,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "الاستثناء الوحيد: الإجازة المرضية. يمكن إرسالها دون الشهادة الطبية وإرفاقها لاحقاً، لكن لا تُعتمد قبل إرفاقها؛ ثم يوافق المدير، ثم تتحقق الموارد البشرية من الشهادة وتعطي القرار النهائي. يصلك إشعار لكل إجازة مرضية، وتظهر في «الموافقات» ← «إجازات مرضية للتحقق».",
-        "en": "The one exception is sick leave. It can be sent without the medical certificate and the certificate attached later, but it can't be approved until it is attached; the manager approves, then HR checks the certificate and gives the final decision. You get a notification for each one, and they are listed in “Approvals” › “Sick leave to verify”."
+        "ar": "الاستثناء الوحيد: الإجازة المرضية. يمكن إرسالها دون الشهادة الطبية وإرفاقها لاحقاً، لكن لا تُعتمد قبل إرفاقها؛ ثم يوافق المدير، ثم تتحقق الموارد البشرية من الشهادة وتعطي القرار النهائي. يصلك إشعار لكل إجازة مرضية، وتظهر في «الموافقات» بعلامة «🩺 تحقق من الشهادة الطبية» (فلتر النوع «إجازة مرضية»).",
+        "en": "The one exception is sick leave. It can be sent without the medical certificate and the certificate attached later, but it can't be approved until it is attached; the manager approves, then HR checks the certificate and gives the final decision. You get a notification for each one, and they show in “Approvals” marked “🩺 Verify the certificate” (filter the type “Sick leave”)."
        }
       },
       {
@@ -1253,8 +1253,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "في «الموافقات» تظهر تسجيلات الشخص خارج المواقع في بطاقة واحدة لليوم؛ زر «تحويل إلى رحلة عمل» يحوّل تسجيلاته المعلّقة في فترة تختارها إلى طلب رحلة واحد يمرّ بالموافقات.",
-        "en": "In “Approvals” a person's check-ins outside the sites sit in one card per day; “Turn into a business trip” makes their pending check-ins in a period you choose into one trip request through the approvals."
+        "ar": "في «الموافقات» تظهر تسجيلات الشخص خارج المواقع في صف واحد لليوم (النوع «تسجيل حضور خارج المواقع») — اضغط الصف لفتحه؛ زر «تحويل إلى رحلة عمل» يحوّل تسجيلاته المعلّقة في فترة تختارها إلى طلب رحلة واحد يمرّ بالموافقات.",
+        "en": "In “Approvals” a person's check-ins outside the sites sit in one row per day (type “Check-in outside the sites”) — click the row to open it; “Turn into a business trip” makes their pending check-ins in a period you choose into one trip request through the approvals."
        },
        "small": true
       }

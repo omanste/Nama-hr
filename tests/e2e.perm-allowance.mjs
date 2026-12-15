@@ -83,6 +83,7 @@ try {
   const pend = await ask({ type: "late", date: "2026-12-22", time: "11:00" }); // 2:00 → 0:30 over
   const m = await open("en", ipad, "q3", "Passw0rd!" + mgr.emp.id);
   await m.goto(`${t.base}/#/approvals`);
+  await m.click(".apv-row[data-src=req] .apv-main"); // the row opens to its details
   await m.waitForSelector(".pa-usage .pa-line");
   assert.match(await m.textContent(".pa-usage .pa-line"), /Used this month: 2:30 of 4:00 — remaining 1:30/);
   assert.match(await m.textContent(".pa-over"), /0:30/);

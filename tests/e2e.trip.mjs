@@ -107,12 +107,13 @@ try {
   const hp = await open("ar", phone, "dark");
   await signIn(hp, "nama-911", pass(hr), "ar");
   await hp.goto(`${t.base}/#/approvals`);
-  await hp.waitForSelector(".ci-group");
-  assert.equal(await hp.locator(".ci-group").count(), 1, "one card per person per day");
-  assert.equal(await hp.locator(".ci-group .ci-entry").count(), 2, "check-in and check-out together");
+  await hp.waitForSelector(".apv-row[data-src=ci]");
+  assert.equal(await hp.locator(".apv-row[data-src=ci]").count(), 1, "one row per person per day");
+  await hp.click(".apv-row[data-src=ci] .apv-main");
+  assert.equal(await hp.locator(".apv-details .ci-entry").count(), 2, "check-in and check-out together");
   await noSideScroll(hp, "approvals (phone)");
   await shot(hp, "ar-phone-dark-5-approvals-grouped");
-  await hp.click(".ci-group button:has-text('تحويل إلى رحلة عمل')");
+  await hp.click(".apv-details button:has-text('تحويل إلى رحلة عمل')");
   await hp.waitForSelector("dialog[open]");
   await shot(hp, "ar-phone-dark-6-to-trip");
   await hp.click("dialog[open] button.btn:not(.primary)");

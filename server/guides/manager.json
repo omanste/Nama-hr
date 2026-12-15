@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.28",
- "updated": "2026-12-15",
- "hash": "b692342458fd82fb",
+ "version": "1.29",
+ "updated": "2026-12-16",
+ "hash": "e55990cc9c8e3c08",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "الموافقات كقائمة: صفوف وإحصائيات وفلاتر وتبويب تم البت والموافقة الجماعية",
+   "en": "Approvals as a list: rows, statistics, filters, decided tab, approve several"
+  },
   {
    "ar": "تحديثات الموقع في بطاقة اليوم و🧭 مسار اليوم؛ العمل الإضافي وحده يصلك طلباً",
    "en": "Location updates in the day’s card and the 🧭 day timeline; only overtime comes as a request"
@@ -31,10 +35,6 @@
   {
    "ar": "تنبيهات التسجيل المعلَّم: لك بالرسائل وللموارد البشرية في البوابة",
    "en": "Flagged check-in alerts: to you by message, HR in the portal"
-  },
-  {
-   "ar": "لا خيار «بلا تعويض»؛ الإجازة البديلة غير المستخدمة تُصرف أجراً",
-   "en": "No \"no compensation\" option; unused replacement leave is paid"
   }
  ],
  "intro": [
@@ -125,8 +125,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تبويب «الموافقات» في الشريط السفلي (أو القائمة على الكمبيوتر) وعليه عدد الطلبات المنتظرة. كل طلب في بطاقة: الموظف، النوع، التاريخ، المدة، الرصيد والسبب.",
-        "en": "The “Approvals” tab on the bottom bar (or the menu on a computer) shows how many requests are waiting. Each request is a card: the person, type, dates, length, balance and reason."
+        "ar": "تبويب «الموافقات» في الشريط السفلي (أو القائمة على الكمبيوتر) وعليه عدد الطلبات المنتظرة. كل طلب في صف واحد: الموظف، النوع، التاريخ والمدة، السبب، والحالة ومنذ متى ينتظر. اضغط الصف لفتح التفاصيل (الرصيد، المستندات، رصيد الاستئذان الشهري).",
+        "en": "The “Approvals” tab on the bottom bar (or the menu on a computer) shows how many requests are waiting. Each request is one row: the person, type, dates and length, reason, and its status and how long it has waited. Click the row for the details (balance, documents, the monthly permission allowance)."
        }
       },
       {
@@ -134,19 +134,66 @@
        "items": {
         "ar": [
          "موافقة",
-         "رفض + السبب"
+         "رفض + السبب",
+         "↩ إعادة للتعديل + ما يُعدَّل"
         ],
         "en": [
          "Approve",
-         "Reject + reason"
+         "Reject + reason",
+         "↩ Return for edit + what to change"
         ]
        }
       },
       {
        "type": "p",
        "text": {
-        "ar": "تصلك طلبات الموظفين الذين عيّنتك الموارد البشرية مديراً مباشراً لهم، وإلا طلبات قسمك. الرفض يحتاج سبباً يصل للموظف. الإجازة المرضية والوفاة والزواج والحج والعمرة تحتاج مستنداً مرفقاً قبل الموافقة.",
-        "en": "You get the requests of the people HR made you direct manager of, otherwise your department's. A rejection needs a reason, which the person sees. Sick, bereavement, marriage, Hajj and Umrah leave need a document attached before approval."
+        "ar": "تصلك طلبات الموظفين الذين عيّنتك الموارد البشرية مديراً مباشراً لهم، وإلا طلبات قسمك. الرفض يحتاج سبباً يصل للموظف. الإجازة المرضية تحتاج الشهادة الطبية قبل الموافقة؛ وفي إجازات الوفاة والزواج والحج والعمرة وغيرها المستند اختياري، ويظهر على الصف «بدون مستند» إن لم يُرفق.",
+        "en": "You get the requests of the people HR made you direct manager of, otherwise your department's. A rejection needs a reason, which the person sees. Sick leave needs the medical certificate before approval; for bereavement, marriage, Hajj, Umrah and the other leaves the document is optional, and the row shows “No document” when none is attached."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الإحصائيات والفلاتر والموافقة الجماعية",
+      "en": "Statistics, filters and approving several at once"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "في الأعلى: بانتظاري، وما ينتظر أكثر من 3 أيام (بالبرتقالي)، وما وافقتَ عليه ورفضتَه وأعدتَه هذا الشهر — اضغط أي مربع لعرض طلباته.",
+        "en": "At the top: waiting for me, waiting over 3 days (in orange), and what you approved, rejected and returned this month — click a box to list those requests."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "بانتظاري",
+         "تم البت فيها",
+         "الكل"
+        ],
+        "en": [
+         "Waiting for me",
+         "Decided",
+         "All"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "ما تبتّ فيه لا يختفي: تجده في «تم البت فيها» مع قرارك وتاريخه وملاحظتك وحالة الطلب الآن. ابحث باسم الموظف أو رقمه، وصفِّ بالنوع والحالة والتاريخ، ورتّب (الأقدم أولاً، الأحدث، حسب الموظف، حسب تاريخ البداية). تبقى الفلاتر في رابط الصفحة. على الهاتف اضغط «⚙ الفلاتر».",
+        "en": "What you decide doesn't disappear: it's under “Decided” with your decision, its date, your note and the request's status now. Search by employee name or number, filter by type, status and dates, and sort (oldest first, newest, by employee, by start date). The filters stay in the page's link. On a phone tap “⚙ Filters”."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "للموافقة على عدة طلبات معاً: حدّد المربعات (أو «تحديد الكل») ثم «موافقة على المحدد». هي للموافقة فقط؛ الرفض والإعادة واحداً واحداً بسبب. العمل بعد الدوام والتعويضات والإجازة المرضية بلا شهادة تُقرَّر كلٌّ على حدة.",
+        "en": "To approve several at once: tick the boxes (or “Select all”), then “Approve selected”. It's for approval only; rejecting and returning stay one by one with a reason. Extra time, compensation and sick leave without its certificate are decided one by one."
        },
        "small": true
       }
@@ -375,8 +422,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "خارج مواقع العمل، أو «فشل التحقق بالوجه — التُقطت صورة»، أو «غير موثق»: تظهر في أعلى «الموافقات» مع السبب والمسافة والصورة 📷 والخريطة 🗺️، ويصلك إشعار.",
-        "en": "Outside the work sites, “Face ID failed — photo taken” or “Unverified”: they show at the top of “Approvals” with the reason, the distance, the photo 📷 and the map 🗺️, and you are notified."
+        "ar": "خارج مواقع العمل، أو «فشل التحقق بالوجه — التُقطت صورة»، أو «غير موثق»: تظهر في «الموافقات» صفاً واحداً لكل شخص في اليوم؛ افتحه لترى السبب والمسافة والصورة 📷 والخريطة 🗺️، ويصلك إشعار.",
+        "en": "Outside the work sites, “Face ID failed — photo taken” or “Unverified”: they show in “Approvals” as one row per person per day; open it for the reason, the distance, the photo 📷 and the map 🗺️, and you are notified."
        }
       },
       {

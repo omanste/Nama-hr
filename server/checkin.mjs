@@ -750,6 +750,17 @@ export function registerCheckin(api, ctx) {
     const all = [...items, ...locs].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
     send(req, res, 200, { items: all.map((c) => ({ ...c, nearest: c.lat === null ? null : siteOf(sites, c).nearest, distance: c.lat === null ? null : siteOf(sites, c).distance })) });
   });
+  // check-ins and location updates outside the sites that I decided (the Approvals page's "Decided" list)
+  api.get("/api/attendance/checkins/decided", (req, res) => {
+    const me = req.sess.user.id;
+    const items = db.prepare(`SELECT c.id, c.employee_id, c.kind, c.at, c.reason, c.lat, c.lng, c.photo_file_id, c.approval, c.flag_status,
+        coalesce(c.flag_note, c.decision_note) decision_note, max(coalesce(c.decided_at,''), coalesce(c.flag_at,'')) decided_at, e.emp_no, e.name_ar, e.name_en, e.photo_file_id emp_photo
+      FROM att_checkins c JOIN employees e ON e.id=c.employee_id WHERE (c.decided_by=? OR c.flag_by=?) AND c.employee_id<>coalesce(?,-1) ORDER BY decided_at DESC LIMIT 500`).all(me, me, req.sess.employee ? req.sess.employee.id : null);
+    const locs = db.prepare(`SELECT l.id, l.employee_id, 'loc' kind, l.at, l.reason, l.lat, l.lng, l.photo_file_id, l.approval, l.decision_note, l.decided_at, e.emp_no, e.name_ar, e.name_en, e.photo_file_id emp_photo
+      FROM att_locations l JOIN employees e ON e.id=l.employee_id WHERE l.decided_by=? AND l.employee_id<>coalesce(?,-1) ORDER BY l.decided_at DESC LIMIT 500`).all(me, req.sess.employee ? req.sess.employee.id : null)
+      .map((l) => ({ ...l, type: "loc" }));
+    send(req, res, 200, { items: [...items, ...locs] });
+  });
   // a location update outside the office: Accepted / Not accepted (a comment optional) — for the record only, the hours
   // come from the check-in and check-out
   for (const action of ["approve", "reject"]) api.post(`/api/attendance/locations/:id/${action}`, async (req, res) => {

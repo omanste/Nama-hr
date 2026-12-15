@@ -58,6 +58,8 @@ function usedDays(db, empId, type, start, end, eventDate, relation, excludeId = 
   return { yearInfo, ever: sum(""), forEvent, otherEventNear };
 }
 const ACTIVE = "('pending','approved')";
+// a decision step taken on someone's request (the Approvals page's "Decided" list)
+const MY_DECISION = "(action IN ('approved','rejected','returned','approved_by_head','approved_to_hr','approved_first') OR action LIKE 'comp\\_%' ESCAPE '\\')";
 const dmy = (iso) => iso.split("-").reverse().join("/");
 const err = (status, code, message, field) => Object.assign(new HttpError(status, code, message), field ? { field } : {});
 
@@ -438,6 +440,11 @@ export function registerRequests(api, ctx) {
         args.push(sess.user.id, sess.user.id, sess.user.id, ctx.today(), ctx.today());
       }
     }
+    else if (scope === "decided") {
+      // what I decided (approved, rejected, returned, passed on, or a compensation step): kept to come back to later
+      where.push(`r.id IN (SELECT request_id FROM request_events WHERE actor_user_id=? AND ${MY_DECISION})`, "r.employee_id<>?");
+      args.push(sess.user.id, sess.employee ? sess.employee.id : -1);
+    }
     else if (scope === "team") {
       const depts = approvedDepartments(db, sess.employee && sess.employee.id);
       const direct = sess.employee ? db.prepare("SELECT 1 FROM employees WHERE manager_employee_id=? LIMIT 1").get(sess.employee.id) : null;
@@ -465,6 +472,11 @@ export function registerRequests(api, ctx) {
       const k = `${it.employee_id}|${it.start_date.slice(0, 7)}`;
       if (!memo.has(k)) memo.set(k, monthUsage(db, it.employee_id, it.start_date.slice(0, 7), pa));
       it.usage = memo.get(k);
+    }
+    if (scope === "decided") {
+      const mine = db.prepare(`SELECT action, at, comment FROM request_events WHERE request_id=? AND actor_user_id=? AND ${MY_DECISION} ORDER BY id DESC LIMIT 1`);
+      for (const it of items) { const ev = mine.get(it.id, sess.user.id) || {}; it.my_action = ev.action || null; it.my_at = ev.at || null; it.my_comment = ev.comment || null; }
+      items.sort((a, b) => (a.my_at < b.my_at ? 1 : a.my_at > b.my_at ? -1 : 0));
     }
     // compensation: Accounts and the employee see only the final decision (never a proposed amount)
     for (const it of items) if (it.details && (it.type === "trip" || it.type === "overtime")) it.details = sanitizeDetails(it.details, seesCompFull(sess, it, scope === "approvals"));
