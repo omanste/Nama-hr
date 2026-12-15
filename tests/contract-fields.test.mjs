@@ -1,4 +1,4 @@
-// The contract's shared columns (Annex 1 "Details · التفاصيل", Annex 3 "Agreement · الاتفاق"): a bilingual field written
+// The contract's shared columns (Annex 1 "Details · التفاصيل", the commission annex "Agreement · الاتفاق"): a bilingual field written
 // bare and only once in the template shows both languages, Arabic first; a field that also sits in the Arabic column, a
 // plain value and a date keep one side. Made-up data only.
 import { test } from "node:test";

@@ -14,7 +14,9 @@ Company details and signatories are **not** in the template: they are `{{fields}
   mark) gets the Arabic value, elsewhere the English one.
 - Converted to PDF with LibreOffice (Noto fonts). The upload check lists missing and unknown placeholders.
 - `{{commission_annex_start}}` … `{{commission_annex_end}}`: everything between them is left out when the contract
-  has no commission (both markers must be in body paragraphs).
+  has no commission (both markers must be in body paragraphs). The commission annex has a name, not a number
+  («ملحق العمولات والحوافز · Commissions and Incentives Annex»), so the other annexes stay 1, 2, 3 either way; the text
+  refers to it by that name, never as «الملحق الثالث».
 - The MoL work-permit and work-licence rows are left out for Omani employees.
 - Rows for one kind of contract only: put a marker anywhere in the row (or, outside a table, the paragraph). The row is
   removed when it doesn't apply, and the marker prints as nothing when it does:
@@ -54,6 +56,6 @@ Company details and signatories are **not** in the template: they are `{{fields}
 `commission_cancellation`, `commission_end_of_service`, `commission_data_source`, `commission_objection`,
 `commission_example_ar/en`.
 
-**Annex 4 policies** — `policy1..8_version`, `policy1..8_received`.
+**Policies annex (Annex 3 from template version 5; Annex 4 before)** — `policy1..8_version`, `policy1..8_received`.
 
 **Signatures and QR** — `sig_employee(_date)`, `sig_ceo(_date)`, `sig_chairman(_date)`, `sig_company`, `qr_nama`, `qr_mol`.

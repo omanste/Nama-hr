@@ -47,7 +47,7 @@ export const REC_DEFAULTS = {
     { key: "readiness", ar: "الجاهزية للبدء", en: "Readiness to start" },
   ],
   stamp_annexes: 0, // annexes stamped beside the company signature; 0 = the stamp appears once, on the management signature page
-  policies: ["", "", "", "", "", "", "", ""], // the version of each Annex 4 policy
+  policies: ["", "", "", "", "", "", "", ""], // the version of each policy in the policies annex
   messages: {
     invite_ar: "عزيزي/عزيزتي {name}،\nندعوك لمقابلة لوظيفة {position}.\nالموعد: {when}\nالمكان: {place}\nمع التحية، الموارد البشرية",
     invite_en: "Dear {name},\nYou are invited to an interview for the {position} position.\nWhen: {when}\nWhere: {place}\nRegards, HR",

@@ -1,6 +1,6 @@
 // Settings › Recruitment (التوظيف, order §7B): the contract template (versioned; the Admin approves a new version; it is
 // kept on the server only, never in the repository), the step switches, who sees the assessments, how long a rejected
-// candidate's details are kept, the assessment criteria, the stamp on the annexes and the Annex 4 policy versions, the
+// candidate's details are kept, the assessment criteria, the stamp on the annexes and the policies-annex versions, the
 // messages sent to candidates (Arabic and English), and auto-translation with its glossary. Each card has its own Save.
 import { api } from "./api.js";
 import { t } from "./i18n.js";
@@ -179,7 +179,7 @@ function criteriaCard(s) {
     saveRow(() => put({ criteria: read() }))));
 }
 
-// 6. the stamp on the annexes · the Annex 4 policy versions
+// 6. the stamp on the annexes · the policies-annex versions
 function contractCard(s) {
   const n = h("input", { type: "number", name: "stamp_annexes", min: 0, max: 10, value: s.stamp_annexes ?? 0, dir: "ltr" });
   const pol = Array.from({ length: 8 }, (_, i) => h("input", { name: `policy_${i}`, value: (s.policies || [])[i] || "", dir: "ltr", placeholder: "v1.0" }));

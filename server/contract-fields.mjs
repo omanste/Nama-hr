@@ -120,7 +120,7 @@ export function contractValues(c, x = {}) {
   // the commission annex: "not applicable" when the contract has no commission (and the template doesn't mark the annex to cut)
   if (!t.commission) for (const k of COMMISSION) v[k] = { ar: "لا ينطبق", en: "Not applicable" };
   for (const n of [2, 3]) if (["name", "target", "source", "review"].every((q) => !v[`kpi${n}_${q}`])) for (const q of ["name", "target", "source", "review"]) v[`kpi${n}_${q}`] = DASH;
-  // the policies of Annex 4: the version (Settings › Recruitment) and the day the employee signed for them
+  // the policies of the policies annex: the version (Settings › Recruitment) and the day the employee signed for them
   const sig = x.signatures || {};
   (x.policies || []).forEach((ver, i) => { v[`policy${i + 1}_version`] = ver || "—"; v[`policy${i + 1}_received`] = sig.candidate ? dateBoth(sig.candidate.at.slice(0, 10)) : DASH; });
   for (let i = 1; i <= 8; i++) { v[`policy${i}_version`] ??= "—"; v[`policy${i}_received`] ??= DASH; }
@@ -142,7 +142,7 @@ export function valueFor(values, key) {
 /** The base name of a template key (`job_title_ar` → `job_title`). */
 const PAIRED = ["employee_name", "nationality", "department", "reports_to", "company_rep", "company_name", "company_legal_name", "company_registered_address", "ceo_name", "chairman_name"];
 /** A bilingual field written bare and only once in the template sits in a shared column (Annex 1's "Details · التفاصيل",
- * Annex 3's "Agreement · الاتفاق"): it shows both languages, the Arabic line first (once when both are the same). */
+ * the commission annex's "Agreement · الاتفاق"): it shows both languages, the Arabic line first (once when both are the same). */
 export function bothSides(key, v, count) {
   if (count !== 1 || !v || typeof v !== "object" || !(key in BI || PAIRED.includes(key))) return v;
   const ar = String(v.ar ?? "").trim(), en = String(v.en ?? "").trim();

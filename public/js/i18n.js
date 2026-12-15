@@ -1956,7 +1956,7 @@ add_cover: ["تعيين نائب", "Set deputy"], covering_for: ["تنوب عن 
   rset_annexes: ["الختم والملاحق", "Stamp and annexes"],
   rset_stamp_annexes: ["الختم على أول عدد من الملاحق", "Stamp on the first annexes"],
   rset_stamp_annexes_hint: ["الختم يظهر مرة واحدة في صفحة توقيع الإدارة. ضع رقماً هنا فقط إن أردت الختم أيضاً بجانب توقيع الشركة في أول عدد من الملاحق (الافتراضي 0).", "The stamp appears once, on the management signature page. Enter a number only if it should also go beside the company signature in that many annexes (default 0)."],
-  rset_policies: ["سياسات الملحق 4", "Annex 4 policies"],
+  rset_policies: ["سياسات الملحق 3 (إقرار الاستلام)", "Annex 3 policies (acknowledgement)"],
   rset_policies_hint: ["إصدار كل سياسة كما يظهر في العقد.", "Each policy's version as shown in the contract."],
   rset_policy_n: ["السياسة {n}", "Policy {n}"],
   rset_messages: ["رسائل المرشحين", "Messages to candidates"],
