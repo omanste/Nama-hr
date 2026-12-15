@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · 30c4421 (Contract: only the term that applies; template v4)
+- EN: The printed employment contract shows only the Article 4 option of its type (unlimited, or fixed term with end date and non-renewal notice); the "choose one option" note never prints. Template version 4 (uploaded by HR, approved by Admin, never in the repo) leaves out Annex 3 when there is no commission and states the non-Omani gratuity in Article 21 (Art. 61).
+- AR: يُظهر عقد العمل المطبوع خيار المادة الرابعة المنطبق على نوعه فقط (غير محدد المدة، أو محدد المدة مع تاريخ الانتهاء ومهلة عدم التجديد)، ولا تُطبع عبارة «اختر أحد الخيارين». والإصدار 4 من القالب يحذف الملحق الثالث عند عدم وجود عمولة، وينص في المادة 21 على مكافأة نهاية الخدمة لغير العماني (المادة 61).
+- Rule: template rows carry markers {{only_fixed}}, {{only_unlimited}}, {{only_non_omani}}, {{template_note}}; a marked row prints only for that contract type / nationality; {{commission_annex_start}}…{{commission_annex_end}} wrap the commission annex. Non-Omani contracts state the Art. 61 gratuity.
+- HR 2.0 phase: Recruitment & contracts (contract generation); End of service (gratuity per Art. 61).
+- Migrate: contract templates and versions as they are; the row markers are part of the template contract (docs/contracts/README.md).
+
 ## 2026-12-15 · d563873 (My notifications in My profile)
 - EN: Notification settings are in My profile › My notifications (under my devices): the pop-up on this device, and for each group the Portal / WhatsApp / E-mail icons side by side with tick boxes (name on hover). Portal is always on, WhatsApp is the person's own tick, e-mail is as management set it. Settings › WhatsApp & E-mail uses the same icons. The Notifications page links to it.
 - AR: إعدادات الإشعارات في «ملفي» ← «إشعاراتي» (تحت «أجهزتي»): التنبيه على هذا الجهاز، ولكل مجموعة شعارات البوابة وواتساب والبريد متجاورة بعلامات (الاسم عند مرور المؤشر). البوابة دائماً، وواتساب علامة الموظف، والبريد كما حددته الإدارة. والإعدادات ← واتساب والبريد بالشعارات نفسها. وصفحة الإشعارات فيها رابط إليها.
