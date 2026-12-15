@@ -27,14 +27,12 @@ export function tempPassword() {
   const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
   return Array.from(crypto.randomBytes(10), (b) => abc[b % abc.length]).join("");
 }
-/** chosen: the person (or Admin, typing it) set a real password — from then on the dev shared password no longer opens this account. */
-export function setPassword(db, userId, pw, mustChange, chosen = false) {
+export function setPassword(db, userId, pw, mustChange) {
   const h = hashPassword(pw);
   db.prepare("UPDATE users SET pw_hash=?,pw_salt=?,pw_iter=?,must_change=? WHERE id=?").run(h.hash, h.salt, h.iter, mustChange ? 1 : 0, userId);
-  if (chosen) db.prepare("UPDATE users SET pw_chosen_at=? WHERE id=?").run(new Date().toISOString(), userId);
 }
 
-export const usable = (db, u) => {
+const usable = (db, u) => {
   if (!u || !u.active) return false;
   if (!u.employee_id) return true;
   const e = db.prepare("SELECT status, contract_end FROM employees WHERE id=?").get(u.employee_id);
@@ -92,7 +90,7 @@ function cookie(req, token, maxAgeSec) {
 
 export const publicUser = (u) => ({ id: u.id, username: u.username, role: u.role, lang: u.lang, mustChange: !!u.must_change, employeeId: u.employee_id });
 
-const PUBLIC = new Set(["/api/health", "/api/login", "/api/login-options", "/api/activate", "/api/activate/check", "/api/password/forgot", "/api/password/reset", "/api/password/reset/check", "/api/ms/callback", "/api/careers", "/api/careers/logo"]);
+const PUBLIC = new Set(["/api/health", "/api/login", "/api/login-options", "/api/activate", "/api/activate/check", "/api/ms/callback", "/api/careers", "/api/careers/logo"]);
 
 /** The password rule (choosing one: the activation link, changing it): 8 characters or more. */
 export function checkNewPassword(next) {
@@ -120,23 +118,18 @@ export function registerAuth(api, ctx) {
   ctx.sessionMs = Number(env.SESSION_HOURS || 12) * 3600e3;
   ensureAdmin(db, env);
   const fails = new Map();
-  // DEV ONLY: pick a staff name on the login page. The shared password (default "2026") opens an account ONCE — the person
-  // must then choose their own password; after that only their own password works (from the list or with the username).
+  // DEV ONLY: pick a staff name on the login page and use one shared password (default "2026").
   // Never active in production; set DEV_SHARED_PASSWORD="" to switch it off on dev too. Admin accounts keep their own password.
   const devPw = ctx.appEnv === "dev" ? (env.DEV_SHARED_PASSWORD ?? "2026") : ctx.appEnv === "test" ? env.DEV_SHARED_PASSWORD || "" : "";
   const sameText = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
   const activeStaff = () => db.prepare("SELECT id, emp_no, name_ar, name_en FROM employees WHERE status NOT IN ('resigned','terminated','disabled') ORDER BY name_ar").all();
   /** Login for a staff member chosen from the list; creates their staff login on first use. */
   function devLogin(employeeId, password) {
-    if (!devPw) return null;
+    if (!devPw || !sameText(password, devPw)) return null;
     const emp = activeStaff().find((e) => e.id === Number(employeeId));
     if (!emp) return null;
     let u = db.prepare("SELECT * FROM users WHERE employee_id=?").get(emp.id);
     if (u && u.role === "admin") return null;
-    // their own password (chosen, or a temporary one HR gave them) always works from the list
-    if (u && usable(db, u) && verifyPassword(password, u)) return u;
-    if (!sameText(password, devPw)) return null;
-    if (u && u.pw_chosen_at) return null; // they chose their own password: the shared one is closed for them
     if (!u) {
       let name = String(emp.emp_no || "staff" + emp.id).toLowerCase().replace(/[^a-z0-9._-]/g, "") || "staff" + emp.id;
       while (db.prepare("SELECT 1 FROM users WHERE username=?").get(name)) name += "1";
@@ -146,7 +139,7 @@ export function registerAuth(api, ctx) {
       rerouteFallbacks(ctx); // requests waiting with Admin because this person had no login yet
     }
     if (!usable(db, u)) return null;
-    db.prepare("UPDATE users SET must_change=1 WHERE id=?").run(u.id); // the shared password once: choose your own now
+    if (u.must_change) db.prepare("UPDATE users SET must_change=0 WHERE id=?").run(u.id); // dev: no forced change
     return db.prepare("SELECT * FROM users WHERE id=?").get(u.id);
   }
 
@@ -244,12 +237,10 @@ export function registerAuth(api, ctx) {
   api.post("/api/me/password", async (req, res) => {
     const { current, next } = await readJson(req);
     checkNewPassword(next);
-    // dev: someone who opened their account with the shared password (once) confirms with it to choose their own
-    const sharedOnce = !!devPw && !req.sess.user.pw_chosen_at && req.sess.user.role !== "admin" && sameText(current, devPw);
-    if (!sharedOnce && !verifyPassword(current, req.sess.user)) throw new HttpError(403, "wrong_password", "Current password is wrong");
+    if (!verifyPassword(current, req.sess.user)) throw new HttpError(403, "wrong_password", "Current password is wrong");
     if (next === current) throw new HttpError(400, "same_password", "Choose a different password");
     tx(db, () => {
-      setPassword(db, req.sess.user.id, next, false, true);
+      setPassword(db, req.sess.user.id, next, false);
       db.prepare("DELETE FROM sessions WHERE user_id=? AND token<>?").run(req.sess.user.id, req.sess.token);
       audit(db, req.sess.user.id, "password.change", "user", req.sess.user.id);
     });

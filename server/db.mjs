@@ -543,34 +543,11 @@ const MIGRATIONS = [
       decided_by INTEGER, decided_at TEXT, decision_note TEXT, device_id TEXT, ip TEXT, user_agent TEXT, created_at TEXT NOT NULL);
     CREATE INDEX al_emp_date ON att_locations(employee_id, date);
     ALTER TABLE att_checkins ADD COLUMN extra_type TEXT; ALTER TABLE att_checkins ADD COLUMN extra_note TEXT;`),
-  // every user their own password: when the person chose it (the dev shared password no longer opens their account after
-  // this), and "Forgot password" — a one-time link (30 minutes; only its SHA-256 hash is stored)
-  (db) => {
-    db.exec(`ALTER TABLE users ADD COLUMN pw_chosen_at TEXT;
-      CREATE TABLE pw_resets(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), token_hash TEXT NOT NULL UNIQUE, by_user_id INTEGER,
-        created_at TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT, revoked_at TEXT, ip TEXT);
-      CREATE INDEX pr_user ON pw_resets(user_id);`);
-    // the people who already chose a password themselves (changed it, or activated their account)
-    db.exec(`UPDATE users SET pw_chosen_at=(SELECT max(at) FROM audit_log a WHERE a.action IN ('password.change','user.activate') AND a.actor_user_id=users.id)
-      WHERE must_change=0`);
-  },
-  // WhatsApp: Meta rejected the password reset template — the link goes with the approved general template
-  // (nama_notification / nama_notification_en), which replaces the old never-approved name hr_notification
-  (db) => {
-    const r = db.prepare("SELECT value FROM settings WHERE key='whatsapp'").get();
-    if (!r) return;
-    let s; try { s = JSON.parse(r.value); } catch { return; }
-    if (!s || typeof s !== "object") return;
-    const old = /^hr_notification(_ar|_en)?$/;
-    if (s.purposes) delete s.purposes.password_reset;
-    if (s.meta) {
-      if (!s.meta.template || old.test(s.meta.template)) s.meta.template = "nama_notification";
-      if (!s.meta.templateEn || old.test(s.meta.templateEn)) s.meta.templateEn = "nama_notification_en";
-    }
-    if (s.iomni) for (const [k, n, l] of [["Ar", "nama_notification", "ar"], ["En", "nama_notification_en", "en"]])
-      if (!s.iomni[`tpl${k}Name`] || old.test(s.iomni[`tpl${k}Name`])) { s.iomni[`tpl${k}Name`] = n; s.iomni[`tpl${k}Lang`] = l; }
-    db.prepare("UPDATE settings SET value=? WHERE key='whatsapp'").run(JSON.stringify(s));
-  },
+  // 82, 83: kept empty on purpose. These numbers ran on the dev database for own passwords / "Forgot password" and the
+  // WhatsApp general template (now on the branch feature/password-reset, taken off dev on 2026-12-16). The places stay
+  // so a later migration gets a new number; put the real ones back here when that branch is merged.
+  () => {},
+  () => {},
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

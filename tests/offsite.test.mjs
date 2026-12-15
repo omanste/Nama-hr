@@ -234,25 +234,6 @@ test("each kind of destination takes a real run", async () => {
   }
 });
 
-test("full backup without media: a smaller .db with the data only, sent over SFTP", async () => {
-  const r = await admin.put("/api/admin/offsite/schedule", { name: "Data only", contents: "full_nomedia", dest_id: sftpId, freq: "daily", time: "04:00", keep: 2 });
-  assert.equal(r.status, 200, JSON.stringify(r.data));
-  await admin.post(`/api/admin/offsite/schedule/${r.data.saved}/run`); await settle();
-  const run = (await admin.get("/api/admin/offsite/runs")).data.items[0];
-  assert.equal(run.status, "ok", run.error); assert.equal(run.contents, "full_nomedia");
-  const key = [...sftp.files.keys()].find((k) => /-data-\d{8}-\d{6}\.db$/.test(k));
-  assert.ok(key, "the data-only file is there");
-  const { DatabaseSync } = await import("node:sqlite");
-  const tmp = path.join(t.dataDir, "check-nomedia.db"); fs.writeFileSync(tmp, sftp.files.get(key).data || sftp.files.get(key));
-  const d = new DatabaseSync(tmp);
-  try {
-    assert.equal(d.prepare("SELECT count(*) n FROM sqlite_master WHERE name='backup_files'").get().n, 0, "no documents table");
-    assert.equal(d.prepare("SELECT value FROM backup_info WHERE key='media'").get().value, "0");
-    assert.ok(d.prepare("SELECT count(*) n FROM employees").get().n >= 1);
-  } finally { d.close(); fs.rmSync(tmp, { force: true }); }
-  await admin.del(`/api/admin/offsite/schedule/${r.data.saved}`);
-});
-
 test("on its schedule: runs once for its time, tries once more after a failure, and tells Admin", async () => {
   const s = (await admin.get("/api/admin/offsite")).data.schedules[0];
   // pretend it was saved two days ago

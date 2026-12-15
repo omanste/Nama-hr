@@ -10,7 +10,7 @@ import { getSetting, setSetting, nowIso } from "./db.mjs";
 import { can } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { sendMail, mailReady, mailWhy } from "./notify.mjs";
-import { waReady, waRaw, waRecipient, waSend, ioTemplates, purposeOf, generalOf, PURPOSES, WaError } from "./whatsapp.mjs";
+import { waReady, waRaw, waRecipient, waSend, ioTemplates, purposeOf, PURPOSES, WaError } from "./whatsapp.mjs";
 import { defaultCompany } from "./companies.mjs";
 import { readRecFile } from "./recruitment.mjs";
 import { msPublic } from "./msmail.mjs";
@@ -18,7 +18,7 @@ import { NOTICE_GROUPS, NOTICE_MODES, groupOf, offGroups, noticeMode, channelsFo
 
 /** The message types, in the order Settings lists them. purpose: its own WhatsApp template (server/whatsapp.mjs). */
 export const MSG_TYPES = [
-  { type: "onboarding", purpose: "onboarding" }, { type: "password_reset", purpose: null }, { type: "contract", purpose: "contract" }, { type: "otp", purpose: "otp" },
+  { type: "onboarding", purpose: "onboarding" }, { type: "contract", purpose: "contract" }, { type: "otp", purpose: "otp" },
   { type: "interview_invite", purpose: "interview_invite" }, { type: "interview_reminder", purpose: "interview_reminder" },
   { type: "interview_cancelled", purpose: "interview_cancelled" }, { type: "application_update", purpose: "application_update" },
   { type: "general", purpose: null },
@@ -160,14 +160,13 @@ export function deliverNotice(ctx, ids, msg) {
 
 /** Each WhatsApp template by its exact name and language code: approved, waiting, missing (iOmniHub can be checked;
  * Meta is checked when a message is sent — a refusal goes by e-mail and the log says why). */
-async function templateCheck(ctx, fresh = true) {
+async function templateCheck(ctx) {
   const s = waRaw(ctx.db);
   let list = null, error = null;
-  if (s.provider === "iomnihub" && s.iomni.wabaId) { try { list = await ioTemplates(ctx, s, fresh); } catch (e) { error = e instanceof WaError ? e.message : String(e.message || e); } }
+  if (s.provider === "iomnihub" && s.iomni.wabaId) { try { list = await ioTemplates(ctx, s, true); } catch (e) { error = e instanceof WaError ? e.message : String(e.message || e); } }
   const rows = [];
-  // "general": the general template (portal notifications and the password reset link)
-  for (const k of ["general", ...Object.keys(PURPOSES)]) {
-    const p = k === "general" ? generalOf(s) : purposeOf(s, k);
+  for (const k of Object.keys(PURPOSES)) {
+    const p = purposeOf(s, k);
     for (const l of ["ar", "en"]) {
       const side = p[l], row = { purpose: k, lang: l, name: side.name, code: side.lang };
       if (!side.name) row.status = "not_set";
@@ -193,10 +192,7 @@ export function registerMessages(api, ctx) {
   api.get("/api/settings/messages", (req, res) => {
     need(req.sess);
     const s = waRaw(db);
-    // the last WhatsApp of each type: a failure shows next to its row (the e-mail went instead, when there is one)
-    const last = (type) => { try { const r = db.prepare("SELECT at, ok, reason FROM message_log WHERE channel='whatsapp' AND type=? AND test=0 ORDER BY id DESC LIMIT 1").get(type); return r ? { at: r.at, ok: !!r.ok, reason: r.reason || null } : null; } catch { return null; } };
-    send(req, res, 200, { types: MSG_TYPES.map((x) => ({ type: x.type, mode: channelOf(db, x.type), general: !x.purpose, last_wa: last(x.type),
-      template: (({ ar, en }) => ({ ar, en }))(x.purpose ? purposeOf(s, x.purpose) : generalOf(s)) })),
+    send(req, res, 200, { types: MSG_TYPES.map((x) => ({ type: x.type, mode: channelOf(db, x.type), template: x.purpose ? (({ ar, en }) => ({ ar, en }))(purposeOf(s, x.purpose)) : null })),
       notice_groups: NOTICE_GROUPS.map((g) => ({ group: g, mode: noticeMode(db, g) })),
       whatsapp: waReady(ctx), email: msPublic(ctx), mail_ready: mailReady(ctx) });
   });
@@ -219,7 +215,7 @@ export function registerMessages(api, ctx) {
     send(req, res, 200, { ok: true, channels: Object.fromEntries(MSG_TYPES.map((x) => [x.type, channelOf(db, x.type)])),
       notice_groups: NOTICE_GROUPS.map((g) => ({ group: g, mode: noticeMode(db, g) })) });
   });
-  api.get("/api/settings/messages/templates", async (req, res) => { need(req.sess); send(req, res, 200, await templateCheck(ctx, req.query.get("cached") !== "1")); }); // ?cached=1: the list read in the last 10 minutes (when the page opens)
+  api.get("/api/settings/messages/templates", async (req, res) => { need(req.sess); send(req, res, 200, await templateCheck(ctx)); });
   // the one message log (newest first), filtered by channel, type or failed only
   api.get("/api/settings/messages/log", (req, res) => {
     need(req.sess);

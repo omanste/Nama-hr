@@ -38,7 +38,6 @@ export async function render(el) {
     useList ? h("div", { class: "field" }, h("label", { for: "who" }, t("staff_name")), who) : h("div", { class: "field" }, h("label", { for: "u" }, t("username")), Object.assign(user, { id: "u" })),
     h("div", { class: "field" }, h("label", { for: "p" }, t("password")), Object.assign(pass, { id: "p" })),
     err, btn,
-    h("a", { class: "linkish", href: "#/forgot", "data-forgot": "" }, t("fp_link")),
     h("p", { class: "sub", style: { margin: "4px 0 0", fontSize: "12px" } }, t("login_loc_note")),
     opts.devStaffList ? h("button", { class: "linkish", type: "button", onclick: () => { preferUsername = useList; el.replaceChildren(); render(el); } }, t(useList ? "sign_in_username" : "sign_in_staff_list")) : null);
   el.append(h("div", { class: "login-wrap" }, h("div", { class: "login-card" },

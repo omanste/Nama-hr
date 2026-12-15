@@ -47,7 +47,7 @@ export function waTab() {
     const io = P === "iomnihub";
     const steps = h("ol", { class: "ai-steps" }, Array.from({ length: STEPS[P] }, (_, i) => h("li", null, t(`wa_${P}_s${i + 1}`))));
     const tpl = h("details", { class: "ai-guide", open: !ready(P) }, h("summary", null, "📝 ", t(io ? "wa_tpl_title_io" : "wa_tpl_title_meta")),
-      h("p", { class: "sub" }, t(io ? "wa_tpl_hint_io" : "wa_tpl_hint_meta", { n: S.template.name, e: S.template.nameEn })),
+      h("p", { class: "sub" }, t(io ? "wa_tpl_hint_io" : "wa_tpl_hint_meta", { n: S.template.name })),
       h("div", { class: "sub" }, "العربية (ar)"), h("pre", { class: "wa-pre", dir: "rtl" }, S.template.ar),
       h("div", { class: "sub" }, "English (en)"), h("pre", { class: "wa-pre", dir: "ltr" }, S.template.en));
     const form = io ? iomniForm() : metaForm();
@@ -88,12 +88,12 @@ export function waTab() {
   function metaForm() {
     const m = S.meta;
     const f = (name, label, value, attrs = {}) => { const i = h("input", { name, value: value || "", dir: "ltr", ...attrs }); return { i, el: field(label, i) }; };
-    const phone = f("phoneId", t("wa_m_phone"), m.phoneId, { inputmode: "numeric" }), tpl = f("template", t("wa_m_template"), m.template, { placeholder: S.template.name }), tplEn = f("templateEn", t("wa_m_template_en"), m.templateEn, { placeholder: S.template.nameEn });
+    const phone = f("phoneId", t("wa_m_phone"), m.phoneId, { inputmode: "numeric" }), tpl = f("template", t("wa_m_template"), m.template, { placeholder: S.template.name });
     const ar = f("langAr", t("wa_m_lang_ar"), m.langAr, { placeholder: "ar" }), en = f("langEn", t("wa_m_lang_en"), m.langEn, { placeholder: "en" }), ver = f("version", t("wa_m_version"), m.version, { placeholder: "v21.0" });
     const tok = secretRow(t("wa_m_token"), m.tokenHint, "token", "EAAG…", () => put({ meta: { clearToken: true } }, t("ai_key_removed")));
-    return h("div", null, h("div", { class: "fields" }, phone.el, tok.row, tpl.el, ar.el, tplEn.el, en.el, ver.el),
+    return h("div", null, h("div", { class: "fields" }, phone.el, tpl.el, tok.row, ar.el, en.el, ver.el),
       h("div", { class: "row end", style: { marginTop: "10px" } }, h("button", { class: "btn primary", type: "button", onclick: () =>
-        put({ meta: { phoneId: phone.i.value, template: tpl.i.value, templateEn: tplEn.i.value, langAr: ar.i.value, langEn: en.i.value, version: ver.i.value, ...(tok.inp.value.trim() ? { token: tok.inp.value.trim() } : {}) } }) }, t("save"))));
+        put({ meta: { phoneId: phone.i.value, template: tpl.i.value, langAr: ar.i.value, langEn: en.i.value, version: ver.i.value, ...(tok.inp.value.trim() ? { token: tok.inp.value.trim() } : {}) } }) }, t("save"))));
   }
   function iomniForm() {
     // iOmniHub's customer API, as in Nama CRM: server, tenant ID + API key (sealed), WABA id and sender number, then the

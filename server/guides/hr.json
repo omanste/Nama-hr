@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.64",
+ "version": "1.65",
  "updated": "2026-12-16",
- "hash": "cc34f3a78616a546",
+ "hash": "5f395cbb3938b8d4",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -13,16 +13,12 @@
  },
  "whatsNew": [
   {
-   "ar": "واتساب: القالب العام nama_notification و nama_notification_en",
-   "en": "WhatsApp: the general template is nama_notification / nama_notification_en"
+   "ar": "صفوف الموافقات؛ الدخول كما كان",
+   "en": "Approvals rows; sign-in as before"
   },
   {
    "ar": "صفوف الموافقات: تسجيلات خارج المواقع والإجازات المرضية للتحقق",
    "en": "Approvals rows: check-ins outside the sites and sick leave to verify"
-  },
-  {
-   "ar": "المستخدمون: تصدير واستيراد Excel ورابط إعادة التعيين؛ نسخة بلا مستندات وصور",
-   "en": "Users: Excel export/import and reset link; backup without media"
   },
   {
    "ar": "الإعدادات ← الحضور ← خلال اليوم: تحديث الموقع، دقائق قبل السبب، إيقاف التذكير",
@@ -35,6 +31,10 @@
   {
    "ar": "تصحيح قيد في حركة الرصيد أو حذفه",
    "en": "Correct or delete a balance history entry"
+  },
+  {
+   "ar": "الإجازة المرضية تُرسل دون الشهادة",
+   "en": "Sick leave can be sent without the certificate"
   }
  ],
  "intro": [
@@ -1712,7 +1712,7 @@
         "ar": [
          "بريد الموارد البشرية (مايكروسوفت 365): «تسجيل الدخول بحساب مايكروسوفت» بحساب صندوق الموارد البشرية (مثل hr@alnama-om.com) — يظهر الصندوق المتصل، و«اسم المرسل في الرسائل» (الافتراضي «الموارد البشرية - نماء · Nama HR»)، و«إرسال رسالة تجريبية لي»، و«تسجيل الدخول مرة أخرى» إن انتهت الصلاحية، و«فصل الصندوق». لا يُحفظ إلا رمز التجديد مشفّراً. يحتاج الخادم أولاً قيم تطبيق مايكروسوفت (تُضاف في Dokploy).",
          "القناة لكل رسالة: علامة على واتساب أو البريد أو كليهما (الافتراضي: كلاهما، ولا بد من واحدة على الأقل). إن تعذّر واتساب (غير مُعدّ، أو لا رقم، أو القالب غير معتمد، أو رفض المزوّد) يُرسل البريد تلقائياً ويذكر السجل السبب. «فحص القوالب» يعرض كل قالب واتساب باسمه ورمز لغته: معتمد، أو بانتظار الاعتماد، أو غير موجود (في iOmniHub).",
-         "ميتا (WhatsApp Cloud API): تطبيق في ميتا للمطوّرين، ومعرّف رقم الهاتف، ورمز وصول دائم، وقالبَي «nama_notification» (ar) و«nama_notification_en» (en) معتمدين بالعربية والإنجليزية.",
+         "ميتا (WhatsApp Cloud API): تطبيق في ميتا للمطوّرين، ومعرّف رقم الهاتف، ورمز وصول دائم، وقالب «hr_notification» معتمد بالعربية والإنجليزية.",
          "iOmniHub (الواجهة البرمجية للعملاء، مثل نظام CRM): عنوان الخادم (liveapi.iomnihub.ai)، ومعرّف المستأجر (Tenant ID) ومفتاح API — يُحفظان مشفّرين ولا تظهر إلا آخر أحرفهما — ثم «تحميل WABA من iOmni» ليُملأ رقم WABA ورقم المرسل، ثم اختيار القالب العربي والقالب الإنجليزي المعتمدين من القوائم.",
          "«قوالب حسب الغرض»: لرابط التهيئة (nama_onboarding_link بـ ar_MA / nama_onboarding_link_en بـ en)، ومراجعة العقد (nama_contract_review / _en، وزر الرابط يحمل رمز التوقيع)، ورمز التوقيع (nama_signing_otp / _en، قالب مصادقة بزر نسخ الرمز) قالب خاص بكل منها: اسم القالب ورمز اللغة كما اعتُمدا، وما يوضع في كل متغير وفي الزر، و«تجربة» لكل غرض بقيم تجريبية. يُتحقق من اسم القالب ورمز لغته بالضبط في حساب WABA؛ وإن لم يوجد أو لم يُعتمد بعد تُرسل الرسالة بالبريد ويذكر السجل السبب، وباقي الإشعارات تبقى على القالب العام.",
          "دعوة المقابلة (nama_interview_invite / nama_interview_invite_en) وتذكيرها قبلها بيوم (nama_interview_reminder / nama_interview_reminder_en): أربعة متغيرات — {{1}} اسم المرشح و{{2}} الوظيفة بلغته، {{3}} التاريخ والوقت مكتوبين (مثل «الاثنين 14 ديسمبر 2026، الساعة 10:00 صباحاً»)، {{4}} المكان مع رابط خرائط Google أو رابط الاجتماع. تُرسل للمرشح بلغته فقط ولا تُرسل بالقالب العام أبداً (لا رابط للبوابة)؛ إن لم يوجد قالب بلغته تذهب بالبريد الإلكتروني بالمحتوى نفسه. ولكل منهما «تجربة».",
@@ -1721,7 +1721,7 @@
         "en": [
          "The HR mailbox (Microsoft 365): “Sign in with Microsoft” with the HR mailbox account (e.g. hr@alnama-om.com) — the connected mailbox shows, with “Display name for e-mails” (default “الموارد البشرية - نماء · Nama HR”), “Send a test to me”, “Sign in again” when the sign-in expires, and “Disconnect”. Only the refresh token is kept, encrypted. The server first needs the Microsoft app's values (added in Dokploy).",
          "The channel for each message: tick WhatsApp, E-mail or both (default both; at least one). If WhatsApp can't go (not set up, no number, template not approved, the provider refused) the e-mail goes automatically and the log says why. “Check the templates” shows each WhatsApp template by name and language code: approved, waiting for approval or not found (on iOmniHub).",
-         "Meta (WhatsApp Cloud API): an app in Meta for Developers, the phone number ID, a permanent access token and approved templates “nama_notification” (ar) and “nama_notification_en” (en).",
+         "Meta (WhatsApp Cloud API): an app in Meta for Developers, the phone number ID, a permanent access token and an approved “hr_notification” template in Arabic and English.",
          "iOmniHub (its customer API, as in the CRM): the server (liveapi.iomnihub.ai), the tenant ID and the API key — stored encrypted, only their last characters shown — then “Load WABA from iOmni” fills the WABA id and the sender number, then the approved Arabic and English templates are chosen from lists.",
          "“Templates by purpose”: the onboarding link (nama_onboarding_link in ar_MA / nama_onboarding_link_en in en), the contract review (nama_contract_review / _en, its URL button carries the signing token) and the signing code (nama_signing_otp / _en, an Authentication template with a copy-code button) each have their own template: the name and language code exactly as approved, what goes in each variable and on the button, and a “Test” per purpose with sample values. The template's exact name and language code are checked on the WABA; if it isn't there or isn't approved yet, the message goes by e-mail and the log says why; other notifications stay on the general template.",
          "The interview invitation (nama_interview_invite / nama_interview_invite_en) and its reminder the day before (nama_interview_reminder / nama_interview_reminder_en): four variables — {{1}} the candidate's name and {{2}} the job in their language, {{3}} the date and time written out (e.g. “Monday 14 December 2026, 10:00 AM”), {{4}} the place with its Google Maps link, or the meeting link. They go to the candidate in their language only, never with the general template (no portal link); without a template in their language they go by e-mail with the same content. Each has a “Test”.",
@@ -1773,20 +1773,6 @@
         "ar": "يعرض كل حساب اسم ورقم ملف الموظف المرتبط به. تعرض المطابقة الحسابات المرتبطة بملف غادر أو بسجل ثانٍ للشخص نفسه، والحسابات بلا ملف أو بلا تطابق واضح، والحسابات التي يختلف اسم دخولها عن الرقم الوظيفي. «تطبيق» يأخذ نسخة احتياطية ثم يربط الحسابات الأولى بملفاتها الحالية فقط، ويُسجَّل كل تغيير.",
         "en": "Each account shows the name and number of the profile it is linked to. The check lists accounts on a profile that has left or on a second record of the same person, accounts with no profile or no clear match, and logins that differ from the staff number. “Apply” takes a backup, then only links the first group to their current profiles; every change is logged."
        }
-      },
-      {
-       "type": "p",
-       "text": {
-        "ar": "«تصدير Excel» ينزّل كل الحسابات (بلا كلمات مرور). عدّل الملف ثم «استيراد من Excel»: تُعرض معاينة (جديد، تحديث، خطأ) قبل الحفظ؛ اسم مستخدم موجود يُحدَّث دوره وحالته وملفه، والجديد يُنشأ ويصله رابط ليختار كلمة مروره. لا يغيّر الاستيراد أي كلمة مرور، ولا يمكن إيقاف آخر مدير نظام.",
-        "en": "“Export to Excel” downloads every login (never a password). Edit the file, then “Import from Excel”: a preview (new, update, error) shows before anything is saved; a known username gets its role, active and profile updated, a new one is created and gets a link to choose its password. An import never changes a password, and the last admin can't be switched off."
-       }
-      },
-      {
-       "type": "p",
-       "text": {
-        "ar": "لكل حساب: «إعادة تعيين كلمة المرور» (كلمة مؤقتة تظهر لك) أو «رابط إعادة التعيين» (يصل الشخص على واتساب/البريد ليختار كلمة مروره بنفسه)، و«إيقاف» / «تفعيل». عمود «كلمة المرور» يبيّن: خاصة به، مؤقتة، أو لم يخترها بعد. ويستطيع كل موظف استعادة كلمة مروره بنفسه من «نسيت كلمة المرور؟».",
-        "en": "Per login: “Reset password” (a one-time password shown to you) or “Reset link” (the person gets it by WhatsApp/e-mail and chooses their own), and “Deactivate” / “Activate”. The “Password” column shows: own, one-time, or not chosen yet. Everyone can also reset their own password with “Forgot password?”."
-       }
       }
      ]
     },
@@ -1801,13 +1787,6 @@
        "text": {
         "ar": "نسخة كاملة لبيانات الموارد البشرية (ومعها الهيكل التنظيمي والضيافة) أو الإعدادات فقط. وعند الاستعادة تُعرض المعاينة قسماً قسماً قبل التنفيذ، ولا يتكرر شيء موجود.",
         "en": "A full backup of the HR data (the organization chart and hospitality included), or the settings only. Restoring shows a preview section by section first, and nothing already there is duplicated."
-       }
-      },
-      {
-       "type": "p",
-       "text": {
-        "ar": "الإعدادات ← النسخ الاحتياطي: «تنزيل نسخة احتياطية كاملة» (البيانات والمستندات والصور) أو «تنزيل نسخة بلا مستندات وصور» (البيانات والإعدادات فقط، أصغر بكثير؛ استعادتها لا تمسّ المستندات الموجودة). وفي الجداول الخارجية (Backblaze B2 أو S3 أو SFTP أو Google Drive أو OneDrive) اختر «النسخة الكاملة بلا مستندات وصور» عند الحاجة.",
-        "en": "Settings › Backup: “Download full backup” (data, documents and photos) or “Download without media” (data and settings only, much smaller; restoring it leaves the documents already there). In the off-site schedules (Backblaze B2, S3, SFTP, Google Drive or OneDrive) choose “Full backup without media” when needed."
        }
       },
       {

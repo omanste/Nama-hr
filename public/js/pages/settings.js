@@ -131,10 +131,7 @@ function leaveRemindCard(settings, save) {
 /** Download a full backup (Admin). */
 function backupCard() {
   return h("section", { class: "card" }, h("h2", null, t("backup_download")), h("p", { class: "sub" }, t("st_backup_dl_hint")),
-    h("div", { class: "row end", style: { gap: "8px" } },
-      h("a", { class: "btn", href: "/api/admin/backup?media=0", "data-bk": "nomedia", title: t("backup_nomedia_hint") }, "⬇ ", t("backup_nomedia")),
-      h("a", { class: "btn primary", href: "/api/admin/backup", "data-bk": "full" }, "⬇ ", t("backup_download"))),
-    h("p", { class: "sub", style: { marginTop: "8px" } }, t("backup_nomedia_hint")));
+    h("div", { class: "row end" }, h("a", { class: "btn primary", href: "/api/admin/backup" }, "⬇ ", t("backup_download"))));
 }
 
 /** Load a full backup (e.g. from the test portal into production). Replaces everything; typed confirmation required. */

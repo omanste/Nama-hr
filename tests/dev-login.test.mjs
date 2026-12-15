@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot, adminClient, makePerson, client } from "./helpers.mjs";
 
-test("dev: staff pick their name; the shared password works once, then their own password only", async () => {
+test("dev: staff pick their name and sign in with the shared password; no forced password change", async () => {
   const t = await boot({ APP_ENV: "dev" });
   try {
     const admin = await adminClient(t.base);
@@ -15,19 +15,15 @@ test("dev: staff pick their name; the shared password works once, then their own
     assert.equal((await c.post("/api/login", { employee_id: a.id, password: "wrong" })).status, 401);
     const r = await c.post("/api/login", { employee_id: a.id, password: "2026" });
     assert.equal(r.status, 200);
-    assert.equal(r.data.mustChange, true, "the shared password once: choose your own now");
+    assert.equal(r.data.mustChange, false);
     assert.equal(r.data.user.role, "staff");
-    assert.equal((await c.get("/api/leave/balance")).status === 403 || (await c.get("/api/requests")).status === 403, true, "nothing else until a password is chosen");
-    assert.equal((await c.post("/api/me/password", { current: "2026", next: "Juhaina#Own1" })).status, 200);
     assert.equal((await c.get("/api/me")).data.employee.id, a.id);
-    // from now on: the shared password is closed for her; her own password works from the list and with the username
-    assert.equal((await client(t.base).post("/api/login", { employee_id: a.id, password: "2026" })).status, 401);
-    const again = await client(t.base).post("/api/login", { employee_id: a.id, password: "Juhaina#Own1" });
-    assert.equal(again.status, 200); assert.equal(again.data.mustChange, false); assert.equal(again.data.user.id, r.data.user.id);
-    assert.equal((await client(t.base).post("/api/login", { username: r.data.user.username, password: "Juhaina#Own1" })).status, 200);
-    // HR's login already has its own password (chosen at the first sign-in): the shared one doesn't open it
-    assert.equal((await client(t.base).post("/api/login", { employee_id: hr.emp.id, password: "2026" })).status, 401);
-    assert.equal((await client(t.base).post("/api/login", { employee_id: hr.emp.id, password: "Passw0rd!" + hr.emp.id })).data.user.role, "hr");
+    // an existing login (created by HR with a temporary password) works too, with its role, and is not forced to change
+    const c2 = client(t.base);
+    const r2 = await c2.post("/api/login", { employee_id: hr.emp.id, password: "2026" });
+    assert.equal(r2.status, 200); assert.equal(r2.data.user.role, "hr"); assert.equal(r2.data.mustChange, false);
+    // the second sign-in reuses the same login
+    assert.equal((await client(t.base).post("/api/login", { employee_id: a.id, password: "2026" })).data.user.id, r.data.user.id);
   } finally { await t.close(); }
 });
 

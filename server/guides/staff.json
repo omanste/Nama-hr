@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.40",
+ "version": "1.41",
  "updated": "2026-12-16",
- "hash": "1f6b3baf3553754f",
+ "hash": "45134c99192c831d",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -13,8 +13,8 @@
  },
  "whatsNew": [
   {
-   "ar": "نسيت كلمة المرور: استعدها بنفسك من صفحة الدخول",
-   "en": "Forgot password: reset it yourself from the sign-in page"
+   "ar": "الدخول كما كان",
+   "en": "Sign-in as before"
   },
   {
    "ar": "تحديث الموقع خلال اليوم؛ «ما زلت في العمل» يوقف التذكيرات فقط؛ عند الانصراف المتأخر تختار نوع البقاء",
@@ -126,45 +126,6 @@
          "Sign in"
         ]
        }
-      }
-     ]
-    },
-    {
-     "title": {
-      "ar": "نسيت كلمة المرور؟",
-      "en": "Forgot your password?"
-     },
-     "blocks": [
-      {
-       "type": "chips",
-       "items": {
-        "ar": [
-         "تسجيل الدخول",
-         "نسيت كلمة المرور؟",
-         "أرسل الرابط"
-        ],
-        "en": [
-         "Sign in",
-         "Forgot password?",
-         "Send the link"
-        ]
-       },
-       "arrow": true
-      },
-      {
-       "type": "p",
-       "text": {
-        "ar": "في صفحة الدخول اضغط «نسيت كلمة المرور؟» واكتب اسم المستخدم أو الرقم الوظيفي أو بريدك أو جوالك. يصلك رابط على واتساب و/أو البريد المسجّل في ملفك، صالح 30 دقيقة ولمرة واحدة. افتحه واختر كلمة مرور جديدة (8 أحرف على الأقل) فتدخل مباشرة، وتُغلق جلساتك على الأجهزة الأخرى.",
-        "en": "On the sign-in page press “Forgot password?” and type your username, staff number, e-mail or mobile. A link comes by WhatsApp and/or the e-mail on your profile; it works for 30 minutes, once. Open it, choose a new password (at least 8 characters) and you are signed in; your sessions on other devices end."
-       }
-      },
-      {
-       "type": "p",
-       "text": {
-        "ar": "كلمة المرور لك وحدك: لا تشاركها. لم يصلك الرابط؟ تأكد من الجوال والبريد في ملفك، أو اطلب من الموارد البشرية إرسال الرابط لك. في النسخة التجريبية تعمل كلمة المرور المشتركة مرة واحدة فقط، ثم تختار كلمة مرورك.",
-        "en": "Your password is yours alone: don't share it. No link? Check the mobile and e-mail on your profile, or ask HR to send you the link. On the test version the shared password works once only, then you choose your own."
-       },
-       "small": true
       }
      ]
     },
@@ -1505,8 +1466,8 @@
    "en": "Change your password"
   },
   "text": {
-   "ar": "على الهاتف من «المزيد» ← «تغيير كلمة المرور»، وعلى الكمبيوتر زر 🔑 أعلى الشاشة. نسيتها؟ اضغط «نسيت كلمة المرور؟» في صفحة الدخول. تحتاج مساعدة؟ تواصل مع قسم الموارد البشرية.",
-   "en": "On a phone: “More” → “Change password”; on a computer: the 🔑 button at the top. Forgot it? Press “Forgot password?” on the sign-in page. Need help? Contact the HR department."
+   "ar": "على الهاتف من «المزيد» ← «تغيير كلمة المرور»، وعلى الكمبيوتر زر 🔑 أعلى الشاشة. نسيتها؟ تعيدها لك الموارد البشرية. تحتاج مساعدة؟ تواصل مع قسم الموارد البشرية.",
+   "en": "On a phone: “More” → “Change password”; on a computer: the 🔑 button at the top. Forgot it? HR can reset it. Need help? Contact the HR department."
   }
  }
 }

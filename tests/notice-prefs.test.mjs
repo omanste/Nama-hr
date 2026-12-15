@@ -22,7 +22,7 @@ before(async () => {
   admin = await adminClient(t.base);
   staff = await makePerson(t.base, admin, { emp_no: "NP-1", name_ar: "موظف", name_en: "Staff Person", join_date: "2022-01-01", mobile: "+96890000951", email: "staff.np1@example.com" }, "staff");
   mgr = await makePerson(t.base, admin, { emp_no: "NP-2", name_ar: "مدير", name_en: "Manager Person", join_date: "2022-01-01", mobile: "+96890000952", email: "mgr.np2@example.com" }, "manager");
-  await admin.put("/api/settings/whatsapp", { enabled: true, provider: "meta", audience: "all", meta: { token: TOKEN, phoneId: "1234567890", template: "nama_notification" } });
+  await admin.put("/api/settings/whatsapp", { enabled: true, provider: "meta", audience: "all", meta: { token: TOKEN, phoneId: "1234567890", template: "hr_notification" } });
 });
 after(async () => { setTransport(undefined); await t.close(); fake.close(); });
 const flush = async () => { await Promise.all(t.app.ctx.waJobs || []); t.app.ctx.waJobs = []; };

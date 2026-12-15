@@ -26,7 +26,7 @@ before(async () => {
       if (req.headers["x-tenant-id"] !== TENANT || req.headers["x-api-key"] !== KEY) return out(401, { code: "AUTH4012", message: "Token not found", description: "bad key" });
       const tpl = (id, name, language, body, extra) => ({ id, name, language, status: "APPROVED", active: true, deleted: "0", messageType: "UTILITY", components: [{ type: "BODY", text: body }, ...(extra || [])] });
       const URLBTN = [{ type: "BUTTONS", buttons: [{ type: "URL", text: "راجع ووقّع", url: "https://hr.example.test/#/sign/{{1}}" }] }];
-      const TPL = [tpl(601, "nama_notification", "ar", "📢 {{1}} {{2}} {{3}}"), tpl(602, "nama_notification_en", "en", "📢 {{1}} {{2}} {{3}}"),
+      const TPL = [tpl(601, "hr_notification_ar", "ar", "📢 {{1}} {{2}} {{3}}"), tpl(602, "hr_notification_en", "en", "📢 {{1}} {{2}} {{3}}"),
         tpl(701, "nama_onboarding_link", "ar_MA", "أهلاً {{1}} {{2}}"), tpl(702, "nama_onboarding_link_en", "en", "Hi {{1}} {{2}}"),
         tpl(703, "nama_contract_review", "ar", "{{1}} {{2}}", URLBTN), tpl(704, "nama_contract_review_en", "en_US", "{{1}} {{2}}", URLBTN),
         { ...tpl(705, "nama_signing_otp", "ar", "{{1}}", [{ type: "BUTTONS", buttons: [{ type: "OTP", text: "نسخ الرمز" }] }]), messageType: "AUTHENTICATION" }];
@@ -67,7 +67,7 @@ test("Meta: the token is sealed and never comes back; turning on needs it set up
   let r = await admin.put("/api/settings/whatsapp", { enabled: true });
   assert.equal(r.data.enabled, false, "nothing to send with yet: stays off");
   assert.equal((await admin.put("/api/settings/whatsapp", { meta: { phoneId: "+968 9000" } })).status, 400);
-  r = await admin.put("/api/settings/whatsapp", { meta: { phoneId: "123456789012", template: "nama_notification", token: TOKEN }, enabled: true });
+  r = await admin.put("/api/settings/whatsapp", { meta: { phoneId: "123456789012", template: "hr_notification", token: TOKEN }, enabled: true });
   assert.equal(r.status, 200); assert.equal(r.data.ready, true); assert.equal(r.data.meta.tokenHint, "••••abcd");
   assert.ok(!JSON.stringify(r.data).includes(TOKEN));
   const stored = t.db.prepare("SELECT value FROM settings WHERE key='whatsapp'").get().value;
@@ -148,12 +148,12 @@ test("iOmniHub customer API: tenant ID and key sealed and never returned, Load W
   const tp = (await admin.get("/api/settings/whatsapp/iomnihub/templates?refresh=1")).data.items;
   assert.equal(tp.length, 7, "every page read"); assert.equal(seen.filter((x) => x.via === "sync").length, 2); assert.equal(seen[0].body.wabaId, 14);
   assert.equal(tp.find((x) => x.name === "nama_onboarding_link").language, "ar_MA"); assert.equal(tp.find((x) => x.name === "nama_contract_review").buttons[0].type, "URL");
-  r = await admin.put("/api/settings/whatsapp", { provider: "iomnihub", iomni: { tplArName: "nama_notification", tplArLang: "ar", tplEnName: "nama_notification_en", tplEnLang: "en" } });
+  r = await admin.put("/api/settings/whatsapp", { provider: "iomnihub", iomni: { tplArName: "hr_notification_ar", tplArLang: "ar", tplEnName: "hr_notification_en", tplEnLang: "en" } });
   assert.equal(r.data.provider, "iomnihub"); assert.equal(r.data.ready, true); assert.equal(r.data.meta.tokenHint, "••••abcd", "Meta's settings stay for later");
   seen = []; notify(t.app.ctx, [staff.user.id, mgr.user.id], MSG); await flush();
   const ar = seen.find((x) => x.body.to === "96890000901"), en = seen.find((x) => x.body.to === "96890000902");
-  assert.equal(ar.via, "iomnihub"); assert.equal(ar.body.whatsappNumber, "96890000099"); assert.equal(ar.body.templateName, "nama_notification"); assert.equal(ar.body.bodyVariables[0], MSG.title_ar);
-  assert.equal(en.body.templateName, "nama_notification_en"); assert.equal(en.body.bodyVariables[2], "https://hr.example.test/#/leave/1");
+  assert.equal(ar.via, "iomnihub"); assert.equal(ar.body.whatsappNumber, "96890000099"); assert.equal(ar.body.templateName, "hr_notification_ar"); assert.equal(ar.body.bodyVariables[0], MSG.title_ar);
+  assert.equal(en.body.templateName, "hr_notification_en"); assert.equal(en.body.bodyVariables[2], "https://hr.example.test/#/leave/1");
   const test2 = (await admin.post("/api/settings/whatsapp/test", { to: "+968 9000 0009", lang: "en" })).data;
   assert.equal(test2.ok, true); assert.equal(test2.via, "iomnihub");
   const stored = t.db.prepare("SELECT value FROM settings WHERE key='whatsapp'").get().value;
@@ -191,7 +191,7 @@ test("Meta: each purpose sends its own template with its exact language code; th
   // a template left empty → the general template, with what the general notification shows
   await admin.put("/api/settings/whatsapp", { purposes: { onboarding: { ar: { name: "" } , en: { name: "" } } } });
   seen = []; const r = await waSendPurpose(t.app.ctx, "onboarding", { to: "+96890000901", lang: "ar", values: VALS, fallback: ["T", "B", "L"] });
-  assert.equal(r.template, "general"); assert.equal(seen[0].body.template.name, "nama_notification"); assert.equal(seen[0].body.template.components[0].parameters[2].text, "L");
+  assert.equal(r.template, "general"); assert.equal(seen[0].body.template.name, "hr_notification"); assert.equal(seen[0].body.template.components[0].parameters[2].text, "L");
   await admin.put("/api/settings/whatsapp", { purposes: { onboarding: { ar: { name: "nama_onboarding_link" }, en: { name: "nama_onboarding_link_en" } } } });
 });
 
@@ -208,7 +208,7 @@ test("iOmniHub: each purpose's template is checked by exact name and language co
   m = seen.find((x) => x.via === "iomnihub").body; assert.deepEqual(m.bodyVariables, ["424242"]); assert.deepEqual(m.buttonVariables, ["424242"]);
   // nama_contract_review_en is approved in en_US, not en: the exact code is checked, so the general English template goes
   seen = []; let r = await waSendPurpose(t.app.ctx, "contract", { to: "+96890000902", lang: "en", values: VALS, fallback: ["Contract", "DRAFT", "L"] });
-  assert.equal(r.template, "general"); assert.equal(seen.find((x) => x.via === "iomnihub").body.templateName, "nama_notification_en");
+  assert.equal(r.template, "general"); assert.equal(seen.find((x) => x.via === "iomnihub").body.templateName, "hr_notification_en");
   // nama_signing_otp_en isn't on the WABA yet: the code still goes, with the general English template
   seen = []; r = await waSendPurpose(t.app.ctx, "otp", { to: "+96890000902", lang: "en", values: VALS, fallback: ["Code", "424242", " "] });
   assert.equal(r.template, "general"); assert.equal(seen.find((x) => x.via === "iomnihub").body.bodyVariables[1], "424242");

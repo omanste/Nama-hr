@@ -455,7 +455,7 @@ export function registerAdmin(api, ctx) {
   // ---- users
   api.get("/api/users", (req, res) => {
     need(req.sess, "users.manage");
-    const items = db.prepare(`SELECT u.id,u.username,u.role,u.active,u.must_change,u.employee_id,u.last_login_at,u.auth_provider,u.pw_chosen_at,u.created_at,e.emp_no,e.name_ar,e.name_en,e.email,e.mobile,e.status emp_status
+    const items = db.prepare(`SELECT u.id,u.username,u.role,u.active,u.must_change,u.employee_id,u.last_login_at,u.auth_provider,e.emp_no,e.name_ar,e.name_en
       FROM users u LEFT JOIN employees e ON e.id=u.employee_id ORDER BY u.username`).all();
     send(req, res, 200, { items });
   });
@@ -473,9 +473,6 @@ export function registerAdmin(api, ctx) {
     const b = await readJson(req);
     if ("role" in b && !ROLES.includes(b.role)) throw invalid("role", "unknown role");
     if (cur.id === req.sess.user.id && (("active" in b && !b.active) || (b.role && b.role !== "admin"))) throw invalid("role", "You cannot remove your own admin access");
-    // the last active admin stays (otherwise nobody could manage the portal)
-    if (cur.role === "admin" && cur.active && (("active" in b && !b.active) || (b.role && b.role !== "admin"))
-      && db.prepare("SELECT count(*) n FROM users WHERE role='admin' AND active=1").get().n <= 1) throw invalid("role", "Keep at least one active admin");
     tx(db, () => {
       if ("role" in b) db.prepare("UPDATE users SET role=? WHERE id=?").run(b.role, cur.id);
       if ("active" in b) { db.prepare("UPDATE users SET active=? WHERE id=?").run(b.active ? 1 : 0, cur.id); if (!b.active) db.prepare("DELETE FROM sessions WHERE user_id=?").run(cur.id); }
@@ -498,7 +495,7 @@ export function registerAdmin(api, ctx) {
     const pw = typed ? b.password : tempPassword();
     const mustChange = b.must_change !== false;
     tx(db, () => {
-      setPassword(db, cur.id, pw, mustChange, typed && !mustChange);
+      setPassword(db, cur.id, pw, mustChange);
       db.prepare("DELETE FROM sessions WHERE user_id=?").run(cur.id);
       audit(db, req.sess.user.id, "user.reset_password", "user", cur.id, null, { chosen_by_admin: typed, must_change: mustChange }); // never the password
     });

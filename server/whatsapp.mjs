@@ -8,8 +8,7 @@
  *    {whatsappNumber, to, templateName, bodyVariables}.
  *  - The setting "whatsapp": {enabled, provider: "meta"|"iomnihub", audience: "all"|"managers", meta:{…}, iomni:{…}}.
  *    Tokens and keys are sealed (server/ai.mjs seal: AES-256-GCM, master key outside the database); never sent back.
- *  - The general template (Utility): "nama_notification" in Arabic (ar) and "nama_notification_en" in English (en):
- *    {{1}} the title, {{2}} the text, {{3}} the link to open. Notifications and the password reset link use it.
+ *  - Template ("hr_notification", Utility, Arabic and English): {{1}} the title, {{2}} the text, {{3}} the link to open.
  *  - Templates by purpose (setting "whatsapp".purposes): the onboarding link, the contract to review and sign, and the
  *    signing code each have their own approved template in Arabic and English (exact name and language code), what
  *    fills each body {{n}}, and the value of the URL / copy-code button. Not set up → the general template is used.
@@ -31,11 +30,8 @@ const base = (ctx, p) => ((ctx.waBases && ctx.waBases[p]) || BASE[p]).replace(/\
 const ioBase = (ctx, s) => ((ctx.waBases && ctx.waBases.iomnihub) || s.iomni.base || IOMNI_BASE).replace(/\/$/, "");
 const digits = (x) => String(x || "").replace(/\D/g, "");
 const MANAGER_ROLES = ["hr", "admin", "ceo", "chairman", "manager"];
-/** The approved general template: one name per language (Meta and iOmniHub alike). */
-export const GENERAL = { ar: { name: "nama_notification", lang: "ar" }, en: { name: "nama_notification_en", lang: "en" } };
-const OLD_GENERAL = /^hr_notification(_ar|_en)?$/; // the old name, never approved: replaced by the one above
 export const TEMPLATE = {
-  name: GENERAL.ar.name, nameEn: GENERAL.en.name,
+  name: "hr_notification",
   ar: "📢 {{1}}\n{{2}}\n\nافتح بوابة الموارد البشرية: {{3}}",
   en: "📢 {{1}}\n{{2}}\n\nOpen the HR portal: {{3}}",
 };
@@ -65,20 +61,7 @@ export function purposeOf(s, k) {
   const side = (l) => ({ name: (x[l] && x[l].name !== undefined ? x[l].name : d[l].name) || "", lang: (x[l] && x[l].lang) || d[l].lang });
   return { ar: side("ar"), en: side("en"), body: Array.isArray(x.body) ? x.body : d.body, button: x.button !== undefined ? x.button : d.button };
 }
-/** The saved settings; the general template defaults to nama_notification (ar) / nama_notification_en (en), and the
- * old never-approved name (hr_notification) is read as those. */
-const raw = (db) => {
-  const s = getSetting(db, "whatsapp", {}) || {}, meta = { ...(s.meta || {}) }, iomni = { ...(s.iomni || {}) };
-  if (!meta.template || OLD_GENERAL.test(meta.template)) meta.template = GENERAL.ar.name;
-  if (!meta.templateEn || OLD_GENERAL.test(meta.templateEn)) meta.templateEn = GENERAL.en.name;
-  for (const [l, k] of [["ar", "Ar"], ["en", "En"]]) if (!iomni[`tpl${k}Name`] || OLD_GENERAL.test(iomni[`tpl${k}Name`])) { iomni[`tpl${k}Name`] = GENERAL[l].name; iomni[`tpl${k}Lang`] = GENERAL[l].lang; }
-  return { enabled: !!s.enabled, provider: s.provider === "iomnihub" ? "iomnihub" : "meta", audience: s.audience === "managers" ? "managers" : "all", meta, iomni, purposes: s.purposes || {} };
-};
-/** The general template in use: its name and language code for Arabic and English. */
-export function generalOf(s) {
-  if (s.provider === "iomnihub") return { ar: { name: s.iomni.tplArName || "", lang: s.iomni.tplArLang || "ar" }, en: { name: s.iomni.tplEnName || "", lang: s.iomni.tplEnLang || "en" } };
-  return { ar: { name: s.meta.template || "", lang: s.meta.langAr || "ar" }, en: { name: s.meta.templateEn || s.meta.template || "", lang: s.meta.langEn || "en" } };
-}
+const raw = (db) => { const s = getSetting(db, "whatsapp", {}) || {}; return { enabled: !!s.enabled, provider: s.provider === "iomnihub" ? "iomnihub" : "meta", audience: s.audience === "managers" ? "managers" : "all", meta: s.meta || {}, iomni: s.iomni || {}, purposes: s.purposes || {} }; };
 const metaReady = (ctx, s) => !!(s.meta.phoneId && unseal(ctx, s.meta.token) && s.meta.template);
 const iomniReady = (ctx, s) => !!(unseal(ctx, s.iomni.tenant) && unseal(ctx, s.iomni.key) && digits(s.iomni.sender).length >= 8 && (s.iomni.tplArName || s.iomni.tplEnName));
 const readyOf = (ctx, s) => (s.provider === "iomnihub" ? iomniReady(ctx, s) : metaReady(ctx, s));
@@ -91,7 +74,7 @@ const hint = (box) => (box && box.last4 ? `••••${box.last4}` : "");
 export function waPublic(ctx) {
   const s = raw(ctx.db);
   return { enabled: s.enabled, provider: s.provider, audience: s.audience, ready: s.enabled && readyOf(ctx, s), metaReady: metaReady(ctx, s), iomniReady: iomniReady(ctx, s),
-    meta: { phoneId: s.meta.phoneId || "", template: s.meta.template || "", templateEn: s.meta.templateEn || "", langAr: s.meta.langAr ?? "ar", langEn: s.meta.langEn ?? "en", version: s.meta.version || "", tokenHint: hint(s.meta.token) },
+    meta: { phoneId: s.meta.phoneId || "", template: s.meta.template || "", langAr: s.meta.langAr ?? "ar", langEn: s.meta.langEn ?? "en", version: s.meta.version || "", tokenHint: hint(s.meta.token) },
     iomni: { tenantHint: hint(s.iomni.tenant), keyHint: hint(s.iomni.key), base: s.iomni.base || "", defaultBase: IOMNI_BASE, wabaId: s.iomni.wabaId || "", sender: s.iomni.sender || "",
       tplArName: s.iomni.tplArName || "", tplArLang: s.iomni.tplArLang || "", tplEnName: s.iomni.tplEnName || "", tplEnLang: s.iomni.tplEnLang || "" },
     purposes: Object.fromEntries(Object.keys(PURPOSES).map((k) => [k, { ...purposeOf(s, k), values: PURPOSES[k].values, auth: !!PURPOSES[k].auth, default: PURPOSES[k].def }])),
@@ -178,11 +161,8 @@ export async function waSend(ctx, { to, lang = "ar", params = [] }, s = raw(ctx.
   const phone = String(to || "").replace(/\D/g, "");
   if (phone.length < 8) throw new WaError("no_phone", "No valid mobile number");
   if (s.provider === "iomnihub") {
-    const useEn = (lang === "en" && s.iomni.tplEnName) || !s.iomni.tplArName;
-    const name = useEn ? s.iomni.tplEnName : s.iomni.tplArName, code = useEn ? s.iomni.tplEnLang || "en" : s.iomni.tplArLang || "ar";
+    const name = lang === "en" ? s.iomni.tplEnName || s.iomni.tplArName : s.iomni.tplArName || s.iomni.tplEnName;
     if (!name) throw new WaError("not_set_up", "iOmniHub is not set up (choose the general template)");
-    // approved in that exact language? (otherwise the caller sends the e-mail)
-    if (s.iomni.wabaId) await ioFind(ctx, s, name, code);
     return ioSend(ctx, s, { phone, name, vars: params.map(clean) });
   }
   const token = unseal(ctx, s.meta.token);
@@ -190,7 +170,7 @@ export async function waSend(ctx, { to, lang = "ar", params = [] }, s = raw(ctx.
   const code = lang === "en" ? s.meta.langEn || s.meta.langAr || "en" : s.meta.langAr || s.meta.langEn || "ar";
   const v = s.meta.version ? "/" + String(s.meta.version).replace(/^\/|\/$/g, "") : "";
   const j = await call(`${base(ctx, "meta")}${v}/${encodeURIComponent(s.meta.phoneId)}/messages`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-    body: JSON.stringify({ messaging_product: "whatsapp", to: phone, type: "template", template: { name: lang === "en" ? s.meta.templateEn || s.meta.template : s.meta.template, language: { code }, components: [{ type: "body", parameters: params.map((p) => ({ type: "text", text: clean(p) })) }] } }) }, "Meta");
+    body: JSON.stringify({ messaging_product: "whatsapp", to: phone, type: "template", template: { name: s.meta.template, language: { code }, components: [{ type: "body", parameters: params.map((p) => ({ type: "text", text: clean(p) })) }] } }) }, "Meta");
   return { id: ((j.messages || [])[0] || {}).id || "", via: "meta" };
 }
 
@@ -293,9 +273,9 @@ export function registerWhatsapp(api, ctx) {
     if ("audience" in b) next.audience = b.audience === "managers" ? "managers" : "all";
     if ("enabled" in b) next.enabled = !!b.enabled;
     const m = b.meta || {};
-    for (const [k, n] of [["phoneId", 40], ["template", 80], ["templateEn", 80], ["langAr", 10], ["langEn", 10], ["version", 12]]) if (k in m) next.meta[k] = String(m[k] ?? "").trim().slice(0, n);
+    for (const [k, n] of [["phoneId", 40], ["template", 80], ["langAr", 10], ["langEn", 10], ["version", 12]]) if (k in m) next.meta[k] = String(m[k] ?? "").trim().slice(0, n);
     if (next.meta.phoneId && !/^\d{5,}$/.test(next.meta.phoneId)) throw invalid("phoneId", "The phone number ID is a number from Meta (not the phone number itself)");
-    for (const k of ["template", "templateEn"]) if (next.meta[k] && !/^[a-z0-9_]+$/.test(next.meta[k])) throw invalid(k, "The template name uses lowercase letters, numbers and underscores, exactly as in Meta");
+    if (next.meta.template && !/^[a-z0-9_]+$/.test(next.meta.template)) throw invalid("template", "The template name uses lowercase letters, numbers and underscores, exactly as in Meta");
     if (m.token) { const tk = String(m.token).trim(); if (tk.length < 20 || /\s/.test(tk)) throw invalid("token", "This doesn't look like a Meta access token — copy it again"); next.meta.token = seal(ctx, tk); }
     if (m.clearToken) delete next.meta.token;
     const io = b.iomni || {};
@@ -317,7 +297,7 @@ export function registerWhatsapp(api, ctx) {
     if (io.clearKey) delete next.iomni.key;
     if (Object.keys(io).length) ctx.waTplCache && ctx.waTplCache.clear();
     if (b.purposes && typeof b.purposes === "object") {
-      next.purposes = Object.fromEntries(Object.entries(cur.purposes || {}).filter(([k]) => PURPOSES[k]));
+      next.purposes = { ...(cur.purposes || {}) };
       for (const [k, x] of Object.entries(b.purposes)) {
         if (!PURPOSES[k] || !x || typeof x !== "object") continue;
         const was = purposeOf({ purposes: next.purposes }, k), out = { ...was };
@@ -336,9 +316,7 @@ export function registerWhatsapp(api, ctx) {
       }
       ctx.waTplCache && ctx.waTplCache.clear();
     }
-    if (next.purposes) next.purposes = Object.fromEntries(Object.entries(next.purposes).filter(([k]) => PURPOSES[k])); // e.g. the rejected password reset template
-    setSetting(db, "whatsapp", next);
-    const s = raw(db);
+    const s = { enabled: !!next.enabled, provider: next.provider === "iomnihub" ? "iomnihub" : "meta", meta: next.meta, iomni: next.iomni };
     if (s.enabled && !readyOf(ctx, s)) next.enabled = false; // nothing to send with yet: stays off (the screen says what's missing)
     setSetting(db, "whatsapp", next);
     const after = waPublic(ctx);

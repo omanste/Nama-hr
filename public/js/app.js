@@ -12,8 +12,6 @@ const ROUTES = [
   ["/login", "login", { bare: true }],
   ["/password", "password", { bare: true }],
   ["/activate/:token", "activate", { bare: true, public: true }],
-  ["/forgot", "forgot", { bare: true, public: true }],
-  ["/reset/:token", "reset", { bare: true, public: true }],
   ["/onboarding/me", "onboard-wizard"],
   ["/onboarding", "onboarding"],
   ["/", "home"],
