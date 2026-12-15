@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.53",
+ "version": "1.55",
  "updated": "2026-12-15",
- "hash": "07fc990ade344d1e",
+ "hash": "f9336c4b73cfd819",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,14 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "علامات اختيار لكل رسالة ومجموعة إشعارات",
+   "en": "Tick boxes for each message and notification group"
+  },
+  {
+   "ar": "علامات اختيار لكل رسالة ومجموعة إشعارات",
+   "en": "Tick boxes for each message and notification group"
+  },
   {
    "ar": "إشعارات البوابة حسب المجموعة: واتساب أو البريد أو كلاهما أو البوابة فقط",
    "en": "Portal notifications by group: WhatsApp, E-mail, Both or Portal only"
@@ -27,14 +35,6 @@
   {
    "ar": "وثائق الشركات: قراءة الملف لتعبئة النموذج",
    "en": "Company documents: the file is read to fill the form"
-  },
-  {
-   "ar": "إشارة إلى دليل التوظيف وعقود العمل الجديد",
-   "en": "Pointer to the new Recruitment & contracts guide"
-  },
-  {
-   "ar": "صفحة الوظائف: رابط واحد ورمز QR لكل الوظائف المفتوحة",
-   "en": "Careers page: one link and QR for every open vacancy"
   }
  ],
  "intro": [
@@ -1688,7 +1688,7 @@
        "items": {
         "ar": [
          "بريد الموارد البشرية (مايكروسوفت 365): «تسجيل الدخول بحساب مايكروسوفت» بحساب صندوق الموارد البشرية (مثل hr@alnama-om.com) — يظهر الصندوق المتصل، و«اسم المرسل في الرسائل» (الافتراضي «الموارد البشرية - نماء · Nama HR»)، و«إرسال رسالة تجريبية لي»، و«تسجيل الدخول مرة أخرى» إن انتهت الصلاحية، و«فصل الصندوق». لا يُحفظ إلا رمز التجديد مشفّراً. يحتاج الخادم أولاً قيم تطبيق مايكروسوفت (تُضاف في Dokploy).",
-         "القناة لكل رسالة: واتساب أو البريد أو كلاهما (الافتراضي: كلاهما). إن تعذّر واتساب (غير مُعدّ، أو لا رقم، أو القالب غير معتمد، أو رفض المزوّد) يُرسل البريد تلقائياً ويذكر السجل السبب. «فحص القوالب» يعرض كل قالب واتساب باسمه ورمز لغته: معتمد، أو بانتظار الاعتماد، أو غير موجود (في iOmniHub).",
+         "القناة لكل رسالة: علامة على واتساب أو البريد أو كليهما (الافتراضي: كلاهما، ولا بد من واحدة على الأقل). إن تعذّر واتساب (غير مُعدّ، أو لا رقم، أو القالب غير معتمد، أو رفض المزوّد) يُرسل البريد تلقائياً ويذكر السجل السبب. «فحص القوالب» يعرض كل قالب واتساب باسمه ورمز لغته: معتمد، أو بانتظار الاعتماد، أو غير موجود (في iOmniHub).",
          "ميتا (WhatsApp Cloud API): تطبيق في ميتا للمطوّرين، ومعرّف رقم الهاتف، ورمز وصول دائم، وقالب «hr_notification» معتمد بالعربية والإنجليزية.",
          "iOmniHub (الواجهة البرمجية للعملاء، مثل نظام CRM): عنوان الخادم (liveapi.iomnihub.ai)، ومعرّف المستأجر (Tenant ID) ومفتاح API — يُحفظان مشفّرين ولا تظهر إلا آخر أحرفهما — ثم «تحميل WABA من iOmni» ليُملأ رقم WABA ورقم المرسل، ثم اختيار القالب العربي والقالب الإنجليزي المعتمدين من القوائم.",
          "«قوالب حسب الغرض»: لرابط التهيئة (nama_onboarding_link بـ ar_MA / nama_onboarding_link_en بـ en)، ومراجعة العقد (nama_contract_review / _en، وزر الرابط يحمل رمز التوقيع)، ورمز التوقيع (nama_signing_otp / _en، قالب مصادقة بزر نسخ الرمز) قالب خاص بكل منها: اسم القالب ورمز اللغة كما اعتُمدا، وما يوضع في كل متغير وفي الزر، و«تجربة» لكل غرض بقيم تجريبية. يُتحقق من اسم القالب ورمز لغته بالضبط في حساب WABA؛ وإن لم يوجد أو لم يُعتمد بعد تُرسل الرسالة بالبريد ويذكر السجل السبب، وباقي الإشعارات تبقى على القالب العام.",
@@ -1697,7 +1697,7 @@
         ],
         "en": [
          "The HR mailbox (Microsoft 365): “Sign in with Microsoft” with the HR mailbox account (e.g. hr@alnama-om.com) — the connected mailbox shows, with “Display name for e-mails” (default “الموارد البشرية - نماء · Nama HR”), “Send a test to me”, “Sign in again” when the sign-in expires, and “Disconnect”. Only the refresh token is kept, encrypted. The server first needs the Microsoft app's values (added in Dokploy).",
-         "The channel for each message: WhatsApp, E-mail or Both (default Both). If WhatsApp can't go (not set up, no number, template not approved, the provider refused) the e-mail goes automatically and the log says why. “Check the templates” shows each WhatsApp template by name and language code: approved, waiting for approval or not found (on iOmniHub).",
+         "The channel for each message: tick WhatsApp, E-mail or both (default both; at least one). If WhatsApp can't go (not set up, no number, template not approved, the provider refused) the e-mail goes automatically and the log says why. “Check the templates” shows each WhatsApp template by name and language code: approved, waiting for approval or not found (on iOmniHub).",
          "Meta (WhatsApp Cloud API): an app in Meta for Developers, the phone number ID, a permanent access token and an approved “hr_notification” template in Arabic and English.",
          "iOmniHub (its customer API, as in the CRM): the server (liveapi.iomnihub.ai), the tenant ID and the API key — stored encrypted, only their last characters shown — then “Load WABA from iOmni” fills the WABA id and the sender number, then the approved Arabic and English templates are chosen from lists.",
          "“Templates by purpose”: the onboarding link (nama_onboarding_link in ar_MA / nama_onboarding_link_en in en), the contract review (nama_contract_review / _en, its URL button carries the signing token) and the signing code (nama_signing_otp / _en, an Authentication template with a copy-code button) each have their own template: the name and language code exactly as approved, what goes in each variable and on the button, and a “Test” per purpose with sample values. The template's exact name and language code are checked on the WABA; if it isn't there or isn't approved yet, the message goes by e-mail and the log says why; other notifications stay on the general template.",
@@ -1718,8 +1718,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "🔔 «إشعارات البوابة»: الإشعارات مقسّمة إلى مجموعات — تنبيهات تسجيل الحضور، الطلبات والموافقات، تذكيرات الحضور، الملف والمستندات، التوظيف والتهيئة، أخرى — ولكل مجموعة: واتساب أو البريد أو كلاهما أو «البوابة فقط» (تبقى في الإشعارات والتنبيه على الجهاز بلا رسائل). تنبيه التسجيل خارج مواقع العمل أو غير الموثق يصل بالرسائل للمدير المباشر فقط، والموارد البشرية تراه في البوابة («التسجيلات المعلَّمة» والإشعارات). ويستطيع كل موظف إيقاف الواتساب لنفسه في أي مجموعة.",
-        "en": "🔔 “Portal notifications”: notifications come in groups — check-in alerts, requests and approvals, attendance reminders, profile and documents, recruitment and onboarding, other — and each group goes by WhatsApp, E-mail, Both or “Portal only” (it stays in the notifications and the pop-up on the device, with no message). A check-in outside work sites or unverified goes by message to the direct manager only; HR sees it in the portal (Flagged check-ins and notifications). Each person can also turn WhatsApp off for themselves for any group."
+        "ar": "🔔 «إشعارات البوابة»: الإشعارات مقسّمة إلى مجموعات — تنبيهات تسجيل الحضور، الطلبات والموافقات، تذكيرات الحضور، الملف والمستندات، التوظيف والتهيئة، أخرى — ولكل مجموعة علامات: «البوابة» مفعّلة دائماً (الجرس والتنبيه على الجهاز)، وضع علامة على واتساب أو البريد أو كليهما ليصل أيضاً بالرسائل، أو أزلهما لتبقى في البوابة فقط. تنبيه التسجيل خارج مواقع العمل أو غير الموثق يصل بالرسائل للمدير المباشر فقط، والموارد البشرية تراه في البوابة («التسجيلات المعلَّمة» والإشعارات). ويستطيع كل موظف إيقاف الواتساب لنفسه في أي مجموعة.",
+        "en": "🔔 “Portal notifications”: notifications come in groups — check-in alerts, requests and approvals, attendance reminders, profile and documents, recruitment and onboarding, other — and each group has tick boxes: “Portal” is always on (the bell and the pop-up on the device); tick WhatsApp, E-mail or both for it to come by message as well, or untick both to keep it in the portal only. A check-in outside work sites or unverified goes by message to the direct manager only; HR sees it in the portal (Flagged check-ins and notifications). Each person can also turn WhatsApp off for themselves for any group."
        }
       }
      ]

@@ -52,6 +52,9 @@ are the dates of each change on dev.
 - [Notifications · New feature] Choose which notifications go by WhatsApp | اختيار الإشعارات التي تُرسل بالواتساب
   In Settings › WhatsApp & E-mail, Admin chooses for each group of notifications (check-in alerts, requests and approvals, attendance reminders, profile and documents, recruitment, other) WhatsApp, E-mail, Both or Portal only; each person can turn WhatsApp off for any group on the Notifications page; check-in alerts outside work sites now go by message to the direct manager only, HR sees them in the portal | في الإعدادات ← واتساب والبريد يختار مدير النظام لكل مجموعة إشعارات (تنبيهات تسجيل الحضور، الطلبات والموافقات، تذكيرات الحضور، الملف والمستندات، التوظيف، أخرى) واتساب أو البريد أو كليهما أو البوابة فقط؛ ويستطيع كل شخص إيقاف الواتساب لأي مجموعة من صفحة الإشعارات؛ وتنبيهات التسجيل خارج مواقع العمل تصل بالرسائل للمدير المباشر فقط، والموارد البشرية تراها في البوابة
   key: notice-groups
+- [Notifications · Change] Tick boxes for the message channels | علامات اختيار لقنوات الرسائل
+  In Settings › WhatsApp & E-mail each message and each notification group now has tick boxes (WhatsApp, E-mail; Portal is always on for notifications), so any mix can be chosen, e.g. Portal + E-mail; a stray "null" above the table is gone | في الإعدادات ← واتساب والبريد أصبح لكل رسالة ولكل مجموعة إشعارات علامات اختيار (واتساب، البريد؛ والبوابة مفعّلة دائماً للإشعارات)، فيمكن اختيار أي مزيج مثل البوابة والبريد؛ وأُزيلت كلمة «null» التي كانت تظهر فوق الجدول
+  key: notice-ticks
 
 ## 2026-12-14
 - [Profiles · New feature] Recruitment and employment contracts without paper | التوظيف وعقود العمل بدون ورق

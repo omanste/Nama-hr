@@ -28,6 +28,8 @@ const fake = http.createServer((req, res) => {
 });
 await new Promise((r) => fake.listen(0, r));
 const fb = `http://127.0.0.1:${fake.address().port}`;
+const setting = (k) => { const r = t.db.prepare("SELECT value FROM settings WHERE key=?").get(k); return r ? JSON.parse(r.value) : {}; };
+const saved = async (k, ok) => { for (let i = 0; i < 100; i++) { if (ok(setting(k))) return; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`${k} not saved: ${JSON.stringify(setting(k))}`); };
 const t = await boot({ FAKE_TODAY: "2026-12-14", MS_CLIENT_ID: "made-up-client-id", MS_TENANT_ID: "made-up-tenant", MS_CLIENT_SECRET: "made-up-secret" });
 t.app.ctx.msBases = { login: `${fb}/login`, graph: `${fb}/graph` };
 const browser = await chromium.launch();
@@ -72,15 +74,25 @@ try {
   await p.waitForSelector("#email .ai-test-out .ai-ok");
   assert.equal(sent.length, 1); assert.equal(sent[0].message.toRecipients[0].emailAddress.address, "me@example.test");
   // the signing code: e-mail only
-  await p.selectOption("#channels select[name=ch_otp]", "email");
+  assert.ok(!/\bnull\b/.test(await p.textContent("#channels")), "no stray null");
+  await p.uncheck("#channels input[name=ch_otp_whatsapp]");
   await p.click("#channels button.primary");
-  await p.waitForFunction(() => document.querySelector("#channels select[name=ch_otp]")?.value === "email");
+  await saved("msg_channels", (v) => v.otp === "email");
+  // a message with neither ticked is refused
+  await p.reload(); await p.waitForSelector("#channels tr[data-type=contract]");
+  await p.uncheck("#channels input[name=ch_contract_whatsapp]"); await p.uncheck("#channels input[name=ch_contract_email]");
+  await p.click("#channels button.primary");
+  await p.waitForSelector("#channels tr[data-type=contract].row-bad");
+  assert.equal(setting("msg_channels").contract || "both", "both", "not saved");
   // check-in alerts: Portal only (after the saved card has drawn again)
   await p.reload(); await p.waitForSelector("#channels tr[data-group=checkin]");
-  await p.selectOption("#channels select[name=ng_checkin]", "portal");
+  assert.ok(await p.isDisabled("#channels input[name=ng_checkin_portal]") && await p.isChecked("#channels input[name=ng_checkin_portal]"), "Portal is always on");
+  await p.uncheck("#channels input[name=ng_checkin_whatsapp]"); await p.uncheck("#channels input[name=ng_checkin_email]");
+  await p.uncheck("#channels input[name=ng_requests_whatsapp]");
   await p.click("#channels button.primary");
-  await p.waitForFunction(() => document.querySelector("#channels select[name=ng_checkin]")?.value === "portal");
-  assert.equal(JSON.parse(t.db.prepare("SELECT value FROM settings WHERE key='notice_channels'").get().value).checkin, "portal");
+  await saved("notice_channels", (v) => v.checkin === "portal" && v.requests === "email");
+  assert.equal(setting("msg_channels").otp, "email", "the signing code: still e-mail only");
+  await noSideScroll(p, "notification ticks (phone)");
   await p.evaluate(() => document.querySelector("#channels [data-ng]").scrollIntoView()); await shot(p, "ar-phone-1b-notice-groups");
   // the one log shows the test
   await p.reload();
@@ -92,8 +104,9 @@ try {
   await signIn(d, "en");
   await d.goto(`${t.base}/#/settings/whatsapp`);
   await d.waitForSelector("#email [data-em=on]");
-  assert.equal(await d.inputValue("#channels select[name=ch_otp]"), "email");
+  assert.ok(await d.isChecked("#channels input[name=ch_otp_email]") && !(await d.isChecked("#channels input[name=ch_otp_whatsapp]")), "the signing code: e-mail only");
   await shot(d, "en-desktop-3-settings");
+  await d.evaluate(() => document.querySelector("#channels [data-ng]").scrollIntoView()); await shot(d, "en-desktop-3b-notice-ticks");
   if (SHOTS) { // the app scrolls inside its own panel: scroll each card into view, then take the screen
     for (const [sel, name] of [["#channels", "4-channels"], ["#message-log", "5-log"]]) { await d.locator(sel).scrollIntoViewIfNeeded(); await d.waitForTimeout(300); await d.screenshot({ path: `${SHOTS}/en-desktop-${name}.png` }); }
   }

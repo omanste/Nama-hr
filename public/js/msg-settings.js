@@ -77,22 +77,36 @@ export function channelsCard() {
     return h("div", { class: "sub", dir: "ltr", style: { textAlign: "start" } }, `${l === "ar" ? "AR" : "EN"} · ${tp[l].name || "—"} · ${tp[l].lang}`,
       row ? h("span", { class: `badge ${STATUS[row.status] || ""}`, style: { marginInlineStart: "6px" }, "data-tpl": row.status }, t("mc_st_" + row.status), row.found ? ` (${row.found})` : "") : null);
   };
+  // tick boxes for a channel choice: [Portal (always on, groups only)] WhatsApp · E-mail. The stored value stays one word:
+  // both = WhatsApp + E-mail, whatsapp, email, portal = neither (the portal only).
+  const ticks = (name, mode, { portal = false, label = "" } = {}) => {
+    const box = (ch, on, extra = {}) => h("label", { class: "row", style: { gap: "6px", whiteSpace: "nowrap" } },
+      h("input", { type: "checkbox", name: `${name}_${ch}`, "data-ch": ch, checked: on, "aria-label": `${label} · ${t(ch === "portal" ? "ng_portal" : "mc_" + ch)}`, ...extra }), t(ch === "portal" ? "ng_portal" : "mc_" + ch));
+    const wa = box("whatsapp", mode === "both" || mode === "whatsapp"), em = box("email", mode === "both" || mode === "email");
+    const el = h("div", { class: "row wrap", style: { gap: "6px 16px" }, "data-ticks": name }, portal ? box("portal", true, { disabled: true }) : null, wa, em);
+    el.value = () => { const w = wa.querySelector("input").checked, e = em.querySelector("input").checked; return w && e ? "both" : w ? "whatsapp" : e ? "email" : portal ? "portal" : null; };
+    return el;
+  };
   function draw() {
     const sels = {};
     const rows = S.types.map((x) => {
-      sels[x.type] = select(`ch_${x.type}`, [["both", t("mc_both")], ["whatsapp", t("mc_whatsapp")], ["email", t("mc_email")]], x.mode, { "aria-label": t("mt_" + x.type) });
+      sels[x.type] = ticks(`ch_${x.type}`, x.mode, { label: t("mt_" + x.type) });
       return h("tr", { "data-type": x.type }, h("td", null, h("b", null, t("mt_" + x.type)), x.template ? [tplLine(x.type, "ar", x.template), tplLine(x.type, "en", x.template)] : h("div", { class: "sub" }, t("mc_general_tpl"))), h("td", null, sels[x.type]));
     });
-    // portal notifications, by group: WhatsApp, E-mail, Both or Portal only
+    // portal notifications, by group: always in the portal, plus WhatsApp and / or E-mail
     const gsels = {};
     const grows = (S.notice_groups || []).map((x) => {
-      gsels[x.group] = select(`ng_${x.group}`, [["both", t("mc_both")], ["whatsapp", t("mc_whatsapp")], ["email", t("mc_email")], ["portal", t("ng_portal")]], x.mode, { "aria-label": t("ng_" + x.group) });
+      gsels[x.group] = ticks(`ng_${x.group}`, x.mode, { portal: true, label: t("ng_" + x.group) });
       return h("tr", { "data-group": x.group }, h("td", null, h("b", null, t("ng_" + x.group)), h("div", { class: "sub" }, t("ng_" + x.group + "_hint"))), h("td", null, gsels[x.group]));
     });
     const save = h("button", { class: "btn primary", type: "button", onclick: async () => {
+      // a message to someone outside the portal needs WhatsApp or E-mail
+      const none = Object.entries(sels).find(([, el]) => !el.value());
+      box.querySelectorAll("tr[data-type]").forEach((r) => r.classList.toggle("row-bad", !!none && r.dataset.type === none[0]));
+      if (none) { toast(t("mc_need_one", { m: t("mt_" + none[0]) }), "bad"); return; }
       try {
-        await api.put("/api/settings/messages", { channels: Object.fromEntries(Object.entries(sels).map(([k, s]) => [k, s.value])),
-          notice_groups: Object.fromEntries(Object.entries(gsels).map(([k, s]) => [k, s.value])) });
+        await api.put("/api/settings/messages", { channels: Object.fromEntries(Object.entries(sels).map(([k, el]) => [k, el.value()])),
+          notice_groups: Object.fromEntries(Object.entries(gsels).map(([k, el]) => [k, el.value()])) });
         toast(t("saved")); await load();
       } catch (e) { toast(errText(e), "bad"); }
     } }, t("save"));
@@ -106,9 +120,9 @@ export function channelsCard() {
         h("span", { class: `badge ${S.whatsapp ? "b-approved" : ""}` }, "💬 ", t(S.whatsapp ? "mc_wa_ready" : "mc_wa_off")),
         h("span", { class: `badge ${S.mail_ready ? "b-approved" : ""}` }, "✉️ ", t(S.mail_ready ? "mc_mail_ready" : "mc_mail_off"))),
       h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, h("th", null, t("mc_type")), h("th", null, t("mc_channel")))), h("tbody", null, rows))),
-      check && !check.checked ? h("p", { class: "sub" }, t("mc_meta_note")) : null,
+      ...(check && !check.checked ? [h("p", { class: "sub" }, t("mc_meta_note"))] : []), // only nodes: replaceChildren would write "null"
       ...(grows.length ? [h("h3", { "data-ng": "" }, "🔔 ", t("ng_title")), h("p", { class: "sub" }, t("ng_intro")),
-        h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, h("th", null, t("ng_group")), h("th", null, t("mc_channel")))), h("tbody", null, grows)))] : []),
+        h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, h("th", null, t("ng_group")), h("th", null, t("mc_channel")))), h("tbody", null, grows))), h("p", { class: "sub" }, t("ng_portal_note"))] : []),
       h("div", { class: "row end wrap", style: { marginTop: "12px" } }, chk, save));
   }
   load().catch((e) => box.replaceChildren(h("div", { class: "note bad" }, errText(e))));
