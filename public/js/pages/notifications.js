@@ -2,29 +2,9 @@ import { keepQuery } from "../nav.js";
 import { api } from "../api.js";
 import { t, getLang } from "../i18n.js";
 import { h, pageHead, dateTime, empty, toast, errText } from "../ui.js";
-import { pushState, enablePush, disablePush, isIos } from "../push.js";
-import { waMeCard } from "../wa-settings.js";
 
-/** Pop-ups on this device: on / off, with what to do on an iPhone or when the browser blocked them. */
-export async function deviceCard() {
-  const box = h("section", { class: "card push-card" });
-  const draw = async (state) => {
-    state = state || (await pushState().catch(() => "unsupported"));
-    const btn = (label, fn, cls = "btn") => h("button", { class: cls, type: "button", onclick: async (ev) => {
-      ev.currentTarget.disabled = true;
-      try { const s2 = await fn(); if (s2 === "on") { toast(t("push_on_ok")); api.post("/api/push/test", {}).catch(() => {}); } draw(s2); } catch (e) { toast(errText(e), "bad"); draw(); }
-    } }, label);
-    box.replaceChildren(...[h("div", { class: "card-head" }, h("h2", null, "🔔 ", t("push_title")), state === "on" ? h("span", { class: "badge b-approved" }, t("push_state_on")) : null),
-      h("p", { class: "sub" }, t({ on: "push_on_hint", off: "push_off_hint", blocked: "push_blocked", ios_home: "push_ios_home", unsupported: "push_unsupported" }[state] || "push_unsupported")),
-      state === "off" ? btn(t("push_enable"), enablePush, "btn primary") : state === "on" ? h("div", { class: "row" }, btn(t("push_test"), async () => { await api.post("/api/push/test", {}); toast(t("push_test_sent")); return "on"; }), btn(t("push_disable"), disablePush)) : null,
-      state === "ios_home" || (isIos() && state === "off") ? h("p", { class: "sub" }, t("push_ios_note")) : null].filter(Boolean));
-  };
-  draw();
-  return box;
-}
-
-// the Notifications page: only your own; filter chips with counts, grouped by day, 20 at a time; the settings (pop-ups on
-// this device, WhatsApp) folded at the bottom. Tap one: it is marked read and its page opens. A request or an order that
+// the Notifications page: only your own; filter chips with counts, grouped by day, 20 at a time; a link to the settings
+// (in my profile). Tap one: it is marked read and its page opens. A request or an order that
 // someone handled closes by itself ("Done"). Read ones go after 30 days, unread after 90.
 const CHIPS = [["all", "nt_f_all"], ["unread", "nt_f_unread"], ["action", "nt_f_action"], ["requests", "nt_f_requests"], ["attendance", "nt_f_attendance"], ["profile", "nt_f_profile"], ["other", "nt_f_other"]];
 const iconOf = (n) => {
@@ -95,8 +75,8 @@ export async function render(el, _p, { query } = {}) {
     list.replaceChildren(...out);
     moreBox.replaceChildren(...(more ? [h("button", { class: "btn", type: "button", onclick: () => load(false) }, t("nt_more"))] : []));
   }
-  const device = await deviceCard(), wa = await waMeCard();
-  const settings = h("details", { class: "card nt-settings" }, h("summary", null, "⚙️ ", t("nt_settings")), ...[device, wa].filter(Boolean));
+  // the settings (pop-ups on this device, WhatsApp / e-mail for each group) are in my profile, under my devices
+  const settings = h("a", { class: "btn nt-settings", href: "#/me?sec=notifications", "data-act": "my-notif-settings" }, "⚙️ ", t("nt_settings_link"));
   el.append(head, chips, list, moreBox, h("p", { class: "note nt-life" }, "ℹ️ ", t("nt_life")), settings);
   await load();
   // a new notification while the page is open: the list follows the bell

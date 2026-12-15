@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
-import { boot, adminClient } from "./helpers.mjs";
+import { boot, adminClient, makePerson } from "./helpers.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const SHOTS = process.env.SHOTS || "";
@@ -35,7 +35,7 @@ t.app.ctx.msBases = { login: `${fb}/login`, graph: `${fb}/graph` };
 const browser = await chromium.launch();
 const pageErrors = [];
 try {
-  await adminClient(t.base);
+  const api = await adminClient(t.base);
   const open = async (lang, viewport) => {
     const ctx = await browser.newContext({ viewport });
     await ctx.addInitScript((l) => localStorage.setItem("hr_lang", l), lang);
@@ -114,6 +114,26 @@ try {
   await d.click("dialog[open] button.danger, dialog[open] button[value=ok], dialog[open] .btn.primary");
   await d.waitForSelector("#email [data-em=off]");
   await noSideScroll(d, "settings whatsapp & e-mail (desktop)");
+
+  // 3. A staff member (made-up, Arabic, phone): Notifications → "Notification settings (in My profile)" → My notifications
+  //    under my devices: Portal ✓ locked, e-mail as Admin chose (Check-in alerts: portal only; Requests: e-mail), WhatsApp
+  //    not set up here so its boxes are off
+  const st = await makePerson(t.base, api, { emp_no: "NAMA-951", name_ar: "موظف تجريبي", name_en: "Test Staff", join_date: "2022-01-01", mobile: "+96890009510" }, "staff");
+  const sp = await open("ar", { width: 390, height: 844 });
+  await sp.goto(`${t.base}/#/login`);
+  await sp.fill("#u", st.user.username); await sp.fill("#p", "Passw0rd!" + st.emp.id); await sp.click("button[type=submit]");
+  await sp.waitForSelector("header.top");
+  await sp.goto(`${t.base}/#/notifications`);
+  await sp.click("[data-act=my-notif-settings]");
+  await sp.waitForSelector("#my-notifications tr[data-group=checkin]");
+  assert.ok(await sp.evaluate(() => { const d = document.querySelector(".devices-card"), n = document.querySelector("#my-notifications"); return !!d && !!(d.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING); }), "under my devices");
+  const box = (g, ch) => `#my-notifications input[name=my_${g}_${ch}]`;
+  assert.ok(await sp.isChecked(box("checkin", "portal")) && await sp.isDisabled(box("checkin", "portal")), "the portal: always");
+  assert.ok(!(await sp.isChecked(box("checkin", "email"))) && await sp.isChecked(box("requests", "email")), "e-mail as Admin chose");
+  assert.ok(await sp.isDisabled(box("requests", "whatsapp")), "no WhatsApp set up: not mine to tick");
+  assert.equal(await sp.getAttribute(`#my-notifications tr[data-group=requests] label:has(${box("requests", "email").replace("#my-notifications ", "")})`, "title"), "البريد الإلكتروني — تحدده الإدارة", "the name on hover");
+  await noSideScroll(sp, "my notifications (phone)");
+  await shot(sp, "ar-phone-6-my-notifications");
   assert.deepEqual(pageErrors, []);
   console.log("e2e messages: OK");
 } finally {

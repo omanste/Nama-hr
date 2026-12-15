@@ -1,5 +1,6 @@
 import { keepQuery } from "../nav.js";
 import { api } from "../api.js";
+import { myNotificationsCard } from "../my-notifications.js";
 import { relations, relationInput, relationText } from "../relation.js";
 import { phoneText } from "../phone.js";
 let REL = []; // the relationship list (loaded with the page), to show a saved one in the reader's language
@@ -300,6 +301,7 @@ export async function render(el, params, { me, can, opts, query }) {
     documents(p, e, can, mayUpload, setPhoto),
     own ? appearanceCard() : null,
     own || can.edit() ? devicesCard(e, own, can) : null,
+    own ? myNotificationsCard({ focus: !!(query && query.get("sec") === "notifications") }) : null, // pop-ups and WhatsApp / e-mail, under my devices
     can.edit() && !own ? signIns(e) : null,
     // the office boy's work counts in his file: the pantry orders he handled this month
     (p.login && p.login.role === "pantry") || (own && me.user.role === "pantry") ? pantryWork(e) : h("section", { class: "card kpi-placeholder" }, h("h2", null, t("sec_kpi")), h("p", null, t("kpi_later"))));

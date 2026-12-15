@@ -1,5 +1,6 @@
 /* Portal notifications in groups, so Admin chooses WhatsApp / E-mail / Both / Portal only for each group
  * (Settings › WhatsApp & E-mail) and each person can turn WhatsApp off for a group (server/whatsapp.mjs /api/me/whatsapp). */
+import { getSetting } from "./db.mjs";
 /** The groups of portal notifications (Settings › WhatsApp & E-mail › Portal notifications), in the order shown. */
 export const NOTICE_GROUPS = ["checkin", "requests", "attendance", "profile", "recruitment", "other"];
 export const NOTICE_MODES = ["whatsapp", "email", "both", "portal"];
@@ -15,3 +16,10 @@ export function groupOf(msg) {
   return "other";
 }
 export const offGroups = (v) => { try { const a = JSON.parse(v || "[]"); return Array.isArray(a) ? a.filter((g) => NOTICE_GROUPS.includes(g)) : []; } catch { return []; } };
+/** WhatsApp, E-mail, Both or Portal only for a group (as the "general" messages when Admin hasn't chosen). */
+export function noticeMode(db, group) {
+  const m = (getSetting(db, "notice_channels", {}) || {})[group];
+  if (NOTICE_MODES.includes(m)) return m;
+  const g = (getSetting(db, "msg_channels", {}) || {}).general;
+  return ["whatsapp", "email", "both"].includes(g) ? g : "both";
+}

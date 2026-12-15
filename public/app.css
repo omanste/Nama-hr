@@ -1299,7 +1299,7 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
 .ob-bar{height:10px;border-radius:999px;background:var(--line,#dde5e3);overflow:hidden}
 .ob-bar span{display:block;height:100%;background:var(--brand,#154540);transition:width .3s ease}
 .ob-steps{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-.ob-step{display:flex;align-items:center;gap:8px;width:100%;text-align:start;padding:8px 10px;border:1px solid var(--line,#dde5e3);border-radius:10px;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer}
+.ob-step{display:flex;align-items:center;gap:8px;width:100%;text-align:start;padding:8px 10px;border:1px solid var(--line,#dde5e3);border-radius:10px;background:var(--surface);color:inherit;font:inherit;cursor:pointer}
 .ob-step .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--line,#dde5e3);font-size:13px;font-weight:600}
 .ob-step .l{flex:1;font-size:14px}
 .ob-step.done .n{background:var(--ok,#067647);color:#fff}
@@ -1498,3 +1498,14 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 .read-status{display:block;margin-top:4px;color:var(--muted)}
 .read-status:empty{display:none}
 .auto-filled{outline:2px solid var(--gold);outline-offset:1px}
+/* channels as icons with tick boxes (chan-ticks.js): Settings › WhatsApp & E-mail and My notifications */
+.ch-ticks{display:flex;flex-wrap:nowrap;gap:6px}
+.ch-tick{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line,#d3ddd9);border-radius:10px;cursor:pointer;background:var(--surface)}
+.ch-tick:has(input:checked){border-color:var(--brand,#154540);box-shadow:inset 0 0 0 1px var(--brand,#154540)}
+.ch-tick.off{cursor:default;opacity:.75}
+.ch-tick input{margin:0;width:18px;height:18px}
+.ch-ico{display:inline-flex;line-height:0}
+.my-notif h3{margin:14px 0 4px}
+.my-notif .push-card h3{margin-top:4px}
+.ch-ico{color:var(--fg)}
+.ch-ico svg{width:22px;height:22px;flex:none;display:block}

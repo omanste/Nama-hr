@@ -55,6 +55,9 @@ are the dates of each change on dev.
 - [Notifications · Change] Tick boxes for the message channels | علامات اختيار لقنوات الرسائل
   In Settings › WhatsApp & E-mail each message and each notification group now has tick boxes (WhatsApp, E-mail; Portal is always on for notifications), so any mix can be chosen, e.g. Portal + E-mail; a stray "null" above the table is gone | في الإعدادات ← واتساب والبريد أصبح لكل رسالة ولكل مجموعة إشعارات علامات اختيار (واتساب، البريد؛ والبوابة مفعّلة دائماً للإشعارات)، فيمكن اختيار أي مزيج مثل البوابة والبريد؛ وأُزيلت كلمة «null» التي كانت تظهر فوق الجدول
   key: notice-ticks
+- [Notifications · Change] My notifications in My profile, with icons | «إشعاراتي» في «ملفي» بالشعارات
+  The notification settings moved from the Notifications page to My profile, under my devices: the pop-up on this device, and for each group the portal, WhatsApp and e-mail icons side by side with tick boxes (the name shows on hover) — the portal always, WhatsApp the person's own tick, e-mail as management set it; Settings › WhatsApp & E-mail uses the same icons | انتقلت إعدادات الإشعارات من صفحة الإشعارات إلى «ملفي» تحت «أجهزتي»: التنبيه على هذا الجهاز، ولكل مجموعة شعارات البوابة وواتساب والبريد متجاورة بعلامات اختيار (يظهر الاسم عند مرور المؤشر) — البوابة دائماً، وواتساب علامة الموظف نفسه، والبريد كما حددته الإدارة؛ وتستخدم الإعدادات ← واتساب والبريد الشعارات نفسها
+  key: my-notifications
 
 ## 2026-12-14
 - [Profiles · New feature] Recruitment and employment contracts without paper | التوظيف وعقود العمل بدون ورق

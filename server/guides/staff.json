@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.33",
+ "version": "1.34",
  "updated": "2026-12-15",
- "hash": "7ff48d98a50856de",
+ "hash": "2addb8f17577a5e3",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "إعدادات الإشعارات انتقلت إلى «ملفي» بالشعارات",
+   "en": "Notification settings moved to My profile, with icons"
+  },
   {
    "ar": "اختر الإشعارات التي تصلك بالواتساب",
    "en": "Choose which notifications come by WhatsApp"
@@ -31,10 +35,6 @@
   {
    "ar": "طلب رحلة العمل وتفضيل التعويض",
    "en": "Business trip request and compensation preference"
-  },
-  {
-   "ar": "عقودي وراتبي",
-   "en": "My contracts and salary"
   }
  ],
  "intro": [],
@@ -1121,13 +1121,15 @@
        "type": "chips",
        "items": {
         "ar": [
-         "«المزيد» أو «الإشعارات»",
+         "«ملفي»",
+         "🔔 إشعاراتي (تحت أجهزتي)",
          "تفعيل الإشعارات",
          "اسمح",
          "إرسال تجربة ✓"
         ],
         "en": [
-         "“More” or “Notifications”",
+         "“My profile”",
+         "🔔 My notifications (under my devices)",
          "Turn on notifications",
          "Allow",
          "Send a test ✓"
@@ -1147,16 +1149,16 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "💬 إذا فعّلت الإدارة إشعارات واتساب، تصلك الإشعارات المهمة أيضاً بالواتساب على رقم جوالك في ملفك. وتختار هناك ما يصلك بالواتساب (مثل الطلبات والموافقات أو تذكيرات الحضور)، أو توقفها كلها لنفسك من «الإشعارات» ← «إشعارات واتساب» ← «إيقاف لي». كل الإشعارات تبقى في البوابة.",
-        "en": "💬 If management turned on WhatsApp notifications, important notifications also reach you by WhatsApp on the mobile number in your profile. There you choose what comes by WhatsApp (for example requests and approvals, or attendance reminders), or turn it all off for yourself under “Notifications” › “WhatsApp notifications” › “Turn off for me”. Every notification stays in the portal."
+        "ar": "💬 في «ملفي» ← «إشعاراتي» ترى لكل مجموعة إشعارات ثلاثة شعارات متجاورة، لكل منها علامة (مرّر المؤشر على الشعار لترى اسمه): 🔔 البوابة — مفعّلة دائماً؛ واتساب — علامتك أنت، على رقم جوالك في ملفك (إن فعّلته الإدارة لهذه المجموعة)؛ ✉️ البريد — تحدده الإدارة. وزر «إيقاف لي» يوقف الواتساب كله. كل الإشعارات تبقى في البوابة.",
+        "en": "💬 In “My profile” › “My notifications” each group of notifications shows three icons side by side, each with a tick box (hover over an icon to see its name): 🔔 Portal — always on; WhatsApp — your own tick, to the mobile on your profile (when management sends that group by WhatsApp); ✉️ E-mail — set by management. “Turn off for me” stops all your WhatsApp. Every notification stays in the portal."
        }
       },
       {
        "type": "p",
        "small": true,
        "text": {
-        "en": "The bell 🔔 opens “Notifications”: only your own, grouped by day (Today, Yesterday, This week, Earlier), 20 at a time with “Show more”, and chips to filter — All, Unread, Needs your action, Requests, Attendance, Profile, Other. Tap one: it is marked read and its page opens. A request or order that someone handled closes by itself (“Done”). Read notifications are removed after 30 days, unread after 90. The pop-up and WhatsApp settings are folded at the bottom.",
-        "ar": "الجرس 🔔 يفتح «الإشعارات»: إشعاراتك وحدك، مجمّعة حسب اليوم (اليوم، أمس، هذا الأسبوع، أقدم)، 20 في كل مرة مع «عرض المزيد»، وأزرار للتصفية — الكل، غير مقروء، بانتظار إجراء منك، الطلبات، الحضور، ملفي، أخرى. اضغط الإشعار ليصبح مقروءاً وتُفتح صفحته. والطلب أو الطلبية التي عولجت تُغلق تلقائياً («تم»). تُحذف المقروءة بعد 30 يوماً وغير المقروءة بعد 90 يوماً. وإعدادات التنبيهات وواتساب مطوية في الأسفل."
+        "en": "The bell 🔔 opens “Notifications”: only your own, grouped by day (Today, Yesterday, This week, Earlier), 20 at a time with “Show more”, and chips to filter — All, Unread, Needs your action, Requests, Attendance, Profile, Other. Tap one: it is marked read and its page opens. A request or order that someone handled closes by itself (“Done”). Read notifications are removed after 30 days, unread after 90. “Notification settings (in My profile)” at the bottom opens My notifications.",
+        "ar": "الجرس 🔔 يفتح «الإشعارات»: إشعاراتك وحدك، مجمّعة حسب اليوم (اليوم، أمس، هذا الأسبوع، أقدم)، 20 في كل مرة مع «عرض المزيد»، وأزرار للتصفية — الكل، غير مقروء، بانتظار إجراء منك، الطلبات، الحضور، ملفي، أخرى. اضغط الإشعار ليصبح مقروءاً وتُفتح صفحته. والطلب أو الطلبية التي عولجت تُغلق تلقائياً («تم»). تُحذف المقروءة بعد 30 يوماً وغير المقروءة بعد 90 يوماً. وزر «إعدادات الإشعارات (في «ملفي»)» في الأسفل يفتح «إشعاراتي»."
        }
       }
      ]

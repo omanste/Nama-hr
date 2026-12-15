@@ -14,7 +14,7 @@ import { waReady, waRaw, waRecipient, waSend, ioTemplates, purposeOf, PURPOSES, 
 import { defaultCompany } from "./companies.mjs";
 import { readRecFile } from "./recruitment.mjs";
 import { msPublic } from "./msmail.mjs";
-import { NOTICE_GROUPS, NOTICE_MODES, groupOf, offGroups } from "./notice-groups.mjs";
+import { NOTICE_GROUPS, NOTICE_MODES, groupOf, offGroups, noticeMode } from "./notice-groups.mjs";
 
 /** The message types, in the order Settings lists them. purpose: its own WhatsApp template (server/whatsapp.mjs). */
 export const MSG_TYPES = [
@@ -133,11 +133,6 @@ export function emailState(ctx, email) {
   return { email: e, email_ok: true, email_why: null };
 }
 
-/** WhatsApp, E-mail, Both or Portal only for a group (as "general" when Admin hasn't chosen). */
-export function noticeMode(db, group) {
-  const m = (getSetting(db, "notice_channels", {}) || {})[group];
-  return NOTICE_MODES.includes(m) ? m : channelOf(db, "general");
-}
 
 /** Portal notifications (notify()): each person by WhatsApp and/or e-mail as chosen for the notification's group, in
  * their language. "Portal only" sends nothing (the notification stays in the portal); a person who turned WhatsApp off

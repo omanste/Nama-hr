@@ -4,6 +4,7 @@
 import { api } from "./api.js";
 import { t } from "./i18n.js";
 import { h, toast, errText, confirm, dateTime, field, select } from "./ui.js";
+import { chanTicks, chanIcon } from "./chan-ticks.js";
 
 const TYPES = ["onboarding", "contract", "otp", "interview_invite", "interview_reminder", "interview_cancelled", "application_update", "general"];
 
@@ -77,14 +78,12 @@ export function channelsCard() {
     return h("div", { class: "sub", dir: "ltr", style: { textAlign: "start" } }, `${l === "ar" ? "AR" : "EN"} · ${tp[l].name || "—"} · ${tp[l].lang}`,
       row ? h("span", { class: `badge ${STATUS[row.status] || ""}`, style: { marginInlineStart: "6px" }, "data-tpl": row.status }, t("mc_st_" + row.status), row.found ? ` (${row.found})` : "") : null);
   };
-  // tick boxes for a channel choice: [Portal (always on, groups only)] WhatsApp · E-mail. The stored value stays one word:
-  // both = WhatsApp + E-mail, whatsapp, email, portal = neither (the portal only).
+  // the icons side by side with their tick boxes (chan-ticks.js): [Portal, always on — groups only] WhatsApp · E-mail.
+  // The stored value stays one word: both = WhatsApp + E-mail, whatsapp, email, portal = neither (the portal only).
   const ticks = (name, mode, { portal = false, label = "" } = {}) => {
-    const box = (ch, on, extra = {}) => h("label", { class: "row", style: { gap: "6px", whiteSpace: "nowrap" } },
-      h("input", { type: "checkbox", name: `${name}_${ch}`, "data-ch": ch, checked: on, "aria-label": `${label} · ${t(ch === "portal" ? "ng_portal" : "mc_" + ch)}`, ...extra }), t(ch === "portal" ? "ng_portal" : "mc_" + ch));
-    const wa = box("whatsapp", mode === "both" || mode === "whatsapp"), em = box("email", mode === "both" || mode === "email");
-    const el = h("div", { class: "row wrap", style: { gap: "6px 16px" }, "data-ticks": name }, portal ? box("portal", true, { disabled: true }) : null, wa, em);
-    el.value = () => { const w = wa.querySelector("input").checked, e = em.querySelector("input").checked; return w && e ? "both" : w ? "whatsapp" : e ? "email" : portal ? "portal" : null; };
+    const el = chanTicks(name, [...(portal ? [{ ch: "portal", on: true, disabled: true, tip: t("ch_portal_always") }] : []),
+      { ch: "whatsapp", on: mode === "both" || mode === "whatsapp" }, { ch: "email", on: mode === "both" || mode === "email" }], { label });
+    el.value = () => { const w = el.inputs.whatsapp.checked, e = el.inputs.email.checked; return w && e ? "both" : w ? "whatsapp" : e ? "email" : portal ? "portal" : null; };
     return el;
   };
   function draw() {

@@ -20,7 +20,7 @@ import { can, isApprover } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { seal, unseal } from "./ai.mjs";
 import { whenText } from "./when-text.mjs";
-import { NOTICE_GROUPS, offGroups } from "./notice-groups.mjs";
+import { NOTICE_GROUPS, offGroups, noticeMode } from "./notice-groups.mjs";
 
 export const WA_PROVIDERS = ["meta", "iomnihub"];
 export const IOMNI_BASE = "https://liveapi.iomnihub.ai";
@@ -366,7 +366,9 @@ export function registerWhatsapp(api, ctx) {
     const audienceOk = !!emp && (s.audience === "all" || MANAGER_ROLES.includes(req.sess.user.role) || isApprover(db, emp.id));
     const phone = row ? String(row.mobile || row.personal_phone || "") : "";
     send(req, res, 200, { available: s.enabled && readyOf(ctx, s) && audienceOk, off: !!(row && row.wa_off), phone: phone ? `…${phone.replace(/\D/g, "").slice(-4)}` : "",
-      groups: NOTICE_GROUPS, off_groups: offGroups(row && row.wa_off_groups) });
+      groups: NOTICE_GROUPS, off_groups: offGroups(row && row.wa_off_groups),
+      // what Admin chose for each group (the portal always; WhatsApp / e-mail on top), so my screen shows it
+      group_modes: Object.fromEntries(NOTICE_GROUPS.map((g) => [g, noticeMode(db, g)])), whatsapp_on: !!(s.enabled && readyOf(ctx, s)) });
   });
   api.put("/api/me/whatsapp", async (req, res) => {
     const emp = req.sess.employee; if (!emp) throw new HttpError(400, "invalid", "No staff profile");

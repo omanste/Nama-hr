@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.24",
+ "version": "1.25",
  "updated": "2026-12-15",
- "hash": "9efcea3f792f4fa3",
+ "hash": "3ad6771a5fc2be1a",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "تنبيهات الحضور: أزل علامة واتساب في «إشعاراتي»",
+   "en": "Check-in alerts: untick WhatsApp in My notifications"
+  },
   {
    "ar": "تنبيهات التسجيل المعلَّم: لك بالرسائل وللموارد البشرية في البوابة",
    "en": "Flagged check-in alerts: to you by message, HR in the portal"
@@ -31,10 +35,6 @@
   {
    "ar": "رحلات العمل والتعويض وتجميع التسجيلات",
    "en": "Business trips, compensation and grouped check-ins"
-  },
-  {
-   "ar": "المقابلات والتقييم وتوقيع العقود",
-   "en": "Interviews, assessments and signing contracts"
   }
  ],
  "intro": [
@@ -412,8 +412,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "💬 تنبيه التسجيل المعلَّم يصلك أنت (المدير المباشر) بالواتساب أو البريد حسب إعداد الإدارة، والموارد البشرية تراه في البوابة فقط. وإن لم تُرد هذه التنبيهات بالواتساب فأوقف «تنبيهات تسجيل الحضور» لنفسك من «الإشعارات» ← «إشعارات واتساب»، وتبقى في البوابة.",
-        "en": "💬 A flagged check-in alert reaches you (the direct manager) by WhatsApp or e-mail as management set it; HR sees it in the portal only. If you don't want these on WhatsApp, untick “Check-in alerts” for yourself under “Notifications” › “WhatsApp notifications”; they stay in the portal."
+        "ar": "💬 تنبيه التسجيل المعلَّم يصلك أنت (المدير المباشر) بالواتساب أو البريد حسب إعداد الإدارة، والموارد البشرية تراه في البوابة فقط. وإن لم تُرد هذه التنبيهات بالواتساب فأزل علامة واتساب أمام «تنبيهات تسجيل الحضور» في «ملفي» ← «إشعاراتي»، وتبقى في البوابة.",
+        "en": "💬 A flagged check-in alert reaches you (the direct manager) by WhatsApp or e-mail as management set it; HR sees it in the portal only. If you don't want these on WhatsApp, untick WhatsApp next to “Check-in alerts” in “My profile” › “My notifications”; they stay in the portal."
        }
       }
      ]

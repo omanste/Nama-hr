@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.55",
+ "version": "1.56",
  "updated": "2026-12-15",
- "hash": "f9336c4b73cfd819",
+ "hash": "ac883e8790d15d33",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "القنوات بشعارات وعلامات اختيار",
+   "en": "Channels as icons with tick boxes"
+  },
   {
    "ar": "علامات اختيار لكل رسالة ومجموعة إشعارات",
    "en": "Tick boxes for each message and notification group"
@@ -31,10 +35,6 @@
   {
    "ar": "قانون العمل: أجر يوم الراحة، سقف 12 ساعة، شروط العقد، ساعة الرضاعة",
    "en": "Labour Law: rest-day pay, 12-hour day, contract terms, nursing hour"
-  },
-  {
-   "ar": "وثائق الشركات: قراءة الملف لتعبئة النموذج",
-   "en": "Company documents: the file is read to fill the form"
   }
  ],
  "intro": [
@@ -1718,8 +1718,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "🔔 «إشعارات البوابة»: الإشعارات مقسّمة إلى مجموعات — تنبيهات تسجيل الحضور، الطلبات والموافقات، تذكيرات الحضور، الملف والمستندات، التوظيف والتهيئة، أخرى — ولكل مجموعة علامات: «البوابة» مفعّلة دائماً (الجرس والتنبيه على الجهاز)، وضع علامة على واتساب أو البريد أو كليهما ليصل أيضاً بالرسائل، أو أزلهما لتبقى في البوابة فقط. تنبيه التسجيل خارج مواقع العمل أو غير الموثق يصل بالرسائل للمدير المباشر فقط، والموارد البشرية تراه في البوابة («التسجيلات المعلَّمة» والإشعارات). ويستطيع كل موظف إيقاف الواتساب لنفسه في أي مجموعة.",
-        "en": "🔔 “Portal notifications”: notifications come in groups — check-in alerts, requests and approvals, attendance reminders, profile and documents, recruitment and onboarding, other — and each group has tick boxes: “Portal” is always on (the bell and the pop-up on the device); tick WhatsApp, E-mail or both for it to come by message as well, or untick both to keep it in the portal only. A check-in outside work sites or unverified goes by message to the direct manager only; HR sees it in the portal (Flagged check-ins and notifications). Each person can also turn WhatsApp off for themselves for any group."
+        "ar": "🔔 «إشعارات البوابة»: الإشعارات مقسّمة إلى مجموعات — تنبيهات تسجيل الحضور، الطلبات والموافقات، تذكيرات الحضور، الملف والمستندات، التوظيف والتهيئة، أخرى — ولكل مجموعة ثلاثة شعارات متجاورة بعلامات (مرّر المؤشر لترى الاسم): «البوابة» مفعّلة دائماً (الجرس والتنبيه على الجهاز)، وضع علامة على واتساب أو البريد أو كليهما ليصل أيضاً بالرسائل، أو أزلهما لتبقى في البوابة فقط. تنبيه التسجيل خارج مواقع العمل أو غير الموثق يصل بالرسائل للمدير المباشر فقط، والموارد البشرية تراه في البوابة («التسجيلات المعلَّمة» والإشعارات). ويستطيع كل موظف إيقاف الواتساب لنفسه في أي مجموعة من «ملفي» ← «إشعاراتي».",
+        "en": "🔔 “Portal notifications”: notifications come in groups — check-in alerts, requests and approvals, attendance reminders, profile and documents, recruitment and onboarding, other — and each group shows three icons side by side with tick boxes (hover to see the name): “Portal” is always on (the bell and the pop-up on the device); tick WhatsApp, E-mail or both for it to come by message as well, or untick both to keep it in the portal only. A check-in outside work sites or unverified goes by message to the direct manager only; HR sees it in the portal (Flagged check-ins and notifications). Each person can also turn WhatsApp off for themselves for any group in “My profile” › “My notifications”."
        }
       }
      ]
