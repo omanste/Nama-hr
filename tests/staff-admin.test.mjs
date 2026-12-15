@@ -39,7 +39,8 @@ test("disable: no access, gone from the login list and the active staff list; en
   assert.equal((await hr.c.post(`/api/employees/${ceo.emp.id}/disable`)).status, 403); // only Admin for the CEO
   assert.equal((await hr.c.post(`/api/employees/${s.emp.id}/enable`)).status, 200);
   assert.ok((await names()).includes(s.emp.id));
-  assert.equal((await client(t.base).post("/api/login", { employee_id: s.emp.id, password: "2026" })).status, 200);
+  // the shared dev password is closed for someone who chose their own; their own password opens it again
+  assert.equal((await client(t.base).post("/api/login", { employee_id: s.emp.id, password: "Passw0rd!" + s.emp.id })).status, 200);
 });
 
 test("delete: Admin only, and only without history", async () => {
@@ -49,7 +50,7 @@ test("delete: Admin only, and only without history", async () => {
   assert.equal((await hr.c.del(`/api/employees/${dup.id}`)).status, 403);
   // a person with a request (even one sent by a colleague of theirs) can't be deleted
   const again = client(t.base); // the old session ended when they were disabled
-  assert.equal((await again.post("/api/login", { employee_id: s.emp.id, password: "2026" })).status, 200);
+  assert.equal((await again.post("/api/login", { employee_id: s.emp.id, password: "Passw0rd!" + s.emp.id })).status, 200);
   assert.equal((await again.post("/api/requests", { type: "late", date: "2026-11-03", time: "10:00", reason: "x" })).status, 201);
   assert.equal((await admin.del(`/api/employees/${s.emp.id}`)).status, 409);
 });

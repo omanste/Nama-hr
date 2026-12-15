@@ -18,7 +18,7 @@ import { NOTICE_GROUPS, NOTICE_MODES, groupOf, offGroups, noticeMode, channelsFo
 
 /** The message types, in the order Settings lists them. purpose: its own WhatsApp template (server/whatsapp.mjs). */
 export const MSG_TYPES = [
-  { type: "onboarding", purpose: "onboarding" }, { type: "contract", purpose: "contract" }, { type: "otp", purpose: "otp" },
+  { type: "onboarding", purpose: "onboarding" }, { type: "password_reset", purpose: "password_reset" }, { type: "contract", purpose: "contract" }, { type: "otp", purpose: "otp" },
   { type: "interview_invite", purpose: "interview_invite" }, { type: "interview_reminder", purpose: "interview_reminder" },
   { type: "interview_cancelled", purpose: "interview_cancelled" }, { type: "application_update", purpose: "application_update" },
   { type: "general", purpose: null },

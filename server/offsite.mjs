@@ -33,7 +33,7 @@ const FIELDS = {
   onedrive: { config: ["client_id", "tenant", "folder", "account", "connected_at"], secrets: ["client_secret", "refresh_token"] },
 };
 const SERVER_SET = new Set(["host_fp", "folder_id", "account", "connected_at", "refresh_token"]); // set by the portal, not typed in
-export const CONTENTS = ["full", "hr", "hr_photos", "both"];
+export const CONTENTS = ["full", "full_nomedia", "hr", "hr_photos", "both"]; // full_nomedia: the full .db without documents and photos
 const FREQS = ["daily", "weekly", "monthly"];
 
 const bad = (field, msg) => Object.assign(new HttpError(400, "invalid", msg), { field });
@@ -229,7 +229,11 @@ async function runOne(ctx, id, s, d) {
       const name = `${namePrefix(ctx, s, "full")}${when}.db`;
       made.push({ kind: "full", name, file: fullBackup(ctx, `offsite-${id}-${name}`) });
     }
-    if (s.contents !== "full") {
+    if (s.contents === "full_nomedia") {
+      const name = `${namePrefix(ctx, s, "data")}${when}.db`;
+      made.push({ kind: "data", name, file: fullBackup(ctx, `offsite-${id}-${name}`, { media: false }) });
+    }
+    if (!["full", "full_nomedia"].includes(s.contents)) {
       const f = backupFile(ctx, { type: "full", photos: s.contents === "hr_photos", by: `scheduled: ${s.name}` });
       const name = `${namePrefix(ctx, s, "hr")}${when}.zip`;
       const to = path.join(dir, `offsite-${id}-${name}`); fs.writeFileSync(to, f.body);

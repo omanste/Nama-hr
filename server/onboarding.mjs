@@ -212,7 +212,7 @@ export function registerOnboarding(api, ctx) {
     const user = tx(db, () => {
       const tok = liveToken(db, b.token); // again, inside the transaction: used once only
       if (!tok) throw invalid();
-      setPassword(db, tok.user_id, b.password, false);
+      setPassword(db, tok.user_id, b.password, false, true);
       const at = nowIso();
       db.prepare("UPDATE activation_tokens SET used_at=? WHERE id=?").run(at, tok.id);
       db.prepare("UPDATE activation_tokens SET revoked_at=? WHERE user_id=? AND id<>? AND used_at IS NULL AND revoked_at IS NULL").run(at, tok.user_id, tok.id);

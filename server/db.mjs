@@ -543,6 +543,17 @@ const MIGRATIONS = [
       decided_by INTEGER, decided_at TEXT, decision_note TEXT, device_id TEXT, ip TEXT, user_agent TEXT, created_at TEXT NOT NULL);
     CREATE INDEX al_emp_date ON att_locations(employee_id, date);
     ALTER TABLE att_checkins ADD COLUMN extra_type TEXT; ALTER TABLE att_checkins ADD COLUMN extra_note TEXT;`),
+  // every user their own password: when the person chose it (the dev shared password no longer opens their account after
+  // this), and "Forgot password" — a one-time link (30 minutes; only its SHA-256 hash is stored)
+  (db) => {
+    db.exec(`ALTER TABLE users ADD COLUMN pw_chosen_at TEXT;
+      CREATE TABLE pw_resets(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), token_hash TEXT NOT NULL UNIQUE, by_user_id INTEGER,
+        created_at TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT, revoked_at TEXT, ip TEXT);
+      CREATE INDEX pr_user ON pw_resets(user_id);`);
+    // the people who already chose a password themselves (changed it, or activated their account)
+    db.exec(`UPDATE users SET pw_chosen_at=(SELECT max(at) FROM audit_log a WHERE a.action IN ('password.change','user.activate') AND a.actor_user_id=users.id)
+      WHERE must_change=0`);
+  },
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

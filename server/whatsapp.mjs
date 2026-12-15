@@ -51,6 +51,9 @@ export const PURPOSES = {
     def: { ar: { name: "nama_interview_reminder", lang: "ar" }, en: { name: "nama_interview_reminder_en", lang: "en" }, body: ["name", "job", "when", "place"], button: "" } },
   interview_cancelled: { values: ["name", "job", "when"], only: true,
     def: { ar: { name: "nama_interview_cancelled", lang: "ar" }, en: { name: "nama_interview_cancelled_en", lang: "en" }, body: ["name", "job", "when"], button: "" } },
+  // "Forgot password": the one-time link to choose a new password (30 minutes), in the person's language
+  password_reset: { values: ["name", "username", "link"],
+    def: { ar: { name: "nama_password_reset", lang: "ar" }, en: { name: "nama_password_reset_en", lang: "en" }, body: ["name", "link"], button: "" } },
   application_update: { values: ["name", "job"], only: true, // the polite rejection
     def: { ar: { name: "nama_application_update", lang: "ar" }, en: { name: "nama_application_update_en", lang: "en" }, body: ["name", "job"], button: "" } },
 };

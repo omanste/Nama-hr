@@ -12,8 +12,9 @@ import { audit } from "./audit.mjs";
 
 const SKIP = new Set(["schema_migrations", "sessions", "backup_files", "sqlite_sequence", "offsite_runs"]); // offsite_runs: this server's own history stays
 
-/** Write a full backup (database + uploads) to a file and return its path. */
-export function fullBackup(ctx, name) {
+/** Write a full backup (database + uploads) to a file and return its path. media: false — the data and settings only,
+ * without the documents and photos (a much smaller file; restoring it leaves this portal's documents and photos as they are). */
+export function fullBackup(ctx, name, { media = true } = {}) {
   const dir = path.join(ctx.dataDir, "backups");
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, name);
@@ -21,13 +22,13 @@ export function fullBackup(ctx, name) {
   ctx.db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
   const b = new DatabaseSync(file);
   try {
-    b.exec("CREATE TABLE backup_files(id INTEGER PRIMARY KEY, data BLOB NOT NULL); CREATE TABLE backup_info(key TEXT PRIMARY KEY, value TEXT)");
+    b.exec(`${media ? "CREATE TABLE backup_files(id INTEGER PRIMARY KEY, data BLOB NOT NULL);" : ""} CREATE TABLE backup_info(key TEXT PRIMARY KEY, value TEXT)`);
     const up = path.join(ctx.dataDir, "uploads");
-    const ins = b.prepare("INSERT INTO backup_files(id,data) VALUES(?,?)");
+    const ins = media ? b.prepare("INSERT INTO backup_files(id,data) VALUES(?,?)") : null;
     b.exec("BEGIN");
     let n = 0;
-    for (const f of fs.existsSync(up) ? fs.readdirSync(up) : []) if (/^\d+$/.test(f)) { ins.run(Number(f), fs.readFileSync(path.join(up, f))); n++; }
-    b.prepare("INSERT INTO backup_info(key,value) VALUES('made_at',?),('env',?),('files',?)").run(nowIso(), ctx.appEnv, String(n));
+    if (media) for (const f of fs.existsSync(up) ? fs.readdirSync(up) : []) if (/^\d+$/.test(f)) { ins.run(Number(f), fs.readFileSync(path.join(up, f))); n++; }
+    b.prepare("INSERT INTO backup_info(key,value) VALUES('made_at',?),('env',?),('files',?),('media',?)").run(nowIso(), ctx.appEnv, String(n), media ? "1" : "0");
     b.exec("COMMIT");
   } finally { b.close(); }
   return file;
@@ -91,11 +92,13 @@ export function restoreFrom(ctx, buffer) {
 
 export function registerBackup(api, ctx) {
   const needAdmin = (sess) => { if (!can(sess, "settings.edit")) throw new HttpError(403, "forbidden", "You do not have permission for this"); };
-  // everything: data, settings, attendance, documents and photos
+  // everything: data, settings, attendance, documents and photos — or (?media=0) everything without the documents and photos
   api.get("/api/admin/backup", (req, res) => {
     needAdmin(req.sess);
-    const name = `nama-hr-${ctx.appEnv}-${ctx.today()}-full.db`;
-    const file = fullBackup(ctx, name);
+    const media = new URL(req.url, "http://x").searchParams.get("media") !== "0";
+    const name = `nama-hr-${ctx.appEnv}-${ctx.today()}-${media ? "full" : "full-nomedia"}.db`;
+    const file = fullBackup(ctx, name, { media });
+    audit(ctx.db, req.sess.user.id, "admin.backup", "settings", null, null, { media });
     const body = fs.readFileSync(file);
     fs.rmSync(file, { force: true });
     sendRaw(req, res, 200, body, "application/octet-stream", { "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "no-store" });

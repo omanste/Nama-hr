@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.61",
- "updated": "2026-12-15",
- "hash": "bf2745c0a84bcfae",
+ "version": "1.62",
+ "updated": "2026-12-16",
+ "hash": "520d8d17c816e981",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "المستخدمون: تصدير واستيراد Excel ورابط إعادة التعيين؛ نسخة بلا مستندات وصور",
+   "en": "Users: Excel export/import and reset link; backup without media"
+  },
   {
    "ar": "الإعدادات ← الحضور ← خلال اليوم: تحديث الموقع، دقائق قبل السبب، إيقاف التذكير",
    "en": "Settings › Attendance › During the day: Update location, minutes before the reason, the still-working pause"
@@ -31,10 +35,6 @@
   {
    "ar": "مواقع تسجيل الحضور الخاصة في ملف الموظف",
    "en": "Own check-in locations on a profile (HR / Admin)"
-  },
-  {
-   "ar": "القنوات بشعارات وعلامات اختيار",
-   "en": "Channels as icons with tick boxes"
   }
  ],
  "intro": [
@@ -1773,6 +1773,20 @@
         "ar": "يعرض كل حساب اسم ورقم ملف الموظف المرتبط به. تعرض المطابقة الحسابات المرتبطة بملف غادر أو بسجل ثانٍ للشخص نفسه، والحسابات بلا ملف أو بلا تطابق واضح، والحسابات التي يختلف اسم دخولها عن الرقم الوظيفي. «تطبيق» يأخذ نسخة احتياطية ثم يربط الحسابات الأولى بملفاتها الحالية فقط، ويُسجَّل كل تغيير.",
         "en": "Each account shows the name and number of the profile it is linked to. The check lists accounts on a profile that has left or on a second record of the same person, accounts with no profile or no clear match, and logins that differ from the staff number. “Apply” takes a backup, then only links the first group to their current profiles; every change is logged."
        }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«تصدير Excel» ينزّل كل الحسابات (بلا كلمات مرور). عدّل الملف ثم «استيراد من Excel»: تُعرض معاينة (جديد، تحديث، خطأ) قبل الحفظ؛ اسم مستخدم موجود يُحدَّث دوره وحالته وملفه، والجديد يُنشأ ويصله رابط ليختار كلمة مروره. لا يغيّر الاستيراد أي كلمة مرور، ولا يمكن إيقاف آخر مدير نظام.",
+        "en": "“Export to Excel” downloads every login (never a password). Edit the file, then “Import from Excel”: a preview (new, update, error) shows before anything is saved; a known username gets its role, active and profile updated, a new one is created and gets a link to choose its password. An import never changes a password, and the last admin can't be switched off."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "لكل حساب: «إعادة تعيين كلمة المرور» (كلمة مؤقتة تظهر لك) أو «رابط إعادة التعيين» (يصل الشخص على واتساب/البريد ليختار كلمة مروره بنفسه)، و«إيقاف» / «تفعيل». عمود «كلمة المرور» يبيّن: خاصة به، مؤقتة، أو لم يخترها بعد. ويستطيع كل موظف استعادة كلمة مروره بنفسه من «نسيت كلمة المرور؟».",
+        "en": "Per login: “Reset password” (a one-time password shown to you) or “Reset link” (the person gets it by WhatsApp/e-mail and chooses their own), and “Deactivate” / “Activate”. The “Password” column shows: own, one-time, or not chosen yet. Everyone can also reset their own password with “Forgot password?”."
+       }
       }
      ]
     },
@@ -1787,6 +1801,13 @@
        "text": {
         "ar": "نسخة كاملة لبيانات الموارد البشرية (ومعها الهيكل التنظيمي والضيافة) أو الإعدادات فقط. وعند الاستعادة تُعرض المعاينة قسماً قسماً قبل التنفيذ، ولا يتكرر شيء موجود.",
         "en": "A full backup of the HR data (the organization chart and hospitality included), or the settings only. Restoring shows a preview section by section first, and nothing already there is duplicated."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الإعدادات ← النسخ الاحتياطي: «تنزيل نسخة احتياطية كاملة» (البيانات والمستندات والصور) أو «تنزيل نسخة بلا مستندات وصور» (البيانات والإعدادات فقط، أصغر بكثير؛ استعادتها لا تمسّ المستندات الموجودة). وفي الجداول الخارجية (Backblaze B2 أو S3 أو SFTP أو Google Drive أو OneDrive) اختر «النسخة الكاملة بلا مستندات وصور» عند الحاجة.",
+        "en": "Settings › Backup: “Download full backup” (data, documents and photos) or “Download without media” (data and settings only, much smaller; restoring it leaves the documents already there). In the off-site schedules (Backblaze B2, S3, SFTP, Google Drive or OneDrive) choose “Full backup without media” when needed."
        }
       },
       {

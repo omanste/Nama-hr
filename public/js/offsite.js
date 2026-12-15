@@ -7,7 +7,7 @@ import { h, field, select, toast, errText, confirm, dateTime, num, dmy, showFiel
 
 const TYPES = ["b2", "s3", "sftp", "gdrive", "onedrive"];
 const ICON = { b2: "🔥", s3: "🪣", sftp: "🖥️", gdrive: "🟢", onedrive: "☁️" };
-const CONTENTS = ["full", "hr", "hr_photos", "both"];
+const CONTENTS = ["full", "full_nomedia", "hr", "hr_photos", "both"];
 const FREQS = ["daily", "weekly", "monthly"];
 const sizeText = (b) => (b == null ? "—" : b >= 1e9 ? `${num(Math.round(b / 1e8) / 10)} GB` : b >= 1e6 ? `${num(Math.round(b / 1e5) / 10)} MB` : `${num(Math.max(1, Math.round(b / 1e3)))} KB`);
 const secs = (a, b) => (a && b ? Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 1000)) : null);

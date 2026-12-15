@@ -1,6 +1,8 @@
 /* Feature modules register their API routes here. New phases (attendance, KPIs, payroll) add a line. */
 import { registerPersonalSites } from "./personal-sites.mjs";
 import { registerAuth } from "./auth.mjs";
+import { registerPwReset } from "./pwreset.mjs";
+import { registerUsersIo } from "./users-io.mjs";
 import { registerEmployees } from "./employees.mjs";
 import { registerFiles } from "./files.mjs";
 import { registerAdmin } from "./admin.mjs";
@@ -44,9 +46,11 @@ import { registerJobTitlesFile } from "./jobtitles-file.mjs";
 import { registerCompanies } from "./companies.mjs";
 export async function registerModules(api, ctx) {
   registerAuth(api, ctx);
+  registerPwReset(api, ctx);
   registerEmployees(api, ctx);
   registerFiles(api, ctx);
   registerAdmin(api, ctx);
+  registerUsersIo(api, ctx);
   registerNotifications(api, ctx);
   registerPush(api, ctx);
   registerRequestsLog(api, ctx); // before the requests: /api/requests/log etc. must not be read as /api/requests/:id

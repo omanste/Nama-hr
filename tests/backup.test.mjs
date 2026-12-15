@@ -43,3 +43,27 @@ test("a full backup from one portal restores into another: staff, settings, atte
   const users = (await again.get("/api/users")).data.items.map((u) => u.username);
   assert.ok(users.includes("nama-025") && !users.includes("prodadmin"));
 });
+
+test("a full backup without media: all the data, no documents; restoring it keeps this portal's documents", async () => {
+  const a = await boot({ FAKE_TODAY: "2026-10-28" }); servers.push(a);
+  const admin = await adminClient(a.base);
+  const s = await makePerson(a.base, admin, { emp_no: "NAMA-026", name_ar: "بلا وسائط", join_date: "2022-01-10" }, "staff");
+  const photo = Buffer.from("x".repeat(5000));
+  const f = await admin.upload(`/api/employees/${s.emp.id}/files?name=p.jpg&doc_type=other`, photo, "image/jpeg");
+  assert.equal(f.status, 201, JSON.stringify(f.data));
+  const get = async (q) => { const r = await fetch(`${a.base}/api/admin/backup${q}`, { headers: { cookie: admin.cookie } }); return { r, b: Buffer.from(await r.arrayBuffer()) }; };
+  const full = await get(""), light = await get("?media=0");
+  assert.equal(light.r.status, 200);
+  assert.match(light.r.headers.get("content-disposition"), /full-nomedia\.db/);
+  assert.ok(light.b.length < full.b.length, "smaller without the documents");
+  assert.ok(!light.b.includes(photo), "the document isn't in it");
+  // change a name, then restore the light backup on the same portal: the data comes back, the document stays
+  await admin.put(`/api/employees/${s.emp.id}`, { name_ar: "اسم آخر" });
+  const r = await fetch(`${a.base}/api/admin/restore`, { method: "POST", headers: { cookie: admin.cookie, "content-type": "application/octet-stream", "x-confirm": "RESTORE" }, body: light.b });
+  assert.equal(r.status, 200, await r.clone().text());
+  assert.equal((await r.json()).counts.uploads, undefined, "documents left as they are");
+  const again = await (await import("./helpers.mjs")).login(a.base, ADMIN.username, "NewAdmin#2026");
+  assert.equal((await again.get(`/api/employees/${s.emp.id}`)).data.employee.name_ar, "بلا وسائط");
+  const doc = await fetch(`${a.base}/api/files/${f.data.file.id}`, { headers: { cookie: again.cookie } });
+  assert.equal(doc.status, 200); assert.deepEqual(Buffer.from(await doc.arrayBuffer()), photo);
+});
