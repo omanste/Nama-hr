@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · 613a06c (Message channels as tick boxes)
+- EN: Settings › WhatsApp & E-mail uses tick boxes: each message WhatsApp and/or E-mail (at least one); each notification group Portal (always on) plus WhatsApp and/or E-mail. A stray "null" above the table is gone.
+- AR: أصبحت الإعدادات ← واتساب والبريد بعلامات اختيار: لكل رسالة واتساب و/أو البريد (واحدة على الأقل)؛ ولكل مجموعة إشعارات البوابة (دائماً) مع واتساب و/أو البريد. وأُزيلت كلمة «null» فوق الجدول.
+- Rule: the portal always keeps every notification; messages are any mix of WhatsApp and e-mail; stored as one word (both / whatsapp / email / portal).
+- HR 2.0 phase: NEW — not in plan (notifications / messaging settings).
+- Migrate: nothing new (`msg_channels`, `notice_channels` as before).
+
 ## 2026-12-15 · 35cac0a (Portal notifications by group)
 - EN: Admin chooses, for each group of portal notifications (check-in alerts, requests and approvals, attendance reminders, profile and documents, recruitment and onboarding, other), WhatsApp, E-mail, Both or Portal only. Each person can turn WhatsApp off for any group on the Notifications page. Flagged check-in alerts (outside work sites / unverified) go by message to the direct manager only; HR sees them in the portal.
 - AR: يختار مدير النظام لكل مجموعة من إشعارات البوابة (تنبيهات تسجيل الحضور، الطلبات والموافقات، تذكيرات الحضور، الملف والمستندات، التوظيف والتهيئة، أخرى) واتساب أو البريد أو كليهما أو البوابة فقط. ويستطيع كل شخص إيقاف الواتساب لأي مجموعة من صفحة الإشعارات. وتنبيهات التسجيل المعلَّم (خارج مواقع العمل أو غير موثق) تصل بالرسائل للمدير المباشر فقط، والموارد البشرية تراها في البوابة.
