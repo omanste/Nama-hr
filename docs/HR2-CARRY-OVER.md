@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · 9c6af12 (leave documents optional, sick certificate before approval)
+- EN: Any leave request can be sent without a document. Marriage, bereavement, paternity, maternity, Hajj, Umrah, exam and patient-care leave can be approved without one; the history then shows "Approved without a supporting document" and it can be attached later. Sick leave can be sent first with the medical certificate attached later, but it can't be approved until it is attached. In Approvals the "No document" badge is red for sick leave and grey for the others.
+- AR: يمكن إرسال أي طلب إجازة دون مستند. ويمكن الموافقة على إجازات الزواج والوفاة والأبوة والأمومة والحج والعمرة والامتحانات ومرافقة المريض دونه، ويُسجَّل في سجل الطلب «وافق دون مستند مؤيد» ويمكن إرفاقه لاحقاً. أما الإجازة المرضية فتُرسل وتُرفق الشهادة لاحقاً، ولا يُوافق عليها قبل إرفاقها. وفي «الموافقات» شارة «بدون مستند» حمراء للمرضية ورمادية للبقية.
+- Rule: leave type flags — `proof` = a document is asked for (optional); `proofRequired` = needed before approval (sick only, Art. 47). Approving a `proof` type without a file adds the request event `approved_no_doc`. Owner's decision 2026-12-15 (Art. 84 proof made optional) — compliance doc §8.
+- HR 2.0 phase: Leave & approvals.
+- Migrate: request_events rows with action `approved_no_doc`; the per-type proof / proofRequired flags.
+
 ## 2026-12-15 · 7fdcb54 (Own check-in locations in the profile)
 - EN: HR and Admin add check-in locations for one person in their profile (name, Google Maps link or coordinates, radius 30–2000 m, optional "until" date, note). A check-in there counts as inside for that person only, as well as at the company's work sites; the site's name shows on the day (ended ones too). The person and their managers see the list read-only; every change is in the activity log (old → new). HR can now read a Google Maps link (before: Admin only).
 - AR: تضيف الموارد البشرية ومسؤول النظام مواقع لتسجيل الحضور لموظف واحد من ملفه (الاسم، رابط خرائط Google أو الإحداثيات، نصف القطر 30–2000 م، تاريخ «حتى» اختياري، ملاحظة). يُحتسب التسجيل فيه داخل الموقع لهذا الموظف وحده إضافة إلى مواقع الشركة، ويظهر اسم الموقع في يومه. يراها الموظف ومديره دون تعديل، ويُسجَّل كل تعديل.
