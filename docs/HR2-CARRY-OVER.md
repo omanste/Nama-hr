@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · a17ab3d (Contract annexes numbered 1–3; template v5)
+- EN: The commission annex is named «Commissions and Incentives Annex» (no number); Article 7 and Annex 2 refer to it by name; the policies acknowledgement is Annex 3. A contract without commission goes Annex 1, 2, 3 with no reference to a missing annex. Template version 5 (uploaded by HR, approved by Admin; not in the repo).
+- AR: أصبح ملحق العمولة باسم «ملحق العمولات والحوافز» دون رقم، وتشير إليه المادة السابعة والملحق الثاني بالاسم، وصار إقرار استلام السياسات «الملحق الثالث»، فالعقد الخالي من العمولة ملاحقه 1 و2 و3 دون إشارة إلى ملحق غير موجود. الإصدار 5 من القالب.
+- Rule: optional sections are named, never numbered; numbered annexes stay continuous whatever is left out.
+- HR 2.0 phase: Recruitment & contracts (contract generation).
+- Migrate: template versions as they are; Settings label «سياسات الملحق 3» (policy versions unchanged).
+
 ## 2026-12-15 · 30c4421 (Contract: only the term that applies; template v4)
 - EN: The printed employment contract shows only the Article 4 option of its type (unlimited, or fixed term with end date and non-renewal notice); the "choose one option" note never prints. Template version 4 (uploaded by HR, approved by Admin, never in the repo) leaves out Annex 3 when there is no commission and states the non-Omani gratuity in Article 21 (Art. 61).
 - AR: يُظهر عقد العمل المطبوع خيار المادة الرابعة المنطبق على نوعه فقط (غير محدد المدة، أو محدد المدة مع تاريخ الانتهاء ومهلة عدم التجديد)، ولا تُطبع عبارة «اختر أحد الخيارين». والإصدار 4 من القالب يحذف الملحق الثالث عند عدم وجود عمولة، وينص في المادة 21 على مكافأة نهاية الخدمة لغير العماني (المادة 61).
