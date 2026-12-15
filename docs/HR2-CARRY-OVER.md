@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · d563873 (My notifications in My profile)
+- EN: Notification settings are in My profile › My notifications (under my devices): the pop-up on this device, and for each group the Portal / WhatsApp / E-mail icons side by side with tick boxes (name on hover). Portal is always on, WhatsApp is the person's own tick, e-mail is as management set it. Settings › WhatsApp & E-mail uses the same icons. The Notifications page links to it.
+- AR: إعدادات الإشعارات في «ملفي» ← «إشعاراتي» (تحت «أجهزتي»): التنبيه على هذا الجهاز، ولكل مجموعة شعارات البوابة وواتساب والبريد متجاورة بعلامات (الاسم عند مرور المؤشر). البوابة دائماً، وواتساب علامة الموظف، والبريد كما حددته الإدارة. والإعدادات ← واتساب والبريد بالشعارات نفسها. وصفحة الإشعارات فيها رابط إليها.
+- Rule: a person controls only their WhatsApp per group; e-mail per group is Admin's; every notification stays in the portal.
+- HR 2.0 phase: NEW — not in plan (notifications / profile).
+- Migrate: nothing new (`employees.wa_off`, `wa_off_groups`; settings `notice_channels`).
+
 ## 2026-12-15 · 613a06c (Message channels as tick boxes)
 - EN: Settings › WhatsApp & E-mail uses tick boxes: each message WhatsApp and/or E-mail (at least one); each notification group Portal (always on) plus WhatsApp and/or E-mail. A stray "null" above the table is gone.
 - AR: أصبحت الإعدادات ← واتساب والبريد بعلامات اختيار: لكل رسالة واتساب و/أو البريد (واحدة على الأقل)؛ ولكل مجموعة إشعارات البوابة (دائماً) مع واتساب و/أو البريد. وأُزيلت كلمة «null» فوق الجدول.
