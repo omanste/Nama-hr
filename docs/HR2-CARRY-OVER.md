@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-15 · 7fdcb54 (Own check-in locations in the profile)
+- EN: HR and Admin add check-in locations for one person in their profile (name, Google Maps link or coordinates, radius 30–2000 m, optional "until" date, note). A check-in there counts as inside for that person only, as well as at the company's work sites; the site's name shows on the day (ended ones too). The person and their managers see the list read-only; every change is in the activity log (old → new). HR can now read a Google Maps link (before: Admin only).
+- AR: تضيف الموارد البشرية ومسؤول النظام مواقع لتسجيل الحضور لموظف واحد من ملفه (الاسم، رابط خرائط Google أو الإحداثيات، نصف القطر 30–2000 م، تاريخ «حتى» اختياري، ملاحظة). يُحتسب التسجيل فيه داخل الموقع لهذا الموظف وحده إضافة إلى مواقع الشركة، ويظهر اسم الموقع في يومه. يراها الموظف ومديره دون تعديل، ويُسجَّل كل تعديل.
+- Rule: a person's check-in is compared with the company sites plus their own sites in force that day (no end date, or not past it); only HR / Admin change them; at most 10 per person.
+- HR 2.0 phase: Attendance & hours (check-in sites per person / assignment); NEW — not in plan as a profile item.
+- Migrate: employees.checkin_sites (JSON list: id p-…, name_ar, name_en, lat, lng, radius_m, until, note); att_checkins.site_id may hold a "p-…" id that refers to that list.
+
 ## 2026-12-15 · a17ab3d (Contract annexes numbered 1–3; template v5)
 - EN: The commission annex is named «Commissions and Incentives Annex» (no number); Article 7 and Annex 2 refer to it by name; the policies acknowledgement is Annex 3. A contract without commission goes Annex 1, 2, 3 with no reference to a missing annex. Template version 5 (uploaded by HR, approved by Admin; not in the repo).
 - AR: أصبح ملحق العمولة باسم «ملحق العمولات والحوافز» دون رقم، وتشير إليه المادة السابعة والملحق الثاني بالاسم، وصار إقرار استلام السياسات «الملحق الثالث»، فالعقد الخالي من العمولة ملاحقه 1 و2 و3 دون إشارة إلى ملحق غير موجود. الإصدار 5 من القالب.
