@@ -19,6 +19,7 @@ import { approvedDepartments } from "./perm.mjs";
 import { removeUpload } from "./files.mjs";
 import { faceidNeeded, peekVerified, takeVerified } from "./webauthn.mjs";
 import { verifyFor, flagsText } from "./verify.mjs";
+import { sitesFor, siteNames } from "./personal-sites.mjs";
 import { activeTrip, tripRulesOf } from "./trips.mjs";
 
 const bad = (field, message) => Object.assign(new HttpError(400, "invalid", message), { field });
@@ -288,7 +289,8 @@ export const withChecks = (c) => {
 
 export function registerCheckin(api, ctx) {
   const { db } = ctx;
-  const sitesNow = () => getSetting(db, "att_sites", []);
+  // the company's work sites and, for this person, their own check-in locations (from their profile)
+  const sitesNow = (emp) => sitesFor(db, emp, ctx.today());
   const today = (sess) => db.prepare("SELECT c.id, c.kind, c.at, c.site_id, c.outside, c.reason, c.approval, c.decision_note, c.verified, c.checks, c.flags, c.flag_status, c.flag_note FROM att_checkins c WHERE c.employee_id=? AND substr(c.at,1,10)=? ORDER BY c.at, c.id")
     .all(sess.employee.id, ctx.today()).map(withChecks);
 
@@ -298,7 +300,7 @@ export function registerCheckin(api, ctx) {
     const may = canCheckIn(db, sess.employee, ctx.today());
     if (!may.ok) return send(req, res, 200, { enabled: false, why: may.why });
     const items = today(sess);
-    const sites = sitesNow();
+    const sites = sitesNow(sess.employee);
     const emp = sess.employee, day = ctx.today(), now = clockMin(ctx.clock()), shift = dayShift(db, emp, day);
     const next = items.length && items[items.length - 1].kind === "in" ? "out" : "in";
     const open = openExtra(db, emp.id, day);
@@ -359,9 +361,9 @@ export function registerCheckin(api, ctx) {
     send(req, res, 200, { date, shift: sh.no, start: pad2(sh.start), end: pad2(sh.end), break_min: sh.brk || 0, flex: sh.flex ? { from: pad2(sh.flex.from), to: pad2(sh.flex.to) } : null, ramadan: !!sh.ramadan });
   });
 
-  // Settings › Work sites: a Google Maps link (or "lat, lng") → the coordinates (Admin)
+  // Settings › Work sites and a person's own check-in locations: a Google Maps link (or "lat, lng") → the coordinates (Admin, HR)
   api.post("/api/settings/map-link", async (req, res) => {
-    if (req.sess.user.role !== "admin") throw new HttpError(403, "forbidden", "You do not have permission for this");
+    if (!["admin", "hr"].includes(req.sess.user.role)) throw new HttpError(403, "forbidden", "You do not have permission for this");
     const b = await readJson(req);
     let c = null;
     try { c = await resolveMapLink(String(b.link || "").slice(0, 2000), ctx.fetchImpl || fetch); } catch { c = null; }
@@ -397,7 +399,7 @@ export function registerCheckin(api, ctx) {
     const hasLoc = V.location && !!q.get("lat") && !!q.get("lng") && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
     if (V.location && !hasLoc) throw Object.assign(new HttpError(400, "location_required", "Your location is needed — allow location for this site and try again"), { field: "location" });
     if (!hasLoc) { lat = null; lng = null; }
-    const where = hasLoc ? siteOf(sitesNow(), { lat, lng }) : { inside: null, nearest: null, distance: null };
+    const where = hasLoc ? siteOf(sitesNow(emp), { lat, lng }) : { inside: null, nearest: null, distance: null };
     const reason = String(q.get("reason") || "").trim().slice(0, 300);
     // on an approved business trip: a check-in from there is accepted by itself (Settings), kept with its location
     const trip = activeTrip(db, emp.id, ctx.today()), onTrip = !!(trip && tripRulesOf(db, trip).auto_accept);
@@ -490,7 +492,7 @@ export function registerCheckin(api, ctx) {
     // no location (switched off for this person, or the phone couldn't give one): nothing to compare with the sites
     const hasLoc = verifyFor(db, emp).location && !!q.get("lat") && !!q.get("lng") && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
     if (verifyFor(db, emp).location && !hasLoc) throw Object.assign(new HttpError(400, "location_required", "Your location is needed — allow location for this site and try again"), { field: "location" });
-    const where = hasLoc ? siteOf(sitesNow(), { lat, lng }) : { inside: true, nearest: null, distance: null };
+    const where = hasLoc ? siteOf(sitesNow(emp), { lat, lng }) : { inside: true, nearest: null, distance: null };
     const today = ctx.today(), now = clockMin(ctx.clock()), shift = dayShift(db, emp, today);
     const after = kind === "out" && workingDay(db, emp, today) && now > shift.end + AFTER_HOURS_MIN;
     const open = after ? openExtra(db, emp.id, today) : null;
@@ -512,7 +514,7 @@ export function registerCheckin(api, ctx) {
     const b = await readJson(req), p = { lat: Number(b.lat), lng: Number(b.lng) }, acc = Number(b.acc) || 0;
     if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) throw new HttpError(400, "invalid", "No location");
     const items = today(sess), last = items[items.length - 1];
-    const sites = sitesNow(), day = ctx.today();
+    const sites = sitesNow(emp), day = ctx.today();
     const outside = sites.length && !sites.some((x) => metres(p, { lat: Number(x.lat), lng: Number(x.lng) }) <= (Number(x.radius_m) || 150) + Math.min(acc, 100));
     let notified = false;
     if (attReminders(db).site.on && verifyFor(db, emp).location && last && last.kind === "in" && outside && once(db, emp.id, day, "site")) {
@@ -565,7 +567,8 @@ export function registerCheckin(api, ctx) {
     const list = db.prepare(`SELECT c.*, e.emp_no, e.name_ar, e.name_en, d.name_ar dept_ar, d.name_en dept_en FROM att_checkins c
       JOIN employees e ON e.id=c.employee_id LEFT JOIN departments d ON d.id=e.department_id
       WHERE ${where.join(" AND ")} ORDER BY c.at, c.id`).all(...args);
-    const sites = sitesNow(), siteName = (id) => sites.find((x) => x.id === id) || null;
+    const sites = siteNames(db, [...new Map(list.map((c) => [c.employee_id, c])).keys()].map((id) => db.prepare("SELECT id, checkin_sites FROM employees WHERE id=?").get(id))),
+      siteName = (id) => sites.get(id) || null;
     const one = (c) => c && { id: c.id, time: c.at.slice(11, 16), site: c.site_id ? { name_ar: (siteName(c.site_id) || {}).name_ar || null, name_en: (siteName(c.site_id) || {}).name_en || null } : null,
       outside: !!c.outside, reason: c.reason || null, approval: c.approval || null, decision_note: c.decision_note || null,
       photo_file_id: c.photo_file_id || null, lat: c.lat, lng: c.lng, accuracy: c.accuracy_m, verified: !!c.verified,

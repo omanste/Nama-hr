@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.34",
+ "version": "1.35",
  "updated": "2026-12-15",
- "hash": "2addb8f17577a5e3",
+ "hash": "5771bada9b1723df",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "مواقع تسجيل حضور خاصة تضيفها الموارد البشرية",
+   "en": "Own check-in locations added by HR"
+  },
   {
    "ar": "إعدادات الإشعارات انتقلت إلى «ملفي» بالشعارات",
    "en": "Notification settings moved to My profile, with icons"
@@ -31,10 +35,6 @@
   {
    "ar": "وثائق الشركات: قراءة الملف لتعبئة النموذج",
    "en": "Company documents: the file is read to fill the form"
-  },
-  {
-   "ar": "طلب رحلة العمل وتفضيل التعويض",
-   "en": "Business trip request and compensation preference"
   }
  ],
  "intro": [],
@@ -809,6 +809,14 @@
        "text": {
         "ar": "🔐 أول مرة: اضغط «تسجيل هذا الجهاز» ليتعرّف الهاتف عليك بوجهك أو بصمتك؛ لا تُحفظ صورة وجهك ولا بصمتك في البوابة. هاتف جديد؟ سجّله عند تسجيل الحضور أو من «ملفي» ← «أجهزتي». في الآيفون: الإعدادات ← اسمك ← iCloud ← كلمات السر ← «مزامنة هذا الآيفون»، والإعدادات ← عام ← التعبئة التلقائية وكلمات السر ← «كلمات السر» مفعّلة — وإلا لا يستطيع الآيفون حفظ المفتاح. هاتف لا يدعم ذلك؟ تواصل مع الموارد البشرية.",
         "en": "🔐 The first time: press “Register this phone” so the phone knows you by your face or fingerprint; your face or fingerprint is never stored in the portal. New phone? Register it at check-in or in “My profile” › “My phones”. iPhone: Settings › your name › iCloud › Passwords › “Sync this iPhone” on, and Settings › General › AutoFill & Passwords › “Passwords” on — otherwise the iPhone can't save the key. A phone without it? Contact HR."
+       },
+       "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "📍 تعمل في موقع مشروع أو من المنزل باتفاق؟ تضيف الموارد البشرية هذا الموقع في ملفك، فيُحتسب تسجيلك فيه داخل الموقع. تراه في «ملفي» ← «مواقع تسجيل الحضور الخاصة».",
+        "en": "📍 Working at a project site, or from home by agreement? HR adds that place to your profile, and your check-ins there count as inside. You see it in My profile › Own check-in locations."
        },
        "small": true
       }

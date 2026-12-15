@@ -159,12 +159,13 @@ test("a rejected check-in outside the sites doesn't count", async () => {
   assert.equal(day.in, null); assert.equal(day.checkins[0].approval, "rejected"); assert.equal(day.checkins[0].decision_note, "ليس في مهمة");
 });
 
-test("Settings: a Google Maps link (or coordinates) gives the site's location — Admin only, Google hosts only", async () => {
+test("Settings: a Google Maps link (or coordinates) gives the site's location — Admin and HR only, Google hosts only", async () => {
   t.app.ctx.fetchImpl = async (u) => ({ headers: { get: (k) => (k === "location" ? "https://www.google.com/maps/place/HQ/@23.58,58.38,17z/data=!3d23.5881!4d58.3829" : null) }, text: async () => "" });
   assert.deepEqual((await admin.post("/api/settings/map-link", { link: "https://maps.app.goo.gl/madeup123" })).data, { lat: 23.5881, lng: 58.3829 });
   assert.deepEqual((await admin.post("/api/settings/map-link", { link: "23.5, 58.4" })).data, { lat: 23.5, lng: 58.4 });
   assert.equal((await admin.post("/api/settings/map-link", { link: "https://example.com/x" })).status, 400);
-  assert.equal((await hr.c.post("/api/settings/map-link", { link: "23.5, 58.4" })).status, 403);
+  assert.deepEqual((await hr.c.post("/api/settings/map-link", { link: "23.5, 58.4" })).data, { lat: 23.5, lng: 58.4 }, "HR too (a person's own locations)");
+  assert.equal((await s.c.post("/api/settings/map-link", { link: "23.5, 58.4" })).status, 403);
 });
 
 test("the monthly sheet: online check-ins are the day's punches (in within the grace, out early), with site, photo and map", async () => {
@@ -440,3 +441,40 @@ test("Admin sets the reminders in Settings (on / off, every, how many; leaving s
   t.app.ctx.fakeToday = "2026-11-02"; t.app.ctx.fakeClock = "23:30";
 });
 
+
+test("own check-in locations: HR adds a place for one person; a check-in there is inside for them only; logged; ended ones stop counting", async () => {
+  t.app.ctx.fakeClock = "09:00";
+  const p = await makePerson(t.base, admin, { emp_no: "S9", name_ar: "موظف مشروع", join_date: "2022-01-01", department_id: dept.id }, "staff");
+  const q = await makePerson(t.base, admin, { emp_no: "S10", name_ar: "زميل آخر", join_date: "2022-01-01", department_id: dept.id }, "staff");
+  const url = `/api/employees/${p.emp.id}/checkin-sites`, site = { name_ar: "موقع المشروع", name_en: "Project site", ...FAR, radius_m: 200 };
+  assert.equal((await p.c.put(url, { sites: [site] })).status, 403, "not the person");
+  assert.equal((await mgr.c.put(url, { sites: [site] })).status, 403, "not the manager");
+  assert.equal((await hr.c.put(url, { sites: [{ ...site, radius_m: 5 }] })).status, 400);
+  assert.equal((await hr.c.put(url, { sites: [{ ...site, until: "2026-11-01" }] })).status, 400, "an end date already past");
+  const r = await hr.c.put(url, { sites: [site] });
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.sites.length, 1); assert.match(r.data.sites[0].id, /^p-/);
+  assert.equal((await mgr.c.get(url)).data.sites[0].name_en, "Project site", "the manager sees it");
+  assert.equal((await p.c.get(url)).data.can_edit, false, "the person sees it, read-only");
+  assert.equal((await q.c.get(url)).status, 404, "a colleague doesn't");
+  const audit = t.db.prepare("SELECT before, after FROM audit_log WHERE action='employee.checkin_sites' AND entity_id=?").get(String(p.emp.id));
+  assert.ok(audit && JSON.parse(audit.after).checkin_sites[0].name_en === "Project site");
+  // a check-in there: inside, at that place; a colleague at the same spot is outside
+  for (const x of [p, q]) assert.equal((await x.c.post("/api/attendance/checkin/consent", {})).status, 200);
+  const chk = (await p.c.get(`/api/attendance/checkin/check?kind=in&lat=${FAR.lat}&lng=${FAR.lng}`)).data;
+  assert.equal(chk.inside, true, JSON.stringify(chk)); assert.equal(chk.site.name_en, "Project site");
+  const mine = await ci(p, "in", FAR);
+  assert.equal(mine.status, 201, JSON.stringify(mine.data)); assert.equal(mine.data.checkin.site.name_en, "Project site");
+  assert.ok(!t.db.prepare("SELECT outside FROM att_checkins WHERE id=?").get(mine.data.checkin.id).outside, "inside");
+  assert.equal(t.db.prepare("SELECT site_id FROM att_checkins WHERE id=?").get(mine.data.checkin.id).site_id, r.data.sites[0].id);
+  const theirs = await ci(q, "in", FAR, "&reason=x");
+  assert.ok(t.db.prepare("SELECT outside FROM att_checkins WHERE id=?").get(theirs.data.checkin.id).outside, "outside for everyone else");
+  // the place's name shows on the day (also once the place has ended)
+  t.app.ctx.fakeClock = "23:30";
+  const day = (await hr.c.get(`/api/attendance/employee/${p.emp.id}?month=2026-11`)).data.days.find((x) => x.date === "2026-11-02");
+  assert.ok(JSON.stringify(day).includes("Project site"), JSON.stringify(day).slice(0, 400));
+  // an ended place no longer counts (today 2026-11-02; ended yesterday is kept, read back as ended)
+  t.db.prepare("UPDATE employees SET checkin_sites=? WHERE id=?").run(JSON.stringify([{ ...r.data.sites[0], until: "2026-11-01" }]), p.emp.id);
+  assert.equal((await p.c.get(url)).data.sites[0].expired, true);
+  t.app.ctx.fakeClock = "17:00";
+  assert.equal((await p.c.get(`/api/attendance/checkin/check?kind=out&lat=${FAR.lat}&lng=${FAR.lng}`)).data.inside, false);
+});

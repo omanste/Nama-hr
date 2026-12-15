@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.56",
+ "version": "1.57",
  "updated": "2026-12-15",
- "hash": "ac883e8790d15d33",
+ "hash": "7bb555bf0c4ed3d9",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "مواقع تسجيل الحضور الخاصة في ملف الموظف",
+   "en": "Own check-in locations on a profile (HR / Admin)"
+  },
   {
    "ar": "القنوات بشعارات وعلامات اختيار",
    "en": "Channels as icons with tick boxes"
@@ -31,10 +35,6 @@
   {
    "ar": "ورديات بساعة راحة، لا «بلا تعويض»، صرف الإجازة البديلة غير المستخدمة، الأحداث وإنهاء الخدمة المحمي (قانون العمل)",
    "en": "Shifts with a 1-hour break, no \"no compensation\", unused replacement leave paid, juveniles and protected termination (Labour Law)"
-  },
-  {
-   "ar": "قانون العمل: أجر يوم الراحة، سقف 12 ساعة، شروط العقد، ساعة الرضاعة",
-   "en": "Labour Law: rest-day pay, 12-hour day, contract terms, nursing hour"
   }
  ],
  "intro": [
@@ -1380,6 +1380,13 @@
          "Settings › Attendance › Check-in verification",
          "Per person: Default / On / Off"
         ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "📍 «مواقع تسجيل الحضور الخاصة» في ملف الموظف: تضيف الموارد البشرية أو مسؤول النظام موقعاً لهذا الموظف وحده — موقع مشروع، أو مكتب عميل، أو المنزل عند العمل عن بُعد المتفق عليه. الصق رابط خرائط Google أو اكتب الإحداثيات، واختر نصف القطر (30–2000 متر)، وتاريخ «حتى» إن كان مؤقتاً. يُحتسب التسجيل فيه داخل الموقع لهذا الموظف فقط، إضافة إلى مواقع عمل الشركة، ويُسجَّل كل تعديل. يراه الموظف ومديره دون تعديل.",
+        "en": "📍 “Own check-in locations” on a profile: HR or the system admin adds a place for this person only — a project site, a client's office, or home for agreed remote work. Paste the Google Maps link or type the coordinates, choose the radius (30–2000 m), and an “Until” date if it is temporary. A check-in there counts as inside for this person only, as well as at the company's work sites, and every change is logged. The person and their manager see it, read-only."
        }
       },
       {

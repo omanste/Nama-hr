@@ -520,6 +520,8 @@ const MIGRATIONS = [
     const on = get("overtime_rate_night"); if (typeof on === "number" && on < 1.5) put("overtime_rate_night", 1.5);
   },  // WhatsApp for my notifications, by group: the groups a person turned WhatsApp off for (JSON list; wa_off = all off)
   (db) => db.exec("ALTER TABLE employees ADD COLUMN wa_off_groups TEXT;"),
+  // a person's own check-in locations, added by HR or Admin in the profile (JSON list; see personal-sites.mjs)
+  (db) => db.exec("ALTER TABLE employees ADD COLUMN checkin_sites TEXT;"),
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

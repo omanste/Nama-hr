@@ -1,6 +1,7 @@
 import { keepQuery } from "../nav.js";
 import { api } from "../api.js";
 import { myNotificationsCard } from "../my-notifications.js";
+import { checkinSitesCard } from "../checkin-sites.js";
 import { relations, relationInput, relationText } from "../relation.js";
 import { phoneText } from "../phone.js";
 let REL = []; // the relationship list (loaded with the page), to show a saved one in the reader's language
@@ -224,6 +225,7 @@ export async function render(el, params, { me, can, opts, query }) {
     // a new employee added through "New employee": the activation link (send / resend) and where they stand
     can.edit() && !own ? obSlot(e, query) : null,
     attendanceCard(e),
+    checkinSitesCard(e), // the person's own check-in locations (HR / Admin add them; the person and managers see them)
 
     // my own leave, permissions and requests live on the home page; HR still sees them on a colleague's profile
     opts.me ? null : leaveSections(p, { own }),

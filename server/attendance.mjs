@@ -4,6 +4,7 @@
  * then counted from the shift start), leaving early,
  * a missing punch (a correction request, never an automatic deduction), absence, leave, external tasks.
  * Nothing here applies a penalty: the sheet and reports inform people, HR and managers. */
+import { siteNames } from "./personal-sites.mjs";
 import { tx, nowIso, getSetting, setSetting } from "./db.mjs";
 import { send, sendRaw, readJson, HttpError } from "./http.mjs";
 import { can, approvedDepartments } from "./perm.mjs";
@@ -160,7 +161,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
   // (an untagged older check-in counts nowhere: it is on HR's list to sort out)
   const online = db.prepare("SELECT * FROM att_checkins WHERE employee_id=? AND source='online' AND at>=? AND at<? ORDER BY at, id").all(emp.id, from, addDays(to, 1));
   const firstOnline = (db.prepare("SELECT min(substr(at,1,10)) d FROM att_checkins WHERE employee_id=? AND source='online'").get(emp.id) || {}).d || null;
-  const sites = new Map(getSetting(db, "att_sites", []).map((s) => [s.id, s]));
+  const sites = siteNames(db, [emp]);
   const byDay = new Map(), waiting = new Set(), labelled = new Map(), rejected = new Map(), seq = new Map();
   for (const c of online) {
     const k = c.at.slice(0, 10);

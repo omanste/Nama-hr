@@ -1,4 +1,5 @@
 /* Feature modules register their API routes here. New phases (attendance, KPIs, payroll) add a line. */
+import { registerPersonalSites } from "./personal-sites.mjs";
 import { registerAuth } from "./auth.mjs";
 import { registerEmployees } from "./employees.mjs";
 import { registerFiles } from "./files.mjs";
@@ -60,6 +61,7 @@ export async function registerModules(api, ctx) {
   registerCalendar(api, ctx);
   registerAttendance(api, ctx);
   registerCheckin(api, ctx);
+  registerPersonalSites(api, ctx);
   registerOvertime(api, ctx);
   registerOrgChart(api, ctx);
   registerPantry(api, ctx);
