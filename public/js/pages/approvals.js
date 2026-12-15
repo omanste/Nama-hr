@@ -96,11 +96,6 @@ function rowAmount(x) {
   if (x.src === "comp") return x.r.type === "overtime" ? amountText(x.r) : t("comp_trip_basis", { n: (x.r.rest_days || []).length });
   return amountText(x.r);
 }
-function rowReason(x) {
-  if (x.src === "ci") return x.cs.map((c) => c.reason).filter(Boolean).join(" · ");
-  if (x.src === "comp") return `${t("pref_box")}: ${prefText(x.r.pref)}`;
-  return x.r.reason || "";
-}
 
 /** The details under a row (opened by clicking it). */
 function rowDetails(x, me, days) {
@@ -317,10 +312,10 @@ export async function render(el, _p, { me, query }) {
       h("div", { class: "apv-main", tabindex: 0, "aria-expanded": String(isOpen), onclick: toggle, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } } },
         tick,
         h("div", { class: "apv-who" }, avatar({ ...x.emp, photo_file_id: x.emp.emp_photo || x.emp.photo_file_id }, 32),
-          h("div", { class: "grow" }, h("div", { class: "title" }, nm(x.emp)), h("div", { class: "meta" }, x.emp.emp_no || ""))),
-        h("div", { class: "apv-type" }, h("span", { class: `badge apv-t apv-t-${x.src}` }, typeLabel(x.type)), ...tags.filter(Boolean)),
-        h("div", { class: "apv-when" }, h("div", null, rowWhen(x)), h("div", { class: "meta" }, rowAmount(x))),
-        h("div", { class: "apv-reason", dir: "auto" }, rowReason(x)),
+          h("div", { class: "grow" },
+            h("div", { class: "apv-type" }, h("span", { class: `badge apv-t apv-t-${x.src}` }, typeLabel(x.type)), ...tags.filter(Boolean)),
+            h("div", { class: "title" }, nm(x.emp)), h("div", { class: "meta" }, x.emp.emp_no || ""))),
+        h("div", { class: "apv-when" }, ...String(rowWhen(x) || "").split(" · ").map((p) => h("div", { class: "apv-nw" }, p)), h("div", { class: "meta" }, rowAmount(x))),
         h("div", { class: "apv-st" }, h("span", { class: `badge ${STATUS_BADGE[x.status] || "b-muted"}` }, t("apv_st_" + x.status)), h("div", { class: `meta${x.pending && age > LATE_DAYS ? " apv-late" : ""}` }, statusText)),
         rowActions(x),
         h("span", { class: "apv-chev", "aria-hidden": "true" }, "▾")),

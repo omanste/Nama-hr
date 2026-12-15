@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-16 · (approvals row layout)
+- EN: Approvals rows: the type badge sits above the full employee name; date and time on separate lines; the reason moved out of the row into the opened details.
+- AR: صفوف الموافقات: نوع الطلب فوق اسم الموظف كاملاً، والتاريخ والوقت في سطرين، والسبب انتقل من الصف إلى التفاصيل عند فتحه.
+- Rule: An approver sees who, what type, when and the status at a glance; the reason is read by opening the row.
+- HR 2.0 phase: 3 (calendar, leave & permissions) — approvals screen
+- Migrate: none
+
 ## 2026-12-16 · (revert) sign-in back to the dev shared password
 - EN: On dev, sign-in is back to how it was: the shared password 2026 opens any staff account from the list every time, with no forced change; own passwords, "Forgot password" and the reset link (WhatsApp with the general template, e-mail), the users Excel import/export and the backup without media were taken off dev. All of it is kept on the branch feature/password-reset (tag backup/dev-before-login-revert-2026-12-16) to be tried later.
 - AR: في النسخة التجريبية عاد الدخول كما كان: كلمة المرور المشتركة 2026 تفتح أي حساب موظف من القائمة في كل مرة دون تغيير إجباري؛ ورُفعت كلمات المرور الخاصة و«نسيت كلمة المرور» ورابط إعادة التعيين، واستيراد وتصدير المستخدمين بملف Excel، والنسخة بلا مستندات وصور. كل ذلك محفوظ في الفرع feature/password-reset ليُجرّب لاحقاً.

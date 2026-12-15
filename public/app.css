@@ -1546,28 +1546,26 @@ dialog.dialog.tl-dialog{max-width:min(520px,calc(100vw - 24px))} .tl-dialog .ci-
 .apv-row{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);min-width:0}
 .apv-row.late{border-inline-start:3px solid var(--warn)}
 .apv-row.open{border-color:var(--brand)}
-.apv-main{display:grid;grid-template-columns:22px minmax(150px,1.3fr) minmax(110px,1fr) minmax(120px,1fr) minmax(0,1.6fr) minmax(110px,.9fr) auto 14px;gap:12px;align-items:center;padding:10px 12px;cursor:pointer;min-width:0}
+.apv-main{display:grid;grid-template-columns:22px minmax(220px,2fr) minmax(130px,1fr) minmax(120px,1fr) auto 14px;gap:12px;align-items:center;padding:10px 12px;cursor:pointer;min-width:0}
 .apv-main:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;border-radius:var(--radius)}
 .apv-main > *{min-width:0}
-.apv-who{display:flex;gap:8px;align-items:center}
-.apv-who .title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apv-who{display:flex;gap:10px;align-items:center}
+.apv-who .title{font-weight:600;overflow-wrap:anywhere;line-height:1.35}
 .apv-main .meta{color:var(--muted);font-size:12px}
-.apv-type{display:flex;flex-wrap:wrap;gap:4px}
+.apv-type{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
 .apv-type .badge{white-space:normal}
 .apv-t{background:var(--surface-2);color:var(--fg)} .apv-t-comp{background:var(--gold-soft,var(--surface-2))} .apv-t-ci{background:var(--warn-soft);color:var(--warn)}
 .apv-when{font-size:13px}
-.apv-reason{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apv-nw{white-space:nowrap}
 .apv-st{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
 .apv-late{color:var(--warn)!important;font-weight:600}
 .apv-actions{display:flex;gap:6px;flex-wrap:nowrap;justify-content:flex-end}
 .apv-chev{color:var(--muted);transition:transform .15s}
 .apv-row.open .apv-chev{transform:rotate(180deg)}
-.apv-row.open .apv-reason{white-space:normal}
 .apv-details{padding:12px 14px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .apv-details .ci-entry{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
 @media (max-width:1100px){
-  .apv-main{grid-template-columns:22px minmax(140px,1.2fr) minmax(110px,1fr) minmax(110px,1fr) minmax(100px,.9fr) auto 14px}
-  .apv-reason{display:none}
+  .apv-main{grid-template-columns:22px minmax(180px,1.6fr) minmax(120px,1fr) minmax(110px,.9fr) auto 14px}
 }
 @media (max-width:760px){
   .apv-kpis{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:10px}
@@ -1579,9 +1577,9 @@ dialog.dialog.tl-dialog{max-width:min(520px,calc(100vw - 24px))} .tl-dialog .ci-
   .apv-bar > .apv-f[hidden]{display:none!important}
   .apv-bulk .small-note{display:none}
   .apv-f{flex:1 1 140px} .apv-f select,.apv-f input{min-width:0;width:100%}
-  .apv-main{grid-template-columns:22px minmax(0,1fr) auto;grid-template-areas:"tick who st" "tick type type" "tick when when" "act act act";gap:6px 10px;padding:10px}
+  .apv-main{grid-template-columns:22px minmax(0,1fr) auto;grid-template-areas:"tick who st" "tick when when" "act act act";gap:6px 10px;padding:10px}
   .apv-main > :first-child{grid-area:tick;align-self:start;margin-top:8px}
-  .apv-who{grid-area:who} .apv-type{grid-area:type} .apv-when{grid-area:when;display:flex;gap:8px;flex-wrap:wrap}
+  .apv-who{grid-area:who;align-items:flex-start} .apv-when{grid-area:when;display:flex;gap:8px;flex-wrap:wrap}
   .apv-st{grid-area:st;align-items:flex-end} .apv-actions{grid-area:act;justify-content:flex-start;flex-wrap:wrap}
   .apv-actions:empty{display:none}
   .apv-chev{display:none}

@@ -60,6 +60,9 @@ try {
   await m.click("[data-kpi=waiting]");
 
   // a row opens to its details
+  // the type sits above the name; the reason is not in the closed row, only in its details
+  assert.equal(await m.locator(`.apv-row[data-row=r${r1.id}] .apv-who .apv-type`).count(), 1);
+  assert.doesNotMatch(await m.textContent(`.apv-row[data-row=r${r1.id}] .apv-main`), /صلالة/);
   await m.click(`.apv-row[data-row=r${r1.id}] .apv-main`);
   await m.waitForSelector(`.apv-row[data-row=r${r1.id}] .apv-details`);
   assert.match(await m.textContent(`.apv-row[data-row=r${r1.id}] .apv-details`), /صلالة/);

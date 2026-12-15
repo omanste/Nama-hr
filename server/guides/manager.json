@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.29",
+ "version": "1.30",
  "updated": "2026-12-16",
- "hash": "e55990cc9c8e3c08",
+ "hash": "eadddf361b24a322",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "صفوف الموافقات: النوع فوق الاسم والسبب في التفاصيل",
+   "en": "Approvals rows: type above the name, reason in the details"
+  },
   {
    "ar": "الموافقات كقائمة: صفوف وإحصائيات وفلاتر وتبويب تم البت والموافقة الجماعية",
    "en": "Approvals as a list: rows, statistics, filters, decided tab, approve several"
@@ -31,10 +35,6 @@
   {
    "ar": "تنبيهات الحضور: أزل علامة واتساب في «إشعاراتي»",
    "en": "Check-in alerts: untick WhatsApp in My notifications"
-  },
-  {
-   "ar": "تنبيهات التسجيل المعلَّم: لك بالرسائل وللموارد البشرية في البوابة",
-   "en": "Flagged check-in alerts: to you by message, HR in the portal"
   }
  ],
  "intro": [
@@ -125,8 +125,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تبويب «الموافقات» في الشريط السفلي (أو القائمة على الكمبيوتر) وعليه عدد الطلبات المنتظرة. كل طلب في صف واحد: الموظف، النوع، التاريخ والمدة، السبب، والحالة ومنذ متى ينتظر. اضغط الصف لفتح التفاصيل (الرصيد، المستندات، رصيد الاستئذان الشهري).",
-        "en": "The “Approvals” tab on the bottom bar (or the menu on a computer) shows how many requests are waiting. Each request is one row: the person, type, dates and length, reason, and its status and how long it has waited. Click the row for the details (balance, documents, the monthly permission allowance)."
+        "ar": "تبويب «الموافقات» في الشريط السفلي (أو القائمة على الكمبيوتر) وعليه عدد الطلبات المنتظرة. كل طلب في صف واحد: نوع الطلب فوق اسم الموظف كاملاً، ثم التاريخ والوقت والمدة، والحالة ومنذ متى ينتظر. اضغط الصف لفتح التفاصيل (السبب، الرصيد، المستندات، رصيد الاستئذان الشهري).",
+        "en": "The “Approvals” tab on the bottom bar (or the menu on a computer) shows how many requests are waiting. Each request is one row: the request type above the person’s full name, then the date, time and length, and its status and how long it has waited. Click the row for the details (reason, balance, documents, the monthly permission allowance)."
        }
       },
       {
