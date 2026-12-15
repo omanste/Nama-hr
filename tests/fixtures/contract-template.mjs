@@ -20,6 +20,8 @@ export function makeTemplate({ extra = "" } = {}) {
     p(run(`الطرف الثاني: ${ar("employee_name_ar")} الجنسية ${ar("nationality_ar")} تاريخ الميلاد ${ar("birth_date")}`)), p(run("Second party: {{employee_name_en}}, nationality {{nationality_en}}, born {{birth_date}}")),
     p(run(`المسمى الوظيفي: ${ar("job_title_ar")} — Job title: {{job_title_en}}`)),
     p(run(`المهام: ${ar("job_duties")}`)), p(run("Duties: {{job_duties}}")),
+    table(row("{{template_note}}يحدد نوع العقد باختيار أحد الخيارين · Choose one option"), row("{{only_unlimited}}عقد غير محدد المدة · Contract of unlimited duration"),
+      row("{{only_fixed}}عقد محدد المدة ينتهي في · Fixed-term contract ending on: {{end_date}}"), row("{{only_non_omani}}مكافأة نهاية الخدمة لغير العماني · Non-Omani end-of-service gratuity")),
     p(run(`تاريخ المباشرة: ${ar("start_date")} — Start date: {{start_date}}`)), p(run(`فترة التجربة: ${ar("probation_ar")} — Probation: {{probation_en}}`)),
     p(run(`الأجر الأساسي {{basic_salary}} والإجمالي {{total_fixed_salary}} ريال عماني (${ar("total_in_words_ar")}) — {{total_in_words_en}}`)),
     p(run(`المزايا: ${ar("benefits_ar")} — Benefits: {{benefits_en}}`)),

@@ -16,6 +16,10 @@ Company details and signatories are **not** in the template: they are `{{fields}
 - `{{commission_annex_start}}` … `{{commission_annex_end}}`: everything between them is left out when the contract
   has no commission (both markers must be in body paragraphs).
 - The MoL work-permit and work-licence rows are left out for Omani employees.
+- Rows for one kind of contract only: put a marker anywhere in the row (or, outside a table, the paragraph). The row is
+  removed when it doesn't apply, and the marker prints as nothing when it does:
+  `{{only_fixed}}` (the fixed-term option and the non-renewal notice in Article 4), `{{only_unlimited}}` (the unlimited
+  option), `{{only_non_omani}}`, and `{{template_note}}` (a note for whoever edits the template, never printed).
 - Images: `sig_*` (signatures), `company_stamp`, `company_logo`, `qr_nama`, `qr_mol`. The stamp goes only on the final
   contract, after the last company signature, in the signature block and on `sig_company` in the first N annexes
   (Settings › Recruitment, default 3). A draft shows «DRAFT · مسودة» instead.

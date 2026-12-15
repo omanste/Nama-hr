@@ -74,6 +74,25 @@ function dropRows(xml, keys) {
   return xml;
 }
 
+/** Rows that apply to one kind of contract only: the template marks the row with a placeholder such as {{only_fixed}}.
+ * `rowsIf`: [[key, keep]] — keep=false removes the whole table row (outside a table, the paragraph) holding the key, whatever
+ * else it holds; keep=true leaves the row (the marker itself is then filled with an empty value). */
+function dropMarkedRows(xml, rowsIf) {
+  for (const [key, keep] of rowsIf) {
+    if (keep) continue;
+    for (let guard = 0; guard < 50; guard++) {
+      const i = xml.indexOf(`{{${key}}}`);
+      if (i < 0) break;
+      const tr = Math.max(xml.lastIndexOf("<w:tr>", i), xml.lastIndexOf("<w:tr ", i)), trEnd = xml.indexOf("</w:tr>", i);
+      if (tr >= 0 && trEnd > i && tr > xml.lastIndexOf("</w:tr>", i)) { xml = xml.slice(0, tr) + xml.slice(trEnd + 7); continue; }
+      const p = Math.max(xml.lastIndexOf("<w:p>", i), xml.lastIndexOf("<w:p ", i)), pEnd = xml.indexOf("</w:p>", i);
+      if (p < 0 || pEnd < 0) break;
+      xml = xml.slice(0, p) + xml.slice(pEnd + 6);
+    }
+  }
+  return xml;
+}
+
 /** Sections the contract may leave out (the commission annex): the template marks them with two placeholders, each in a
  * paragraph of its own — {{X_start}} … {{X_end}}. `cut`: [[start, end, keep]] — keep=false removes everything from the
  * start paragraph to the end paragraph; keep=true removes only the two marker paragraphs. */
@@ -95,10 +114,11 @@ function cutSections(xml, cut) {
  * @param {Buffer} template the .docx
  * @param {object} fields key → text, or { ar, en } when the Arabic column shows it differently (dates, periods) (missing keys are an error unless listed in `optional`)
  * @param {object} opts { images: key → [{ png: Buffer, w, h }] (cm) or (n) → that list for the n-th place (1, 2, …), drop: keys whose rows are removed,
+ *   rowsIf: [[key, keep]] rows marked with a key, removed when keep is false (see dropMarkedRows),
  *   cut: sections left out or kept (see cutSections), optional: keys that may stay empty, plain: no placeholder marking, markMissing: show [ … ] for an empty field }
  * @returns {Buffer} the filled .docx
  */
-export function fillDocx(template, fields, { images = {}, drop = [], cut = [], optional = [], plain = false, markMissing = false } = {}) {
+export function fillDocx(template, fields, { images = {}, drop = [], rowsIf = [], cut = [], optional = [], plain = false, markMissing = false } = {}) {
   const z = readZip(template);
   const media = [];
   const seen = {}; // how many times each picture placeholder was met so far (in document order): a picture can differ by place
@@ -107,7 +127,7 @@ export function fillDocx(template, fields, { images = {}, drop = [], cut = [], o
   const out = [];
   for (const [name, data] of z) {
     if (!PARTS.test(name)) continue;
-    let xml = cutSections(dropRows(data.toString("utf8"), drop), cut);
+    let xml = cutSections(dropRows(dropMarkedRows(data.toString("utf8"), rowsIf), drop), cut);
     const relsName = name.replace(/^word\//, "word/_rels/") + ".rels";
     let rels = z.has(relsName) ? z.get(relsName).toString("utf8") : `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>`;
     if (/<Relationships[^>]*\/>/.test(rels)) rels = rels.replace(/<Relationships([^>]*)\/>/, "<Relationships$1></Relationships>");

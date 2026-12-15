@@ -65,3 +65,18 @@ test("Labour Law on the contract terms: probation ≤ 3 months and once; notice,
   assert.deepEqual(lawChecks(c({ service_from: "2023-01-01" }, { end_date: "2028-01-02" })).warnings.map((w) => w.code), ["fixed_over_5y"], "renewals count from the first contract");
   assert.deepEqual(lawChecks(c({}, { end_date: "2031-12-31", contract_type: "unlimited" })).warnings, []);
 });
+
+test("rows for one kind of contract: {{only_fixed}} / {{only_unlimited}} keep or remove the whole row; {{template_note}} never prints", () => {
+  const row = (en, ar) => `<w:tr><w:tc><w:p><w:r><w:t>${en}</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>${ar}</w:t></w:r></w:p></w:tc></w:tr>`;
+  const doc = "<w:document><w:body><w:tbl>" + row("{{template_note}}Choose one option", "اختر أحد الخيارين") +
+    row("{{only_unlimited}}Unlimited from {{start_date}}", "غير محدد المدة من ⁦{{start_date}}⁩") + row("{{only_fixed}}Fixed from {{start_date}} to {{end_date}}", "محدد المدة") +
+    row("Start of work {{start_date}}", "مباشرة العمل") + "</w:tbl><w:p><w:r><w:t>{{only_fixed}}Non-renewal notice</w:t></w:r></w:p></w:body></w:document>";
+  const zip = makeZip([{ name: "word/document.xml", data: Buffer.from(doc) }, { name: "[Content_Types].xml", data: Buffer.from("<Types></Types>") }]);
+  const render = (fixed) => readZip(fillDocx(zip, { start_date: "3 January 2027", end_date: "2 January 2029", only_fixed: "", only_unlimited: "", template_note: "" },
+    { rowsIf: [["only_fixed", fixed], ["only_unlimited", !fixed], ["template_note", false]], optional: ["only_fixed", "only_unlimited", "template_note"] })).get("word/document.xml").toString("utf8").replace(/<[^>]+>/g, " ");
+  const f = render(true), u = render(false);
+  assert.match(f, /Fixed from 3 January 2027 to 2 January 2029/); assert.match(f, /Non-renewal notice/);
+  assert.ok(!/Unlimited|غير محدد|Choose one|اختر/.test(f), f);
+  assert.match(u, /Unlimited from 3 January 2027/); assert.ok(!/Fixed from|محدد المدة |Non-renewal|Choose one/.test(u.replace("غير محدد المدة", "")), u);
+  assert.match(u, /Start of work/); assert.ok(!/\{\{/.test(f + u), "no marker left");
+});

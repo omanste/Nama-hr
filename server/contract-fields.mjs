@@ -216,7 +216,7 @@ export function lawChecks(c) {
 }
 
 /** Placeholders the template uses that this portal doesn't fill (HR types them on the contract form). */
-const KNOWN_EXTRA = /^(sig_(employee|company|ceo|chairman)(_date)?|qr_(nama|mol)|company_(stamp|logo)|commission_annex_(start|end)|policy[1-8]_(version|received)|parent_no|effective_date(_ar|_en)?)$/;
+const KNOWN_EXTRA = /^(sig_(employee|company|ceo|chairman)(_date)?|qr_(nama|mol)|company_(stamp|logo)|commission_annex_(start|end)|only_(fixed|unlimited|non_omani)|template_note|policy[1-8]_(version|received)|parent_no|effective_date(_ar|_en)?)$/;
 export function unknownKeys(keys, sample) {
   return [...keys].filter((k) => !KNOWN_EXTRA.test(k) && valueFor(sample, k) === undefined);
 }

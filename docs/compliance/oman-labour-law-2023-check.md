@@ -200,6 +200,11 @@ All eight were fixed on `dev` on 2026-12-15 (commit da6c474) — see **Fixed** u
 - **N7** ✅ Date of birth checked (`server/law.mjs`): under 18 — shift capped at 6 work hours, no extra-time request, no "stay after hours", no "worked on a holiday"; contract: refused under 15 (Art. 98), warning under 18 (Art. 99).
 - **N8** ✅ "Terminated" on a woman on maternity leave, in her nursing year or with a maternity request pending, or on someone on sick leave, returns `protected` and goes through only with the lawful reason (≥ 10 characters), kept in the audit log. The portal can't know of a pregnancy not yet reported: HR checks that themselves.
 
+**Contract template (found 2026-12-15 while building a sample of the unified contract):**
+- **N9** ✅ **Art. 36:** the contract states its term. The printed contract kept both Article 4 options (unlimited and fixed term) and the note "choose one and delete the other", so an Omani unlimited contract read "fixed-term … ending on: Unlimited". Fixed: template rows marked `{{only_fixed}}` / `{{only_unlimited}}` / `{{template_note}}`; the portal prints only the option of the contract's type (and the non-renewal notice only on a fixed-term contract).
+- **N10** ✅ **Art. 61, p. 26–27:** the non-Omani worker's end-of-service gratuity (at least one month's basic wage per year, pro rata, on the last basic wage) was not written in the contract (Article 21 named only licences and repatriation). Fixed in the template, version 4 (Article 21), which HR uploads and Admin approves in Settings › Recruitment. The real template stays out of the repository.
+- The commission annex (Annex 3) printed "not applicable" on every contract without commission. In version 4 it sits between `{{commission_annex_start}}` / `{{commission_annex_end}}` and is left out.
+
 **Company decisions already recorded that should be looked at again** (section 8 / 10): emergency leave and early-leave hours over the free monthly
 hours are taken from **annual leave**. The law defines annual leave in days (Art. 78) and the worker can't give it up; taking hours from it needs
 a written policy staff accept, or count the hours as unpaid instead.

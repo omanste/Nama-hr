@@ -30,6 +30,8 @@ import { shiftDefs } from "./shifts.mjs";
 import { decodeQr, pdfText } from "./idread.mjs";
 import { makeZip } from "./zip.mjs";
 import { templateKeys, fillDocx, docxToPdf, pdfEngine } from "./docx.mjs";
+/** Row markers in the template (see docs/contracts/README.md): the row stays only for that kind of contract; template_note rows never print. */
+const ROW_MARKERS = ["only_fixed", "only_unlimited", "only_non_omani", "template_note"];
 import { BI, BI_DEFAULTS, JD_KEYS, contractValues, valueFor, contractChecks, unknownKeys, salaryOf, bothSides } from "./contract-fields.mjs";
 import { recSettings, contractSigners, waitingFor, allSigners, storeRecFile, readRecFile, removeRecFile, sha256, translateText, rememberTranslation, getCandidate, isHr, needHr, CLOSED, candLang } from "./recruitment.mjs";
 import { companySnapshot, activeCompanies, defaultCompany } from "./companies.mjs";
@@ -165,11 +167,14 @@ export function renderDocx(ctx, c, mode, extra = {}) {
   else if (mode !== "preview") fields.qr_mol = "";
   if (mode === "paper" && !extra.qrNama) fields.qr_nama = "";
   const omani = isOmani((f.person || {}).nationality);
-  const optional = ["sig_employee", "sig_company", "sig_ceo", "sig_chairman", "company_stamp", "qr_nama", "qr_mol", "commission_annex_start", "commission_annex_end", "work_permit_no", "work_licence_no", "company_logo", "company_website", "company_po_box", "company_postal_code"];
-  for (const k of ["commission_annex_start", "commission_annex_end"]) fields[k] = "";
+  const optional = ["sig_employee", "sig_company", "sig_ceo", "sig_chairman", "company_stamp", "qr_nama", "qr_mol", "commission_annex_start", "commission_annex_end", "work_permit_no", "work_licence_no", "company_logo", "company_website", "company_po_box", "company_postal_code", ...ROW_MARKERS];
+  // rows for one kind of contract only (Article 4: the unlimited or the fixed-term option, the non-renewal notice)
+  const fixed = c.contract_type === "fixed";
+  for (const k of ["commission_annex_start", "commission_annex_end", ...ROW_MARKERS]) fields[k] = "";
   return fillDocx(tpl.buf, fields, {
     images, optional, plain: mode !== "preview", markMissing: mode === "preview",
     drop: omani ? ["work_permit_no", "work_licence_no"] : [],
+    rowsIf: [["only_fixed", fixed], ["only_unlimited", !fixed], ["only_non_omani", !omani], ["template_note", false]],
     cut: [["commission_annex_start", "commission_annex_end", !!t.commission]],
   });
 }
@@ -506,7 +511,7 @@ export function registerContracts(api, ctx) {
     send(req, res, 200, { ok: true });
   });
   const templateReport = (keys) => ({ keys: keys.size, places: [...keys.values()].reduce((a, b) => a + b, 0), unknown: unknownKeys(keys.keys(), sample()),
-    has: Object.fromEntries(["company_stamp", "qr_mol", "mol_contract_no", "work_permit_no", "work_licence_no", "letterhead_ar", "letterhead", "commission_annex_start", "sig_ceo", "sig_chairman", "sig_company"].map((k) => [k, keys.has(k)])) });
+    has: Object.fromEntries(["company_stamp", "qr_mol", "mol_contract_no", "work_permit_no", "work_licence_no", "letterhead_ar", "letterhead", "commission_annex_start", "only_fixed", "only_unlimited", "sig_ceo", "sig_chairman", "sig_company"].map((k) => [k, keys.has(k)])) });
   api.get("/api/recruitment/template", async (req, res) => {
     needHr(req.sess);
     const s = recSettings(db), engine = !!(await pdfEngine());

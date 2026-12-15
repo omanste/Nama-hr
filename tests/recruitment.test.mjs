@@ -272,6 +272,8 @@ test("the draft preview shows DRAFT, never the stamp; the Arabic text of the tem
   assert.match(text, /MoL contract pending/);
   assert.match(text, /Work permit no/, "a non-Omani keeps the permit and licence rows");
   assert.ok(!/Commission annex/.test(text), "no commission: the annex is left out");
+  assert.ok(!/Choose one option|\{\{/.test(text), "the template note and the row markers never print");
+  assert.match(text, /Non-Omani end-of-service gratuity/);
   assert.equal(t.db.prepare("SELECT COUNT(*) n FROM audit_log WHERE action='contract.stamp'").get().n, 0);
   void FIXED_AR;
 });
@@ -459,6 +461,7 @@ test("an Omani's contract hides the permit and licence rows; settings switches c
   await hr.c.put(`/api/contracts/${k.id}`, { person: { nationality: "OM" }, start_date: "2027-02-01", terms: { salary: { basic: 800 } }, text: { job_duties: { ar: "مهام", en: "Tasks" }, benefits: { ar: "لا شيء", en: "None" } } });
   const txt = pdfToText((await raw(hr.c, `/api/contracts/${k.id}/preview.pdf`)).buf);
   assert.ok(!/Work permit no/.test(txt) && !/Work licence no/.test(txt), "rows hidden for an Omani");
+  assert.match(txt, /Contract of unlimited duration/); assert.ok(!/Fixed-term contract ending|Choose one option|Non-Omani end-of-service/.test(txt), "only the unlimited option, no non-Omani row");
   assert.match(txt, /MoL contract/);
   const s = await hr.c.post(`/api/contracts/${k.id}/send`, {});
   assert.equal(s.status, 200, JSON.stringify(s.data));
