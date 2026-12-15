@@ -15,6 +15,12 @@ const pageErrors = [];
 const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
 const shot = (p, n) => (SHOTS ? p.screenshot({ path: path.join(SHOTS, n + ".png"), fullPage: true }) : null);
 const rows = (p) => p.locator(".apv-list .apv-row").count();
+// every row puts the date, the status and the buttons in the same place, whatever its buttons are
+const columnsLineUp = (p) => p.evaluate(() => {
+  const xs = (sel) => new Set([...document.querySelectorAll(`.apv-list .apv-main ${sel}`)].map((e) => Math.round(e.getBoundingClientRect().left)));
+  const fits = [...document.querySelectorAll(".apv-list .apv-actions")].every((e) => e.scrollWidth <= e.clientWidth + 1);
+  return xs(".apv-when").size === 1 && xs(".apv-st").size === 1 && xs(".apv-actions").size === 1 && fits;
+});
 setTransport(async () => {});
 try {
   const admin = await adminClient(t.base);
@@ -46,6 +52,7 @@ try {
   // sick leave without its certificate can't be ticked
   assert.equal(await m.locator(`.apv-row[data-row=r${r4.id}] input[data-ap=pick]`).isDisabled(), true);
   await shot(m, "apv-desktop-dark-1-list");
+  assert.ok(await columnsLineUp(m), "pending rows line up");
 
   // search and filters (kept in the address)
   await m.fill("[data-f=q]", "سالم");
@@ -96,6 +103,11 @@ try {
   // back later: the same view from the address
   await m.reload(); await m.waitForSelector(".apv-row");
   assert.equal(await rows(m), 1);
+  // waiting and decided rows together still line up: a decision doesn't move the columns
+  await m.click("[data-f=clear]"); await m.click("[data-tab=all]");
+  await m.waitForFunction(() => document.querySelectorAll(".apv-list .apv-row").length === 4);
+  assert.ok(await columnsLineUp(m), "rows line up in «All»");
+  await shot(m, "apv-desktop-dark-4-all");
   await ctx.close();
 
   // ---- phone, light

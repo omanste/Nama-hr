@@ -20,6 +20,11 @@ import { paSettings, ruleOn, monthUsage, reallocate, ledgerMinutes } from "./per
 import { validateTrip, tripAllowance, overtimeComp, readChoice, recordStep, compOnApproved, compNotify, acceptTripCheckins, releaseTripCheckins, sanitizeDetails, seesCompFull, compActor, suggestedLeave, registerTrips } from "./trips.mjs";
 const fmtHm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 
+// A deputy is an active login tied to a current employee; the CEO and the chairman may have no employee record.
+// Logins with no employee record (admin accounts) are never offered or accepted as deputies.
+const DEPUTY_OK = `LEFT JOIN employees e ON e.id=u.employee_id WHERE u.active=1
+  AND (e.status IN ('active','on_leave') OR (e.id IS NULL AND u.role IN ('ceo','chairman')))`;
+
 export const TYPE_NAMES = {
   annual: ["إجازة سنوية", "Annual leave"], early: ["مغادرة مبكرة", "Early leave"], late: ["تأخير في الحضور", "Late arrival"], break: ["استئذان خلال الدوام", "Personal break"], emergency: ["إجازة اضطرارية", "Emergency leave"],
   bereavement: ["إجازة وفاة", "Bereavement leave"], sick: ["إجازة مرضية", "Sick leave"], comp_day: ["عمل في يوم عطلة", "Worked on a holiday"],
@@ -405,7 +410,7 @@ export function registerRequests(api, ctx) {
     const mayNameDeputy = ["annual", "emergency", "umrah"].includes(body.type) && (sess.isApprover || sess.user.role === "ceo"
       || getSetting(db, "managers_approver_employee_id", null) === emp.id);
     const deputyId = mayNameDeputy ? Number(body.deputy_user_id) || 0 : 0;
-    if (deputyId && (deputyId === sess.user.id || !db.prepare("SELECT 1 FROM users WHERE id=? AND active=1").get(deputyId)))
+    if (deputyId && (deputyId === sess.user.id || !db.prepare(`SELECT 1 FROM users u ${DEPUTY_OK} AND u.id=?`).get(deputyId)))
       throw err(400, "deputy_invalid", "Choose someone else as deputy", "deputy_user_id");
     const r = tx(db, () => {
       const v = validateRequest(db, emp, body, ctx.today());
@@ -947,9 +952,9 @@ export function registerRequests(api, ctx) {
     const all = req.sess.user.role === "admin";
     const items = db.prepare(`${coverRow} WHERE c.end_date>=? ${all ? "" : "AND (c.approver_user_id=? OR c.deputy_user_id=?)"} ORDER BY c.start_date`)
       .all(ctx.today(), ...(all ? [] : [req.sess.user.id, req.sess.user.id]));
-    // people who can be named deputy: active logins other than me
-    const candidates = isApproverUser(req.sess) ? db.prepare(`SELECT u.id, u.username, e.name_ar, e.name_en FROM users u LEFT JOIN employees e ON e.id=u.employee_id
-      WHERE u.active=1 AND u.id<>? AND (e.id IS NULL OR e.status IN ('active','on_leave')) ORDER BY coalesce(e.name_ar,u.username)`).all(req.sess.user.id) : undefined;
+    // people who can be named deputy: active staff other than me (logins with no employee record, such as admin accounts, are left out)
+    const candidates = isApproverUser(req.sess) ? db.prepare(`SELECT u.id, u.username, e.name_ar, e.name_en FROM users u ${DEPUTY_OK}
+      AND u.id<>? ORDER BY coalesce(e.name_ar,u.username)`).all(req.sess.user.id) : undefined;
     send(req, res, 200, { items, candidates });
   });
   api.post("/api/cover", async (req, res) => {
@@ -959,7 +964,7 @@ export function registerRequests(api, ctx) {
     const approverId = sess.user.role === "admin" && b.approver_user_id ? Number(b.approver_user_id) : sess.user.id;
     const deputyId = Number(b.deputy_user_id);
     if (!deputyId || deputyId === approverId) throw err(400, "invalid", "Choose someone else as deputy", "deputy_user_id");
-    if (!db.prepare("SELECT 1 FROM users WHERE id=? AND active=1").get(deputyId)) throw err(400, "invalid", "Unknown deputy", "deputy_user_id");
+    if (!db.prepare(`SELECT 1 FROM users u ${DEPUTY_OK} AND u.id=?`).get(deputyId)) throw err(400, "invalid", "Unknown deputy", "deputy_user_id");
     if (!isIsoDate(b.start) || !isIsoDate(b.end) || b.end < b.start) throw err(400, "invalid", "Choose valid dates", "end");
     if (daysBetweenInclusive(b.start, b.end) > 120) throw err(400, "invalid", "At most 120 days", "end");
     const id = tx(db, () => {

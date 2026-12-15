@@ -109,3 +109,12 @@ test("an approver may name a deputy for their own annual or emergency leave (opt
   await tawfiq.c.post(`/api/requests/${ok.data.request.id}/cancel`, {});
   assert.ok(!(await tawfiq.c.get("/api/cover")).data.items.some((c) => c.request_id === ok.data.request.id));
 });
+
+test("a login with no employee record (an admin account) is not offered or accepted as a deputy", async () => {
+  const adminId = (await admin.get("/api/me")).data.user.id;
+  const list = (await tawfiq.c.get("/api/cover")).data.candidates;
+  assert.ok(list.some((u) => u.id === deputy.user.id), "staff are offered");
+  assert.ok(!list.some((u) => u.id === adminId), "the admin login is not offered");
+  assert.equal((await tawfiq.c.post("/api/cover", { deputy_user_id: adminId, start: "2027-02-01", end: "2027-02-02" })).status, 400);
+  assert.equal((await tawfiq.c.post("/api/requests", { type: "annual", start: "2027-04-01", end: "2027-04-01", deputy_user_id: adminId })).data.error, "deputy_invalid");
+});

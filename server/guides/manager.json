@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.30",
+ "version": "1.31",
  "updated": "2026-12-16",
- "hash": "eadddf361b24a322",
+ "hash": "d96dfe5e0ef127c1",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "النائب يُختار من الموظفين",
+   "en": "Deputy chosen from staff"
+  },
   {
    "ar": "صفوف الموافقات: النوع فوق الاسم والسبب في التفاصيل",
    "en": "Approvals rows: type above the name, reason in the details"
@@ -31,10 +35,6 @@
   {
    "ar": "الموافقة على الإجازة دون مستند، والمرضية تحتاج الشهادة",
    "en": "Approve leave without a document; sick leave still needs the certificate"
-  },
-  {
-   "ar": "تنبيهات الحضور: أزل علامة واتساب في «إشعاراتي»",
-   "en": "Check-in alerts: untick WhatsApp in My notifications"
   }
  ],
  "intro": [
@@ -534,8 +534,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "في أسفل «الموافقات»: «النائب أثناء غيابي». اختر النائب والتاريخين، فتذهب الطلبات الجديدة إليه ويمكنه البت في المنتظرة.",
-        "en": "At the bottom of “Approvals”: “Cover while I'm away”. Pick the deputy and the dates; new requests go to them and they can decide waiting ones."
+        "ar": "في أسفل «الموافقات»: «النائب أثناء غيابي». اختر النائب من الموظفين والتاريخين، فتذهب الطلبات الجديدة إليه ويمكنه البت في المنتظرة.",
+        "en": "At the bottom of “Approvals”: “Cover while I'm away”. Pick the deputy from the staff list and the dates; new requests go to them and they can decide waiting ones."
        }
       },
       {

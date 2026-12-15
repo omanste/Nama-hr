@@ -29,6 +29,20 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-16 · (deputy = staff only)
+- EN: The deputy list (cover while away, and the deputy on a leave request) offers and accepts only active logins of current employees, plus CEO/Chairman logins; admin-only logins are left out.
+- AR: قائمة النائب (أثناء الغياب، وفي طلب الإجازة) تعرض وتقبل حسابات الموظفين الحاليين فقط، مع الرئيس التنفيذي ورئيس المجلس؛ حسابات الإدارة وحدها مستبعدة.
+- Rule: A deputy is always a person on staff.
+- HR 2.0 phase: 3 (calendar, leave & permissions) — approver cover
+- Migrate: none (existing cover rows stay as they are)
+
+## 2026-12-16 · (approvals fixed columns)
+- EN: Approvals rows use fixed columns (name · date · status · buttons), so they line up and stay in place after a decision.
+- AR: صفوف الموافقات بأعمدة ثابتة (الاسم · التاريخ · الحالة · الأزرار)، فتصطف ولا تتحرك بعد البت.
+- Rule: Approvers scan one column per field down the list.
+- HR 2.0 phase: 3 (calendar, leave & permissions) — approvals screen
+- Migrate: none
+
 ## 2026-12-16 · (approvals row layout)
 - EN: Approvals rows: the type badge sits above the full employee name; date and time on separate lines; the reason moved out of the row into the opened details.
 - AR: صفوف الموافقات: نوع الطلب فوق اسم الموظف كاملاً، والتاريخ والوقت في سطرين، والسبب انتقل من الصف إلى التفاصيل عند فتحه.
