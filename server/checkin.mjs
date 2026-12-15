@@ -454,13 +454,18 @@ export function registerCheckin(api, ctx) {
     });
     // a failed check: the direct manager (or the department's approver) and HR are told — "Name checked in 08:52 — outside work site (1.2 km away)"
     if (flags.length) {
-      const to = [...new Set([...approversOf(db, emp), ...hrTeam(db, { except: [sess.user.id] })])].filter((id) => id !== sess.user.id);
+      // by WhatsApp / e-mail to the direct manager (or the department's approver) only; HR sees it in the portal (Flagged
+      // check-ins and notifications) — Settings › WhatsApp & E-mail › Portal notifications › Check-in alerts
+      const mgrs = [...new Set(approversOf(db, emp))].filter((id) => id !== sess.user.id);
+      const hrOnly = [...new Set(hrTeam(db, { except: [sess.user.id] }))].filter((id) => id !== sess.user.id && !mgrs.includes(id));
       const verb = (lang) => (kind === "in" ? (lang === "ar" ? "سجّل حضوره" : "checked in") : lang === "ar" ? "سجّل انصرافه" : "checked out");
       const unv = flags.some((f) => f.code === "unverified");
-      notify(ctx, to, {
-        title_ar: unv ? `⚠️ ${emp.name_ar || emp.name_en} — ${kind === "in" ? "تسجيل حضور" : "تسجيل انصراف"} غير موثق ${at.slice(11)}${flags.length > 1 ? ` — ${flagsText(flags.filter((f) => f.code !== "unverified"), "ar")}` : ""}` : `⚠️ ${emp.name_ar || emp.name_en} ${verb("ar")} ${at.slice(11)} — ${flagsText(flags, "ar")}`,
+      const alert = {
+        group: "checkin", title_ar: unv ? `⚠️ ${emp.name_ar || emp.name_en} — ${kind === "in" ? "تسجيل حضور" : "تسجيل انصراف"} غير موثق ${at.slice(11)}${flags.length > 1 ? ` — ${flagsText(flags.filter((f) => f.code !== "unverified"), "ar")}` : ""}` : `⚠️ ${emp.name_ar || emp.name_en} ${verb("ar")} ${at.slice(11)} — ${flagsText(flags, "ar")}`,
         title_en: unv ? `⚠️ ${emp.name_en || emp.name_ar} — unverified ${kind === "in" ? "check-in" : "check-out"} ${at.slice(11)}${flags.length > 1 ? ` — ${flagsText(flags.filter((f) => f.code !== "unverified"), "en")}` : ""}` : `⚠️ ${emp.name_en || emp.name_ar} ${verb("en")} ${at.slice(11)} — ${flagsText(flags, "en")}`,
-        body_ar: reason ? `السبب: ${reason}` : "راجع التسجيل واقبله أو لا تقبله", body_en: reason ? `Reason: ${reason}` : "Review it: accept it or not", link: "#/approvals" });
+        body_ar: reason ? `السبب: ${reason}` : "راجع التسجيل واقبله أو لا تقبله", body_en: reason ? `Reason: ${reason}` : "Review it: accept it or not", link: "#/approvals" };
+      notify(ctx, mgrs, alert);
+      notify(ctx, hrOnly, { ...alert, inAppOnly: true });
     }
     let extra = null;
     if (lateOut && !isJuvenile(emp.dob, today)) { // no extra time under 18 (Labour Law, Art. 100)
@@ -622,7 +627,7 @@ export function registerCheckin(api, ctx) {
       }
     });
     const owner = (db.prepare("SELECT id FROM users WHERE employee_id=? AND active=1").get(c.employee_id) || {}).id;
-    if (owner) notify(ctx, [owner], { ...(flagged ? { title_ar: approval === "approved" ? "قُبل تسجيلك المعلَّم ⚠️" : "رُفض تسجيلك المعلَّم ⚠️ — يُحتسب بصمة ناقصة، ويمكنك طلب تصحيح",
+    if (owner) notify(ctx, [owner], { group: "checkin", ...(flagged ? { title_ar: approval === "approved" ? "قُبل تسجيلك المعلَّم ⚠️" : "رُفض تسجيلك المعلَّم ⚠️ — يُحتسب بصمة ناقصة، ويمكنك طلب تصحيح",
       title_en: approval === "approved" ? "Your flagged check-in was accepted" : "Your flagged check-in was rejected — it counts as a missing punch; you can ask for a correction" } : { title_ar: approval === "approved" ? "تمت الموافقة على تسجيلك خارج مواقع العمل" : "رُفض تسجيلك خارج مواقع العمل",
       title_en: approval === "approved" ? "Your check-in outside the work sites was approved" : "Your check-in outside the work sites was rejected" }),
       body_ar: `${c.at}${note ? ` — ${note}` : ""}`, body_en: `${c.at}${note ? ` — ${note}` : ""}`, link: `#/attendance?m=${c.at.slice(0, 7)}` });

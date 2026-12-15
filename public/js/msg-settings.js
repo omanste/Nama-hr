@@ -83,8 +83,18 @@ export function channelsCard() {
       sels[x.type] = select(`ch_${x.type}`, [["both", t("mc_both")], ["whatsapp", t("mc_whatsapp")], ["email", t("mc_email")]], x.mode, { "aria-label": t("mt_" + x.type) });
       return h("tr", { "data-type": x.type }, h("td", null, h("b", null, t("mt_" + x.type)), x.template ? [tplLine(x.type, "ar", x.template), tplLine(x.type, "en", x.template)] : h("div", { class: "sub" }, t("mc_general_tpl"))), h("td", null, sels[x.type]));
     });
+    // portal notifications, by group: WhatsApp, E-mail, Both or Portal only
+    const gsels = {};
+    const grows = (S.notice_groups || []).map((x) => {
+      gsels[x.group] = select(`ng_${x.group}`, [["both", t("mc_both")], ["whatsapp", t("mc_whatsapp")], ["email", t("mc_email")], ["portal", t("ng_portal")]], x.mode, { "aria-label": t("ng_" + x.group) });
+      return h("tr", { "data-group": x.group }, h("td", null, h("b", null, t("ng_" + x.group)), h("div", { class: "sub" }, t("ng_" + x.group + "_hint"))), h("td", null, gsels[x.group]));
+    });
     const save = h("button", { class: "btn primary", type: "button", onclick: async () => {
-      try { await api.put("/api/settings/messages", { channels: Object.fromEntries(Object.entries(sels).map(([k, s]) => [k, s.value])) }); toast(t("saved")); await load(); } catch (e) { toast(errText(e), "bad"); }
+      try {
+        await api.put("/api/settings/messages", { channels: Object.fromEntries(Object.entries(sels).map(([k, s]) => [k, s.value])),
+          notice_groups: Object.fromEntries(Object.entries(gsels).map(([k, s]) => [k, s.value])) });
+        toast(t("saved")); await load();
+      } catch (e) { toast(errText(e), "bad"); }
     } }, t("save"));
     const chk = h("button", { class: "btn", type: "button", "data-act": "check-templates", onclick: async () => {
       chk.disabled = true;
@@ -97,6 +107,8 @@ export function channelsCard() {
         h("span", { class: `badge ${S.mail_ready ? "b-approved" : ""}` }, "✉️ ", t(S.mail_ready ? "mc_mail_ready" : "mc_mail_off"))),
       h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, h("th", null, t("mc_type")), h("th", null, t("mc_channel")))), h("tbody", null, rows))),
       check && !check.checked ? h("p", { class: "sub" }, t("mc_meta_note")) : null,
+      ...(grows.length ? [h("h3", { "data-ng": "" }, "🔔 ", t("ng_title")), h("p", { class: "sub" }, t("ng_intro")),
+        h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, h("th", null, t("ng_group")), h("th", null, t("mc_channel")))), h("tbody", null, grows)))] : []),
       h("div", { class: "row end wrap", style: { marginTop: "12px" } }, chk, save));
   }
   load().catch((e) => box.replaceChildren(h("div", { class: "note bad" }, errText(e))));

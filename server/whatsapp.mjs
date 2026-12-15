@@ -20,6 +20,7 @@ import { can, isApprover } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { seal, unseal } from "./ai.mjs";
 import { whenText } from "./when-text.mjs";
+import { NOTICE_GROUPS, offGroups } from "./notice-groups.mjs";
 
 export const WA_PROVIDERS = ["meta", "iomnihub"];
 export const IOMNI_BASE = "https://liveapi.iomnihub.ai";
@@ -361,16 +362,21 @@ export function registerWhatsapp(api, ctx) {
   // each person: WhatsApp for my notifications (on unless I turn it off)
   api.get("/api/me/whatsapp", (req, res) => {
     const s = raw(db), emp = req.sess.employee;
-    const row = emp ? db.prepare("SELECT mobile, personal_phone, wa_off FROM employees WHERE id=?").get(emp.id) : null;
+    const row = emp ? db.prepare("SELECT mobile, personal_phone, wa_off, wa_off_groups FROM employees WHERE id=?").get(emp.id) : null;
     const audienceOk = !!emp && (s.audience === "all" || MANAGER_ROLES.includes(req.sess.user.role) || isApprover(db, emp.id));
     const phone = row ? String(row.mobile || row.personal_phone || "") : "";
-    send(req, res, 200, { available: s.enabled && readyOf(ctx, s) && audienceOk, off: !!(row && row.wa_off), phone: phone ? `…${phone.replace(/\D/g, "").slice(-4)}` : "" });
+    send(req, res, 200, { available: s.enabled && readyOf(ctx, s) && audienceOk, off: !!(row && row.wa_off), phone: phone ? `…${phone.replace(/\D/g, "").slice(-4)}` : "",
+      groups: NOTICE_GROUPS, off_groups: offGroups(row && row.wa_off_groups) });
   });
   api.put("/api/me/whatsapp", async (req, res) => {
     const emp = req.sess.employee; if (!emp) throw new HttpError(400, "invalid", "No staff profile");
     const b = await readJson(req);
-    db.prepare("UPDATE employees SET wa_off=? WHERE id=?").run(b.off ? 1 : 0, emp.id);
-    audit(db, req.sess.user.id, "me.whatsapp", "employee", emp.id, null, { wa_off: !!b.off });
-    send(req, res, 200, { ok: true, off: !!b.off });
+    const cur = db.prepare("SELECT wa_off, wa_off_groups FROM employees WHERE id=?").get(emp.id) || {};
+    const off = "off" in b ? !!b.off : !!cur.wa_off;
+    // the groups I turned WhatsApp off for (the portal keeps every notification)
+    const groups = Array.isArray(b.off_groups) ? [...new Set(b.off_groups.filter((g) => NOTICE_GROUPS.includes(g)))] : offGroups(cur.wa_off_groups);
+    db.prepare("UPDATE employees SET wa_off=?, wa_off_groups=? WHERE id=?").run(off ? 1 : 0, groups.length ? JSON.stringify(groups) : null, emp.id);
+    audit(db, req.sess.user.id, "me.whatsapp", "employee", emp.id, null, { wa_off: off, off_groups: groups });
+    send(req, res, 200, { ok: true, off, off_groups: groups });
   });
 }

@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.23",
+ "version": "1.24",
  "updated": "2026-12-15",
- "hash": "daeaa0ccb0e21c37",
+ "hash": "9efcea3f792f4fa3",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "تنبيهات التسجيل المعلَّم: لك بالرسائل وللموارد البشرية في البوابة",
+   "en": "Flagged check-in alerts: to you by message, HR in the portal"
+  },
   {
    "ar": "لا خيار «بلا تعويض»؛ الإجازة البديلة غير المستخدمة تُصرف أجراً",
    "en": "No \"no compensation\" option; unused replacement leave is paid"
@@ -31,10 +35,6 @@
   {
    "ar": "المقابلات والتقييم وتوقيع العقود",
    "en": "Interviews, assessments and signing contracts"
-  },
-  {
-   "ar": "الدوام المرن الكامل: ساعات ناقصة بدلاً من التأخير",
-   "en": "Fully flexible shift: short hours instead of late"
   }
  ],
  "intro": [
@@ -407,6 +407,14 @@
         "en": "One person's check-ins on one day sit in one card (check-in and check-out together) with “Approve all” and “Reject all”, plus buttons for each entry."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "💬 تنبيه التسجيل المعلَّم يصلك أنت (المدير المباشر) بالواتساب أو البريد حسب إعداد الإدارة، والموارد البشرية تراه في البوابة فقط. وإن لم تُرد هذه التنبيهات بالواتساب فأوقف «تنبيهات تسجيل الحضور» لنفسك من «الإشعارات» ← «إشعارات واتساب»، وتبقى في البوابة.",
+        "en": "💬 A flagged check-in alert reaches you (the direct manager) by WhatsApp or e-mail as management set it; HR sees it in the portal only. If you don't want these on WhatsApp, untick “Check-in alerts” for yourself under “Notifications” › “WhatsApp notifications”; they stay in the portal."
+       }
       }
      ]
     },

@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.32",
+ "version": "1.33",
  "updated": "2026-12-15",
- "hash": "3ea7036e4dbf37e6",
+ "hash": "7ff48d98a50856de",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "اختر الإشعارات التي تصلك بالواتساب",
+   "en": "Choose which notifications come by WhatsApp"
+  },
   {
    "ar": "دوام 10–5 و10–6 فيه ساعة استراحة",
    "en": "10–5 and 10–6 include a 1-hour break"
@@ -31,10 +35,6 @@
   {
    "ar": "عقودي وراتبي",
    "en": "My contracts and salary"
-  },
-  {
-   "ar": "موظف جديد: فعّل حسابك وأكمل ملفك",
-   "en": "New here: activate your account and complete your profile"
   }
  ],
  "intro": [],
@@ -1147,8 +1147,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "💬 إذا فعّلت الإدارة إشعارات واتساب، تصلك الإشعارات المهمة أيضاً بالواتساب على رقم جوالك في ملفك. ويمكنك إيقافها لنفسك من «الإشعارات» ← «إشعارات واتساب» ← «إيقاف لي».",
-        "en": "💬 If management turned on WhatsApp notifications, important notifications also reach you by WhatsApp on the mobile number in your profile. You can turn them off for yourself under “Notifications” › “WhatsApp notifications” › “Turn off for me”."
+        "ar": "💬 إذا فعّلت الإدارة إشعارات واتساب، تصلك الإشعارات المهمة أيضاً بالواتساب على رقم جوالك في ملفك. وتختار هناك ما يصلك بالواتساب (مثل الطلبات والموافقات أو تذكيرات الحضور)، أو توقفها كلها لنفسك من «الإشعارات» ← «إشعارات واتساب» ← «إيقاف لي». كل الإشعارات تبقى في البوابة.",
+        "en": "💬 If management turned on WhatsApp notifications, important notifications also reach you by WhatsApp on the mobile number in your profile. There you choose what comes by WhatsApp (for example requests and approvals, or attendance reminders), or turn it all off for yourself under “Notifications” › “WhatsApp notifications” › “Turn off for me”. Every notification stays in the portal."
        }
       },
       {

@@ -14,6 +14,7 @@ import { waReady, waRaw, waRecipient, waSend, ioTemplates, purposeOf, PURPOSES, 
 import { defaultCompany } from "./companies.mjs";
 import { readRecFile } from "./recruitment.mjs";
 import { msPublic } from "./msmail.mjs";
+import { NOTICE_GROUPS, NOTICE_MODES, groupOf, offGroups } from "./notice-groups.mjs";
 
 /** The message types, in the order Settings lists them. purpose: its own WhatsApp template (server/whatsapp.mjs). */
 export const MSG_TYPES = [
@@ -72,10 +73,10 @@ ${button && button.url ? `<p style="margin:22px 0 4px"><a href="${esc(button.url
  *  type · lang ("ar"|"en": the person's language) · name · phone · email · ref (what it's about) · by (the user who sent it)
  *  wa: async () => {via, template, id} — sends the WhatsApp (omit when there is none for this message)
  *  mail: {title, text, button: {url, label}} in the person's language
- *  force: "email" (the "Send by e-mail" button) or "whatsapp"
+ *  force: "email" (the "Send by e-mail" button) or "whatsapp" · mode: the channel chosen elsewhere (a notification's group)
  * Returns {via: "whatsapp"|"email"|"both"|null, mode, whatsapp: {ok, error, template}|null, email: {ok, error, to}|null}. */
-export async function deliver(ctx, { type, lang = "ar", name = null, phone = null, email = null, wa = null, mail = null, force = null, ref = null, by = null }) {
-  const mode = force || channelOf(ctx.db, type), base = { type, lang, name, ref, by, title: mail && mail.title };
+export async function deliver(ctx, { type, lang = "ar", name = null, phone = null, email = null, wa = null, mail = null, force = null, mode: chosen = null, ref = null, by = null }) {
+  const mode = force || chosen || channelOf(ctx.db, type), base = { type, lang, name, ref, by, title: mail && mail.title };
   const out = { via: null, mode, whatsapp: null, email: null };
   let waDown = false, waWhy = null;
   if (mode !== "email") {
@@ -132,17 +133,29 @@ export function emailState(ctx, email) {
   return { email: e, email_ok: true, email_why: null };
 }
 
-/** General notifications (notify()): each person by WhatsApp and/or e-mail as chosen for "general", in their language. */
+/** WhatsApp, E-mail, Both or Portal only for a group (as "general" when Admin hasn't chosen). */
+export function noticeMode(db, group) {
+  const m = (getSetting(db, "notice_channels", {}) || {})[group];
+  return NOTICE_MODES.includes(m) ? m : channelOf(db, "general");
+}
+
+/** Portal notifications (notify()): each person by WhatsApp and/or e-mail as chosen for the notification's group, in
+ * their language. "Portal only" sends nothing (the notification stays in the portal); a person who turned WhatsApp off
+ * for a group gets no WhatsApp for it (and the e-mail only when the group's choice includes e-mail). */
 export function deliverNotice(ctx, ids, msg) {
   const url = (ctx.env.PUBLIC_URL || "").replace(/\/$/, "") + "/" + (msg.link || "");
+  const group = groupOf(msg), mode = noticeMode(ctx.db, group);
+  if (mode === "portal") return;
   const s = waRaw(ctx.db);
   for (const id of ids) {
-    const u = ctx.db.prepare("SELECT u.id, u.lang, e.email, e.mobile, e.personal_phone, e.name_ar, e.name_en FROM users u JOIN employees e ON e.id=u.employee_id WHERE u.id=? AND u.active=1").get(id);
+    const u = ctx.db.prepare("SELECT u.id, u.lang, e.email, e.mobile, e.personal_phone, e.name_ar, e.name_en, e.wa_off_groups FROM users u JOIN employees e ON e.id=u.employee_id WHERE u.id=? AND u.active=1").get(id);
     if (!u) continue;
-    let who = null; try { who = waRecipient(ctx, id, s); } catch { who = null; }
+    const mineOff = offGroups(u.wa_off_groups).includes(group);
+    if (mineOff && mode === "whatsapp") continue; // only WhatsApp for this group, and they turned it off: the portal only
+    let who = null; try { who = mineOff ? null : waRecipient(ctx, id, s); } catch { who = null; }
     const L = who ? who.lang : u.lang === "en" ? "en" : "ar", en = L === "en";
     const title = en ? msg.title_en : msg.title_ar, body = (en ? msg.body_en : msg.body_ar) || "";
-    const job = deliver(ctx, { type: "general", lang: L, name: en ? u.name_en || u.name_ar : u.name_ar || u.name_en, phone: who ? who.to : null, email: u.email,
+    const job = deliver(ctx, { type: "general", mode: mineOff ? "email" : mode, lang: L, name: en ? u.name_en || u.name_ar : u.name_ar || u.name_en, phone: who ? who.to : null, email: u.email,
       wa: who ? () => waSend(ctx, { to: who.to, lang: L, params: [title, body || "-", url] }, s) : null,
       mail: { title, text: body, button: { url, label: en ? "Open the HR portal" : "فتح بوابة الموارد البشرية" } }, ref: msg.link || null })
       .catch((e) => console.error(`notification to user ${id}: ${e.message}`));
@@ -185,6 +198,7 @@ export function registerMessages(api, ctx) {
     need(req.sess);
     const s = waRaw(db);
     send(req, res, 200, { types: MSG_TYPES.map((x) => ({ type: x.type, mode: channelOf(db, x.type), template: x.purpose ? (({ ar, en }) => ({ ar, en }))(purposeOf(s, x.purpose)) : null })),
+      notice_groups: NOTICE_GROUPS.map((g) => ({ group: g, mode: noticeMode(db, g) })),
       whatsapp: waReady(ctx), email: msPublic(ctx), mail_ready: mailReady(ctx) });
   });
   api.put("/api/settings/messages", async (req, res) => {
@@ -195,9 +209,16 @@ export function registerMessages(api, ctx) {
       if (!MODES.includes(v)) throw Object.assign(new HttpError(400, "invalid", "Choose WhatsApp, E-mail or Both"), { field: k });
       next[k] = v;
     }
-    setSetting(db, "msg_channels", next);
-    audit(db, req.sess.user.id, "settings.msg_channels", "settings", null, cur, next);
-    send(req, res, 200, { ok: true, channels: Object.fromEntries(MSG_TYPES.map((x) => [x.type, channelOf(db, x.type)])) });
+    const gcur = getSetting(db, "notice_channels", {}) || {}, gnext = { ...gcur };
+    for (const [k, v] of Object.entries(b.notice_groups || {})) {
+      if (!NOTICE_GROUPS.includes(k)) continue;
+      if (!NOTICE_MODES.includes(v)) throw Object.assign(new HttpError(400, "invalid", "Choose WhatsApp, E-mail, Both or Portal only"), { field: `group.${k}` });
+      gnext[k] = v;
+    }
+    if (b.channels) { setSetting(db, "msg_channels", next); audit(db, req.sess.user.id, "settings.msg_channels", "settings", null, cur, next); }
+    if (b.notice_groups) { setSetting(db, "notice_channels", gnext); audit(db, req.sess.user.id, "settings.notice_channels", "settings", null, gcur, gnext); }
+    send(req, res, 200, { ok: true, channels: Object.fromEntries(MSG_TYPES.map((x) => [x.type, channelOf(db, x.type)])),
+      notice_groups: NOTICE_GROUPS.map((g) => ({ group: g, mode: noticeMode(db, g) })) });
   });
   api.get("/api/settings/messages/templates", async (req, res) => { need(req.sess); send(req, res, 200, await templateCheck(ctx)); });
   // the one message log (newest first), filtered by channel, type or failed only

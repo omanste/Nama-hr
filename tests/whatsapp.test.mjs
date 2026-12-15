@@ -100,6 +100,39 @@ test("a person can turn it off; the audience can be HR and managers only", async
   await admin.put("/api/settings/whatsapp", { audience: "all" });
 });
 
+test("portal notifications by group: Admin chooses WhatsApp / E-mail / Both / Portal only; each person turns WhatsApp off for a group", async () => {
+  const st = (await admin.get("/api/settings/messages")).data.notice_groups;
+  assert.deepEqual(st.map((x) => x.group), ["checkin", "requests", "attendance", "profile", "recruitment", "other"]);
+  assert.ok(st.every((x) => x.mode === "both"), "as the general messages until Admin chooses");
+  assert.equal((await staff.c.put("/api/settings/messages", { notice_groups: { checkin: "portal" } })).status, 403);
+  const bad = await admin.put("/api/settings/messages", { notice_groups: { checkin: "fax" } });
+  assert.equal(bad.status, 400); assert.equal(bad.data.field, "group.checkin");
+  // Portal only: nothing sent, the notification is still in the portal
+  await admin.put("/api/settings/messages", { notice_groups: { checkin: "portal" } });
+  const CI = { title_ar: "⚠️ سجّل حضوره — خارج مواقع العمل", title_en: "⚠️ checked in — outside work site", link: "#/approvals", group: "checkin" };
+  seen = []; notify(t.app.ctx, [staff.user.id], CI); await flush();
+  assert.equal(seen.length, 0, "portal only: no WhatsApp");
+  assert.ok(t.db.prepare("SELECT 1 FROM notifications WHERE user_id=? AND title_en=?").get(staff.user.id, CI.title_en), "still in the portal");
+  seen = []; notify(t.app.ctx, [staff.user.id], MSG); await flush();
+  assert.equal(seen.length, 1, "another group (requests, from its link) still goes");
+  // e-mail only for a group: no WhatsApp
+  await admin.put("/api/settings/messages", { notice_groups: { checkin: "both", requests: "email" } });
+  seen = []; notify(t.app.ctx, [staff.user.id], MSG); await flush();
+  assert.equal(seen.length, 0, "requests by e-mail only");
+  await admin.put("/api/settings/messages", { notice_groups: { requests: "both" } });
+  // a person turns WhatsApp off for check-in alerts only
+  const me = (await staff.c.get("/api/me/whatsapp")).data;
+  assert.deepEqual(me.off_groups, []); assert.equal(me.groups.length, 6);
+  const r = await staff.c.put("/api/me/whatsapp", { off_groups: ["checkin", "nonsense"] });
+  assert.deepEqual(r.data.off_groups, ["checkin"]); assert.equal(r.data.off, false);
+  seen = []; notify(t.app.ctx, [staff.user.id, mgr.user.id], CI); await flush();
+  assert.deepEqual(seen.map((x) => x.body.to), ["96890000902"], "not to the person who turned check-in alerts off");
+  seen = []; notify(t.app.ctx, [staff.user.id], MSG); await flush();
+  assert.equal(seen.length, 1, "their other groups still come");
+  assert.equal((await staff.c.put("/api/me/whatsapp", { off: true })).data.off_groups[0], "checkin", "turning all off keeps the groups");
+  await staff.c.put("/api/me/whatsapp", { off: false, off_groups: [] });
+});
+
 test("iOmniHub customer API: tenant ID and key sealed and never returned, Load WABA, templates; switching keeps Meta's settings", async () => {
   assert.equal((await admin.post("/api/settings/whatsapp/iomnihub/waba", {})).status, 400, "nothing saved yet");
   let r = await admin.put("/api/settings/whatsapp", { iomni: { tenant: TENANT, key: "IO-wrong-key-0000" } });

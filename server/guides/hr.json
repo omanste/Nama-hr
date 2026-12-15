@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.52",
+ "version": "1.53",
  "updated": "2026-12-15",
- "hash": "e904701af0210a03",
+ "hash": "07fc990ade344d1e",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "إشعارات البوابة حسب المجموعة: واتساب أو البريد أو كلاهما أو البوابة فقط",
+   "en": "Portal notifications by group: WhatsApp, E-mail, Both or Portal only"
+  },
   {
    "ar": "ورديات بساعة راحة، لا «بلا تعويض»، صرف الإجازة البديلة غير المستخدمة، الأحداث وإنهاء الخدمة المحمي (قانون العمل)",
    "en": "Shifts with a 1-hour break, no \"no compensation\", unused replacement leave paid, juveniles and protected termination (Labour Law)"
@@ -31,10 +35,6 @@
   {
    "ar": "صفحة الوظائف: رابط واحد ورمز QR لكل الوظائف المفتوحة",
    "en": "Careers page: one link and QR for every open vacancy"
-  },
-  {
-   "ar": "واتساب والبريد: بريد الموارد البشرية والقناة لكل رسالة وإرسال بالبريد",
-   "en": "WhatsApp & E-mail: the HR mailbox, the channel for each message, Send by e-mail"
   }
  ],
  "intro": [
@@ -1712,6 +1712,14 @@
        "text": {
         "ar": "الخطوات المفصّلة ونص القالب في الصفحة نفسها. «من يستلم»: كل الموظفين، أو الموارد البشرية والمدراء والإدارة فقط. ويمكن لكل موظف إيقافها لنفسه من «الإشعارات». الرموز والمفاتيح تُحفظ مشفّرة ولا تظهر مرة أخرى، وتعذّر الإرسال لا يوقف أي إجراء ويظهر في «سجل الرسائل» (واتساب والبريد معاً: إلى من، والقناة، والنوع، والوقت، وأُرسلت أم فشلت ولماذا).",
         "en": "The detailed steps and the template text are on the page itself. “Who receives them”: all staff, or only HR, managers and management. Each person can turn it off for themselves under “Notifications”. Tokens and keys are stored encrypted and never shown again; a message that can't be sent never stops anything and shows in the “Message log” (WhatsApp and e-mail together: to whom, channel, type, time, sent or failed and why)."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "🔔 «إشعارات البوابة»: الإشعارات مقسّمة إلى مجموعات — تنبيهات تسجيل الحضور، الطلبات والموافقات، تذكيرات الحضور، الملف والمستندات، التوظيف والتهيئة، أخرى — ولكل مجموعة: واتساب أو البريد أو كلاهما أو «البوابة فقط» (تبقى في الإشعارات والتنبيه على الجهاز بلا رسائل). تنبيه التسجيل خارج مواقع العمل أو غير الموثق يصل بالرسائل للمدير المباشر فقط، والموارد البشرية تراه في البوابة («التسجيلات المعلَّمة» والإشعارات). ويستطيع كل موظف إيقاف الواتساب لنفسه في أي مجموعة.",
+        "en": "🔔 “Portal notifications”: notifications come in groups — check-in alerts, requests and approvals, attendance reminders, profile and documents, recruitment and onboarding, other — and each group goes by WhatsApp, E-mail, Both or “Portal only” (it stays in the notifications and the pop-up on the device, with no message). A check-in outside work sites or unverified goes by message to the direct manager only; HR sees it in the portal (Flagged check-ins and notifications). Each person can also turn WhatsApp off for themselves for any group."
        }
       }
      ]

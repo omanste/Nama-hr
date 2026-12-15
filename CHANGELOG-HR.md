@@ -49,6 +49,9 @@ are the dates of each change on dev.
 - [Staff · New feature] Juveniles and protected termination | الأحداث وإنهاء الخدمة المحمي
   A worker under 18 has at most 6 work hours a day and can't be given extra time or rest-day work, and a contract can't be sent to anyone under 15 (Art. 98–100); ending the service of a woman on maternity leave or in her nursing year, or of someone on sick leave, asks HR for the lawful reason, which is logged (Art. 12) | الموظف دون 18 سنة دوامه 6 ساعات عمل كحد أقصى ولا يُكلَّف بعمل إضافي أو عمل في يوم الراحة، ولا يُرسل عقد لمن هو دون 15 سنة (المواد 98–100)؛ وإنهاء خدمة موظفة في إجازة الأمومة أو سنة الرضاعة، أو موظف في إجازة مرضية، يطلب من الموارد البشرية السبب القانوني ويُسجَّل (المادة 12)
   key: law-juvenile-protected
+- [Notifications · New feature] Choose which notifications go by WhatsApp | اختيار الإشعارات التي تُرسل بالواتساب
+  In Settings › WhatsApp & E-mail, Admin chooses for each group of notifications (check-in alerts, requests and approvals, attendance reminders, profile and documents, recruitment, other) WhatsApp, E-mail, Both or Portal only; each person can turn WhatsApp off for any group on the Notifications page; check-in alerts outside work sites now go by message to the direct manager only, HR sees them in the portal | في الإعدادات ← واتساب والبريد يختار مدير النظام لكل مجموعة إشعارات (تنبيهات تسجيل الحضور، الطلبات والموافقات، تذكيرات الحضور، الملف والمستندات، التوظيف، أخرى) واتساب أو البريد أو كليهما أو البوابة فقط؛ ويستطيع كل شخص إيقاف الواتساب لأي مجموعة من صفحة الإشعارات؛ وتنبيهات التسجيل خارج مواقع العمل تصل بالرسائل للمدير المباشر فقط، والموارد البشرية تراها في البوابة
+  key: notice-groups
 
 ## 2026-12-14
 - [Profiles · New feature] Recruitment and employment contracts without paper | التوظيف وعقود العمل بدون ورق

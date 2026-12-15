@@ -218,6 +218,15 @@ export async function waMeCard() {
   const box = h("section", { class: "card push-card" });
   const draw = () => box.replaceChildren(h("div", { class: "card-head" }, h("h2", null, "💬 ", t("wa_me_title")), !s.off ? h("span", { class: "badge b-approved" }, t("push_state_on")) : null),
     h("p", { class: "sub" }, s.phone ? t(s.off ? "wa_me_off" : "wa_me_on", { p: s.phone }) : t("wa_me_no_phone")),
+    // on: choose the groups that come by WhatsApp (all of them stay in the portal)
+    !s.off && s.phone && (s.groups || []).length ? h("div", { class: "wa-me-groups", "data-wa-groups": "" }, h("p", { class: "sub" }, t("wa_me_groups")),
+      ...s.groups.map((g) => {
+        const cb = h("input", { type: "checkbox", name: `wa_g_${g}`, checked: !(s.off_groups || []).includes(g), onchange: async () => {
+          const off = new Set(s.off_groups || []); if (cb.checked) off.delete(g); else off.add(g);
+          try { s = { ...s, ...(await api.put("/api/me/whatsapp", { off_groups: [...off] })) }; toast(t("saved")); } catch (e) { cb.checked = !cb.checked; toast(errText(e), "bad"); }
+        } });
+        return h("label", { class: "row", style: { gap: "8px" } }, cb, t("ng_" + g));
+      })) : null,
     h("button", { class: s.off ? "btn primary" : "btn", type: "button", onclick: async () => {
       try { s = { ...s, ...(await api.put("/api/me/whatsapp", { off: !s.off })) }; toast(t("saved")); draw(); } catch (e) { toast(errText(e), "bad"); }
     } }, s.off ? t("wa_me_turn_on") : t("wa_me_turn_off")));

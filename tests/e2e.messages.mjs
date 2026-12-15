@@ -59,7 +59,8 @@ try {
   await p.goto(`${t.base}/#/settings/whatsapp`);
   await p.waitForSelector("#email [data-em=off]");
   await p.waitForSelector("#channels tr[data-type=general]");
-  assert.equal(await p.locator("#channels tbody tr").count(), 8, "one row per message type");
+  assert.equal(await p.locator("#channels tr[data-type]").count(), 8, "one row per message type");
+  assert.equal(await p.locator("#channels tr[data-group]").count(), 6, "one row per group of portal notifications");
   await shot(p, "ar-phone-1-not-connected");
   await p.click("#email [data-act=ms-sign-in]");
   await p.waitForSelector("#email [data-em=on]");
@@ -74,6 +75,13 @@ try {
   await p.selectOption("#channels select[name=ch_otp]", "email");
   await p.click("#channels button.primary");
   await p.waitForFunction(() => document.querySelector("#channels select[name=ch_otp]")?.value === "email");
+  // check-in alerts: Portal only (after the saved card has drawn again)
+  await p.reload(); await p.waitForSelector("#channels tr[data-group=checkin]");
+  await p.selectOption("#channels select[name=ng_checkin]", "portal");
+  await p.click("#channels button.primary");
+  await p.waitForFunction(() => document.querySelector("#channels select[name=ng_checkin]")?.value === "portal");
+  assert.equal(JSON.parse(t.db.prepare("SELECT value FROM settings WHERE key='notice_channels'").get().value).checkin, "portal");
+  await p.evaluate(() => document.querySelector("#channels [data-ng]").scrollIntoView()); await shot(p, "ar-phone-1b-notice-groups");
   // the one log shows the test
   await p.reload();
   await p.waitForSelector("#message-log li[data-channel=email][data-ok='1']");

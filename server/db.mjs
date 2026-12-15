@@ -518,7 +518,8 @@ const MIGRATIONS = [
     const rh = get("ramadan_hours"); if (typeof rh === "number" && rh > 6) put("ramadan_hours", 6);
     const od = get("overtime_rate_day"); if (typeof od === "number" && od < 1.25) put("overtime_rate_day", 1.25);
     const on = get("overtime_rate_night"); if (typeof on === "number" && on < 1.5) put("overtime_rate_night", 1.5);
-  },
+  },  // WhatsApp for my notifications, by group: the groups a person turned WhatsApp off for (JSON list; wa_off = all off)
+  (db) => db.exec("ALTER TABLE employees ADD COLUMN wa_off_groups TEXT;"),
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

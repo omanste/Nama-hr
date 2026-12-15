@@ -121,7 +121,12 @@ test("check-out outside every site: a reason, then saved and flagged ⚠️ (it 
   t.app.ctx.fakeClock = "16:40";
   const r1 = await ci(s, "out", FAR);
   assert.equal(r1.status, 400); assert.equal(r1.data.field, "reason"); assert.equal(r1.data.outside, true); assert.equal(r1.data.nearest.name_en, "Head office");
+  // what goes out by WhatsApp / e-mail: the direct manager only; HR has it in the portal (Portal notifications › Check-in alerts)
+  const sent = [], orig = t.app.ctx.deliverNotice; t.app.ctx.deliverNotice = (ids, msg) => sent.push({ ids, msg });
   const r2 = await ci(s, "out", FAR, "&reason=" + encodeURIComponent("زيارة موقع عميل"));
+  t.app.ctx.deliverNotice = orig;
+  assert.deepEqual(sent.map((x) => x.ids), [[mgr.user.id]], "messages to the manager only");
+  assert.equal(sent[0].msg.group, "checkin");
   assert.equal(r2.status, 201); assert.equal(r2.data.checkin.outside, true); assert.equal(r2.data.checkin.approval, null);
   assert.equal(r2.data.checkin.flags[0].code, "outside"); assert.ok(r2.data.checkin.flags[0].km > 1);
   assert.ok((await mgr.c.get("/api/notifications")).data.items.some((n) => /checked out 16:40 — outside work site \(\d+(\.\d)? km away\)/.test(n.title_en)));
