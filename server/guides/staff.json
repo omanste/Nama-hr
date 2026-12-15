@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.35",
+ "version": "1.36",
  "updated": "2026-12-15",
- "hash": "5771bada9b1723df",
+ "hash": "5a077482f157bd58",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "المستند المؤيد للإجازات اختياري والشهادة المرضية يمكن إرفاقها لاحقاً",
+   "en": "Leave documents optional; sick certificate can be attached later"
+  },
   {
    "ar": "مواقع تسجيل حضور خاصة تضيفها الموارد البشرية",
    "en": "Own check-in locations added by HR"
@@ -31,10 +35,6 @@
   {
    "ar": "إجازة الزواج لكل زواج؛ ساعة الرضاعة",
    "en": "Marriage leave for each marriage; the nursing hour"
-  },
-  {
-   "ar": "وثائق الشركات: قراءة الملف لتعبئة النموذج",
-   "en": "Company documents: the file is read to fill the form"
   }
  ],
  "intro": [],
@@ -707,8 +707,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "الإجازة المرضية: أرفق الشهادة الطبية (صورة أو PDF) — لا تُرسل دونها. يوافق مديرك ثم تتحقق الموارد البشرية وتعطي القرار النهائي. يصلك إشعار في كل خطوة.",
-        "en": "Sick leave: attach the medical certificate (photo or PDF) — it can't be sent without it. Your manager approves, then HR checks it and gives the final decision. You're notified at each step."
+        "ar": "الإجازة المرضية: يمكنك إرسالها وإرفاق الشهادة الطبية (صورة أو PDF) الآن أو لاحقاً من صفحة الطلب، لكن لا يوافق عليها مديرك قبل إرفاقها. أما باقي الإجازات (الزواج، الوفاة، الولادة، الحج…) فإرفاق المستند المؤيد فيها اختياري. يوافق مديرك ثم تتحقق الموارد البشرية وتعطي القرار النهائي. يصلك إشعار في كل خطوة.",
+        "en": "Sick leave: you can send it and attach the medical certificate (photo or PDF) now or later from the request, but your manager can't approve it until it is attached. For other leave (marriage, bereavement, birth, Hajj…) the supporting document is optional. Your manager approves, then HR checks it and gives the final decision. You're notified at each step."
        },
        "small": true
       },

@@ -56,10 +56,12 @@ test("marriage: 3 days for each marriage (Art. 84(2) — not once in the service
   assert.equal((await ask(man, { type: "marriage", start: "2026-12-01", end: "2026-12-04", event_date: "2026-11-30" })).data.error, "too_long");
   const r = await ask(man, { type: "marriage", start: "2026-12-01", end: "2026-12-03", event_date: "2026-11-30" });
   assert.equal(r.status, 201);
-  const a = await mgr.c.post(`/api/requests/${r.data.request.id}/approve`, {});
-  assert.equal(a.status, 409); assert.equal(a.data.error, "proof_required");
-  assert.equal((await proof(man, r.data.request.id)).status, 201);
+  // the marriage certificate is optional (owner's decision, Art. 84): it can be approved without it, and that is logged
+  assert.equal((await man.c.get(`/api/requests/${r.data.request.id}`)).data.proofMissing, true);
+  assert.equal((await man.c.get(`/api/requests/${r.data.request.id}`)).data.needsProof, false);
   assert.equal((await mgr.c.post(`/api/requests/${r.data.request.id}/approve`, {})).status, 200);
+  const ev = (await man.c.get(`/api/requests/${r.data.request.id}`)).data.events.map((e) => e.action);
+  assert.ok(ev.includes("approved_no_doc"), "approved without a document is in the history");
   assert.equal((await ask(man, { type: "marriage", start: "2026-12-06", end: "2026-12-06", event_date: "2026-11-30" })).data.error, "too_long", "the same marriage: 3 days in all");
   assert.equal((await ask(man, { type: "marriage", start: "2027-05-01", end: "2027-05-03", event_date: "2027-05-01" })).status, 201, "another marriage: 3 more days");
 });
@@ -98,9 +100,9 @@ test("Umrah (company policy, not in the law): from the annual balance, up to 7 d
   const r = await ask(expat, { type: "umrah", start: "2027-01-10", end: "2027-01-16" });
   assert.equal(r.status, 201); assert.equal(r.data.request.minutes, days(7));
   const id = r.data.request.id;
-  assert.equal((await mgr.c.post(`/api/requests/${id}/approve`, {})).data.error, "proof_required");
   assert.equal((await proof(expat, id)).status, 201);
   const a = await mgr.c.post(`/api/requests/${id}/approve`, {});
+  assert.ok(!(await expat.c.get(`/api/requests/${id}`)).data.events.some((e) => e.action === "approved_no_doc"), "with a document: no note");
   assert.equal(a.status, 200); assert.equal(a.data.request.status, "approved", "no HR step");
   assert.equal(await remaining(expat.emp.id), before - days(7), "taken from the annual balance");
   assert.equal((await ask(expat, { type: "umrah", start: "2027-04-04", end: "2027-04-05" })).data.error, "year_limit");
@@ -118,8 +120,9 @@ test("exam and patient-care leave: Omani staff only, 15 days a year each", async
 
 test("sick leave: medical certificate before approval, 182 days a year, pay bands shown", async () => {
   const r = await ask(expat, { type: "sick", start: "2026-10-01", end: "2026-10-25" });
-  assert.equal(r.status, 201);
-  assert.equal((await mgr.c.post(`/api/requests/${r.data.request.id}/approve`, {})).data.error, "proof_required");
+  assert.equal(r.status, 201, "sick leave can be sent without the certificate");
+  assert.equal((await expat.c.get(`/api/requests/${r.data.request.id}`)).data.needsProof, true);
+  assert.equal((await mgr.c.post(`/api/requests/${r.data.request.id}/approve`, {})).data.error, "proof_required", "but not approved without it (Art. 47)");
   await proof(expat, r.data.request.id);
   assert.equal((await mgr.c.post(`/api/requests/${r.data.request.id}/approve`, {})).status, 200);
   const d = await hr.c.get(`/api/requests/${r.data.request.id}`);

@@ -504,7 +504,7 @@ export function registerRequests(api, ctx) {
       }
     }
     if (r.type === "overtime") Object.assign(r, longDay(db, r)); // Art. 71: the working day over 12 hours is flagged
-    send(req, res, 200, { request: r, events, usage, comp, suggestion: ruled && r.over_min > 0 && !r.hr_class ? "leave" : null, approver, altApprover, decider, files, sickPay, deducted, classes, canClassify: !!classes && r.status === "approved" && can(req.sess, "employee.edit") && !(req.sess.employee && req.sess.employee.id === r.employee_id), needsProof: !!TYPES[r.type].proof && !files.length,
+    send(req, res, 200, { request: r, events, usage, comp, suggestion: ruled && r.over_min > 0 && !r.hr_class ? "leave" : null, approver, altApprover, decider, files, sickPay, deducted, classes, canClassify: !!classes && r.status === "approved" && can(req.sess, "employee.edit") && !(req.sess.employee && req.sess.employee.id === r.employee_id), needsProof: !!TYPES[r.type].proofRequired && !files.length, proofMissing: !!TYPES[r.type].proof && !TYPES[r.type].proofRequired && !files.length,
       canDecide: r.status === "pending" && mayDecide(db, req.sess, r, ctx.today()), canPostpone: r.status === "pending" && r.type === "annual" && mayDecide(db, req.sess, r, ctx.today()) });
   });
 
@@ -535,8 +535,11 @@ export function registerRequests(api, ctx) {
           }
         }
         if (action === "approve") {
-          if (TYPES[r.type].proof && !db.prepare("SELECT 1 FROM files WHERE request_id=?").get(r.id))
+          const hasProof = TYPES[r.type].proof && !!db.prepare("SELECT 1 FROM files WHERE request_id=?").get(r.id);
+          // sick leave: the medical certificate before approval (Art. 47). Other leaves: the document is optional (owner's decision)
+          if (TYPES[r.type].proofRequired && !hasProof)
             throw err(409, "proof_required", "Attach the supporting document (e.g. medical certificate) before approval");
+          if (TYPES[r.type].proof && !hasProof) event(db, r.id, "approved_no_doc", sess.user.id, null);
           // compensation (extra time, a trip's rest days / holidays): the approver's choice is kept with this step
           if (r.type === "trip" || r.type === "overtime") {
             const dd = JSON.parse(r.details || "{}");

@@ -98,7 +98,8 @@ export async function render(el, params, { me, can }) {
       d.files.length ? h("div", { style: { marginTop: "14px" } }, h("h3", null, t("attachments")),
         d.files.map((f) => h("div", { class: "row" }, h("a", { href: `/api/files/${f.id}`, target: "_blank", rel: "noopener", onclick: (ev) => { ev.preventDefault(); viewFile(f); } }, f.name),
           h("button", { class: "btn small", type: "button", onclick: () => viewFile(f) }, "👁 ", t("view"))))) : null,
-      d.needsProof ? h("div", { class: "note", style: { marginTop: "14px" } }, t("proof_needed"),
+      // sick leave: the certificate is needed before approval (Art. 47); other leaves: the document is optional
+      d.needsProof || d.proofMissing ? h("div", { class: "note", style: { marginTop: "14px" } }, t(d.needsProof ? "proof_needed" : "lvp_not_attached"),
         own || can.edit() ? h("label", { class: "btn small", style: { marginInlineStart: "10px", cursor: "pointer" } }, t("attach_proof"),
           h("input", { type: "file", hidden: true, accept: "application/pdf,image/png,image/jpeg,image/webp", onchange: async (ev) => {
             const f = ev.target.files[0]; if (!f) return;

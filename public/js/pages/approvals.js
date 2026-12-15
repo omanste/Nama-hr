@@ -9,7 +9,7 @@ import { render as rerender } from "../app.js";
 import { decide } from "./request.js";
 import { flagLabel } from "../checkin.js";
 
-// leaves that need a supporting document before approval (Art. 47, 84)
+// leaves that ask for a supporting document (Art. 84) — optional, except the medical certificate for sick leave (Art. 47)
 const PROOF = new Set(["sick", "bereavement", "marriage", "paternity", "maternity", "hajj", "umrah", "exam", "patient_care"]);
 
 /** Check-ins outside the work sites waiting for approval, one card per person per day (check-in and check-out together):
@@ -129,7 +129,7 @@ export async function render(el, _p, { me }) {
   const sick = items.filter((r) => r.route_reason === "hr_final" && r.type === "sick"), rest = items.filter((r) => !(r.route_reason === "hr_final" && r.type === "sick"));
   const card = (r) => h("article", { class: "card" },
       h("div", { class: "card-head" }, h("h2", null, h("a", { href: `#/leave/${r.id}` }, nm(r))),
-        h("div", { class: "row" }, PROOF.has(r.type) && !r.file_count ? h("span", { class: "badge b-rejected" }, t("proof_missing")) : null,
+        h("div", { class: "row" }, PROOF.has(r.type) && !r.file_count ? h("span", { class: r.type === "sick" ? "badge b-rejected" : "badge b-muted" }, t("proof_missing")) : null,
           r.first_approved_by ? h("span", { class: "badge b-approved" }, "✓ ", t("first_approved")) : null, h("span", { class: "badge b-pending" }, t("lt_" + r.type)))),
       h("dl", { class: "facts" },
         h("div", null, h("dt", null, t("date")), h("dd", null, when(r))),

@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.57",
+ "version": "1.58",
  "updated": "2026-12-15",
- "hash": "7bb555bf0c4ed3d9",
+ "hash": "ab38b926bce39419",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الإجازة المرضية تُرسل دون الشهادة",
+   "en": "Sick leave can be sent without the certificate"
+  },
   {
    "ar": "مواقع تسجيل الحضور الخاصة في ملف الموظف",
    "en": "Own check-in locations on a profile (HR / Admin)"
@@ -31,10 +35,6 @@
   {
    "ar": "إشعارات البوابة حسب المجموعة: واتساب أو البريد أو كلاهما أو البوابة فقط",
    "en": "Portal notifications by group: WhatsApp, E-mail, Both or Portal only"
-  },
-  {
-   "ar": "ورديات بساعة راحة، لا «بلا تعويض»، صرف الإجازة البديلة غير المستخدمة، الأحداث وإنهاء الخدمة المحمي (قانون العمل)",
-   "en": "Shifts with a 1-hour break, no \"no compensation\", unused replacement leave paid, juveniles and protected termination (Labour Law)"
   }
  ],
  "intro": [
@@ -148,8 +148,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "الاستثناء الوحيد: الإجازة المرضية. لا تُرسل دون الشهادة الطبية، ثم يوافق المدير، ثم تتحقق الموارد البشرية من الشهادة وتعطي القرار النهائي. يصلك إشعار لكل إجازة مرضية، وتظهر في «الموافقات» ← «إجازات مرضية للتحقق».",
-        "en": "The one exception is sick leave. It can't be sent without the medical certificate; the manager approves, then HR checks the certificate and gives the final decision. You get a notification for each one, and they are listed in “Approvals” › “Sick leave to verify”."
+        "ar": "الاستثناء الوحيد: الإجازة المرضية. يمكن إرسالها دون الشهادة الطبية وإرفاقها لاحقاً، لكن لا تُعتمد قبل إرفاقها؛ ثم يوافق المدير، ثم تتحقق الموارد البشرية من الشهادة وتعطي القرار النهائي. يصلك إشعار لكل إجازة مرضية، وتظهر في «الموافقات» ← «إجازات مرضية للتحقق».",
+        "en": "The one exception is sick leave. It can be sent without the medical certificate and the certificate attached later, but it can't be approved until it is attached; the manager approves, then HR checks the certificate and gives the final decision. You get a notification for each one, and they are listed in “Approvals” › “Sick leave to verify”."
        }
       },
       {

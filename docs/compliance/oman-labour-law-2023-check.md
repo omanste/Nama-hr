@@ -122,6 +122,7 @@ Still open, for the legal adviser:
 | Work on a rest day or official holiday (Art. 71) | **The employee chooses** +1 day of leave, or payment. Payment is recorded for payroll at the rate the legal adviser confirms. | Request type "Worked on a holiday" |
 | 10–5 and 10–6 shifts (Art. 70) — 2026-12-15 | **End times kept**; the hour's break is inside the day: 10–5 = 6 h work + 1 h break, 10–6 = 7 h + 1 h | Settings → Shifts |
 | Unused replacement leave (Art. 71–72) — 2026-12-15 | **Paid at the end of its period**, with a reminder a week before; never lost | Overtime report |
+| Supporting documents for special leave (Art. 84, last paragraph: "proof is required") — 2026-12-15 | **Optional.** Marriage, bereavement, paternity, maternity, Hajj, Umrah, exam and patient-care leave can be sent and approved without a document; the approval is noted in the request's history as "approved without a supporting document", and a document can be attached later. Legal note given to the owner: Art. 84 makes proof the condition for granting these leaves — approving without it is more favourable to the worker, but the company keeps no evidence of the entitlement (e.g. the marriage, the death, the birth, the relation in bereavement). **Sick leave is kept within Art. 47:** it can be sent without the certificate, but it can't be approved until the medical certificate is attached. | New-request form, request page, Approvals ("No document" badge: red for sick leave, grey for the others) |
 
 ## 9. Confirmed by management (2026-10-26)
 

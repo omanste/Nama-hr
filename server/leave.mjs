@@ -10,7 +10,9 @@ export const DAY_END = 17 * 60;    // 17:00
 /** Leave types. effect: "deduct" reduces the annual balance, "credit" adds to it, "record" is history only.
  * Limits follow Oman's Labour Law (Royal Decree 53/2023, articles 78–84) — see docs/compliance/.
  *   maxDays: per request (per birth for maternity/paternity) · yearCap: per calendar year · once: once in the whole service · yearOnce: once a calendar year
- *   proof: a document must be attached before approval (Art. 84; Art. 47 for sickness) · paid: false = without wage */
+ *   proof: a supporting document is asked for — optional, it can be approved without it (owner's decision 2026-12-15, Art. 84)
+ *   proofRequired: the document must be attached before approval (sick leave: Art. 47, illness is proven by a medical certificate)
+ *   paid: false = without wage */
 export const TYPES = {
   annual: { effect: "deduct", range: true, maxDays: 60 },
   // permissions (attendance policy §8): short absences inside a working day. The manager approves, then HR classifies each one
@@ -19,7 +21,7 @@ export const TYPES = {
   late: { effect: "hours", hours: true, permission: true },       // arrive after the start of the day
   break: { effect: "hours", hours: true, permission: true },      // step out for a while during the day
   emergency: { effect: "deduct", range: true, maxDays: 60 },      // company policy: taken from annual leave (not in the 2023 law)
-  sick: { effect: "record", range: true, proof: true, yearCap: 182, maxDays: 182 },
+  sick: { effect: "record", range: true, proof: true, proofRequired: true, yearCap: 182, maxDays: 182 },
   bereavement: { effect: "record", range: true, proof: true, relation: "list", event: "death" },
   // Art. 84(2): 3 days on the worker's marriage — each marriage (no "once in the service" in the 2023 law); the marriage date ties the days to it
   marriage: { effect: "record", range: true, proof: true, maxDays: 3, event: "marriage" },

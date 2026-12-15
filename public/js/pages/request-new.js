@@ -86,7 +86,7 @@ export async function render(el, _p, { me, query }) {
         max ? h("div", null, h("dt", null, t("max_allowed")), h("dd", { class: "num" }, t("up_to", { n: t("days", { n: max }) }))) : null),
       h("p", { class: "sub", style: { margin: "10px 0 0" } }, t("rule_" + type, { n: num(settings.early_free_hours_month ?? 4) }), R.unpaid ? ` · ${t("unpaid_note")}` : ""),
       R.deduct && d > 0 && workDays(start.value, end.value) < d ? h("p", { class: "sub", style: { margin: "4px 0 0" } }, t("holidays_excluded")) : null,
-      R.proof ? h("p", { class: "sub", style: { margin: "4px 0 0" } }, t("proof_needed")) : null,
+      R.proof ? h("p", { class: "sub", style: { margin: "4px 0 0" } }, t(type === "sick" ? "lvp_sick_later" : "lvp_optional")) : null,
       over ? h("div", { class: "note bad", style: { marginTop: "10px" } }, t("exceeds_balance")) : null,
       blocked ? h("div", { class: "note bad", style: { marginTop: "10px" } }, t("not_eligible", { d: dmy(L.eligibleFrom) })) : null,
       bad && d > 0 ? h("div", { class: "note bad", style: { marginTop: "10px" } }, t("err_too_long")) : null].filter(Boolean));
@@ -109,7 +109,7 @@ export async function render(el, _p, { me, query }) {
       R.event ? field(t(R.event === "death" ? "death_date" : R.event === "child" ? "child_birth_date" : R.event === "marriage" ? "marriage_date" : "birth_date"), birth, { req: true }) : null,
       deputySel && R.deduct && type !== "early" ? field(t("deputy"), deputySel, { hint: t("cover_hint_optional") }) : null,
       field(t("reason_optional"), reason, { full: true }),
-      R.proof ? field(type === "sick" ? t("medical_note") : t("proof"), proofFile, { full: true }) : null].filter(Boolean));
+      R.proof ? field(type === "sick" ? t("lvp_sick_label") : t("lvp_label"), proofFile, { full: true }) : null].filter(Boolean));
     update();
   }
   for (const i of [start, end, date, time, relList, birth]) i.addEventListener("change", () => {
@@ -131,7 +131,6 @@ export async function render(el, _p, { me, query }) {
     if (type === "comp_day") body.comp_choice = compChoice.value;
     if (deputySel && R.deduct) body.deputy_user_id = Number(deputySel.value) || null;
     // sick leave can't be sent without its medical certificate (photo or PDF)
-    if (type === "sick" && !proofFile.files[0]) { toast(t("sick_needs_cert"), "bad"); proofFile.focus(); return; }
     submit.disabled = true;
     try {
       const r = await api.post("/api/requests", body);

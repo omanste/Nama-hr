@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.25",
+ "version": "1.26",
  "updated": "2026-12-15",
- "hash": "3ad6771a5fc2be1a",
+ "hash": "fe17a1bd5f2227bb",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "الموافقة على الإجازة دون مستند، والمرضية تحتاج الشهادة",
+   "en": "Approve leave without a document; sick leave still needs the certificate"
+  },
   {
    "ar": "تنبيهات الحضور: أزل علامة واتساب في «إشعاراتي»",
    "en": "Check-in alerts: untick WhatsApp in My notifications"
@@ -31,10 +35,6 @@
   {
    "ar": "اختيار النائب عند طلب إجازتك أصبح اختيارياً",
    "en": "Naming a deputy for your leave is optional"
-  },
-  {
-   "ar": "رحلات العمل والتعويض وتجميع التسجيلات",
-   "en": "Business trips, compensation and grouped check-ins"
   }
  ],
  "intro": [
@@ -168,8 +168,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "الاستثناء: الإجازة المرضية تحتاج الشهادة الطبية، وبعد موافقتك تتحقق منها الموارد البشرية وتعطي القرار النهائي. وتذهب الإجازات التي تختارها الإدارة (بدون أجر افتراضياً) إلى الرئيس التنفيذي بعدك.",
-        "en": "The exception: sick leave needs the medical certificate, and after you approve HR checks it and gives the final decision. Leave types chosen by management (unpaid by default) go to the CEO after you."
+        "ar": "الاستثناء: الإجازة المرضية تحتاج الشهادة الطبية قبل أن توافق عليها (وتظهر «بدون مستند» باللون الأحمر حتى تُرفق)، أما باقي الإجازات فالمستند المؤيد فيها اختياري ويمكنك الموافقة دونه ويُسجَّل ذلك في سجل الطلب، وبعد موافقتك تتحقق منها الموارد البشرية وتعطي القرار النهائي. وتذهب الإجازات التي تختارها الإدارة (بدون أجر افتراضياً) إلى الرئيس التنفيذي بعدك.",
+        "en": "The exception: sick leave needs the medical certificate before you can approve it (it shows “No document” in red until it is attached); for other leave the supporting document is optional — you can approve without it and that is noted in the request's history; and after you approve HR checks it and gives the final decision. Leave types chosen by management (unpaid by default) go to the CEO after you."
        },
        "small": true
       }
