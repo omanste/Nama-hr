@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.26",
+ "version": "1.27",
  "updated": "2026-12-15",
- "hash": "fe17a1bd5f2227bb",
+ "hash": "080a15f84d8ba05d",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "اختر الواتساب والبريد لإشعاراتك",
+   "en": "Choose WhatsApp and e-mail for your notifications"
+  },
   {
    "ar": "الموافقة على الإجازة دون مستند، والمرضية تحتاج الشهادة",
    "en": "Approve leave without a document; sick leave still needs the certificate"
@@ -31,10 +35,6 @@
   {
    "ar": "قانون العمل: العمل في يوم الراحة وسقف 12 ساعة",
    "en": "Labour Law: rest-day overtime and the 12-hour day"
-  },
-  {
-   "ar": "اختيار النائب عند طلب إجازتك أصبح اختيارياً",
-   "en": "Naming a deputy for your leave is optional"
   }
  ],
  "intro": [
@@ -412,8 +412,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "💬 تنبيه التسجيل المعلَّم يصلك أنت (المدير المباشر) بالواتساب أو البريد حسب إعداد الإدارة، والموارد البشرية تراه في البوابة فقط. وإن لم تُرد هذه التنبيهات بالواتساب فأزل علامة واتساب أمام «تنبيهات تسجيل الحضور» في «ملفي» ← «إشعاراتي»، وتبقى في البوابة.",
-        "en": "💬 A flagged check-in alert reaches you (the direct manager) by WhatsApp or e-mail as management set it; HR sees it in the portal only. If you don't want these on WhatsApp, untick WhatsApp next to “Check-in alerts” in “My profile” › “My notifications”; they stay in the portal."
+        "ar": "💬 تنبيه التسجيل المعلَّم يصلك أنت (المدير المباشر) بالواتساب أو البريد حسب اختيارك (وإلى أن تختار: حسب إعداد الإدارة)، والموارد البشرية تراه في البوابة فقط. اختر الواتساب أو البريد أو كليهما أو لا شيء أمام «تنبيهات تسجيل الحضور» — وأمام كل مجموعة — في «ملفي» ← «إشعاراتي»، وتبقى كلها في البوابة.",
+        "en": "💬 A flagged check-in alert reaches you (the direct manager) by WhatsApp or e-mail as you choose (until you do, as management set it); HR sees it in the portal only. Tick WhatsApp, e-mail, both or neither next to “Check-in alerts” — and every other group — in “My profile” › “My notifications”; they all stay in the portal."
        }
       }
      ]

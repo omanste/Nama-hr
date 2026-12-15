@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.37",
+ "version": "1.38",
  "updated": "2026-12-15",
- "hash": "a714e8a7be40fe31",
+ "hash": "6d95cd145338891e",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "اختر الواتساب والبريد لكل مجموعة",
+   "en": "Choose WhatsApp and e-mail for each group"
+  },
   {
    "ar": "إشعار عند تصحيح رصيدك",
    "en": "Notified when HR corrects your balance"
@@ -31,10 +35,6 @@
   {
    "ar": "اختر الإشعارات التي تصلك بالواتساب",
    "en": "Choose which notifications come by WhatsApp"
-  },
-  {
-   "ar": "دوام 10–5 و10–6 فيه ساعة استراحة",
-   "en": "10–5 and 10–6 include a 1-hour break"
   }
  ],
  "intro": [],
@@ -1157,8 +1157,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "💬 في «ملفي» ← «إشعاراتي» ترى لكل مجموعة إشعارات ثلاثة شعارات متجاورة، لكل منها علامة (مرّر المؤشر على الشعار لترى اسمه): 🔔 البوابة — مفعّلة دائماً؛ واتساب — علامتك أنت، على رقم جوالك في ملفك (إن فعّلته الإدارة لهذه المجموعة)؛ ✉️ البريد — تحدده الإدارة. وزر «إيقاف لي» يوقف الواتساب كله. كل الإشعارات تبقى في البوابة.",
-        "en": "💬 In “My profile” › “My notifications” each group of notifications shows three icons side by side, each with a tick box (hover over an icon to see its name): 🔔 Portal — always on; WhatsApp — your own tick, to the mobile on your profile (when management sends that group by WhatsApp); ✉️ E-mail — set by management. “Turn off for me” stops all your WhatsApp. Every notification stays in the portal."
+        "ar": "💬 في «ملفي» ← «إشعاراتي» ترى لكل مجموعة إشعارات ثلاثة شعارات متجاورة، لكل منها علامة (مرّر المؤشر على الشعار لترى اسمه): 🔔 البوابة — مفعّلة دائماً؛ واتساب — علامتك أنت، على رقم جوالك في ملفك؛ ✉️ البريد — علامتك أنت، على بريدك في ملفك. إلى أن تغيّر علامة يُطبَّق الاختيار الافتراضي للشركة، وإن غيّرتها يظهر الافتراضي تحت المجموعة، وزر «العودة إلى الافتراضي للشركة» يعيد كل شيء كما كان. وزر «إيقاف لي» يوقف الواتساب كله. كل الإشعارات تبقى في البوابة.",
+        "en": "💬 In “My profile” › “My notifications” each group of notifications shows three icons side by side, each with a tick box (hover over an icon to see its name): 🔔 Portal — always on; WhatsApp — your own tick, to the mobile on your profile; ✉️ E-mail — your own tick, to the e-mail on your profile. Until you change a tick the company default applies; once you change it the default shows under the group, and “Back to the company default” puts everything back. “Turn off for me” stops all your WhatsApp. Every notification stays in the portal."
        }
       },
       {

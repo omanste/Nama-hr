@@ -20,7 +20,8 @@ import { can, isApprover } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { seal, unseal } from "./ai.mjs";
 import { whenText } from "./when-text.mjs";
-import { NOTICE_GROUPS, offGroups, noticeMode } from "./notice-groups.mjs";
+import { NOTICE_GROUPS, noticeMode, noticePrefs, defaultChannels, channelsFor, waOffFrom } from "./notice-groups.mjs";
+import { mailReady } from "./notify.mjs";
 
 export const WA_PROVIDERS = ["meta", "iomnihub"];
 export const IOMNI_BASE = "https://liveapi.iomnihub.ai";
@@ -359,26 +360,52 @@ export function registerWhatsapp(api, ctx) {
     try { const r = purpose ? await waSendPurpose(ctx, purpose, { to: b.to, lang, values: sample, fallback: params, strict: true }, s) : await waSend(ctx, { to: b.to, lang, params }, s); logSend(ctx, { user_id: req.sess.user.id, to, via: r.via, ok: true, id: r.id, title: purpose ? `${purpose} · ${r.template}` : params[0], test: true }); send(req, res, 200, { ok: true, via: r.via, id: r.id, template: r.template || null }); }
     catch (e) { const msg = scrub(e.message, [unseal(ctx, s.iomni.key), unseal(ctx, s.iomni.tenant), unseal(ctx, s.meta.token)]); logSend(ctx, { user_id: req.sess.user.id, to, via: s.provider, ok: false, error: msg.slice(0, 200), test: true }); send(req, res, 200, { ok: false, code: e.code || "error", error: msg.slice(0, 300) }); }
   });
-  // each person: WhatsApp for my notifications (on unless I turn it off)
-  api.get("/api/me/whatsapp", (req, res) => {
+  // each person: how my notifications reach me besides the portal — WhatsApp and e-mail for each group, my own choice,
+  // else the company default Admin set for the group; WhatsApp only for those it can reach (audience, mobile, set up)
+  const meState = (req) => {
     const s = raw(db), emp = req.sess.employee;
-    const row = emp ? db.prepare("SELECT mobile, personal_phone, wa_off, wa_off_groups FROM employees WHERE id=?").get(emp.id) : null;
+    const row = emp ? db.prepare("SELECT mobile, personal_phone, email, wa_off, notice_prefs FROM employees WHERE id=?").get(emp.id) : null;
     const audienceOk = !!emp && (s.audience === "all" || MANAGER_ROLES.includes(req.sess.user.role) || isApprover(db, emp.id));
     const phone = row ? String(row.mobile || row.personal_phone || "") : "";
-    send(req, res, 200, { available: s.enabled && readyOf(ctx, s) && audienceOk, off: !!(row && row.wa_off), phone: phone ? `…${phone.replace(/\D/g, "").slice(-4)}` : "",
-      groups: NOTICE_GROUPS, off_groups: offGroups(row && row.wa_off_groups),
-      // what Admin chose for each group (the portal always; WhatsApp / e-mail on top), so my screen shows it
-      group_modes: Object.fromEntries(NOTICE_GROUPS.map((g) => [g, noticeMode(db, g)])), whatsapp_on: !!(s.enabled && readyOf(ctx, s)) });
-  });
+    const hasEmail = !!row && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(row.email || "").trim()), box = mailReady(ctx);
+    const prefs = noticePrefs(row && row.notice_prefs);
+    return { available: s.enabled && readyOf(ctx, s) && audienceOk, off: !!(row && row.wa_off), phone: phone ? `…${phone.replace(/\D/g, "").slice(-4)}` : "",
+      groups: NOTICE_GROUPS, prefs, off_groups: waOffFrom(row && row.notice_prefs),
+      // the company default (what Admin chose) and what I get, for each group
+      group_modes: Object.fromEntries(NOTICE_GROUPS.map((g) => [g, noticeMode(db, g)])),
+      defaults: Object.fromEntries(NOTICE_GROUPS.map((g) => [g, defaultChannels(db, g)])),
+      channels: Object.fromEntries(NOTICE_GROUPS.map((g) => [g, channelsFor(db, row && row.notice_prefs, g)])),
+      whatsapp_on: !!(s.enabled && readyOf(ctx, s)),
+      email_available: hasEmail && box, email_why: !box ? "no_mailbox" : !hasEmail ? "no_email" : null };
+  };
+  api.get("/api/me/whatsapp", (req, res) => send(req, res, 200, meState(req)));
   api.put("/api/me/whatsapp", async (req, res) => {
     const emp = req.sess.employee; if (!emp) throw new HttpError(400, "invalid", "No staff profile");
     const b = await readJson(req);
-    const cur = db.prepare("SELECT wa_off, wa_off_groups FROM employees WHERE id=?").get(emp.id) || {};
+    const cur = db.prepare("SELECT wa_off, notice_prefs FROM employees WHERE id=?").get(emp.id) || {};
     const off = "off" in b ? !!b.off : !!cur.wa_off;
-    // the groups I turned WhatsApp off for (the portal keeps every notification)
-    const groups = Array.isArray(b.off_groups) ? [...new Set(b.off_groups.filter((g) => NOTICE_GROUPS.includes(g)))] : offGroups(cur.wa_off_groups);
-    db.prepare("UPDATE employees SET wa_off=?, wa_off_groups=? WHERE id=?").run(off ? 1 : 0, groups.length ? JSON.stringify(groups) : null, emp.id);
-    audit(db, req.sess.user.id, "me.whatsapp", "employee", emp.id, null, { wa_off: off, off_groups: groups });
-    send(req, res, 200, { ok: true, off, off_groups: groups });
+    let prefs = b.reset ? {} : noticePrefs(cur.notice_prefs);
+    // my choice per group: {group: {wa, email}}; a value equal to the company default is dropped (it follows Admin again)
+    if (b.prefs && typeof b.prefs === "object") {
+      for (const [g, c] of Object.entries(noticePrefs(b.prefs))) {
+        const d = defaultChannels(db, g), next = { ...(prefs[g] || {}), ...c };
+        for (const k of ["wa", "email"]) if (next[k] === d[k]) delete next[k];
+        if (Object.keys(next).length) prefs[g] = next; else delete prefs[g];
+      }
+    }
+    // the older form: the full list of groups I turned WhatsApp off for
+    if (Array.isArray(b.off_groups)) {
+      const offs = new Set(b.off_groups.filter((g) => NOTICE_GROUPS.includes(g)));
+      for (const g of NOTICE_GROUPS) {
+        const p = { ...(prefs[g] || {}) };
+        if (offs.has(g)) p.wa = false; else if (p.wa === false) delete p.wa;
+        if (offs.has(g) && defaultChannels(db, g).wa === false) delete p.wa;
+        if (Object.keys(p).length) prefs[g] = p; else delete prefs[g];
+      }
+    }
+    const json = Object.keys(prefs).length ? JSON.stringify(prefs) : null;
+    db.prepare("UPDATE employees SET wa_off=?, notice_prefs=?, wa_off_groups=NULL WHERE id=?").run(off ? 1 : 0, json, emp.id);
+    audit(db, req.sess.user.id, "me.whatsapp", "employee", emp.id, { wa_off: !!cur.wa_off, prefs: noticePrefs(cur.notice_prefs) }, { wa_off: off, prefs });
+    send(req, res, 200, { ok: true, ...meState(req) });
   });
 }

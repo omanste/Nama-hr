@@ -28,6 +28,8 @@ const fake = http.createServer((req, res) => {
 });
 await new Promise((r) => fake.listen(0, r));
 const fb = `http://127.0.0.1:${fake.address().port}`;
+import { setSetting } from "../server/db.mjs";
+const MS_KEY = "ms_mail"; // the HR mailbox setting (server/msmail.mjs)
 const setting = (k) => { const r = t.db.prepare("SELECT value FROM settings WHERE key=?").get(k); return r ? JSON.parse(r.value) : {}; };
 const saved = async (k, ok) => { for (let i = 0; i < 100; i++) { if (ok(setting(k))) return; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`${k} not saved: ${JSON.stringify(setting(k))}`); };
 const t = await boot({ FAKE_TODAY: "2026-12-14", MS_CLIENT_ID: "made-up-client-id", MS_TENANT_ID: "made-up-tenant", MS_CLIENT_SECRET: "made-up-secret" });
@@ -110,6 +112,7 @@ try {
   if (SHOTS) { // the app scrolls inside its own panel: scroll each card into view, then take the screen
     for (const [sel, name] of [["#channels", "4-channels"], ["#message-log", "5-log"]]) { await d.locator(sel).scrollIntoViewIfNeeded(); await d.waitForTimeout(300); await d.screenshot({ path: `${SHOTS}/en-desktop-${name}.png` }); }
   }
+  const connectedBox = t.db.prepare("SELECT value FROM settings WHERE key=?").get(MS_KEY).value; // to connect it again for step 3
   await d.click("#email [data-act=ms-disconnect]");
   await d.click("dialog[open] button.danger, dialog[open] button[value=ok], dialog[open] .btn.primary");
   await d.waitForSelector("#email [data-em=off]");
@@ -118,7 +121,7 @@ try {
   // 3. A staff member (made-up, Arabic, phone): Notifications → "Notification settings (in My profile)" → My notifications
   //    under my devices: Portal ✓ locked, e-mail as Admin chose (Check-in alerts: portal only; Requests: e-mail), WhatsApp
   //    not set up here so its boxes are off
-  const st = await makePerson(t.base, api, { emp_no: "NAMA-951", name_ar: "موظف تجريبي", name_en: "Test Staff", join_date: "2022-01-01", mobile: "+96890009510" }, "staff");
+  const st = await makePerson(t.base, api, { emp_no: "NAMA-951", name_ar: "موظف تجريبي", name_en: "Test Staff", join_date: "2022-01-01", mobile: "+96890009510", email: "test.staff951@example.com" }, "staff");
   const sp = await open("ar", { width: 390, height: 844 });
   await sp.goto(`${t.base}/#/login`);
   await sp.fill("#u", st.user.username); await sp.fill("#p", "Passw0rd!" + st.emp.id); await sp.click("button[type=submit]");
@@ -129,9 +132,25 @@ try {
   assert.ok(await sp.evaluate(() => { const d = document.querySelector(".devices-card"), n = document.querySelector("#my-notifications"); return !!d && !!(d.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING); }), "under my devices");
   const box = (g, ch) => `#my-notifications input[name=my_${g}_${ch}]`;
   assert.ok(await sp.isChecked(box("checkin", "portal")) && await sp.isDisabled(box("checkin", "portal")), "the portal: always");
-  assert.ok(!(await sp.isChecked(box("checkin", "email"))) && await sp.isChecked(box("requests", "email")), "e-mail as Admin chose");
+  // no mailbox connected: e-mail is locked, with the reason
+  assert.ok(await sp.isDisabled(box("requests", "email")), "no mailbox: e-mail locked");
+  assert.match(await sp.getAttribute(`#my-notifications tr[data-group=requests] label:has(${box("requests", "email").replace("#my-notifications ", "")})`, "title"), /غير مربوط/);
+  // the mailbox connected again (as before step 2), and an e-mail address on the profile: e-mail is mine to choose
+  setSetting(t.db, MS_KEY, JSON.parse(connectedBox)); // through the server, so its settings cache sees it
+  await sp.reload(); await sp.waitForSelector("#my-notifications tr[data-group=checkin]");
+  assert.ok(!(await sp.isChecked(box("checkin", "email"))) && await sp.isChecked(box("requests", "email")), "e-mail: the company default until I change it");
   assert.ok(await sp.isDisabled(box("requests", "whatsapp")), "no WhatsApp set up: not mine to tick");
-  assert.equal(await sp.getAttribute(`#my-notifications tr[data-group=requests] label:has(${box("requests", "email").replace("#my-notifications ", "")})`, "title"), "البريد الإلكتروني — تحدده الإدارة", "the name on hover");
+  assert.equal(await sp.getAttribute(`#my-notifications tr[data-group=requests] label:has(${box("requests", "email").replace("#my-notifications ", "")})`, "title"), "البريد الإلكتروني", "the name on hover");
+  // e-mail is my own choice: turn it on for check-in alerts (Admin's default: off) — saved, the default shown, kept after a reload
+  assert.ok(!(await sp.isDisabled(box("checkin", "email"))), "e-mail: mine to tick");
+  await sp.click(box("checkin", "email"));
+  await sp.waitForSelector("#my-notifications tr[data-group=checkin] .mnp-default");
+  assert.deepEqual(JSON.parse(t.db.prepare("SELECT notice_prefs FROM employees WHERE id=?").get(st.emp.id).notice_prefs), { checkin: { email: true } });
+  await sp.reload(); await sp.waitForSelector("#my-notifications tr[data-group=checkin]");
+  assert.ok(await sp.isChecked(box("checkin", "email")), "kept");
+  await sp.click("#my-notifications [data-act=mnp-reset]");
+  await sp.waitForFunction(() => !document.querySelector("#my-notifications [data-act=mnp-reset]"));
+  assert.ok(!(await sp.isChecked(box("checkin", "email"))), "back to the company default");
   await noSideScroll(sp, "my notifications (phone)");
   await shot(sp, "ar-phone-6-my-notifications");
   assert.deepEqual(pageErrors, []);

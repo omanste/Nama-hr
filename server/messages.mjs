@@ -14,7 +14,7 @@ import { waReady, waRaw, waRecipient, waSend, ioTemplates, purposeOf, PURPOSES, 
 import { defaultCompany } from "./companies.mjs";
 import { readRecFile } from "./recruitment.mjs";
 import { msPublic } from "./msmail.mjs";
-import { NOTICE_GROUPS, NOTICE_MODES, groupOf, offGroups, noticeMode } from "./notice-groups.mjs";
+import { NOTICE_GROUPS, NOTICE_MODES, groupOf, offGroups, noticeMode, channelsFor } from "./notice-groups.mjs";
 
 /** The message types, in the order Settings lists them. purpose: its own WhatsApp template (server/whatsapp.mjs). */
 export const MSG_TYPES = [
@@ -134,23 +134,23 @@ export function emailState(ctx, email) {
 }
 
 
-/** Portal notifications (notify()): each person by WhatsApp and/or e-mail as chosen for the notification's group, in
- * their language. "Portal only" sends nothing (the notification stays in the portal); a person who turned WhatsApp off
- * for a group gets no WhatsApp for it (and the e-mail only when the group's choice includes e-mail). */
+/** Portal notifications (notify()): each person by WhatsApp and/or e-mail as THEY chose for the notification's group
+ * (My notifications), else as Admin chose for it (the company default), in their language. Neither → nothing is sent
+ * (the notification stays in the portal). WhatsApp only still falls back to e-mail when WhatsApp can't reach them. */
 export function deliverNotice(ctx, ids, msg) {
   const url = (ctx.env.PUBLIC_URL || "").replace(/\/$/, "") + "/" + (msg.link || "");
-  const group = groupOf(msg), mode = noticeMode(ctx.db, group);
-  if (mode === "portal") return;
+  const group = groupOf(msg);
   const s = waRaw(ctx.db);
   for (const id of ids) {
-    const u = ctx.db.prepare("SELECT u.id, u.lang, e.email, e.mobile, e.personal_phone, e.name_ar, e.name_en, e.wa_off_groups FROM users u JOIN employees e ON e.id=u.employee_id WHERE u.id=? AND u.active=1").get(id);
+    const u = ctx.db.prepare("SELECT u.id, u.lang, e.email, e.mobile, e.personal_phone, e.name_ar, e.name_en, e.notice_prefs FROM users u JOIN employees e ON e.id=u.employee_id WHERE u.id=? AND u.active=1").get(id);
     if (!u) continue;
-    const mineOff = offGroups(u.wa_off_groups).includes(group);
-    if (mineOff && mode === "whatsapp") continue; // only WhatsApp for this group, and they turned it off: the portal only
-    let who = null; try { who = mineOff ? null : waRecipient(ctx, id, s); } catch { who = null; }
+    const ch = channelsFor(ctx.db, u.notice_prefs, group);
+    if (!ch.wa && !ch.email) continue; // the portal only
+    const mode = ch.wa && ch.email ? "both" : ch.wa ? "whatsapp" : "email";
+    let who = null; try { who = ch.wa ? waRecipient(ctx, id, s) : null; } catch { who = null; }
     const L = who ? who.lang : u.lang === "en" ? "en" : "ar", en = L === "en";
     const title = en ? msg.title_en : msg.title_ar, body = (en ? msg.body_en : msg.body_ar) || "";
-    const job = deliver(ctx, { type: "general", mode: mineOff ? "email" : mode, lang: L, name: en ? u.name_en || u.name_ar : u.name_ar || u.name_en, phone: who ? who.to : null, email: u.email,
+    const job = deliver(ctx, { type: "general", mode, lang: L, name: en ? u.name_en || u.name_ar : u.name_ar || u.name_en, phone: who ? who.to : null, email: u.email,
       wa: who ? () => waSend(ctx, { to: who.to, lang: L, params: [title, body || "-", url] }, s) : null,
       mail: { title, text: body, button: { url, label: en ? "Open the HR portal" : "فتح بوابة الموارد البشرية" } }, ref: msg.link || null })
       .catch((e) => console.error(`notification to user ${id}: ${e.message}`));

@@ -1,5 +1,6 @@
 // "My notifications" in my profile, under my devices: the pop-ups on this device, and for each group of notifications
-// the channels as icons with tick boxes — the portal (always), WhatsApp (mine to turn off) and e-mail (as Admin chose).
+// the channels as icons with tick boxes — the portal (always), WhatsApp and e-mail (mine to choose; the company default
+// Admin set applies until I change it).
 import { api } from "./api.js";
 import { t } from "./i18n.js";
 import { h, toast, errText } from "./ui.js";
@@ -24,36 +25,41 @@ export async function deviceCard() {
   return box;
 }
 
-/** For each group: Portal ✓ (always), WhatsApp (my tick; off when Admin doesn't send this group by WhatsApp or WhatsApp
- * can't reach me), E-mail (as Admin chose — shown, not mine to change). "Turn off for me" stops all my WhatsApp. */
+/** For each group: Portal ✓ (always), then WhatsApp and E-mail — my own ticks. Until I change one it follows the company
+ * default Admin set for the group (shown under the group when mine differs). WhatsApp is locked when it can't reach me (not
+ * set up, another audience, no mobile, all turned off); e-mail when there is no mailbox or no e-mail address on my profile. */
 async function groupsPart() {
   let s; try { s = await api.get("/api/me/whatsapp"); } catch { return null; }
   if (!s.groups) return null;
   const box = h("div", { class: "my-notif-groups" });
-  const has = (m, ch) => m === "both" || m === ch;
+  const save = async (body, cb) => {
+    try { s = { ...s, ...(await api.put("/api/me/whatsapp", body)) }; toast(t("saved")); draw(); }
+    catch (er) { if (cb) cb.checked = !cb.checked; toast(errText(er), "bad"); }
+  };
   const draw = () => {
     const reach = s.available && !!s.phone && !s.off;
     const why = !s.whatsapp_on ? t("mn_wa_not_set") : !s.available ? t("mn_wa_not_you") : !s.phone ? t("wa_me_no_phone") : s.off ? t("mn_wa_off_all") : "";
+    const mailWhy = s.email_available ? "" : t(s.email_why === "no_email" ? "mnp_no_email" : "mnp_no_mailbox");
+    const chOf = (g) => (s.channels || {})[g] || { wa: false, email: false }, defOf = (g) => (s.defaults || {})[g] || { wa: false, email: false };
     const rows = s.groups.map((g) => {
-      const mode = (s.group_modes || {})[g] || "both", adminWa = has(mode, "whatsapp");
+      const c = chOf(g), d = defOf(g), own = c.wa !== d.wa || c.email !== d.email;
       const ticks = chanTicks(`my_${g}`, [
         { ch: "portal", on: true, disabled: true, tip: t("ch_portal_always") },
-        { ch: "whatsapp", on: reach && adminWa && !(s.off_groups || []).includes(g), disabled: !reach || !adminWa, tip: !adminWa ? t("mn_by_admin") : why,
-          onchange: async (e) => {
-            const cb = e.currentTarget, off = new Set(s.off_groups || []); if (cb.checked) off.delete(g); else off.add(g);
-            try { s = { ...s, ...(await api.put("/api/me/whatsapp", { off_groups: [...off] })) }; toast(t("saved")); } catch (er) { cb.checked = !cb.checked; toast(errText(er), "bad"); }
-          } },
-        { ch: "email", on: has(mode, "email"), disabled: true, tip: t("mn_by_admin") },
+        { ch: "whatsapp", on: reach && c.wa, disabled: !reach, tip: why, onchange: (e) => save({ prefs: { [g]: { wa: e.currentTarget.checked } } }, e.currentTarget) },
+        { ch: "email", on: !!s.email_available && c.email, disabled: !s.email_available, tip: mailWhy, onchange: (e) => save({ prefs: { [g]: { email: e.currentTarget.checked } } }, e.currentTarget) },
       ], { label: t("ng_" + g) });
-      return h("tr", { "data-group": g }, h("td", null, h("b", null, t("ng_" + g)), h("div", { class: "sub" }, t("ng_" + g + "_hint"))), h("td", null, ticks));
+      const defText = [d.wa ? t("mc_whatsapp") : null, d.email ? t("mc_email") : null].filter(Boolean).join(" + ") || t("mnp_portal_only");
+      return h("tr", { "data-group": g }, h("td", null, h("b", null, t("ng_" + g)), h("div", { class: "sub" }, t("ng_" + g + "_hint")),
+        own ? h("div", { class: "sub mnp-default" }, t("mnp_default", { d: defText })) : null), h("td", null, ticks));
     });
-    box.replaceChildren(h("h3", null, "💬 ", t("mn_groups_title")),
+    const changed = Object.keys(s.prefs || {}).length > 0;
+    box.replaceChildren(...[h("h3", null, "💬 ", t("mn_groups_title")),
       h("p", { class: "sub" }, s.available && s.phone ? t(s.off ? "wa_me_off" : "wa_me_on", { p: s.phone }) : why || t("mn_groups_hint")),
       h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, h("th", null, t("ng_group")), h("th", null, t("mc_channel")))), h("tbody", null, rows))),
       h("p", { class: "sub" }, t("mn_note")),
-      s.available ? h("button", { class: s.off ? "btn primary" : "btn", type: "button", "data-act": "wa-all", onclick: async () => {
-        try { s = { ...s, ...(await api.put("/api/me/whatsapp", { off: !s.off })) }; toast(t("saved")); draw(); } catch (e) { toast(errText(e), "bad"); }
-      } }, s.off ? t("wa_me_turn_on") : t("wa_me_turn_off")) : null);
+      h("div", { class: "row" },
+        s.available ? h("button", { class: s.off ? "btn primary" : "btn", type: "button", "data-act": "wa-all", onclick: () => save({ off: !s.off }) }, s.off ? t("wa_me_turn_on") : t("wa_me_turn_off")) : null,
+        changed ? h("button", { class: "btn", type: "button", "data-act": "mnp-reset", onclick: () => save({ reset: true }) }, t("mnp_reset")) : null)].filter(Boolean));
   };
   draw();
   return box;

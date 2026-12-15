@@ -526,6 +526,15 @@ const MIGRATIONS = [
   // HR / Admin correct an entry of the balance history in place (see employees.mjs › ledger edit): who, when, why, the first value
   (db) => db.exec(`ALTER TABLE leave_ledger ADD COLUMN edited_by INTEGER; ALTER TABLE leave_ledger ADD COLUMN edited_at TEXT;
     ALTER TABLE leave_ledger ADD COLUMN edit_note TEXT; ALTER TABLE leave_ledger ADD COLUMN orig_minutes INTEGER;`),
+  // each person's own WhatsApp / e-mail choice per group of notifications (JSON {group: {wa, email}}; Admin's choice is the
+  // default). The WhatsApp groups people had already turned off carry over as {wa: false}.
+  (db) => {
+    db.exec("ALTER TABLE employees ADD COLUMN notice_prefs TEXT;");
+    for (const r of db.prepare("SELECT id, wa_off_groups FROM employees WHERE wa_off_groups IS NOT NULL").all()) {
+      let gs = []; try { gs = JSON.parse(r.wa_off_groups) || []; } catch {}
+      if (Array.isArray(gs) && gs.length) db.prepare("UPDATE employees SET notice_prefs=? WHERE id=?").run(JSON.stringify(Object.fromEntries(gs.map((g) => [String(g), { wa: false }]))), r.id);
+    }
+  },
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record
