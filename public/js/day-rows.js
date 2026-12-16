@@ -3,7 +3,7 @@
 // 📱/👆 where it came from (Combined), 📍 the place (name, inside / outside, distance in a tooltip), 📷 the photo and 🗺️
 // the map (both in a small pop-up), ⚠️ when the check-in was flagged. Phones get a compact card per day.
 import { t, getLang, tx, nm } from "./i18n.js";
-import { h, clockText, durText, dmy, viewFile } from "./ui.js";
+import { h, clockText, durText, dmy, viewFile, num } from "./ui.js";
 import { flagLabel } from "./checkin.js";
 import { srcIcon } from "./att-source.js";
 
@@ -68,6 +68,35 @@ export function timelineSteps(x, nowMin = null) {
   });
   return steps;
 }
+/** "±25 م · على بعد 180 م من المكتب الرئيسي": the reading's accuracy and the distance to the nearest work site. */
+const nearName = (st) => (getLang() === "ar" ? st.near_ar || st.near_en : st.near_en || st.near_ar) || "";
+const readingText = (st) => [st.accuracy !== null && st.accuracy !== undefined ? t("adl_acc", { n: num(st.accuracy) }) : null,
+  st.distance !== null && st.distance !== undefined ? t("adl_dist", { n: num(st.distance), site: nearName(st) }) : null].filter(Boolean).join(" · ");
+/** HR / Admin: each check-in and location update with the numbers behind it — nearest site, distance, its radius, the
+ * accuracy, and why it counted as it did (inside the radius; within radius + accuracy, up to 100 m; or how far beyond). */
+const MARGIN_CAP = 100;
+function locationCheck(x) {
+  const steps = timelineSteps(x).filter((st) => st.lat !== null && st.lat !== undefined);
+  if (!steps.length) return null;
+  const verdict = (st) => {
+    if (st.distance === null || st.distance === undefined || !st.radius) return t("adl_chk_nosite");
+    const m = Math.min(Number(st.accuracy) || 0, MARGIN_CAP);
+    if (st.distance <= st.radius) return t("adl_chk_inside");
+    if (st.distance <= st.radius + m) return t("adl_chk_approx", { r: num(st.radius), m: num(m) });
+    return t("adl_chk_outside", { n: num(st.distance - st.radius - m), r: num(st.radius), m: num(m) });
+  };
+  const recorded = (st) => t(st.approx ? "adl_st_office_approx" : "adl_st_" + st.status);
+  return h("details", { class: "tl-check", open: true }, h("summary", null, "🔎 ", t("adl_chk_title")),
+    h("div", { class: "table-wrap" }, h("table", { class: "tl-check-table" },
+      h("thead", null, h("tr", null, ["adl_chk_time", "adl_chk_what", "adl_chk_recorded", "adl_chk_site", "adl_chk_dist", "adl_chk_radius", "adl_chk_acc"].map((k) => h("th", null, t(k))))),
+      // each reading, then why it counted that way on its own line under it
+      steps.map((st) => h("tbody", { class: "tl-chk-step" }, h("tr", null,
+        h("td", { class: "num" }, st.time), h("td", null, t(st.step === "in" ? "ci_check_in" : st.step === "out" ? "ci_check_out" : "adl_update_short")),
+        h("td", null, st.step === "out" ? (st.outside ? t("adl_st_outside") : t("adl_st_office")) : recorded(st)), h("td", null, nearName(st) || "—"),
+        h("td", { class: "num" }, st.distance ?? "—"), h("td", { class: "num" }, st.radius ?? "—"), h("td", { class: "num" }, st.accuracy !== null && st.accuracy !== undefined ? `±${st.accuracy}` : "—")),
+        h("tr", { class: "tl-chk-why" }, h("td", { colspan: 7 }, `${t("adl_chk_why")}: ${verdict(st)}`)))))),
+    h("p", { class: "sub" }, t("adl_chk_note")));
+}
 export function dayTimeline(x, { nowMin = null } = {}) {
   const steps = timelineSteps(x, nowMin);
   const row = (st) => {
@@ -76,32 +105,36 @@ export function dayTimeline(x, { nowMin = null } = {}) {
       h("div", { class: "tl-dot", "aria-hidden": "true" }, st.step === "in" ? "⏱" : st.step === "out" ? "🏁" : ST_ICON[st.status] || "📍"),
       h("div", { class: "tl-body" },
         h("div", { class: "tl-head" }, h("b", null, st.time), " ", h("span", null, t(st.step === "in" ? "ci_check_in" : st.step === "out" ? "ci_check_out" : "adl_update_short")),
-          st.step !== "out" ? h("span", { class: `badge ${st.status === "office" ? "b-approved" : st.status === "task" ? "b-on_leave" : "b-pending"}` }, t("adl_st_" + st.status)) : null,
+          st.step !== "out" ? h("span", { class: `badge ${st.status === "office" ? "b-approved" : st.status === "task" ? "b-on_leave" : "b-pending"}` }, t(st.approx ? "adl_st_office_approx" : "adl_st_" + st.status)) : null,
           st.approval && st.approval !== "approved" ? h("span", { class: `badge ${st.approval === "pending" ? "b-pending" : "b-rejected"}` }, t("ci_appr_" + st.approval)) : null),
         place || st.dur !== undefined ? h("div", { class: "muted" }, place, st.dur !== undefined ? `${place ? " · " : ""}${st.open ? t("adl_for_now", { d: durText(st.dur) }) : t("adl_for", { d: durText(st.dur) })}` : "") : null,
+        readingText(st) ? h("div", { class: "muted tl-reading" }, readingText(st)) : null,
         st.reason ? h("div", { dir: "auto" }, "“", st.reason, "”") : null,
         st.extra_type ? h("div", { class: "tl-extra" }, "🕘 ", h("b", null, t("adl_type_" + st.extra_type)), st.extra_note ? h("span", { dir: "auto" }, ` — “${st.extra_note}”`) : null) : null,
         st.lat !== null && st.lat !== undefined ? h("button", { type: "button", class: "btn small tl-map", onclick: () => mapPopup(st) }, "🗺️ ", t("ci_map")) : null));
   };
   return h("ol", { class: "ci-timeline" }, steps.map(row));
 }
-function timelineDialog(x) {
+function timelineDialog(x, { check = false } = {}) {
   const dlg = h("dialog", { class: "dialog tl-dialog" },
     h("div", { class: "viewer-head" }, h("b", null, "🧭 ", t("adl_timeline"), " · ", dmy(x.date)), h("button", { class: "btn small", type: "button", "aria-label": t("close"), onclick: () => dlg.close() }, "✕")),
-    dayTimeline(x, { nowMin: x.date === new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10) ? (() => { const d = new Date(Date.now() + 4 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); })() : null }));
+    dayTimeline(x, { nowMin: x.date === new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10) ? (() => { const d = new Date(Date.now() + 4 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); })() : null }),
+    check ? locationCheck(x) : null);
   dlg.addEventListener("close", () => dlg.remove());
   document.body.append(dlg); dlg.showModal();
 }
 
 /** The day's chips: requests (external task, permissions, corrections), time away, the break taken, the holiday. */
 const back7 = (today) => { const d = new Date(today + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().slice(0, 10); };
-function notes(x, { own, today, onCorrect }) {
+function notes(x, { own, today, onCorrect, check = false }) {
   const chips = x.requests.filter((r) => r.type !== "comp_day").map((r) => h("a", { class: "chip", href: `#/leave/${r.id}` }, t("lt_" + r.type),
     r.type === "overtime" && r.minutes ? ` ${durText(r.minutes)}` : "", r.status === "pending" ? ` · ${t("rs_pending")}` : ""));
   if (x.holiday) chips.push(h("span", { class: "chip" }, tx(x.holiday)));
   // the day's path (location updates during the day, a late check-out's reason): 🧭 opens the timeline
   const lateOut = (x.checkins || []).find((c) => c.extra_type);
-  if ((x.locations && x.locations.length) || lateOut) chips.push(h("button", { class: "chip act tl-chip", type: "button", onclick: () => timelineDialog(x) }, "🧭 ", t("adl_timeline"),
+  // HR / Admin also open it for a day with only check-ins, to see the location check
+  const located = check && (x.checkins || []).some((c) => c.lat !== null && c.lat !== undefined);
+  if ((x.locations && x.locations.length) || lateOut || located) chips.push(h("button", { class: "chip act tl-chip", type: "button", onclick: () => timelineDialog(x, { check }) }, "🧭 ", t("adl_timeline"),
     x.locations && x.locations.length ? ` · ${x.locations.length}` : "", (x.locations || []).some((l) => l.status === "outside") ? " 🚶" : ""));
   if (lateOut) chips.push(h("span", { class: "chip", title: lateOut.extra_note || "" }, "🕘 ", t("adl_type_" + lateOut.extra_type)));
   // approved permission time is working time: "Late — with permission" / "Left early — with permission" (not a violation)
@@ -124,7 +157,7 @@ function notes(x, { own, today, onCorrect }) {
 }
 
 /** The table (desktop and laptop) and the cards (phones); CSS shows one of them. */
-export function dayRows(days, { source = "online", own = false, today, onCorrect = null }) {
+export function dayRows(days, { source = "online", own = false, today, onCorrect = null, check = false }) {
   const combined = source === "combined";
   const time = (x, kind) => {
     const min = kind === "in" ? x.in : x.out, c = checkinAt(x, kind, min);
@@ -150,7 +183,7 @@ export function dayRows(days, { source = "online", own = false, today, onCorrect
         h("td", { class: "c" }, x.worked || x.onSite ? durText(x.worked ?? x.onSite) : dash(quiet)),
         h("td", { class: "c" }, num(x.late, "bad-text", quiet)), h("td", { class: "c" }, num(x.early, "bad-text", quiet)), h("td", { class: "c" }, num(x.after, "good-text", quiet)),
         h("td", { class: "st" }, h("span", { class: `badge ${x.short ? "b-pending" : STATUS_CLASS[x.status] || ""}` }, statusOf(x))),
-        h("td", { class: "nt" }, notes(x, { own, today, onCorrect })));
+        h("td", { class: "nt" }, notes(x, { own, today, onCorrect, check })));
     }))));
   const cards = h("div", { class: "dd-cards" }, list.map((x) => {
     const quiet = QUIET.includes(x.status), inn = time(x, "in"), out = time(x, "out");
@@ -161,7 +194,7 @@ export function dayRows(days, { source = "online", own = false, today, onCorrect
         x.worked || x.onSite ? h("span", null, h("small", null, t("pdf_hours")), " ", durText(x.worked ?? x.onSite)) : null),
       !quiet && (x.late || x.early || x.after || x.short) ? h("div", { class: "dd-times" }, x.short ? h("span", { class: "bad-text" }, `${t("att_short")} ${durText(x.short)}`) : null, x.late ? h("span", { class: "bad-text" }, `${t("att_late")} ${durText(x.late)}`) : null,
         x.early ? h("span", { class: "bad-text" }, `${t("att_early")} ${durText(x.early)}`) : null, x.after ? h("span", { class: "good-text" }, `${t("att_after")} ${durText(x.after)}`) : null) : null,
-      notes(x, { own, today, onCorrect }).length ? h("div", { class: "dd-notes" }, notes(x, { own, today, onCorrect })) : null);
+      notes(x, { own, today, onCorrect, check }).length ? h("div", { class: "dd-notes" }, notes(x, { own, today, onCorrect, check })) : null);
   }));
   return h("div", { class: "dd-box" }, table, cards);
 }

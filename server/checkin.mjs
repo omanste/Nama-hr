@@ -647,18 +647,24 @@ export function registerCheckin(api, ctx) {
     if (lastKind(emp.id, day) !== "in") throw new HttpError(409, "not_checked_in", "Check in first");
     const flags = [];
     const { V, lat, lng, acc, where } = placeOf(emp, q, { required: true });
-    const task = where.inside ? null : coveredNow(db, emp.id, day, now);
-    const status = where.inside ? "office" : task ? "task" : "outside";
+    // outside the radius only because of the reading's accuracy (distance ≤ radius + accuracy, the accuracy counted up to
+    // 100 m as for "You left the site"): in the office, approximately — the distance and accuracy are kept for HR
+    const margin = Math.min(Number(acc) || 0, 100);
+    const approx = !where.inside && where.nearest && where.distance !== null && where.distance <= (Number(where.nearest.radius_m) || 150) + margin ? where.nearest : null;
+    const site = where.inside || approx;
+    const task = site ? null : coveredNow(db, emp.id, day, now);
+    const status = site ? "office" : task ? "task" : "outside";
+    if (approx) flags.push({ code: "approx", d: where.distance, acc: acc ?? null, r: Number(approx.radius_m) || 150 });
     const reason = String(q.get("reason") || "").trim().slice(0, 300);
     if (status === "outside" && !reason) throw Object.assign(bad("reason", "You're outside the office — say why"), { extra: { outside: true, nearest: where.nearest, distance: where.distance } });
-    if (status === "outside") flags.push({ code: "outside", km: where.distance === null ? null : Math.round(where.distance / 100) / 10 });
+    if (status === "outside") flags.push({ code: "outside", km: where.distance === null ? null : Math.round(where.distance / 100) / 10, d: where.distance, acc: acc ?? null });
     const { faceCred, goodPhoto, keepPhoto } = whoCheck(sess, V, q, photoBody, flags);
     const photo = keepPhoto ? await storeUpload(ctx, req, { employeeId: emp.id, kind: "checkin", body: photoBody }) : null;
     const checks = { photo: !!photo && goodPhoto, faceid: !!faceCred, location: true, ...(flags.some((f) => f.code === "unverified") ? { unverified: true } : {}), ...(task ? { [task.kind]: task.id } : {}) };
     const at = `${day} ${ctx.clock()}`;
     const row = tx(db, () => {
       const r = db.prepare(`INSERT INTO att_locations(employee_id,date,at,lat,lng,accuracy_m,site_id,status,reason,trip_request_id,photo_file_id,verified,checks,flags,approval,device_id,ip,user_agent,created_at)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(emp.id, day, at, lat, lng, acc, where.inside ? where.inside.id : null, status, reason || null, task ? task.id : null,
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(emp.id, day, at, lat, lng, acc, site ? site.id : null, status, reason || null, task ? task.id : null,
         photo ? photo.id : null, faceCred ? 1 : 0, JSON.stringify(checks), flags.length ? JSON.stringify(flags) : null, status === "outside" ? "pending" : null,
         String(q.get("device") || "").slice(0, 64) || null, ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200), nowIso());
       if (faceCred) takeVerified(sess);
@@ -675,7 +681,7 @@ export function registerCheckin(api, ctx) {
       notify(ctx, mgrs, alert);
       notify(ctx, hrOnly, { ...alert, inAppOnly: true });
     }
-    send(req, res, 201, { location: { id: row.id, at: row.at, time: row.at.slice(11, 16), status, approval: row.approval, site: where.inside, checks, flags } });
+    send(req, res, 201, { location: { id: row.id, at: row.at, time: row.at.slice(11, 16), status, approval: row.approval, site, approx: !!approx, checks, flags } });
   });
 
   // ---- check-ins outside the work sites: the manager approves or rejects (HR/Admin can too; never one's own)

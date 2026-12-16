@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-16
+- [Attendance · Improvement] Staff list says where each person is, live | قائمة الموظفين تعرض مكان كل شخص مباشرة
+  The status on the staff list now wraps onto two lines instead of being cut off, and after "Update location" it says where the person is: at the office (with the site), outside, or on an external task, and since when. The statuses refresh every minute while the page is open. An update just outside a work site that is within the phone's location accuracy (up to 100 m) counts as "In the office (approximate)", and HR can see each reading's distance and accuracy in the day's timeline | الحالة في قائمة الموظفين تلتف على سطرين بدل أن تُقطع، وبعد «تحديث الموقع» تقول أين الشخص: في المكتب (مع اسم الموقع) أو خارج المكتب أو في مهمة خارجية، ومنذ متى. تتحدّث الحالات كل دقيقة والصفحة مفتوحة. التحديث القريب جداً من موقع العمل وضمن دقة موقع الهاتف (حتى 100 م) يُسجَّل «في المكتب (تقريبي)»، وترى الموارد البشرية المسافة والدقة لكل قراءة في مسار اليوم
+  key: staff-live-location
 - [Permissions · Improvement] One row of tabs on the Permissions page | صف تبويبات واحد في صفحة الاستئذانات
   The Permissions page now has one row of tabs (All, early leave, late arrival, personal break, external work task, remote work, business trip) with a count on each; a tab shows only its requests with their own columns, and "New request" opens that type's form directly. Remote work, external tasks and business trips now open inside Permissions | صفحة الاستئذانات فيها الآن صف تبويبات واحد (الكل، مغادرة مبكرة، تأخير في الحضور، استئذان خلال الدوام، مهمة عمل خارجية، عمل عن بعد، رحلة عمل) وعلى كل تبويب عدده؛ التبويب يعرض طلباته فقط بأعمدتها، و«طلب جديد» يفتح نموذج النوع مباشرة. العمل عن بعد والمهمة الخارجية ورحلة العمل تُفتح الآن داخل الاستئذانات
   key: perm-tabs

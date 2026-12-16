@@ -30,6 +30,7 @@ export const checksOff = (db, emp) => { const v = verifyFor(db, emp); return CHE
 export function flagText(f) {
   switch (f.code) {
     case "outside": return { ar: `خارج مواقع العمل${f.km !== undefined && f.km !== null ? ` (على بعد ${f.km} كم)` : ""}`, en: `outside work site${f.km !== undefined && f.km !== null ? ` (${f.km} km away)` : ""}` };
+    case "approx": return { ar: `في المكتب تقريباً (على بعد ${f.d} م، الدقة ±${f.acc ?? "—"} م)`, en: `in the office, approximately (${f.d} m away, accuracy ±${f.acc ?? "—"} m)` };
     case "no_location": return { ar: "الموقع غير متاح", en: "location unavailable" };
     case "no_photo": return { ar: "بدون صورة", en: "no photo" };
     case "photo_unclear": return { ar: "الصورة غير واضحة", en: "photo unclear" };

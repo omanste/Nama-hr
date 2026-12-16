@@ -158,7 +158,7 @@ export async function render(el, _p, { me, query, can }) {
     h("section", { class: "card", style: { marginTop: "16px" } },
       h("div", { class: "card-head" }, h("h2", null, t("att_days")), h("span", { class: "sub" }, d.days.some((x) => x.shift && x.shift.hoursOnly) && !d.days.some((x) => x.shift && !x.shift.hoursOnly && x.status !== "no_data")
         ? t("att_policy_hours", { n: (() => { const sh = d.days.find((x) => x.shift && x.shift.hoursOnly).shift; return `${Math.floor(sh.need / 60)}:${String(sh.need % 60).padStart(2, "0")}`; })() }) : d.flex && d.days.some((x) => x.shift && x.shift.flex) ? t("att_policy_flex", { a: clockText(d.flex.from), b: clockText(d.flex.to), n: num(d.flex.hours) }) : t("att_policy_note", { n: d.grace ?? 15 }))),
-      d.days.length ? dayRows(d.days, { source, own, today: todayIso(), onCorrect: !own && can.edit() ? (x) => hrCorrect(x) : null }) : empty()),
+      d.days.length ? dayRows(d.days, { source, own, today: todayIso(), onCorrect: !own && can.edit() ? (x) => hrCorrect(x) : null, check: !own && can.edit() }) : empty()),
     period ? null : reviewBox); // the review is of a month
   const day = query.get("day");
   if (/^\d{4}-\d{2}-\d{2}$/.test(day || "")) { let n = 0; const tryGo = () => { if (!(el.isConnected && goToDay(day)) && ++n < 40) setTimeout(tryGo, 50); }; tryGo(); }

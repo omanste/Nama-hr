@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.66",
- "updated": "2026-12-16",
- "hash": "e1bfccaa8c543d64",
+ "version": "1.67",
+ "updated": "2026-12-17",
+ "hash": "3b964d9ecb8e5787",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "قائمة الموظفين: أين كل شخص وتحديث كل دقيقة؛ تفاصيل الموقع",
+   "en": "Staff list: where each person is, refreshed every minute; location check"
+  },
   {
    "ar": "خيارات التعويض متوقفة مؤقتاً",
    "en": "Compensation choices on hold for now"
@@ -31,10 +35,6 @@
   {
    "ar": "اختيار الإدارة افتراضي ويغيّره كل شخص",
    "en": "Admin's channels are the default; each person can change them"
-  },
-  {
-   "ar": "تصحيح قيد في حركة الرصيد أو حذفه",
-   "en": "Correct or delete a balance history entry"
   }
  ],
  "intro": [
@@ -669,8 +669,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "في «الموظفون» تعرض الحالة لكل موظف حالي أين هو الآن من حضور اليوم، وفوق الجدول عدد كل حالة (اضغط العدد لترى من هم):",
-        "en": "On “Staff” the status of each current person shows where they are right now, from today's attendance, with a count of each above the table (tap a count to see who):"
+        "ar": "في «الموظفون» تعرض الحالة لكل موظف حالي أين هو الآن من حضور اليوم، وفوق الجدول عدد كل حالة (اضغط العدد لترى من هم). بعد «تحديث الموقع» تقول الحالة أين هو: «في الدوام 09:25 · في المكتب الرئيسي منذ 10:40» أو «خارج المكتب منذ …» أو «مهمة خارجية منذ …» أو «في المكتب (تقريبي)». تتحدّث الحالات كل دقيقة والصفحة مفتوحة (مع «حتى الساعة …»)، والنص الكامل يظهر عند الوقوف على الحالة:",
+        "en": "On “Staff” the status of each current person shows where they are right now, from today's attendance, with a count of each above the table (tap a count to see who). After “Update location” the status says where they are: “On duty 09:25 · At Main office since 10:40”, “Outside the office since …”, “External task since …” or “In the office (approximate)”. The statuses refresh every minute while the page is open (with “as of …”), and the full text shows when you hover over it:"
        }
       },
       {
@@ -1157,8 +1157,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "«الإعدادات» ← «الحضور والدوام» ← «خلال اليوم»: تشغيل/إيقاف زر «تحديث الموقع»، والدقائق بعد نهاية الدوام قبل طلب نوع البقاء وسببه (30 افتراضياً)، ومدة إيقاف التذكير عند «ما زلت في العمل» (60 دقيقة افتراضياً، ثم تذكير واحد). تحديثات الموقع تظهر في «مسار اليوم» 🧭 بكشف الموظف، والتحديث خارج المكتب في بطاقة اليوم في «الموافقات». تُحفظ المواقع سنة والصور 90 يوماً.",
-        "en": "“Settings” › “Attendance” › “During the day”: turn the “Update location” button on or off, the minutes after the shift's end before a check-out asks what kept them and why (30 by default), and how long “I'm still working” pauses the reminders (60 minutes by default, then one more). Location updates show in a person's sheet under 🧭 “Day timeline”, and one outside the office in the day's card in “Approvals”. Places are kept a year, photos 90 days."
+        "ar": "«الإعدادات» ← «الحضور والدوام» ← «خلال اليوم»: تشغيل/إيقاف زر «تحديث الموقع»، والدقائق بعد نهاية الدوام قبل طلب نوع البقاء وسببه (30 افتراضياً)، ومدة إيقاف التذكير عند «ما زلت في العمل» (60 دقيقة افتراضياً، ثم تذكير واحد). تحديثات الموقع تظهر في «مسار اليوم» 🧭 بكشف الموظف مع دقة الموقع والمسافة من أقرب موقع عمل، وللموارد البشرية والمسؤول جدول «تفاصيل الموقع» (المسافة، نطاق الموقع، الدقة، ولماذا سُجّل داخل أو خارج)، والتحديث خارج المكتب في بطاقة اليوم في «الموافقات». تُحفظ المواقع سنة والصور 90 يوماً.",
+        "en": "“Settings” › “Attendance” › “During the day”: turn the “Update location” button on or off, the minutes after the shift's end before a check-out asks what kept them and why (30 by default), and how long “I'm still working” pauses the reminders (60 minutes by default, then one more). Location updates show in a person's sheet under 🧭 “Day timeline” with the location accuracy and the distance from the nearest work site; HR and Admin also see a “Location check” table there (distance, the site's radius, accuracy, and why it counted as inside or outside), and one outside the office in the day's card in “Approvals”. Places are kept a year, photos 90 days."
        }
       }
      ]

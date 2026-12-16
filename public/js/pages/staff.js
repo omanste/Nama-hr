@@ -10,6 +10,7 @@ const STATUSES = ["active", "on_leave", "resigned", "terminated", "disabled"];
 // the columns, in this order everywhere (screen, Excel, PDF) — Status always last: [key, label]
 const COLS = [["emp_no", "f_emp_no"], ["name", "sl_name"], ["dept", "f_department"], ["job", "f_job_title"], ["join", "sl_join"], ["remaining", "sl_remaining"], ["status", "f_status"]];
 const CENTER = new Set(["emp_no", "join", "remaining", "status"]);
+const STATUS_W = 196; // the live status may take two lines here (never cut): "في الدوام 09:25 · خارج المكتب منذ 10:40"
 // the Excel export also has who each person reports to, and their department's head and manager
 const XCOLS = [...COLS.slice(0, 3), ["reports", "sl_reports_to"], ["head", "dept_head"], ["mgr", "dept_manager"], ...COLS.slice(3)];
 const SORT_KEY = "nama.staffSort";
@@ -78,10 +79,17 @@ export async function render(el, _p, { can, query }) {
     missing_in: "b-pending", no_record: "b-disabled", exempt: "b-disabled", unknown: "b-disabled", no_checkout: "b-pending" };
   const live = (e) => (["active", "on_leave"].includes(e.status) && e.now && NOW_CLASS[e.now.code] ? e.now : null);
   const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-  const nowText = (n) => t("now_" + n.code) + (n.code === "on_duty" || n.code === "excused" ? (n.in !== undefined && n.in !== null ? ` ${hm(n.in)}` : "") : n.code === "checked_out" ? ` ${hm(n.out)}` : n.code === "on_break" && n.since ? ` ${n.since}` : "")
-    + (n.code === "on_duty" && n.where ? ` · ${t("adl_st_" + n.where)}${n.since ? ` ${n.since}` : ""}` : ""); // the latest "Update location": outside / external task
+  const nowText = (n, full) => t("now_" + n.code) + (n.code === "on_duty" || n.code === "excused" ? (n.in !== undefined && n.in !== null ? ` ${hm(n.in)}` : "") : n.code === "checked_out" ? ` ${hm(n.out)}` : n.code === "on_break" && n.since ? ` ${n.since}` : "")
+    + (n.code === "on_duty" && n.where ? ` · ${placeText(n, full)}` : ""); // the latest "Update location": in the office (which site), outside, an external task
+  // "في المكتب الرئيسي منذ 10:40" / "في المكتب (تقريبي) منذ …" / "خارج المكتب منذ 09:25" / "مهمة خارجية منذ …"
+  const placeText = (n, full) => {
+    const site = n.site ? (L === "ar" ? n.site.name_ar || n.site.name_en : n.site.name_en || n.site.name_ar) : "";
+    const label = n.where === "office_approx" ? (full && site ? `${t("adl_st_office")} (${site}${L === "ar" ? "، " : ", "}${t("adl_approx_word")})` : t("adl_st_office_approx")) : n.where === "office" ? (site ? t("adl_in_site", { s: site }) : t("adl_st_office")) : t("adl_st_" + n.where); // approximate: the site name only in the tooltip, to keep the cell at two lines
+    return `${label}${n.since ? ` ${t("now_since", { t: n.since })}` : ""}`;
+  };
   const statusText = (e) => (live(e) ? nowText(live(e)) : t("st_" + e.status));
-  const tipOf = (e, n) => (n.code === "no_checkout" ? `${t("att_in")} ${hm(n.in)} · ${t("now_expected_out", { t: hm(n.expectedOut) })}` : n.code === "no_record" ? t("now_no_record_tip", { d: n.lastUpload ? dmy(n.lastUpload) : "—" }) : t("st_" + e.status));
+  // the tooltip: always the full status (it may wrap in the cell), then any detail
+  const tipOf = (e, n) => [nowText(n, true), n.code === "no_checkout" ? `${t("att_in")} ${hm(n.in)} · ${t("now_expected_out", { t: hm(n.expectedOut) })}` : n.code === "no_record" ? t("now_no_record_tip", { d: n.lastUpload ? dmy(n.lastUpload) : "—" }) : null, R.clock ? t("now_as_of", { t: R.clock }).replace(/:\s*$/, "") : null].filter(Boolean).join("\n");
   const statusBadge = (e) => (live(e) ? h("span", { class: `badge ${NOW_CLASS[live(e).code]}`, title: tipOf(e, live(e)) }, nowText(live(e))) : badge(e.status, "st_"));
   const cellText = (e, k) => k === "emp_no" ? e.emp_no || "—" : k === "name" ? (nameOf(e).text ? nameOf(e).text + (nameOf(e).tag ? ` ${nameOf(e).tag}` : "") : "—")
     : k === "dept" ? deptOf(e) || "—" : k === "reports" ? repOf(e) || "—" : k === "head" ? two(e, "head") || "—" : k === "mgr" ? two(e, "mgr") || "—"
@@ -91,7 +99,7 @@ export async function render(el, _p, { can, query }) {
     const counts = Object.fromEntries(STATUSES.map((s) => [s, list.filter((e) => e.status === s).length]));
     // and right now: how many are on duty, out, on leave, on a task… (as of the time shown)
     const nowCounts = {}; for (const e of list) { const n = live(e); if (n) nowCounts[n.code] = (nowCounts[n.code] || 0) + 1; }
-    const nowLine = Object.keys(nowCounts).length ? h("div", { class: "sl-now" }, h("span", { class: "muted" }, t("now_as_of", { t: R.clock || "" })),
+    const nowLine = R.clock || Object.keys(nowCounts).length ? h("div", { class: "sl-now" }, h("span", { class: "muted sl-asof" }, t("now_as_of", { t: R.clock || "" })),
       Object.keys(NOW_CLASS).filter((k) => nowCounts[k]).map((k) => h("button", { type: "button", class: `badge ${NOW_CLASS[k]}${nowF === k ? " on" : ""}`, onclick: () => { nowF = nowF === k ? "" : k; keepQuery({ now: nowF }); draw(); } }, `${t("now_" + k)} · ${num(nowCounts[k])}`))) : null;
     const summary = h("div", null, h("p", { class: "sub sl-count" }, t("sl_total", { n: num(list.length) }), " · ", STATUSES.filter((s) => counts[s]).map((s) => `${t("st_" + s)} ${num(counts[s])}`).join(" · ")), nowLine);
     if (!list.length) return clear(out).append(summary, empty());
@@ -109,13 +117,13 @@ export async function render(el, _p, { can, query }) {
     const th = ([k, label]) => h("th", { class: CENTER.has(k) ? "c" : null, "aria-sort": sort.key === k ? (sort.dir > 0 ? "ascending" : "descending") : "none" },
       h("button", { class: "th-sort", type: "button", onclick: () => setSort(k) }, t(label), h("span", { class: "arrow", "aria-hidden": "true" }, sort.key === k ? (sort.dir > 0 ? "▲" : "▼") : "↕")));
     clear(out).append(summary, h("div", { class: "table-wrap sl-wrap" }, h("table", { class: "sl-table" },
-      h("colgroup", null, h("col", { style: "width:104px" }), h("col", { style: "width:240px" }), h("col"), h("col"), h("col", { style: "width:108px" }), h("col", { style: "width:104px" }), h("col", { style: "width:140px" }), h("col", { style: "width:62px" })),
+      h("colgroup", null, h("col", { style: "width:104px" }), h("col", { style: "width:240px" }), h("col"), h("col"), h("col", { style: "width:108px" }), h("col", { style: "width:104px" }), h("col", { style: `width:${STATUS_W}px` }), h("col", { style: "width:62px" })),
       h("thead", null, h("tr", null, COLS.map(th), h("th", null, ""))),
       h("tbody", null, list.map((e) => h("tr", null,
         h("td", { class: "c mono" }, e.emp_no || "—"),
         h("td", { class: "sl-nm" }, h("a", { href: `#/staff/${e.id}` }, avatar(e, 28), h("span", null, nameOf(e).text || "—"), nameOf(e).tag ? h("small", { class: "sl-tag" }, nameOf(e).tag) : null)),
         h("td", { class: "cut", title: [deptOf(e), repOf(e) && `${t("sl_reports_to")}: ${repOf(e)}`].filter(Boolean).join("\n") }, deptOf(e) || "—", repOf(e) ? h("small", { class: "sl-rep" }, "↳ ", repOf(e)) : null), h("td", { class: "cut", title: jobOf(e) }, jobOf(e) || "—"),
-        h("td", { class: "c" }, dmy(e.join_date)), h("td", { class: "c" }, cellText(e, "remaining")), h("td", { class: "c" }, statusBadge(e)),
+        h("td", { class: "c" }, dmy(e.join_date)), h("td", { class: "c" }, cellText(e, "remaining")), h("td", { class: "c sl-st" }, statusBadge(e)),
         h("td", { class: "c" }, h("a", { class: "btn small", href: `#/staff/${e.id}/edit`, title: t("edit"), "aria-label": t("edit") }, "✎"))))))));
     requestAnimationFrame(fit);
   }
@@ -127,7 +135,7 @@ export async function render(el, _p, { can, query }) {
     const tb = out.querySelector(".sl-table"); if (!tb) return;
     const col = tb.querySelectorAll("col")[1], cells = [...tb.querySelectorAll("td.sl-nm")]; if (!cells.length) return;
     const cs = getComputedStyle(cells[0]), pad = parseFloat(cs.paddingInlineStart) + parseFloat(cs.paddingInlineEnd);
-    const room = tb.parentElement.clientWidth - (104 + 108 + 104 + 140 + 62) - 2 * 120; // the other columns, and at least 120 px each for Department and Job title
+    const room = tb.parentElement.clientWidth - (104 + 108 + 104 + STATUS_W + 62) - 2 * 120; // the other columns, and at least 120 px each for Department and Job title
     let px = 14, need = 0;
     for (;;) {
       tb.style.setProperty("--sl-name", `${px}px`);
@@ -184,6 +192,12 @@ export async function render(el, _p, { can, query }) {
     missList.length ? h("details", { class: "card sl-missing" }, h("summary", null, t("sl_missing_title")), h("p", { class: "sub" }, missList.map(([k, l]) => t(l, { n: num(miss[k]) })).join(" · "))) : null,
     h("div", { class: "toolbar" }, q, status, dept, job), famHint, out);
   draw(); famLookup();
+  // the live statuses refresh every minute while the list is open (filters, sort and scroll stay as they are)
+  const tick = setInterval(async () => {
+    if (!out.isConnected) { clearInterval(tick); return; }
+    if (document.hidden) return;
+    try { R = await api.get("/api/staff-list"); D = R.day || D; if (out.isConnected) draw(); } catch { /* try again next minute */ }
+  }, 60000);
 }
 
 /** The PDF: the letterhead, the totals by status, then the table (same columns and rules as the screen), page numbers. */

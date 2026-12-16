@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.43",
- "updated": "2026-12-16",
- "hash": "558ab34f1b70d138",
+ "version": "1.44",
+ "updated": "2026-12-17",
+ "hash": "9dfc89f43e1c1ecc",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "تحديث الموقع: في المكتب (تقريبي)",
+   "en": "Update location: in the office (approximate)"
+  },
   {
    "ar": "الاستئذانات: صف تبويبات واحد",
    "en": "Permissions: one row of tabs"
@@ -31,10 +35,6 @@
   {
    "ar": "اختر الواتساب والبريد لكل مجموعة",
    "en": "Choose WhatsApp and e-mail for each group"
-  },
-  {
-   "ar": "إشعار عند تصحيح رصيدك",
-   "en": "Notified when HR corrects your balance"
   }
  ],
  "intro": [],
@@ -1050,8 +1050,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "بعد تسجيل الحضور يظهر زر «📍 تحديث الموقع» في بطاقة الحضور. اضغطه عندما تنتقل — مثلاً من المكتب إلى عميل ثم العودة. يسجّل موقعك ووقتك بنفس تحقق الحضور (البصمة بالوجه أو الصورة حسب إعداداتك)، ولا يُعدّ حضوراً أو انصرافاً.",
-        "en": "After you check in, the check-in card shows “📍 Update location”. Press it when you move — for example from the office to a client and back. It records where you are and the time, with the same checks as your check-in (Face ID or the photo, as set for you), and is not a check-in or a check-out."
+        "ar": "بعد تسجيل الحضور يظهر زر «📍 تحديث الموقع» في بطاقة الحضور. اضغطه عندما تنتقل — مثلاً من المكتب إلى عميل ثم العودة. يسجّل موقعك ووقتك بنفس تحقق الحضور (البصمة بالوجه أو الصورة حسب إعداداتك)، ولا يُعدّ حضوراً أو انصرافاً. إذا كنت قريباً جداً من موقع العمل وبُعدك عنه ضمن دقة موقع هاتفك (حتى 100 م)، يُسجَّل «في المكتب (تقريبي)» ولا يُطلب منك سبب.",
+        "en": "After you check in, the check-in card shows “📍 Update location”. Press it when you move — for example from the office to a client and back. It records where you are and the time, with the same checks as your check-in (Face ID or the photo, as set for you), and is not a check-in or a check-out. If you are just outside a work site and the gap is within your phone's location accuracy (up to 100 m), it is recorded as “In the office (approximate)” and no reason is asked."
        }
       },
       {

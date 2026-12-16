@@ -5,6 +5,7 @@
  * a missing punch (a correction request, never an automatic deduction), absence, leave, external tasks.
  * Nothing here applies a penalty: the sheet and reports inform people, HR and managers. */
 import { siteNames } from "./personal-sites.mjs";
+import { siteOf } from "./checkin.mjs"; // function declarations only: safe both ways
 import { tx, nowIso, getSetting, setSetting } from "./db.mjs";
 import { send, sendRaw, readJson, HttpError } from "./http.mjs";
 import { can, approvedDepartments } from "./perm.mjs";
@@ -162,6 +163,13 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
   const online = db.prepare("SELECT * FROM att_checkins WHERE employee_id=? AND source='online' AND at>=? AND at<? ORDER BY at, id").all(emp.id, from, addDays(to, 1));
   const firstOnline = (db.prepare("SELECT min(substr(at,1,10)) d FROM att_checkins WHERE employee_id=? AND source='online'").get(emp.id) || {}).d || null;
   const sites = siteNames(db, [emp]);
+  // where a reading was: the nearest work site, its distance and radius (for the day's timeline and HR's location check)
+  const siteList = [...sites.values()].filter((x) => Number.isFinite(Number(x.lat)) && Number.isFinite(Number(x.lng))).map((x) => ({ ...x, lat: Number(x.lat), lng: Number(x.lng), radius_m: Number(x.radius_m) || 150 }));
+  const nearOf = (lat, lng) => {
+    if (lat === null || lat === undefined || !siteList.length) return {};
+    const w = siteOf(siteList, { lat: Number(lat), lng: Number(lng) });
+    return w.nearest ? { distance: w.distance, near_ar: w.nearest.name_ar || null, near_en: w.nearest.name_en || null, radius: w.nearest.radius_m } : {};
+  };
   const byDay = new Map(), waiting = new Set(), labelled = new Map(), rejected = new Map(), seq = new Map();
   for (const c of online) {
     const k = c.at.slice(0, 10);
@@ -182,7 +190,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     byDay.get(k).push({ id: c.id, kind: c.kind, time: c.at.slice(11, 16), outside: !!c.outside, reason: c.reason, site_ar: s ? s.name_ar : null, site_en: s ? s.name_en : null,
       photo_file_id: c.photo_file_id, lat: c.lat, lng: c.lng, accuracy: c.accuracy_m, approval: c.approval, decision_note: c.decision_note, verified: !!c.verified,
       checks: parseJson(c.checks, null), flags: parseJson(c.flags, []), flag_status: c.flag_status || null, flag_note: c.flag_note || null,
-      ...(c.extra_type ? { extra_type: c.extra_type, extra_note: c.extra_note } : {}) });
+      ...nearOf(c.lat, c.lng), ...(c.extra_type ? { extra_type: c.extra_type, extra_note: c.extra_note } : {}) });
   }
   // the day's "Update location" presses (in the office / outside / external task): the timeline between check-in and check-out
   const locByDay = new Map();
@@ -190,7 +198,9 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     if (!locByDay.has(l.date)) locByDay.set(l.date, []);
     const s = l.site_id && sites.get(l.site_id);
     locByDay.get(l.date).push({ id: l.id, time: l.at.slice(11, 16), status: l.status, reason: l.reason, site_ar: s ? s.name_ar : null, site_en: s ? s.name_en : null,
-      lat: l.lat, lng: l.lng, photo_file_id: l.photo_file_id, approval: l.approval, decision_note: l.decision_note, flags: parseJson(l.flags, []) });
+      lat: l.lat, lng: l.lng, accuracy: l.accuracy_m, photo_file_id: l.photo_file_id, approval: l.approval, decision_note: l.decision_note, flags: parseJson(l.flags, []), ...nearOf(l.lat, l.lng) });
+    const last = locByDay.get(l.date)[locByDay.get(l.date).length - 1];
+    last.approx = last.flags.some((f) => f.code === "approx"); // in the office only within the reading's accuracy
   }
   const grace = Number(getSetting(db, "late_grace_min", 15)) || 0;
   const reqs = db.prepare("SELECT * FROM leave_requests WHERE employee_id=? AND status IN ('pending','approved') AND start_date<=? AND end_date>=?").all(emp.id, to, from);
@@ -674,8 +684,11 @@ function presence(db, emp, today, nowMin) {
     // the latest "Update location" after the last check-in: outside the office, or on an external task
     const lastIn = [...(d.checkins || [])].reverse().find((c) => c.kind === "in");
     const loc = [...(d.locations || [])].reverse().find((l) => !lastIn || l.time >= lastIn.time);
-    const where = loc ? loc.status : lastIn && lastIn.outside ? "outside" : null;
-    return { code: "on_duty", in: d.in, ...(where && where !== "office" ? { where, since: loc ? loc.time : lastIn.time } : {}) };
+    // after an "Update location": where they are now, the office (with the site's name) included; before any, only a
+    // check-in outside the sites is said
+    const where = loc ? (loc.status === "office" && loc.approx ? "office_approx" : loc.status) : lastIn && lastIn.outside ? "outside" : null;
+    const site = loc && loc.status === "office" && (loc.site_ar || loc.site_en) ? { name_ar: loc.site_ar, name_en: loc.site_en } : null;
+    return { code: "on_duty", in: d.in, ...(where && (loc || where !== "office") ? { where, since: loc ? loc.time : lastIn.time, ...(site ? { site } : {}) } : {}) };
   }
   if (excused) return { code: "excused" };
   if (offDay) return { code: offDay };

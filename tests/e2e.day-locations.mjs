@@ -50,6 +50,27 @@ try {
   if (process.env.SHOTS) await p.locator(".checkin-card").screenshot({ path: `${process.env.SHOTS}/adl-card-outside-ar.png` });
   assert.equal(await sideways(p), false, "no sideways scroll on a phone");
 
+  // ---- HR on a desktop: the staff list says where the person is (never clipped) and refreshes every minute
+  {
+    const hc = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+    const hp = await hc.newPage(); hp.on("pageerror", (e) => pageErrors.push(e.message));
+    await hp.clock.install();
+    await hp.goto(`${t.base}/#/login`); await hp.fill("#u", "admin"); await hp.fill("#p", "NewAdmin#2026"); await hp.click("button[type=submit]"); await hp.waitForSelector("header.top");
+    await hp.goto(`${t.base}/#/staff`);
+    const cell = hp.locator(".sl-table tr:has-text('DL2') td.sl-st");
+    await cell.locator(".badge:has-text('خارج المكتب منذ 11:15')").waitFor();
+    assert.ok(await cell.evaluate((td) => td.scrollWidth <= td.clientWidth + 1 && td.querySelector(".badge").scrollWidth <= td.clientWidth + 1), "the status is not clipped");
+    assert.match(await cell.locator(".badge").getAttribute("title"), /خارج المكتب منذ 11:15/);
+    // back at the office: the list shows it on the next minute, without reloading the page
+    t.app.ctx.fakeClock = "11:40";
+    assert.equal((await s.c.upload(`/api/attendance/location?lat=${OFFICE.latitude}&lng=${OFFICE.longitude}&acc=10&device=e2e`, new Uint8Array(0), "image/jpeg")).status, 201);
+    await hp.clock.runFor(61000);
+    await cell.locator(".badge:has-text('في المكتب التجريبي منذ 11:40')").waitFor();
+    assert.match(await hp.textContent(".sl-asof"), /11:40/);
+    if (process.env.SHOTS) await hp.screenshot({ path: `${process.env.SHOTS}/adl-staff-list-ar.png` });
+    await hc.close();
+  }
+
   // after hours: "I'm still working" asks nothing and pauses the reminders
   t.app.ctx.fakeClock = "18:45";
   await ctx.setGeolocation(OFFICE);
@@ -79,7 +100,9 @@ try {
   await p.waitForSelector(".dd-cards .tl-chip");
   await p.click(".dd-cards .tl-chip");
   await p.waitForSelector("dialog.tl-dialog .ci-timeline");
-  assert.equal(await p.locator("dialog.tl-dialog .tl-step").count(), 3);
+  assert.equal(await p.locator("dialog.tl-dialog .tl-step").count(), 4);
+  assert.match(await p.textContent("dialog.tl-dialog .tl-reading"), /±10/, "the reading's accuracy");
+  assert.equal(await p.locator("dialog.tl-dialog .tl-check").count(), 0, "the location check is for HR only");
   const tl = await p.textContent("dialog.tl-dialog");
   assert.ok(/08:40/.test(tl) && /11:15/.test(tl) && /19:10/.test(tl) && /زيارة عميل تجريبي/.test(tl) && /عمل إضافي/.test(tl), tl);
   if (process.env.SHOTS) await p.locator("dialog.tl-dialog").screenshot({ path: `${process.env.SHOTS}/adl-timeline-ar.png` });
@@ -100,6 +123,19 @@ try {
   await m.waitForFunction(() => !document.querySelector("dialog[open]") && ![...document.querySelectorAll(".ci-entry")].some((e) => e.textContent.includes("تحديث الموقع")));
   assert.equal(t.db.prepare("SELECT approval FROM att_locations WHERE id=?").get(l.id).approval, "approved");
   assert.equal(await sideways(m), false);
+  // HR opens the person's day: the location check lists each reading (distance, radius, accuracy, why)
+  {
+    const hc = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+    const hp = await hc.newPage(); hp.on("pageerror", (e) => pageErrors.push(e.message));
+    await hp.goto(`${t.base}/#/login`); await hp.fill("#u", "admin"); await hp.fill("#p", "NewAdmin#2026"); await hp.click("button[type=submit]"); await hp.waitForSelector("header.top");
+    await hp.goto(`${t.base}/#/attendance?emp=${s.emp.id}&m=2026-11`);
+    await hp.click(".tl-chip >> nth=0");
+    await hp.waitForSelector("dialog.tl-dialog .tl-check");
+    assert.equal(await hp.locator("dialog.tl-dialog .tl-check tbody").count(), 4);
+    assert.match(await hp.textContent("dialog.tl-dialog .tl-check"), /المكتب التجريبي/);
+    if (process.env.SHOTS) await hp.locator("dialog.tl-dialog").screenshot({ path: `${process.env.SHOTS}/adl-location-check-ar.png` });
+    await hc.close();
+  }
   await ctx2.close();
 
   assert.deepEqual(pageErrors, []);

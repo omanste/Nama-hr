@@ -663,6 +663,10 @@ dialog.push-ask .row.end{justify-content:center}
 .sl-table th,.sl-table td{vertical-align:middle;height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-block:6px}
 .sl-table thead th{white-space:normal;height:auto;line-height:1.25;overflow:visible}.sl-table thead .th-sort{white-space:normal;text-align:inherit}
 .sl-table td .btn.small{padding:4px 10px}.sl-table td .badge{max-width:100%}
+/* the live status may take two lines inside its column — never cut (the full text is also in its tooltip) */
+.sl-table td.sl-st{white-space:normal;overflow:visible;text-overflow:clip}
+.sl-table td.sl-st .badge,.sl-cards .badge{white-space:normal;font-size:12px;overflow-wrap:anywhere;text-align:center;line-height:1.3;max-width:100%}
+.sl-cards .badge{text-align:start}
 .sl-table th.c,.sl-table td.c{text-align:center}.sl-table th.c .th-sort{justify-content:center;width:100%}
 .sl-table td.sl-nm{overflow:visible;text-overflow:clip;font-size:var(--sl-name,14px)}
 .sl-table td.sl-nm a{display:flex;align-items:center;gap:8px;white-space:nowrap;color:inherit;font-weight:500;text-decoration:none}
@@ -1633,3 +1637,14 @@ dialog.dialog.tl-dialog{max-width:min(520px,calc(100vw - 24px))} .tl-dialog .ci-
   .ptab-cell:not(.ptab-first):not(.ptab-st)::before{content:attr(data-label) ":";color:var(--muted);font-size:12px;align-self:center}
   .ptab-st{grid-column:2;grid-row:1;justify-content:flex-end}
 }
+
+/* the day's timeline: the reading under each step; HR's location check table */
+.tl-reading{font-size:12px}
+.tl-check{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.tl-check summary{cursor:pointer;font-weight:600}
+.tl-check-table{width:100%;font-size:12.5px;border-collapse:collapse;margin-top:8px}
+.tl-check-table th,.tl-check-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.tl-check-table th{color:var(--muted);font-weight:600;white-space:nowrap}
+.tl-check-table .tl-chk-step tr:first-child td{border-bottom:0}
+.tl-check-table .tl-chk-why td{color:var(--muted);padding-top:0}
+.tl-check-table td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
