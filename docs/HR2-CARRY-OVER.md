@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-16 · (permissions page tabs)
+## 2026-12-16 · 8ac8f32 (permissions page tabs)
 - EN: The Permissions page has one row of tabs — All · Early leave · Late arrival · Personal break · External work task · Remote work · Business trip — each with its count. A tab filters the page: its own table columns (cards on a phone), the monthly allowance card on the permission tabs only, and "+ New request" opens that type's form directly (on All, a short list of the types). The duplicate type buttons are gone. Remote work, external tasks and business trips open inside Permissions (the menu stays on Permissions); the old addresses (#/attendance/remote, #/attendance/mission, #/trip/new) redirect there. The last tab is remembered per person; #/permissions?type=<tab> links straight to a tab; Back from a form or a request returns to the same tab.
 - AR: صفحة «الاستئذانات» فيها صف تبويبات واحد — الكل · مغادرة مبكرة · تأخير في الحضور · استئذان خلال الدوام · مهمة عمل خارجية · عمل عن بعد · رحلة عمل — وعلى كل تبويب عدده. التبويب يحدد ما تحته: جدول بأعمدته (بطاقات على الهاتف)، وبطاقة رصيد الاستئذان في تبويبات الاستئذان فقط، و«+ طلب جديد» يفتح نموذج النوع مباشرة (وفي «الكل» قائمة قصيرة بالأنواع). أُزيلت أزرار الأنواع المكررة. العمل عن بعد والمهمة الخارجية ورحلة العمل تُفتح داخل الاستئذانات (والقائمة تبقى على «الاستئذانات»)، والروابط القديمة تُحوَّل إليها. يُحفظ آخر تبويب لكل شخص، ويمكن الربط بتبويب مباشرة، و«رجوع» من النموذج أو الطلب يعيد للتبويب نفسه.
 - Rule: rules, approvals and balances unchanged; approved remote-work days, external tasks and trips still show in My attendance and the attendance reports.
