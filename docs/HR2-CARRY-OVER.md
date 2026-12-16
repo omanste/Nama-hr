@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-16 · (compensation choices on hold)
+## 2026-12-16 · edd8486 (compensation choices on hold)
 - EN: New switch in Settings › Business trips & compensation, "Compensation choices" — OFF by default (Admin only, logged). While OFF, approvals are Approve / Reject / Return as before; overtime and trip forms ask no compensation preference; approved overtime goes to the HR queue and the Accounts report as approved hours with the multipliers; trips keep the chain, no check-in and mission allowances, and their rest days/holidays are recorded on the request with no decision. Requests that were waiting for a compensation decision were settled "as before" (owner's decision) and never come back when the switch is turned ON. Nothing deleted; decided compensation is kept and still shown.
 - AR: مفتاح جديد في الإعدادات › رحلات العمل والتعويض «تفعيل خيارات التعويض» — متوقف افتراضياً (للمسؤول فقط، ومُسجَّل). أثناء توقفه: الموافقة «موافقة / رفض / إعادة» كما كانت؛ نموذجا العمل الإضافي والرحلة لا يسألان عن تفضيل التعويض؛ العمل الإضافي المعتمد يذهب لقائمة الموارد البشرية وتقرير الحسابات ساعاتٍ معتمدة بالمعاملات؛ الرحلات كما بُنيت (السلسلة، بلا تسجيل حضور، علاوات المهمة)، وأيام الراحة والعطل فيها تُسجَّل على الطلب بلا قرار. الطلبات التي كانت تنتظر قرار تعويض سُوّيت «كما كانت» (قرار المالك) ولا تعود عند تشغيل المفتاح. لم يُحذف شيء؛ التعويض المقرَّر سابقاً باقٍ ويظهر.
 - Rule: with the switch OFF, overtime is paid by hours × multipliers (Accounts report); trip rest days are only recorded and must be decided (pay or time off, Art. 71–72) before payroll — see compliance N13. Turning ON brings the full compensation flow back for new requests only.
