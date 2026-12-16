@@ -154,22 +154,54 @@ export function validateTrip(db, emp, body, today, { excludeId = 0, byHr = false
   if (db.prepare(`SELECT 1 FROM leave_requests WHERE employee_id=? AND id<>? AND type IN (${leaveTypes.map(() => "?").join(",")}) AND status IN ('pending','approved') AND start_date<=? AND end_date>=?`).get(emp.id, excludeId, ...leaveTypes, end, start))
     throw err(409, "overlap", "You have leave on one of these days");
   const rules = tripRules(db);
-  const pref = readPref(body, rules);
+  const on = compOn(db);
+  const pref = on ? readPref(body, rules) : null; // switched off: no compensation preference is asked
   const extension = Number(body.extends) || null;
   const f = tripFigures(db, start, end, depart, ret, !!extension);
   const kase = body.outside_oman ? "outside" : "inside";
   const details = { country, city, outside_oman: body.outside_oman, depart_date: depart, return_date: ret, ...f, ...(extension ? { extends: extension } : {}),
     rules: { ceo: kase === "outside" ? rules.chain.outside_ceo : rules.chain.inside_ceo, rest_counts: rules.rest_counts, checkin_required: rules.checkin_required, auto_accept: rules.auto_accept },
-    comp: compInit(rules, kase, rules.rest_counts && f.rest_days.length > 0, pref) };
+    comp: { ...compInit(rules, kase, on && rules.rest_counts && f.rest_days.length > 0, pref), ...(!on && f.rest_days.length ? { on_hold: true } : {}) } };
   return { type: "trip", start_date: start, end_date: end, early_time: null, end_time: null, minutes: f.days * DAY, relation: null, event_date: null, comp_choice: null, details: JSON.stringify(details) };
 }
+
+// ---------------------------------------------------------------- compensation on hold
+/** Settings › Business trips & compensation › “Compensation choices”. Off (the default) until the compensation method is
+ * decided: approvals work as before — extra time goes to HR and Accounts as approved hours at the multipliers; a trip's rest
+ * days / holidays are only recorded on the request. On: the compensation flow as built. Nothing is deleted either way. */
+export const compOn = (db) => getSetting(db, "comp_enabled", false) === true;
+
+/** A request still waiting for a compensation choice, settled the way it was before compensation existed (switch off):
+ * no compensation decision, the extra time paid as approved hours; kept marked so it never comes back for a second one. */
+export function settleAsBefore(d, byUserId, at = nowIso()) {
+  const c = d.comp;
+  if (!c || !c.needed || c.final) return false;
+  c.held = { at, by: byUserId || null, reason: "switch_off", before: { stage: c.stage, pref: c.pref || null, proposed: c.proposed || null, proposal: c.proposal || null, steps: c.steps || [] } };
+  (c.log = c.log || []).push({ action: "settled_as_before", by: byUserId || null, at });
+  c.needed = false; c.stage = "none"; delete c.proposed; delete c.proposal;
+  if (Array.isArray(d.rest_days) && d.rest_days.length) c.on_hold = true; // a trip's rest days: recorded for later
+  return true;
+}
+/** With the switch off: approved trips / extra time still waiting for a compensation decision are settled as before. */
+export function settleHeldComp(db, byUserId = null) {
+  if (compOn(db)) return 0;
+  let n = 0;
+  for (const r of db.prepare(`SELECT id, details FROM leave_requests WHERE type IN ('trip','overtime') AND status='approved' AND details LIKE '%"needed":true%'`).all()) {
+    const d = parse(r.details);
+    if (!d.comp || !["decide", "ceo", "chair", "request"].includes(d.comp.stage)) continue;
+    if (settleAsBefore(d, byUserId)) { db.prepare("UPDATE leave_requests SET details=? WHERE id=?").run(JSON.stringify(d), r.id); n++; }
+  }
+  if (n) audit(db, byUserId, "comp.settled_as_before", "settings", null, null, { count: n });
+  return n;
+}
+const onHold = () => err(409, "comp_on_hold", "Compensation choices are switched off for now (Settings › Business trips & compensation)");
 
 // ---------------------------------------------------------------- compensation
 export function compInit(rules, kase, needed, pref = null) {
   return { needed: !!needed, rules: snapshot(rules, kase), pref, stage: needed ? "request" : "none", steps: [], final: null, log: [] };
 }
 /** Extra time on a weekly rest day or an official holiday (Art. 72) is compensated by the day: one day off for each day. */
-export const overtimeComp = (db, date) => ({ ...compInit(tripRules(db), "overtime", true, null), ...(date && (isRestDay(date) || holidaySet(db).has(date)) ? { off_day: true } : {}) });
+export const overtimeComp = (db, date) => !compOn(db) ? null : ({ ...compInit(tripRules(db), "overtime", true, null), ...(date && (isRestDay(date) || holidaySet(db).has(date)) ? { off_day: true } : {}) });
 
 /** What is being compensated: the extra minutes (overtime) or the rest days / holidays worked inside a trip. */
 export function compBasis(r, d) {
@@ -384,11 +416,13 @@ export function registerTrips(api, ctx, hooks) {
   const { db } = ctx;
   const { event, describe, getReq, fileTrip, mayDecide } = hooks;
   const isHr = (sess) => ["hr", "admin"].includes(sess.user.role);
+  // switched off (the default): anything still waiting for a compensation decision is settled as before, once, at start-up
+  try { const n = settleHeldComp(db); if (n) console.log(`Compensation on hold: ${n} request(s) settled as before`); } catch (e) { console.error("compensation settle failed", e.message); }
 
   // what the trip and overtime forms need to know (any login): the options offered and who approves
   api.get("/api/trip-rules", (req, res) => {
     const r = tripRules(db);
-    send(req, res, 200, { options: r.options, chain: r.chain, rest_counts: r.rest_counts, leave_unit: r.leave_unit, default_option: r.default_option });
+    send(req, res, 200, { options: r.options, chain: r.chain, rest_counts: r.rest_counts, leave_unit: r.leave_unit, default_option: r.default_option, comp_on: compOn(db) });
   });
 
   // Settings › Business trips & compensation: Admin edits, HR (and top management) view; each change logged old → new
@@ -396,19 +430,32 @@ export function registerTrips(api, ctx, hooks) {
     if (!["hr", "admin", "ceo", "chairman"].includes(req.sess.user.role)) throw forbidden();
     const history = db.prepare(`SELECT a.at, a.before, a.after, u.username, e.name_ar, e.name_en FROM audit_log a LEFT JOIN users u ON u.id=a.actor_user_id LEFT JOIN employees e ON e.id=u.employee_id
       WHERE a.action='settings.trips' ORDER BY a.id DESC LIMIT 30`).all().map((x) => ({ at: x.at, by: { username: x.username, name_ar: x.name_ar, name_en: x.name_en }, before: parse(x.before), after: parse(x.after) }));
-    send(req, res, 200, { rules: tripRules(db), defaults: TRIP_DEFAULTS, choices: DECIDER_CHOICES, history,
+    send(req, res, 200, { rules: tripRules(db), comp_enabled: compOn(db), defaults: TRIP_DEFAULTS, choices: DECIDER_CHOICES, history,
       rates: { day: Number(getSetting(db, "mission_day_allowance", 0)) || 0, night: Number(getSetting(db, "mission_night_allowance", 0)) || 0 }, editable: req.sess.user.role === "admin" });
   });
   api.put("/api/settings/trips", async (req, res) => {
     if (req.sess.user.role !== "admin") throw forbidden();
     const b = await readJson(req);
+    // the compensation switch (logged on its own, old → new); turning it off settles what still waits for a decision
+    let switched = null;
+    if ("comp_enabled" in b) {
+      if (typeof b.comp_enabled !== "boolean") throw err(400, "invalid", "Choose on or off", "comp_enabled");
+      const was = compOn(db);
+      if (was !== b.comp_enabled) {
+        setSetting(db, "comp_enabled", b.comp_enabled);
+        audit(db, req.sess.user.id, "settings.trips", "settings", null, { comp_enabled: was }, { comp_enabled: b.comp_enabled });
+        switched = b.comp_enabled;
+        if (!b.comp_enabled) settleHeldComp(db, req.sess.user.id);
+      }
+      delete b.comp_enabled;
+    }
     const before = tripRules(db);
     const merged = validateRules({ ...structuredClone(before), ...b, chain: { ...before.chain, ...(b.chain || {}) }, options: { ...before.options, ...(b.options || {}) },
       deciders: Object.fromEntries(CASES.map((c) => [c, { ...before.deciders[c], ...((b.deciders || {})[c] || {}) }])) });
     const fb = flat(before), fa = flat(merged), was = {}, now = {};
     for (const k of Object.keys(fa)) if (fa[k] !== fb[k]) { was[k] = fb[k]; now[k] = fa[k]; }
     if (Object.keys(now).length) { setSetting(db, "trip_rules", merged); audit(db, req.sess.user.id, "settings.trips", "settings", null, was, now); }
-    send(req, res, 200, { rules: merged, changed: Object.keys(now) });
+    send(req, res, 200, { rules: merged, comp_enabled: compOn(db), changed: [...Object.keys(now), ...(switched === null ? [] : ["comp_enabled"])] });
   });
 
   // the employee's preferred compensation (a request, not a decision): set or changed while the request waits or is returned
@@ -416,6 +463,7 @@ export function registerTrips(api, ctx, hooks) {
     const sess = req.sess, r = getReq(db, req.params.id);
     if (!r) throw new HttpError(404, "not_found", "Request not found");
     if (!sess.employee || sess.employee.id !== r.employee_id) throw forbidden();
+    if (!compOn(db)) throw onHold();
     if (!["pending", "returned"].includes(r.status)) throw err(409, "not_pending", "The preference can be changed while the request waits or is returned");
     const d = parse(r.details);
     if (!d.comp || !d.comp.needed) throw err(400, "invalid", "This request has no compensation");
@@ -434,6 +482,7 @@ export function registerTrips(api, ctx, hooks) {
   // the compensation decision after approval: decide (HR / the manager), the CEO approves the pay, the Chairman above the limit
   api.post("/api/requests/:id/comp", async (req, res) => {
     const sess = req.sess, b = await readJson(req);
+    if (!compOn(db)) throw onHold();
     const out = tx(db, () => {
       const r = getReq(db, req.params.id);
       if (!r) throw new HttpError(404, "not_found", "Request not found");
@@ -478,6 +527,7 @@ export function registerTrips(api, ctx, hooks) {
   // compensation decisions waiting for me (Approvals)
   api.get("/api/comp/pending", (req, res) => {
     const sess = req.sess;
+    if (!compOn(db)) return send(req, res, 200, { items: [], on_hold: true });
     const rows = db.prepare(`SELECT r.*, e.emp_no, e.name_ar, e.name_en FROM leave_requests r JOIN employees e ON e.id=r.employee_id
       WHERE r.type IN ('trip','overtime') AND r.status='approved' AND r.details LIKE '%"stage":"%' AND (r.details LIKE '%"stage":"decide"%' OR r.details LIKE '%"stage":"ceo"%' OR r.details LIKE '%"stage":"chair"%') ORDER BY r.decided_at`).all();
     const items = rows.map((r) => ({ r, d: parse(r.details) })).filter(({ r, d }) => compActor(db, sess, r, d))

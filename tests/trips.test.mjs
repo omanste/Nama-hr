@@ -29,6 +29,8 @@ before(async () => {
   chair = await makePerson(t.base, admin, { emp_no: "TR1", name_ar: "رئيس المجلس", join_date: "2020-01-01" }, "chairman");
   acc = await makePerson(t.base, admin, { emp_no: "TA1", name_ar: "محاسب", join_date: "2020-01-01" }, "accounts");
   await admin.put("/api/settings", { managers_approver_employee_id: ceo.emp.id, chairman_employee_id: chair.emp.id });
+  // these tests cover the compensation flow: switched on (it is off by default until the method is decided)
+  assert.equal((await admin.put("/api/settings/trips", { comp_enabled: true })).status, 200);
   await admin.put(`/api/departments/${dept.id}`, { approver_employee_id: mgr.emp.id });
   s = await makePerson(t.base, admin, { emp_no: "TS1", name_ar: "موظف تجريبي", name_en: "Test Staff", join_date: "2020-01-01", department_id: dept.id, opening_days: 10 }, "staff");
   await s.c.post("/api/attendance/checkin/consent", {});

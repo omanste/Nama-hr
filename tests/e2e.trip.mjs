@@ -29,6 +29,8 @@ try {
   const s = await mk("NAMA-914", "موظف رحلة تجريبي", "Trip Staff", "staff", { department_id: dept.id });
   const s2 = await mk("NAMA-915", "موظف ميداني تجريبي", "Field Staff", "staff", { department_id: dept.id });
   await hr.c.put("/api/settings/allowances", { mission_day_allowance: 5, mission_night_allowance: 10 });
+  // this flow checks the compensation choices, which are off by default for now
+  assert.equal((await admin.put("/api/settings/trips", { comp_enabled: true })).status, 200);
   // two check-ins of the same person on the same day, outside the work sites
   await s2.c.post("/api/attendance/checkin/consent", {});
   t.app.ctx.fakeClock = "08:10";
@@ -124,6 +126,7 @@ try {
   await ap.goto(`${t.base}/#/settings/trips`);
   await ap.waitForSelector(".ts-card");
   await noSideScroll(ap, "settings trips (phone)");
+  assert.equal(await ap.isChecked(".ts-comp-switch input[type=checkbox]"), true, "the compensation switch shows ON");
   await shot(ap, "ar-phone-dark-7-settings-trips");
   await hp.goto(`${t.base}/#/trip-rules`);
   await hp.waitForSelector(".ts-card");

@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-16
+- [Leave · Improvement] Compensation choices on hold for now | خيارات التعويض متوقفة مؤقتاً
+  A new switch in Settings › Business trips & compensation turns compensation choices on or off; it is off for now. Approvals work as before (Approve, Reject, Return with a note), approved overtime counts as hours in the Accounts report, and rest days inside a trip are recorded on the request to be decided later. Compensation already decided stays as it is | مفتاح جديد في الإعدادات › رحلات العمل والتعويض يشغّل خيارات التعويض أو يوقفها، وهو متوقف الآن. الموافقات كما كانت (موافقة، رفض، إعادة بملاحظة)، والعمل الإضافي المعتمد يُحسب ساعات في تقرير الحسابات، وأيام الراحة داخل الرحلة تُسجَّل على الطلب لتُقرَّر لاحقاً. التعويض المقرَّر سابقاً يبقى كما هو
+  key: comp-switch
 - [Approvals · Improvement] Tidier approval rows | صفوف موافقات أوضح
   Each row now shows the request type above the person's full name (no longer cut off), and the date and time on their own lines. The reason is no longer shown in the row; open the row to read it with the other details | يظهر نوع الطلب فوق اسم الموظف كاملاً دون قطع، والتاريخ والوقت كلٌّ في سطره. لم يعد السبب يظهر في الصف؛ افتح الصف لقراءته مع بقية التفاصيل
   key: apv-row-layout

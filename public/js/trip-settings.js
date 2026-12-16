@@ -4,7 +4,8 @@
 // and the Chairman view. Every change is logged old → new and applies to new requests only.
 import { api } from "./api.js";
 import { t, nm } from "./i18n.js";
-import { h, field, select, toast, errText, dateTime } from "./ui.js";
+import { h, field, select, toast, errText, dateTime, confirm } from "./ui.js";
+import { refreshMe } from "./app.js";
 
 const sw = (name, on, disabled) => h("input", { type: "checkbox", name, checked: !!on, disabled, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
 const swRow = (box, label, hint) => h("label", { class: "verify-row" }, box, h("span", null, h("b", null, label), hint ? h("div", { class: "sub" }, hint) : null));
@@ -20,6 +21,8 @@ export function tripSettingsCard() {
 
 function draw(card, d) {
   const r = d.rules, ro = !d.editable;
+  // the compensation switch: off until the method is decided (approvals as before; trips without compensation)
+  const compSw = sw("comp_enabled", d.comp_enabled, ro);
   const chainIn = sw("chain_inside_ceo", r.chain.inside_ceo, ro), chainOut = sw("chain_outside_ceo", r.chain.outside_ceo, ro);
   // Labour Law Art. 71–72: "no compensation" is not offered; rest days worked inside a trip always count (Art. 72)
   const opt = Object.fromEntries(["leave", "pay"].map((k) => [k, sw(`opt_${k}`, r.options[k], ro)]));
@@ -36,15 +39,18 @@ function draw(card, d) {
   const err = h("div", { class: "form-error" });
   const save = h("button", { class: "btn primary", type: "button", onclick: async () => {
     err.textContent = "";
-    const body = { chain: { inside_ceo: chainIn.checked, outside_ceo: chainOut.checked }, options: { ...Object.fromEntries(Object.entries(opt).map(([k, b]) => [k, b.checked])), none: false }, default_option: def.value,
+    // turning it off settles what still waits for a compensation decision as before (asked first)
+    if (d.comp_enabled && !compSw.checked && !(await confirm(t("ts_comp_off_q"), { okText: t("ts_comp_off_ok"), danger: true }))) return;
+    const body = { comp_enabled: compSw.checked, chain: { inside_ceo: chainIn.checked, outside_ceo: chainOut.checked }, options: { ...Object.fromEntries(Object.entries(opt).map(([k, b]) => [k, b.checked])), none: false }, default_option: def.value,
       leave_unit: unit.value, leave_valid_months: Number(months.value), checkin_required: checkin.value === "yes", auto_accept: auto.checked, pay_limit: Number(limit.value || 0), pay_limit_approver: limitBy.value,
       deciders: Object.fromEntries(["inside", "outside", "overtime"].map((c) => [c, Object.fromEntries(["leave", "pay"].map((k) => [k, who[`${c}.${k}`].value]))])) };
-    try { const o = await api.put("/api/settings/trips", body); toast(o.changed.length ? t("saved") : t("ts_nothing")); card.classList.remove("dirty"); card.querySelector(".st-dirty")?.remove(); draw(card, await api.get("/api/settings/trips")); }
+    try { const o = await api.put("/api/settings/trips", body); toast(o.changed.length ? t("saved") : t("ts_nothing")); if (o.changed.includes("comp_enabled")) await refreshMe(); card.classList.remove("dirty"); card.querySelector(".st-dirty")?.remove(); draw(card, await api.get("/api/settings/trips")); }
     catch (e) { err.textContent = errText(e); }
   } }, t("save"));
   const sub = (k) => h("h3", null, t(k));
   card.replaceChildren(h("h2", null, t("ts_title")), h("p", { class: "sub" }, t("ts_hint")),
-    ro ? h("p", { class: "note" }, t("ts_view_only")) : null,
+    ...(ro ? [h("p", { class: "note" }, t("ts_view_only"))] : []),
+    h("div", { class: "verify-list ts-comp-switch" }, swRow(compSw, t("ts_comp_enabled"), t(d.comp_enabled ? "ts_comp_enabled_on" : "ts_comp_enabled_off"))),
     sub("ts_chain"), h("p", { class: "sub" }, t("ts_chain_hint")),
     h("div", { class: "verify-list" }, swRow(chainIn, t("ts_chain_inside"), t("ts_chain_base")), swRow(chainOut, t("ts_chain_outside"), t("ts_chain_base"))),
     sub("ts_options"), h("div", { class: "verify-list" }, swRow(opt.pay, t("ck_pay")), swRow(opt.leave, t("ck_leave"))), h("p", { class: "sub" }, t("ts_no_none")),

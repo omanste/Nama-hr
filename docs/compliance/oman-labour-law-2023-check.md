@@ -222,6 +222,14 @@ All eight were fixed on `dev` on 2026-12-15 (commit da6c474) — see **Fixed** u
   "No document". Approving several at once never includes sick leave without its certificate, extra time or compensation
   (Art. 71–72 choices): those stay one by one. Rejecting and returning stay one by one with a reason.
 
+**Compensation on hold (found 2026-12-16 while adding the "Compensation choices" switch, off by default — owner's decision):**
+- **N13** ⏳ **Art. 71–72, p. 30–31:** work on a rest day or a holiday must be paid (+50%) or given as time off. With the switch
+  off, overtime is still paid by hours × multipliers in the Accounts report (in line). Rest days and holidays inside a business
+  trip, however, are only **recorded on the request** (`comp.on_hold`) with no pay and no time off. Requests that were waiting for
+  a compensation decision when the switch went off were settled "as before"; for trips that means the same — recorded, not
+  decided. Open until the owner decides the method: before each payroll, HR lists trips with recorded rest days and pays them
+  (or gives time off) by hand, or the switch is turned on. Nothing in the portal drops them: the days stay on each request.
+
 **Company decisions already recorded that should be looked at again** (section 8 / 10): emergency leave and early-leave hours over the free monthly
 hours are taken from **annual leave**. The law defines annual leave in days (Art. 78) and the worker can't give it up; taking hours from it needs
 a written policy staff accept, or count the hours as unpaid instead.

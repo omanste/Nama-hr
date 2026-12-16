@@ -57,9 +57,10 @@ export function registerOvertime(api, ctx) {
       JOIN employees e ON e.id=r.employee_id LEFT JOIN departments d ON d.id=e.department_id
       WHERE r.type='overtime' AND r.status='approved' AND coalesce(r.hr_class,'')<>'refused' AND substr(r.start_date,1,7)=? ORDER BY e.name_ar, r.start_date`).all(month).filter((r) => {
       // with a compensation decision (Settings › Business trips & compensation): only pay the CEO approved reaches Accounts;
-      // replacement leave, no compensation, or a decision still waiting stay out
+      // replacement leave or a decision still waiting stay out. No compensation on it (compensation switched off, or settled
+      // as before when it was switched off): the approved hours at the multipliers, as before
       const c = (JSON.parse(r.details || "{}") || {}).comp;
-      return !c || (c.final && c.final.kind === "pay");
+      return !c || !c.needed || (c.final && c.final.kind === "pay");
     }).map((r) => {
       const rates = ratesFor(db, r), c = (JSON.parse(r.details || "{}") || {}).comp;
       return { id: r.id, approved_pay: c && c.final ? c.final.amount : null, employee: { id: r.employee_id, emp_no: r.emp_no, name_ar: r.name_ar, name_en: r.name_en, dept_ar: r.dept_ar, dept_en: r.dept_en },

@@ -110,17 +110,17 @@ export function lateDialog(info) {
     const types = (info.juvenile ? ["task", "personal"] : ["overtime", "task", "personal"]);
     const sel = h("select", { name: "adl_type", required: true }, h("option", { value: "" }, t("adl_type_choose")), types.map((k) => h("option", { value: k }, t("adl_type_" + k))));
     const box = h("textarea", { name: "adl_reason", rows: 3, maxlength: 300, required: true, dir: "auto" });
-    const comp = info.comp || { leave: true, pay: true };
-    const prefs = ["leave", "pay", "any"].filter((k) => k === "any" || comp[k]);
+    const comp = info.comp; // null: compensation switched off (Settings) — no preference is asked
+    const prefs = comp ? ["leave", "pay", "any"].filter((k) => k === "any" || comp[k]) : [];
     const prefSel = h("select", { name: "adl_pref" }, prefs.map((k) => h("option", { value: k }, t("pref_" + k))));
     const prefWrap = h("label", { class: "field", hidden: true }, h("span", null, t("adl_pref")), prefSel);
     const typeHint = h("p", { class: "sub adl-type-hint" }, t(info.juvenile ? "adl_juvenile" : "adl_type_hint"));
-    sel.addEventListener("change", () => { prefWrap.hidden = sel.value !== "overtime"; });
+    sel.addEventListener("change", () => { prefWrap.hidden = !comp || sel.value !== "overtime"; });
     const err = h("div", { class: "form-error" });
     const dlg = h("dialog", { class: "dialog" }, h("form", { class: "form", onsubmit: (e) => {
       e.preventDefault();
       if (!sel.value || !box.value.trim()) { err.textContent = t("required"); return; }
-      const v = { type: sel.value, reason: box.value.trim(), pref: sel.value === "overtime" ? prefSel.value : null };
+      const v = { type: sel.value, reason: box.value.trim(), pref: comp && sel.value === "overtime" ? prefSel.value : null };
       dlg.close(); resolve(v);
     } },
       h("h2", null, t("ci_extra_title")), h("p", { class: "sub" }, t("adl_late_hint", { t: info.shift_end })),

@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.41",
+ "version": "1.42",
  "updated": "2026-12-16",
- "hash": "45134c99192c831d",
+ "hash": "2c31dafd052abe26",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "خيارات التعويض متوقفة مؤقتاً",
+   "en": "Compensation choices on hold for now"
+  },
   {
    "ar": "الدخول كما كان",
    "en": "Sign-in as before"
@@ -31,10 +35,6 @@
   {
    "ar": "المستند المؤيد للإجازات اختياري والشهادة المرضية يمكن إرفاقها لاحقاً",
    "en": "Leave documents optional; sick certificate can be attached later"
-  },
-  {
-   "ar": "مواقع تسجيل حضور خاصة تضيفها الموارد البشرية",
-   "en": "Own check-in locations added by HR"
   }
  ],
  "intro": [],
@@ -980,6 +980,13 @@
         "en": "If rest days or holidays fall inside the trip, choose “Employee's preference”: replacement leave, overtime pay or no preference. It's a request, not a decision; the request shows what you asked for, what was decided and why. You choose it in an overtime request too. You or HR can shorten or extend the trip (an extension goes through the same approvals) or cancel it before it starts."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "مؤقتاً: خيار «تفضيل الموظف» لا يظهر ما دامت خيارات التعويض متوقفة؛ تُسجَّل أيام الراحة داخل الرحلة على الطلب ويُحسب العمل الإضافي المعتمد بالساعات كما كان.",
+        "en": "For now: the “Employee's preference” choice is hidden while compensation choices are switched off; rest days inside a trip are recorded on the request and approved overtime counts in hours as before."
+       }
       }
      ]
     },

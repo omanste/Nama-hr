@@ -356,7 +356,7 @@ export function registerCheckin(api, ctx) {
     return { faceCred, gotPhoto, goodPhoto, keepPhoto: needPhoto && V.photo && gotPhoto };
   }
   // the compensation choices for extra time today (time off / pay), for the late check-out's preference
-  const compChoices = (day) => { const c = overtimeComp(db, day); return { leave: !!c.rules.options.leave, pay: !!c.rules.options.pay }; };
+  const compChoices = (day) => { const c = overtimeComp(db, day); return c ? { leave: !!c.rules.options.leave, pay: !!c.rules.options.pay } : null; }; // null: compensation switched off — no preference asked
   const lastKind = (empId, day) => (db.prepare("SELECT kind FROM att_checkins WHERE employee_id=? AND substr(at,1,10)=? AND coalesce(approval,'approved')<>'rejected' ORDER BY at DESC, id DESC LIMIT 1").get(empId, day) || {}).kind || null;
   // the day's location updates, with the site's name
   const locationsOf = (emp, day) => {

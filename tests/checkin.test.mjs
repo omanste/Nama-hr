@@ -267,6 +267,8 @@ test("every sign-in is logged; the browser adds its location; HR sees a person's
 });
 
 test("leaving after hours: a type and a reason; overtime goes to the manager (who may adjust the end; final, no HR step); \"still working\" only pauses", async () => {
+  // the compensation preference and decision below need compensation choices on (off by default)
+  assert.equal((await admin.put("/api/settings/trips", { comp_enabled: true })).status, 200);
   const w = await makePerson(t.base, admin, { emp_no: "OT1", name_ar: "إضافي", join_date: "2022-01-01", department_id: dept.id, shift: 2 }, "staff");
   await w.c.post("/api/attendance/checkin/consent", {});
   const day = "2026-11-03"; // a Tuesday

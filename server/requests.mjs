@@ -17,7 +17,7 @@ import { isJuvenile } from "./law.mjs";
 import { runLeaveReminders } from "./leave-remind.mjs";
 import { availableFor } from "./accrual.mjs";
 import { paSettings, ruleOn, monthUsage, reallocate, ledgerMinutes } from "./perm-allowance.mjs";
-import { validateTrip, tripAllowance, overtimeComp, readChoice, recordStep, compOnApproved, compNotify, acceptTripCheckins, releaseTripCheckins, sanitizeDetails, seesCompFull, compActor, suggestedLeave, registerTrips } from "./trips.mjs";
+import { validateTrip, tripAllowance, overtimeComp, readChoice, recordStep, compOnApproved, compNotify, acceptTripCheckins, releaseTripCheckins, sanitizeDetails, seesCompFull, compActor, suggestedLeave, registerTrips, compOn, settleAsBefore, settleHeldComp } from "./trips.mjs";
 const fmtHm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 
 // A deputy is an active login tied to a current employee; the CEO and the chairman may have no employee record.
@@ -336,7 +336,8 @@ export function fileForPerson(ctx, emp, byUserId, v) {
   const { db } = ctx;
   // Labour Law Art. 100: no extra time for a worker under 18
   if (v.type === "overtime" && isJuvenile(emp.dob, v.start_date)) throw err(403, "juvenile", "A worker under 18 can't work extra time (Labour Law, Art. 100)");
-  if (v.type === "overtime") v = { ...v, details: { ...(v.details || {}), comp: overtimeComp(db, v.start_date) } }; // its compensation (Settings › Business trips & compensation)
+  // its compensation (Settings › Business trips & compensation); switched off: none, as before — approved hours go to Accounts
+  if (v.type === "overtime") { const comp = overtimeComp(db, v.start_date); if (comp) v = { ...v, details: { ...(v.details || {}), comp } }; }
   const route = routeFor(db, emp, ctx.today());
   const id = Number(db.prepare(`INSERT INTO leave_requests(employee_id,type,start_date,end_date,early_time,minutes,reason,status,approver_user_id,route_reason,created_by,created_at,end_time,details,alt_approver_user_id)
     VALUES(?,?,?,?,?,?,?,'pending',?,?,?,?,?,?,?)`).run(emp.id, v.type, v.start_date, v.end_date, v.early_time, v.minutes || 0, v.reason || null, route.userId, route.reason, byUserId, nowIso(),
@@ -560,7 +561,7 @@ export function registerRequests(api, ctx) {
           // compensation (extra time, a trip's rest days / holidays): the approver's choice is kept with this step
           if (r.type === "trip" || r.type === "overtime") {
             const dd = JSON.parse(r.details || "{}");
-            const choice = dd.comp && dd.comp.needed ? readChoice(dd.comp, body.comp) : null;
+            const choice = dd.comp && dd.comp.needed && compOn(db) ? readChoice(dd.comp, body.comp) : null; // switched off: no compensation choice
             if (choice) { recordStep(dd, choice, sess, r); db.prepare("UPDATE leave_requests SET details=? WHERE id=?").run(JSON.stringify(dd), r.id); r.details = JSON.stringify(dd); }
           }
           const final = ["admin", ...TOP].includes(sess.user.role); // Admin, the CEO and the Chairman decide for good
@@ -644,7 +645,8 @@ export function registerRequests(api, ctx) {
       if (status === "approved" && (r.type === "trip" || r.type === "overtime")) {
         let dd = JSON.parse(getReq(db, r.id).details || "{}");
         if (r.type === "trip") dd = tripAllowance(db, { ...dd, days_outside: dd.days, rates: undefined });
-        const o = compOnApproved(db, getReq(db, r.id), dd, emp, sess.user.id, ctx.today());
+        // switched off: approved as before (no compensation decision; extra time goes to Accounts as approved hours)
+        const o = compOn(db) ? compOnApproved(db, getReq(db, r.id), dd, emp, sess.user.id, ctx.today()) : (settleAsBefore(dd, sess.user.id), { d: dd, next: null });
         compNext = o.next;
         db.prepare("UPDATE leave_requests SET details=? WHERE id=?").run(JSON.stringify(o.d), r.id);
         if (r.type === "trip") acceptTripCheckins(db, getReq(db, r.id), sess.user.id);
@@ -885,7 +887,7 @@ export function registerRequests(api, ctx) {
         const hist = [...(old.comp.log || []), ...(old.comp.steps || []).map((x) => ({ action: "step", ...x })), { action: "resubmitted", at: nowIso(), by: sess.user.id }];
         nd.comp = { ...(nd.comp || old.comp), rules: old.comp.rules, steps: [], stage: (nd.comp || old.comp).needed ? "request" : "none", final: null, log: hist };
         if (!nd.comp.pref && old.comp.pref) nd.comp.pref = old.comp.pref;
-        if (r0.type === "overtime" && body.preference) { const p = body.preference, choice = typeof p === "string" ? p : p.choice; if (["leave", "pay", "any"].includes(choice) && (choice === "any" || nd.comp.rules.options[choice])) nd.comp.pref = { choice, comment: String(p.comment || "").trim().slice(0, 500) || null, at: nowIso() }; }
+        if (r0.type === "overtime" && body.preference && compOn(db)) { const p = body.preference, choice = typeof p === "string" ? p : p.choice; if (["leave", "pay", "any"].includes(choice) && (choice === "any" || nd.comp.rules.options[choice])) nd.comp.pref = { choice, comment: String(p.comment || "").trim().slice(0, 500) || null, at: nowIso() }; }
         if (r0.type === "trip" && old.rules) nd.rules = old.rules; // the rules it was first sent under
         v.details = JSON.stringify(nd);
       }

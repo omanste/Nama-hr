@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.65",
+ "version": "1.66",
  "updated": "2026-12-16",
- "hash": "5f395cbb3938b8d4",
+ "hash": "e1bfccaa8c543d64",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "خيارات التعويض متوقفة مؤقتاً",
+   "en": "Compensation choices on hold for now"
+  },
   {
    "ar": "صفوف الموافقات؛ الدخول كما كان",
    "en": "Approvals rows; sign-in as before"
@@ -31,10 +35,6 @@
   {
    "ar": "تصحيح قيد في حركة الرصيد أو حذفه",
    "en": "Correct or delete a balance history entry"
-  },
-  {
-   "ar": "الإجازة المرضية تُرسل دون الشهادة",
-   "en": "Sick leave can be sent without the certificate"
   }
  ],
  "intro": [
@@ -1266,6 +1266,13 @@
       "en": "Compensation decisions"
      },
      "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "مؤقتاً: خيارات التعويض متوقفة (الإعدادات ← «رحلات العمل والتعويض» ← «تفعيل خيارات التعويض»). وهي متوقفة الآن: الموافقة كما كانت (موافقة / رفض / إعادة بملاحظة)، والعمل الإضافي المعتمد يُحسب ساعات في تقرير الحسابات، وأيام الراحة داخل الرحلة تُسجَّل على الطلب لتُقرَّر لاحقاً. ما سبق تقريره من تعويض يبقى كما هو.",
+        "en": "For now: compensation choices are switched off (Settings → “Business trips & compensation” → “Compensation choices”). While off, approval works as before (Approve / Reject / Return with a note), approved overtime counts as hours in the Accounts report, and rest days inside a trip are recorded on the request to be decided later. Compensation already decided stays as it is."
+       }
+      },
       {
        "type": "p",
        "text": {

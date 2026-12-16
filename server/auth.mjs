@@ -231,7 +231,8 @@ export function registerAuth(api, ctx) {
     // a new person completing their own profile (paperless onboarding): the banner on every page until it is submitted
     const ob = s.employee ? db.prepare("SELECT state, note FROM onboarding WHERE employee_id=?").get(s.employee.id) : null;
     const pendingOnboarding = ["hr", "admin"].includes(s.user.role) ? db.prepare("SELECT count(*) n FROM onboarding WHERE state='submitted' AND employee_id<>?").get(own).n : 0;
-    send(req, res, 200, { onboarding: ob ? { state: ob.state, note: ob.state === "returned" ? ob.note : null } : null, pendingOnboarding, user: publicUser(s.user), employee: s.employee, isApprover: s.isApprover, pro: isPro(s), docs: docAccess(s), pendingApprovals: pendingApprovals + pendingCheckins, pendingCheckins, pendingCapReviews, pendingHr, pendingProfileChanges, hasTeam, voiceInbox: voiceInboxCount(db, s), env: ctx.appEnv, noLeave, attendanceExempt, orgChart: orgAccess(db, s), recruitment: ctx.recruitmentSummary ? ctx.recruitmentSummary(s) : null });
+    send(req, res, 200, { onboarding: ob ? { state: ob.state, note: ob.state === "returned" ? ob.note : null } : null, pendingOnboarding, user: publicUser(s.user), employee: s.employee, isApprover: s.isApprover, pro: isPro(s), docs: docAccess(s), pendingApprovals: pendingApprovals + pendingCheckins, pendingCheckins, pendingCapReviews, pendingHr, pendingProfileChanges, hasTeam, voiceInbox: voiceInboxCount(db, s), env: ctx.appEnv, noLeave, attendanceExempt, orgChart: orgAccess(db, s), recruitment: ctx.recruitmentSummary ? ctx.recruitmentSummary(s) : null,
+      comp_on: getSetting(db, "comp_enabled", false) === true }); // compensation choices on (Settings › Business trips & compensation)
   });
 
   api.post("/api/me/password", async (req, res) => {

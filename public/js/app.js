@@ -1,4 +1,5 @@
 // App shell: session, layout (header, sidebar / bottom bar), hash router.
+import { setCompOn } from "./comp-ui.js";
 import { outChip } from "./checkin.js";
 import { watchPhones } from "./phone.js";
 import { watchIosFixed } from "./ios-fixed.js";
@@ -154,6 +155,7 @@ let pushChecked = false;
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.go) location.hash = e.data.go; });
 export async function loadMe() {
   state.me = await api.get("/api/me");
+  setCompOn(state.me.comp_on); // compensation choices on/off (Settings › Business trips & compensation)
   if (!pushChecked) { pushChecked = true; refreshPush(); } // keep this device's pop-ups current
   // not on for this device yet: offer it (after the page has drawn; not while the password must be changed)
   if (!state.me.user.mustChange) setTimeout(() => maybeAskForPush(), 1500);

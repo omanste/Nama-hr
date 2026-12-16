@@ -64,7 +64,7 @@ export async function render(el, _p, { me, query }) {
         h("div", null, h("dt", null, t("trip_rest_days")), h("dd", null, rest.length ? rest.map(dmy).join(" · ") : "—")),
         h("div", null, h("dt", null, t("trip_chain")), h("dd", null, chain.join(getLang() === "ar" ? " ← " : " → ")))),
       h("p", { class: "sub", style: { margin: "8px 0 0" } }, t("trip_hint")));
-    pref.el.hidden = !rest.length || (rules && rules.rest_counts === false);
+    pref.el.hidden = !rest.length || (rules && rules.rest_counts === false) || !(rules && rules.comp_on); // compensation switched off: not asked
   }
   for (const x of [start, end, depart, ret]) x.addEventListener("change", update);
 

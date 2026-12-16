@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.32",
+ "version": "1.33",
  "updated": "2026-12-16",
- "hash": "8089b9b2984bb377",
+ "hash": "c65f58887e0807e2",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "خيارات التعويض متوقفة مؤقتاً",
+   "en": "Compensation choices on hold for now"
+  },
   {
    "ar": "الموافقات كجدول بعناوين",
    "en": "Approvals as a table with headings"
@@ -31,10 +35,6 @@
   {
    "ar": "تحديثات الموقع في بطاقة اليوم و🧭 مسار اليوم؛ العمل الإضافي وحده يصلك طلباً",
    "en": "Location updates in the day’s card and the 🧭 day timeline; only overtime comes as a request"
-  },
-  {
-   "ar": "اختر الواتساب والبريد لإشعاراتك",
-   "en": "Choose WhatsApp and e-mail for your notifications"
   }
  ],
  "intro": [
@@ -494,6 +494,13 @@
       "en": "Business trips and compensation"
      },
      "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "مؤقتاً: خيارات التعويض متوقفة (الإعدادات ← «رحلات العمل والتعويض» ← «تفعيل خيارات التعويض»). وهي متوقفة الآن: الموافقة كما كانت (موافقة / رفض / إعادة بملاحظة)، والعمل الإضافي المعتمد يُحسب ساعات في تقرير الحسابات، وأيام الراحة داخل الرحلة تُسجَّل على الطلب لتُقرَّر لاحقاً. ما سبق تقريره من تعويض يبقى كما هو.",
+        "en": "For now: compensation choices are switched off (Settings → “Business trips & compensation” → “Compensation choices”). While off, approval works as before (Approve / Reject / Return with a note), approved overtime counts as hours in the Accounts report, and rest days inside a trip are recorded on the request to be decided later. Compensation already decided stays as it is."
+       }
+      },
       {
        "type": "p",
        "text": {

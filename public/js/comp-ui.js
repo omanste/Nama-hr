@@ -6,7 +6,12 @@ import { t, nm } from "./i18n.js";
 import { h, field, select, toast, errText, dateTime, num } from "./ui.js";
 
 const parse = (s) => { try { return JSON.parse(s || "{}") || {}; } catch { return {}; } };
-export const compOf = (r) => { const c = parse(r.details).comp; return c && c.needed ? c : null; };
+// Settings › Business trips & compensation › “Compensation choices”: off (the default) until the method is decided —
+// approving works as before, with no compensation choice and no preference; decisions already made still show
+let ON = false;
+export const setCompOn = (v) => { ON = v === true; };
+export const compIsOn = () => ON;
+export const compOf = (r) => { const c = parse(r.details).comp; return c && c.needed && ON ? c : null; };
 const omr = (n) => `${Number(n || 0).toFixed(3)} ${t("omr")}`;
 const unitText = (u, q) => t(u === "hours" ? "comp_n_hours" : "comp_n_days", { n: num(q) });
 /** "Replacement leave · 2 days" / "Overtime pay · 30.000 OMR" / "No compensation". */
@@ -87,7 +92,9 @@ const suggestedOf = (r, c) => {
  * whoever acts now; the employee changes the preference while it waits. */
 export function compCard(r, d, { own, onDone }) {
   const c = parse(r.details).comp;
-  if (!c || !c.needed) return null;
+  if (!c) return null;
+  // compensation on hold: a trip's rest days / holidays are recorded on the request for later
+  if (!c.needed || (!ON && !c.final)) return c.on_hold && r.type === "trip" ? h("p", { class: "note comp-hold" }, t("comp_on_hold_trip", { n: num((parse(r.details).rest_days || []).length) })) : null;
   const unit = c.rules.leave_unit;
   const stageText = { request: t("comp_st_request"), decide: t("comp_st_decide"), ceo: t("comp_st_ceo"), chair: t("comp_st_chair"), deciding: t("comp_st_deciding"), final: t("comp_st_final") }[c.stage] || "";
   const who = (id) => { const p = ((d.comp && d.comp.people) || {})[id]; return p ? nm(p) || p.username : ""; };

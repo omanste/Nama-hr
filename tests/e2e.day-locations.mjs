@@ -22,6 +22,8 @@ try {
   await admin.put("/api/settings", { att_sites: [{ name_ar: "المكتب التجريبي", name_en: "Sample office", lat: OFFICE.latitude, lng: OFFICE.longitude, radius_m: 150 }] });
   // this person is checked by location only (no camera in a headless browser)
   t.db.prepare("UPDATE employees SET verify_photo='off', verify_faceid='off', verify_location='on' WHERE id=?").run(s.emp.id);
+  // the late check-out preference is a compensation choice, off by default for now
+  assert.equal((await admin.put("/api/settings/trips", { comp_enabled: true })).status, 200);
   await s.c.post("/api/attendance/checkin/consent", {});
   t.app.ctx.fakeClock = "08:40";
   assert.equal((await s.c.upload(`/api/attendance/checkin?kind=in&lat=${OFFICE.latitude}&lng=${OFFICE.longitude}&acc=10&device=e2e`, new Uint8Array(0), "image/jpeg")).status, 201);
