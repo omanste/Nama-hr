@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.42",
+ "version": "1.43",
  "updated": "2026-12-16",
- "hash": "2c31dafd052abe26",
+ "hash": "558ab34f1b70d138",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الاستئذانات: صف تبويبات واحد",
+   "en": "Permissions: one row of tabs"
+  },
   {
    "ar": "خيارات التعويض متوقفة مؤقتاً",
    "en": "Compensation choices on hold for now"
@@ -31,10 +35,6 @@
   {
    "ar": "إشعار عند تصحيح رصيدك",
    "en": "Notified when HR corrects your balance"
-  },
-  {
-   "ar": "المستند المؤيد للإجازات اختياري والشهادة المرضية يمكن إرفاقها لاحقاً",
-   "en": "Leave documents optional; sick certificate can be attached later"
   }
  ],
  "intro": [],
@@ -831,8 +831,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تحتاج أن تخرج أثناء الدوام؟ من «الاستئذانات» اطلب «استئذان خلال الدوام» مع الوقت. بعد موافقة مديرك يظهر الزر في «الرئيسية»؛ اضغطه عند خروجك واضغط «العودة إلى العمل» عند رجوعك:",
-        "en": "Need to step out during the day? In “Permissions” ask for a “Personal break” with the time. Once your manager approves it, Home shows the button; press it when you leave and press “Back to work” when you return:"
+        "ar": "تحتاج أن تخرج أثناء الدوام؟ من «الاستئذانات» افتح تبويب «استئذان خلال الدوام» واضغط «+ طلب جديد» ثم اختر الوقت. بعد موافقة مديرك يظهر الزر في «الرئيسية»؛ اضغطه عند خروجك واضغط «العودة إلى العمل» عند رجوعك:",
+        "en": "Need to step out during the day? In “Permissions” open the “Personal break” tab, press “+ New request” and choose the time. Once your manager approves it, Home shows the button; press it when you leave and press “Back to work” when you return:"
        }
       },
       {
@@ -869,6 +869,13 @@
       "en": "Your monthly permission allowance"
      },
      "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "صفحة «الاستئذانات» فيها صف تبويبات واحد في أعلاها: الكل · مغادرة مبكرة · تأخير في الحضور · استئذان خلال الدوام · مهمة عمل خارجية · عمل عن بعد · رحلة عمل، وعلى كل تبويب عدد طلباته. اختر التبويب فيظهر تحته طلبات هذا النوع فقط، و«+ طلب جديد» يفتح نموذجه مباشرة. تتذكر الصفحة آخر تبويب اخترته.",
+        "en": "The “Permissions” page has one row of tabs at the top: All · Early leave · Late arrival · Personal break · External work task · Remote work · Business trip, each with its number of requests. Choose a tab to see only that type below it; “+ New request” opens its form directly. The page remembers the last tab you chose."
+       }
+      },
       {
        "type": "p",
        "text": {
@@ -912,8 +919,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تحتاج أن تعمل من خارج المكتب يوماً أو أكثر؟ من «الاستئذانات» اختر «عمل عن بعد»، وحدد من تاريخ وإلى تاريخ واكتب السبب.",
-        "en": "Need to work away from the office for a day or more? In “Permissions” choose “Remote work”, pick the From and To dates and give the reason."
+        "ar": "تحتاج أن تعمل من خارج المكتب يوماً أو أكثر؟ من «الاستئذانات» افتح تبويب «عمل عن بعد» واضغط «+ طلب جديد»، وحدد من تاريخ وإلى تاريخ واكتب السبب. طلباتك للعمل عن بعد تظهر في التبويب نفسه، والأيام المعتمدة تظهر في «حضوري» كما كانت.",
+        "en": "Need to work away from the office for a day or more? In “Permissions” open the “Remote work” tab and press “+ New request”, pick the From and To dates and give the reason. Your remote-work requests are listed on the same tab, and approved days still show in “My attendance”."
        }
       },
       {
@@ -949,8 +956,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "لرحلة عمل من عدة أيام (داخل عُمان أو خارجها) قدّم طلباً واحداً: «إجازاتي» أو «استئذان» ← «رحلة عمل». املأ من–إلى، الدولة والمدينة، داخل/خارج عُمان، يومَي السفر والعودة، والغرض، وأرفق التذكرة أو الدعوة إن وُجدت. الحقول المعلّمة بـ * إلزامية.",
-        "en": "For a trip of several days (inside or outside Oman) send one request: “My leave” or “Permissions” → “Business trip”. Fill in from–to, the country and city, inside/outside Oman, the departure and return days and the purpose; attach the ticket or invitation if you have one. Fields marked * are required."
+        "ar": "لرحلة عمل من عدة أيام (داخل عُمان أو خارجها) قدّم طلباً واحداً: من «الاستئذانات» افتح تبويب «رحلة عمل» واضغط «+ طلب جديد». املأ من–إلى، الدولة والمدينة، داخل/خارج عُمان، يومَي السفر والعودة، والغرض، وأرفق التذكرة أو الدعوة إن وُجدت. الحقول المعلّمة بـ * إلزامية.",
+        "en": "For a trip of several days (inside or outside Oman) send one request: in “Permissions” open the “Business trip” tab and press “+ New request”. Fill in from–to, the country and city, inside/outside Oman, the departure and return days and the purpose; attach the ticket or invitation if you have one. Fields marked * are required."
        }
       },
       {

@@ -17,7 +17,7 @@ const LEAVE_TYPES = ["annual", "emergency", "sick", "bereavement", "marriage", "
 const leaveTypesFor = (emp, items = []) => LEAVE_TYPES.filter((k) => appliesTo(emp, k) || items.some((r) => r.type === k));
 
 /** Summary of the shown period: times and days/hours of every type (approved requests only). */
-function summary(items, perm, emp) {
+export function summary(items, perm, emp) {
   const done = items.filter((r) => r.status === "approved");
   const order = perm ? PERMISSIONS : leaveTypesFor(emp, items);
   const amount = (m) => (perm ? t("hours", { n: num(m / 60) }) : daysText(m));
@@ -65,9 +65,6 @@ export async function render(el, _p, { opts, query, me }) {
   // the filters in the address: Back (from a request) returns to the same list
   keepFilters([[status, "status"], [yearSel, "year", mine ? String(thisYear) : ""], [monthSel, "month", mine && perm ? String(Number(now.slice(5, 7))) : ""], [kindSel, "kind"]]);
   el.append(pageHead(t(perm ? "my_permissions" : opts.kind === "leave" && mine ? "my_leave" : TITLES[scope]),
-      mine && me.employee && perm ? h("a", { class: "btn", href: "#/attendance/mission?from=permissions" }, t("lt_mission")) : null,
-      mine && me.employee && perm ? h("a", { class: "btn", href: "#/trip/new?from=permissions" }, t("lt_trip")) : null,
-      mine && me.employee && perm ? h("a", { class: "btn", href: "#/attendance/remote?from=permissions" }, t("lt_remote")) : null,
       mine && me.employee ? h("a", { class: "btn primary", href: perm ? "#/permissions/new" : "#/leave/new" }, t(perm ? "apply_permission" : "new_request")) : null),
     h("div", { class: "toolbar" }, yearSel, monthSel), head,
     h("h2", { style: { margin: "18px 0 8px" } }, t("history")),

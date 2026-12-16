@@ -2276,6 +2276,10 @@ add_cover: ["تعيين نائب", "Set deputy"], covering_for: ["تنوب عن 
   ev_preference: ["حدّد التعويض المفضّل", "Gave the preferred compensation"], ev_comp_final: ["تقرّر التعويض", "Compensation decided"], ev_comp_ceo: ["اقترح مبلغاً — للرئيس التنفيذي", "Proposed an amount — to the CEO"],
   ev_comp_chair: ["اعتمد المبلغ — للموافقة الثانية", "Approved the amount — to the second approval"], ev_comp_decide: ["أُعيد قرار التعويض", "Compensation sent back for a decision"],
   ev_trip_extend_asked: ["طلب تمديد الرحلة", "Asked to extend the trip"], ev_trip_shortened: ["قصّر الرحلة", "Shortened the trip"], ev_from_checkins: ["أنشأ الطلب من تسجيلات خارج مواقع العمل", "Made it from check-ins outside the work sites"],
+  // Permissions page: the tabs' table columns
+  ptab_c_type: ["النوع", "Type"], ptab_c_date: ["التاريخ", "Date"], ptab_c_dates: ["التاريخ (من – إلى)", "Dates (from – to)"], ptab_c_detail: ["التفاصيل", "Details"],
+  ptab_c_time: ["الوقت", "Time"], ptab_c_minutes: ["الدقائق", "Minutes"], ptab_c_fromto: ["من – إلى", "From – to"], ptab_c_place: ["المكان", "Place"],
+  ptab_c_hours: ["الساعات", "Hours"], ptab_c_days: ["الأيام", "Days"], ptab_c_where: ["الدولة / المدينة", "Country / city"], ptab_c_status: ["الحالة", "Status"],
   ts_comp_enabled: ["تفعيل خيارات التعويض", "Compensation choices"],
   ts_comp_enabled_off: ["متوقف الآن: الموافقة كما كانت (موافقة / رفض / إعادة للتعديل). العمل الإضافي يذهب للموارد البشرية والحسابات بساعاته المعتمدة وفق المعاملات، وأيام الراحة داخل رحلة العمل تُسجَّل على الطلب لتقرير تعويضها لاحقاً.", "Off now: approving works as before (approve / reject / return). Extra time goes to HR and Accounts as approved hours at the multipliers; rest days inside a business trip are recorded on the request, to be decided later."],
   ts_comp_enabled_on: ["مفعّل: يختار الموظف ما يفضّله، ويقرر المعتمدون التعويض (إجازة بديلة أو أجر) كما هو مبني أدناه.", "On: the employee gives a preference and approvers decide the compensation (replacement leave or pay) as set below."],

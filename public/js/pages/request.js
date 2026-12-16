@@ -55,6 +55,9 @@ function classifyBox(r, classes, suggestion = null) {
     h("div", { style: { marginTop: "10px" } }, comment));
 }
 
+// my own permission, external task, remote work or trip: back to its tab on Permissions (with no earlier page in this tab)
+const PERM_TAB_TYPES = ["early", "late", "break", "mission", "remote", "trip"];
+
 export async function render(el, params, { me, can }) {
   const d = await api.get(`/api/requests/${params.id}`);
   const r = d.request;
@@ -65,7 +68,7 @@ export async function render(el, params, { me, can }) {
   const act = (action) => async () => { if (await decide(r.id, action, r)) rerender(); };
   const row = (k, v) => h("div", null, h("dt", null, t(k)), h("dd", null, v || "—"));
   el.append(
-    backLink(own ? (isAttendanceReq(r.type) ? "#/attendance" : isPermission(r.type) ? "#/permissions" : "#/leave") : d.canDecide ? "#/approvals" : "#/requests"),
+    backLink(own ? (PERM_TAB_TYPES.includes(r.type) ? `#/permissions?type=${r.type}` : isAttendanceReq(r.type) ? "#/attendance" : "#/leave") : d.canDecide ? "#/approvals" : "#/requests"),
     h("div", { class: "page-head" }, h("h1", null, t("lt_" + r.type)), badge(r.status)),
     r.status === "returned" ? returnedNote(r, d, own) : null,
     h("section", { class: "card" }, h("dl", { class: "facts" },

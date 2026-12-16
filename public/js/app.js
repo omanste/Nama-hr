@@ -26,7 +26,7 @@ const ROUTES = [
   ["/requests", "requests-log", { scope: "all" }],
   ["/team", "requests-log", { scope: "team" }],
   ["/leave/new", "request-new"],
-  ["/permissions", "requests", { scope: "mine", kind: "permission" }],
+  ["/permissions", "permissions"], // one row of tabs: every permission type, external task, remote work and business trip
   ["/permissions/new", "permission-new"],
   ["/reports", "reports"],
   ["/voice", "voice"],
@@ -47,9 +47,10 @@ const ROUTES = [
   ["/attendance", "attendance"],
   ["/attendance/why", "att-why-page"],
   ["/attendance/correction", "att-request", { kind: "correction" }],
-  ["/attendance/mission", "att-request", { kind: "mission" }],
-  ["/attendance/remote", "att-request", { kind: "remote" }],
-  ["/trip/new", "trip-new"],
+  // these forms open inside Permissions now (its tabs); the old addresses still work
+  ["/attendance/mission", "go", { to: "/permissions/new", type: "mission" }],
+  ["/attendance/remote", "go", { to: "/permissions", type: "remote" }],
+  ["/trip/new", "go", { to: "/permissions/new", type: "trip" }],
   ["/trip-rules", "trip-rules"],
   ["/attendance/report", "att-report"],
   ["/attendance/online", "att-online"],

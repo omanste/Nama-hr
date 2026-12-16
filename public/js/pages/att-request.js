@@ -12,7 +12,7 @@ export async function render(el, _p, { me, opts, query }) {
   const kind = opts.kind; // correction | mission | remote
   if (!me.employee) { el.append(h("div", { class: "empty" }, t("no_profile"))); return; }
   const today = todayIso();
-  const back = query.get("from") === "permissions" ? "#/permissions" : "#/attendance";
+  const back = opts.back || (query.get("from") === "permissions" ? "#/permissions" : "#/attendance"); // inside Permissions: back to the same tab
   const sheet = await api.get(`/api/attendance/employee/${me.employee.id}?month=${(query.get("date") || today).slice(0, 7)}`);
   const pre = /^\d{4}-\d{2}-\d{2}$/.test(query.get("date") || "") ? query.get("date") : kind === "correction" ? addDays(today, -1) : today;
   const dayOf = (iso) => sheet.days.find((x) => x.date === iso);

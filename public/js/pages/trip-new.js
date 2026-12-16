@@ -27,9 +27,9 @@ export function prefPicker(options, cur = null) {
   return { el, value: () => (choice ? { choice, comment: comment.value.trim() } : null) };
 }
 
-export async function render(el, _p, { me, query }) {
+export async function render(el, _p, { me, query, opts = {} }) {
   if (!me.employee) { el.append(h("div", { class: "empty" }, t("no_profile"))); return; }
-  const back = query.get("from") === "permissions" ? "#/permissions" : "#/attendance";
+  const back = opts.back || (query.get("from") === "permissions" ? "#/permissions" : "#/attendance"); // inside Permissions: back to the same tab
   const today = todayIso();
   const [settings, rules] = await Promise.all([api.get("/api/settings"), api.get("/api/trip-rules").catch(() => null)]);
   const holidays = new Set((settings.official_holidays || []).map((x) => x.date));

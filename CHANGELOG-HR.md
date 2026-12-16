@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-16
+- [Permissions · Improvement] One row of tabs on the Permissions page | صف تبويبات واحد في صفحة الاستئذانات
+  The Permissions page now has one row of tabs (All, early leave, late arrival, personal break, external work task, remote work, business trip) with a count on each; a tab shows only its requests with their own columns, and "New request" opens that type's form directly. Remote work, external tasks and business trips now open inside Permissions | صفحة الاستئذانات فيها الآن صف تبويبات واحد (الكل، مغادرة مبكرة، تأخير في الحضور، استئذان خلال الدوام، مهمة عمل خارجية، عمل عن بعد، رحلة عمل) وعلى كل تبويب عدده؛ التبويب يعرض طلباته فقط بأعمدتها، و«طلب جديد» يفتح نموذج النوع مباشرة. العمل عن بعد والمهمة الخارجية ورحلة العمل تُفتح الآن داخل الاستئذانات
+  key: perm-tabs
 - [Leave · Improvement] Compensation choices on hold for now | خيارات التعويض متوقفة مؤقتاً
   A new switch in Settings › Business trips & compensation turns compensation choices on or off; it is off for now. Approvals work as before (Approve, Reject, Return with a note), approved overtime counts as hours in the Accounts report, and rest days inside a trip are recorded on the request to be decided later. Compensation already decided stays as it is | مفتاح جديد في الإعدادات › رحلات العمل والتعويض يشغّل خيارات التعويض أو يوقفها، وهو متوقف الآن. الموافقات كما كانت (موافقة، رفض، إعادة بملاحظة)، والعمل الإضافي المعتمد يُحسب ساعات في تقرير الحسابات، وأيام الراحة داخل الرحلة تُسجَّل على الطلب لتُقرَّر لاحقاً. التعويض المقرَّر سابقاً يبقى كما هو
   key: comp-switch
