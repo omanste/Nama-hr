@@ -621,7 +621,6 @@ dialog.push-ask .row.end{justify-content:center}
   .att-pcard .pc-grid b{font-size:14px;font-variant-numeric:tabular-nums}
   .att-pcard .pair{flex-direction:row;gap:6px;align-items:baseline}
 }
-.checkin-card .ci-mine{margin-top:10px}
 /* check-in verification: switches (Admin), checks used and flags on each check-in */
 .verify-list{display:grid;gap:10px;margin:8px 0}
 .verify-row{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--surface-2)}

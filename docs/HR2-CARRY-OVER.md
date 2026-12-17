@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-17 · COMMIT (check-in card: no My attendance / break request buttons)
+- EN: The Home check-in card no longer has the "📊 My attendance" link or the "☕ Ask for a personal break" button. My attendance stays in the menu; a break is requested from Permissions › Personal break. The break's waiting note, Start break and Back to work stay on the card.
+- AR: بطاقة الحضور في الرئيسية لم يعد فيها رابط «📊 حضوري» ولا زر «☕ طلب استراحة شخصية». «حضوري» في القائمة، والاستراحة تُطلب من «الاستئذانات» ← «استئذان خلال الدوام». ملاحظة الانتظار وزر بدء الاستراحة و«العودة إلى العمل» باقية في البطاقة.
+- Rule: requests start from Permissions; the check-in card only acts on today (check in/out, location, approved break).
+- HR 2.0 phase: 4 (attendance) — same card content.
+- Migrate: nothing (screen only).
+
 ## 2026-12-17 · 956e6c0 (home balance box without request buttons)
 - EN: The leave balance box on Home no longer has the four buttons (Apply for leave, Apply for permission, External task, Business trip); it shows the balance only. Requests are made from My leave › New request and from the Permissions page tabs.
 - AR: مربع رصيد الإجازة في الرئيسية لم يعد فيه الأزرار الأربعة (طلب إجازة، طلب استئذان، مهمة خارجية، رحلة عمل)؛ يعرض الرصيد فقط. الطلبات من «إجازاتي» ← «طلب جديد» ومن تبويبات صفحة «الاستئذانات».

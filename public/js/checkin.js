@@ -44,8 +44,7 @@ export async function checkinCard() {
     !st.sites ? h("p", { class: "sub" }, t("ci_no_sites")) : null,
     next === "out" && st.here ? hereLine(st.here) : null,
     st.after_hours ? h("p", { class: "note" }, st.staying ? (st.staying.until ? t("adl_paused_until", { t: st.staying.until }) : [t("ci_staying"), st.staying.reason ? ` — “${st.staying.reason}”` : ""]) : t("ci_after_hours", { t: st.shift_end })) : null,
-    mainBtn, locBtn, stayBtn, breakBox(st, next),
-    h("a", { class: "btn small ci-mine", href: "#/attendance" }, "📊 ", t("nav_attendance")));
+    mainBtn, locBtn, stayBtn, breakBox(st, next)); // "My attendance" is in the menu
   // opened from a reminder's buttons ("check out now" / "I'm still working")
   const want = new URLSearchParams(location.hash.split("?")[1] || "").get("ci");
   if (want && (want === "out" ? next === "out" : stayBtn)) {
@@ -84,7 +83,7 @@ function breakBox(st, next) {
     try { await api.post(`/api/attendance/break/${step}`, {}); toast(t(step === "start" ? "brk_started" : "brk_back")); rerender(); }
     catch (e) { toast(errText(e), "bad"); ev.currentTarget.disabled = false; }
   };
-  if (!b) return next === "out" ? h("a", { class: "btn small ci-break", href: "#/permissions/new?type=break" }, "☕ ", t("brk_ask")) : null;
+  if (!b) return null; // a break is asked for from Permissions › Personal break
   if (b.status === "pending") return h("p", { class: "note ci-break" }, "☕ ", t("brk_waiting", { from: b.from, to: b.to }));
   if (b.ended) return h("p", { class: "sub ci-break" }, "☕ ", t("brk_done", { from: b.started, to: b.ended, m: b.minutes }));
   if (b.started) return h("div", { class: "ci-break" }, h("p", { class: "note" }, "☕ ", t("brk_on", { from: b.started })), h("button", { class: "btn primary ci-btn", type: "button", onclick: go("end") }, "↩ ", t("brk_back_btn")));

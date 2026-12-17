@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-17
+- [Attendance · Improvement] Check-in card without "My attendance" and "Ask for a personal break" | بطاقة الحضور بدون «حضوري» و«طلب استراحة شخصية»
+  The check-in card on Home no longer shows the "My attendance" and "Ask for a personal break" buttons. My attendance is in the menu, and a personal break is asked for from Permissions › Personal break; an approved break still shows its Start / Back to work button on the card | بطاقة الحضور في الرئيسية لم تعد تعرض زرَّي «حضوري» و«طلب استراحة شخصية». «حضوري» في القائمة، والاستراحة الشخصية تُطلب من «الاستئذانات» ← «استئذان خلال الدوام»، والاستراحة المعتمدة يبقى زر بدئها والعودة منها في البطاقة
+  key: checkin-card-fewer-buttons
 - [Leave · Improvement] No request buttons in the balance box on Home | إزالة أزرار الطلبات من مربع الرصيد في الرئيسية
   The leave balance box on Home now shows only the balance. Leave requests are made from My leave › New request, and permissions, external tasks and business trips from Permissions | مربع رصيد الإجازة في الرئيسية يعرض الرصيد فقط. طلب الإجازة من «إجازاتي» ← «طلب جديد»، والاستئذان والمهمة الخارجية ورحلة العمل من «الاستئذانات»
   key: home-no-request-buttons
