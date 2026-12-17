@@ -68,6 +68,15 @@ try {
     await cell.locator(".badge:has-text('في المكتب التجريبي منذ 11:40')").waitFor();
     assert.match(await hp.textContent(".sl-asof"), /11:40/);
     if (process.env.SHOTS) await hp.screenshot({ path: `${process.env.SHOTS}/adl-staff-list-ar.png` });
+    // the online check-in log: the last place first, the check-in place under it; 🧭 opens the day's timeline
+    await hp.goto(`${t.base}/#/attendance/online?from=2026-11-03&to=2026-11-03`);
+    const lc = hp.locator(".ol-one tr:has-text('DL2') td.loc");
+    await lc.locator("span:has-text('المكتب التجريبي · 11:40')").waitFor();
+    if (process.env.SHOTS) await hp.locator(".ol-one").screenshot({ path: `${process.env.SHOTS}/adl-online-log-ar.png` });
+    await lc.locator("button.ol-tl").click();
+    await hp.waitForSelector("dialog.tl-dialog .tl-check");
+    assert.equal(await hp.locator("dialog.tl-dialog .tl-step").count(), 3);
+    await hp.click("dialog.tl-dialog .viewer-head button");
     await hc.close();
   }
 

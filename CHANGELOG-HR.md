@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-17
+- [Attendance · Improvement] The check-in log shows the last location | سجل الحضور الإلكتروني يعرض آخر موقع
+  After "Update location", the Location column of the online check-in log shows the person's last place and its time, with the check-in place under it when it was different; 🧭 opens the day's timeline with every update, and Excel / PDF have a "Last location" column. On the check-in card the check-in line now says "At check-in: outside the work sites", so it is clear where the person is now | بعد «تحديث الموقع» يعرض عمود الموقع في سجل الحضور الإلكتروني آخر مكان للموظف ووقته، وتحته مكان الحضور إن كان مختلفاً؛ و🧭 يفتح مسار اليوم بكل التحديثات، وفي Excel وPDF عمود «آخر موقع». وفي بطاقة الحضور أصبح سطر الحضور «عند الحضور: خارج مواقع العمل» ليتضح أين الموظف الآن
+  key: checkin-log-last-location
 - [Attendance · Fix] Staff list status no longer repeats the check-in time | حالة قائمة الموظفين لا تكرر وقت الحضور
   When a person updated their location in the office in the same minute as their check-in, the status read "On duty 08:55 · At <site> since 08:55". It now reads "On duty 08:55"; later updates still say where the person is and since when | عند تحديث الموقع في المكتب في نفس دقيقة الحضور كانت الحالة «في الدوام 08:55 · في <الموقع> منذ 08:55». الآن تظهر «في الدوام 08:55» فقط، والتحديثات اللاحقة تقول أين الشخص ومنذ متى كما كانت
   key: staff-status-no-repeat

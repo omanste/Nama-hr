@@ -88,3 +88,12 @@ test("an office update in the same minute as the check-in is not repeated in the
   n = await nowOf();
   assert.equal(n.where, "office"); assert.equal(n.since, "10:10");
 });
+
+test("the online check-in log gives each day's last location update and how many there were", async () => {
+  const r = (await admin.get("/api/attendance/checkins?from=2026-11-03&to=2026-11-03")).data.rows.find((x) => x.employee.id === s.emp.id);
+  assert.equal(r.loc_count, 4);
+  assert.equal(r.last.time, "12:15"); assert.equal(r.last.status, "office"); assert.equal(r.last.approx, false);
+  assert.equal(r.last.site.name_en, "Trial office"); assert.equal(r.last.distance, 0);
+  const csv = await admin.get("/api/attendance/checkins?from=2026-11-03&to=2026-11-03&format=csv");
+  assert.match(typeof csv.data === "string" ? csv.data : JSON.stringify(csv.data), /Trial office · 12:15/);
+});

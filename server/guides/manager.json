@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.33",
- "updated": "2026-12-16",
- "hash": "c65f58887e0807e2",
+ "version": "1.34",
+ "updated": "2026-12-17",
+ "hash": "a87f5aa70654ff05",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "سجل الحضور: آخر موقع ومسار اليوم",
+   "en": "Check-in log: last location and day timeline"
+  },
   {
    "ar": "خيارات التعويض متوقفة مؤقتاً",
    "en": "Compensation choices on hold for now"
@@ -31,10 +35,6 @@
   {
    "ar": "الموافقات كقائمة: صفوف وإحصائيات وفلاتر وتبويب تم البت والموافقة الجماعية",
    "en": "Approvals as a list: rows, statistics, filters, decided tab, approve several"
-  },
-  {
-   "ar": "تحديثات الموقع في بطاقة اليوم و🧭 مسار اليوم؛ العمل الإضافي وحده يصلك طلباً",
-   "en": "Location updates in the day’s card and the 🧭 day timeline; only overtime comes as a request"
   }
  ],
  "intro": [
@@ -681,8 +681,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "من سجّل حضوره إلكترونياً ومتى وأين — سطر واحد لكل موظف في اليوم: الأوقات مع أيقونات 🔐 الوجه و📷 الصورة و🗺️ الخريطة و⚠️ التنبيه، والساعات والموقع. صفِّ بالتاريخ والموظف والتنبيهات (الكل، المنبَّه عليها فقط، غير الموثقة فقط).",
-        "en": "Who checked in online, when and where — one line per person per day: the times with 🔐 Face ID, 📷 photo, 🗺️ map and ⚠️ flag icons, the hours and the place. Filter by date, person and flags (all, flagged only, unverified only)."
+        "ar": "من سجّل حضوره إلكترونياً ومتى وأين — سطر واحد لكل موظف في اليوم: الأوقات مع أيقونات 🔐 الوجه و📷 الصورة و🗺️ الخريطة و⚠️ التنبيه، والساعات والموقع. صفِّ بالتاريخ والموظف والتنبيهات (الكل، المنبَّه عليها فقط، غير الموثقة فقط). بعد «تحديث الموقع» يعرض عمود الموقع آخر مكان ووقته (مثلاً «نماء العقارية · 11:33»)، وتحته مكان الحضور إن كان مختلفاً («عند الحضور: خارج · 12.9 كم»)؛ و🧭 يفتح مسار اليوم بكل التحديثات. وفي Excel وPDF عمود «آخر موقع» مع عدد التحديثات.",
+        "en": "Who checked in online, when and where — one line per person per day: the times with 🔐 Face ID, 📷 photo, 🗺️ map and ⚠️ flag icons, the hours and the place. Filter by date, person and flags (all, flagged only, unverified only). After “Update location” the Location column shows the last place and its time (e.g. “Nama Real Estate · 11:33”), with the check-in place under it when different (“At check-in: Outside · 12.9 km”); 🧭 opens the day's timeline with every update. Excel and PDF have a “Last location” column with the number of updates."
        }
       },
       {

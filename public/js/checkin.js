@@ -22,7 +22,7 @@ export async function checkinCard() {
   setOutState(st);
   const last = st.items[st.items.length - 1];
   const line = (c) => h("div", { class: "ci-line" }, h("b", null, t(c.kind === "in" ? "ci_in_at" : "ci_out_at", { time: c.at.slice(11, 16) })), " · ",
-    checkinPlace(c, { reason: false }));
+    checkinPlace(c, { reason: false, atIn: c.kind === "in" })); // "At check-in: outside the work sites" — where they are now is the line below
   const next = st.next;
   const mainBtn = h("button", { class: `btn ${next === "in" ? "primary" : "gold"} ci-btn`, type: "button", onclick: (ev) => start(next, st, ev.currentTarget) },
     next === "in" ? "⏱ " : "🏁 ", t(next === "in" ? "ci_check_in" : "ci_check_out"));
@@ -480,7 +480,7 @@ function reasonDialog(info, { title = t("ci_outside_title"), hint = t("ci_outsid
 
 /** One online check-in, compact: 📍 place (or "outside the work sites" with the reason and the manager's decision), then
  * 📷 the photo and 🗺 the map. Takes a day's check-in (site_ar/site_en) or a log entry (site: {name_ar, name_en}). */
-export function checkinPlace(c, { reason = true } = {}) {
+export function checkinPlace(c, { reason = true, atIn = false } = {}) {
   if (!c) return null;
   const site = c.site || { name_ar: c.site_ar, name_en: c.site_en };
   const ch = c.checks, flags = c.flags || [];
@@ -491,7 +491,7 @@ export function checkinPlace(c, { reason = true } = {}) {
     h("span", { class: `badge ${c.flag_status === "accepted" ? "b-approved" : c.flag_status === "rejected" ? "b-rejected" : "b-pending"}` }, t("ci_flag_" + (c.flag_status || "open"))),
     c.flag_note ? h("span", { class: "muted" }, ` “${c.flag_note}”`) : null) : null;
   return h("span", { class: "ci-place" }, used, flagged,
-    ch && !ch.location && !c.outside ? null : c.outside ? h("span", { class: "bad-text", title: c.reason || "" }, t("ci_outside"), reason && c.reason ? ` — ${c.reason}` : "")
+    ch && !ch.location && !c.outside ? null : c.outside ? h("span", { class: "bad-text", title: c.reason || "" }, atIn ? t("ol_at_in", { p: t("ci_outside") }) : t("ci_outside"), reason && c.reason ? ` — ${c.reason}` : "")
       : h("span", null, "📍 ", getLang() === "en" ? site.name_en || site.name_ar || "" : site.name_ar || site.name_en || ""),
     c.approval && !flags.length ? h("span", { class: `badge ${c.approval === "approved" ? "b-approved" : c.approval === "rejected" ? "b-rejected" : "b-pending"}`, title: c.decision_note || "" }, t("ci_appr_" + c.approval)) : null,
     c.photo_file_id ? h("button", { class: "linkish ci-ico", type: "button", title: t("ci_photo"), "aria-label": t("ci_photo"), onclick: () => viewFile({ id: c.photo_file_id, name: `${t("ci_photo")} · ${c.time || ""}`, mime: "image/jpeg" }) }, "📷") : null,

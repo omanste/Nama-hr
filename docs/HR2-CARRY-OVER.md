@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-17 · COMMIT (check-in log: last location)
+- EN: Online check-in log: each day row now carries the last "Update location" up to the check-out (place / outside with distance / external task, approximate flag, time) and the number of updates. The Location column shows the last place first, "At check-in: …" under it when different, and 🧭 opens the day's timeline (HR/Admin also the location check). Excel/PDF add a "Last location" column (with the count); the CSV adds "Last location" and "Location updates". On the check-in card the check-in line says "At check-in: outside the work sites" (the line below says where the person is now). Check-in approvals are unchanged: the manager still decides on the check-in made outside.
+- AR: سجل الحضور الإلكتروني: كل سطر يوم يحمل آخر «تحديث موقع» حتى الانصراف (الموقع / خارج مع المسافة / مهمة خارجية، وعلامة التقريب، والوقت) وعدد التحديثات. عمود الموقع يعرض آخر مكان أولاً، وتحته «عند الحضور: …» إن اختلف، و🧭 يفتح مسار اليوم (وللموارد البشرية والمسؤول تفاصيل الموقع). في Excel وPDF عمود «آخر موقع» (مع العدد). وفي بطاقة الحضور سطر الحضور «عند الحضور: خارج مواقع العمل». قرار المدير على الحضور من خارج المواقع كما هو.
+- Rule: the log's place = the last location update of the day (up to the check-out); the check-in place stays on record and still needs the manager's decision when outside.
+- HR 2.0 phase: 4 (attendance / locations) — the log and its exports show the last location and the update count.
+- Migrate: nothing new (computed from att_locations).
+
 ## 2026-12-17 · 7fa35ae (staff list status: no repeated check-in time)
 - EN: Fix: an "Update location" in the office in the same minute as the check-in no longer adds "· At <site> since <check-in time>" to the live status; "since" is also left out whenever it equals the check-in time.
 - AR: إصلاح: تحديث الموقع في المكتب في نفس دقيقة الحضور لم يعد يضيف «· في <الموقع> منذ <وقت الحضور>» للحالة؛ ولا تُكتب «منذ» إذا كانت هي وقت الحضور نفسه.

@@ -8,7 +8,7 @@ import { checkinPlace, flagLabel } from "../checkin.js";
 import { letterPage, logoData, makePdf } from "../att-pdf.js";
 import { saveXlsx } from "../xlsx-out.js";
 import { pdfPreview } from "../pdf-preview.js";
-import { icons } from "../day-rows.js";
+import { icons, timelineDialog } from "../day-rows.js";
 
 /** The export's columns, Status last: [label, value(row)]. Names in the screen's language. */
 const nameOf = (e) => (document.documentElement.lang === "en" ? e.name_en || e.name_ar : e.name_ar || e.name_en) || "";
@@ -21,9 +21,16 @@ const statusText = (x) => { const cs = [x.in, x.out].filter(Boolean);
   if (cs.some((c) => c.approval === "rejected" || c.flag_status === "rejected")) return t("ol_st_rejected");
   if (cs.some((c) => c.approval === "pending" || c.flag_status === "open")) return t("ol_st_waiting");
   return x.in && x.out ? t("ol_st_ok") : t("ol_st_incomplete"); };
+// the last "Update location" of the day: the site (approximate), outside (how far) or an external task, and its time
+const kmText = (m) => (m === null || m === undefined ? "" : m >= 1000 ? `${num(Math.round(m / 100) / 10)} ${document.documentElement.lang === "en" ? "km" : "كم"}` : `${num(m)} ${document.documentElement.lang === "en" ? "m" : "م"}`);
+const lastPlace = (l) => { if (!l) return ""; const L = document.documentElement.lang === "en" ? "en" : "ar";
+  const site = l.site ? (L === "en" ? l.site.name_en || l.site.name_ar : l.site.name_ar || l.site.name_en) : "";
+  const p = l.status === "office" ? `${site || t("adl_st_office")}${l.approx ? ` (${t("adl_approx_word")})` : ""}` : l.status === "task" ? t("adl_st_task") : [t("ol_outside_short"), kmText(l.distance)].filter(Boolean).join(" · ");
+  return `${p} · ${l.time}`; };
+const lastText = (x) => (x.last ? `${lastPlace(x.last)}${x.loc_count > 1 ? ` (${t("ol_updates", { n: num(x.loc_count) })})` : ""}` : "—");
 const both = (x, f) => [x.in && f(x.in), x.out && f(x.out)].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(" / ");
 export const LOG_COLS = [["emp_no_short", (x) => x.employee.emp_no], ["employee", (x) => nameOf(x.employee)], ["date", (x) => dmy(x.date)],
-  ["ol_c_in", (x) => (x.in ? x.in.time : "—")], ["ol_c_out", (x) => (x.out ? x.out.time : "—")], ["ol_c_loc", (x) => both(x, locText) || "—"],
+  ["ol_c_in", (x) => (x.in ? x.in.time : "—")], ["ol_c_out", (x) => (x.out ? x.out.time : "—")], ["ol_c_loc", (x) => both(x, locText) || "—"], ["ol_c_last", lastText],
   ["ol_c_method", (x) => both(x, methodText) || "—"], ["ol_c_flag", (x) => both(x, flagText) || "—"], ["ol_c_decision", (x) => both(x, decisionText) || "—"], ["status", statusText]];
 
 const weekday = (iso) => new Intl.DateTimeFormat(document.documentElement.lang === "en" ? "en-GB" : "ar-OM", { weekday: "short", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
@@ -42,7 +49,7 @@ export async function render(el, _p, { me, can, query }) {
   const xlsBtn = h("button", { class: "btn", type: "button", onclick: async (e) => {
     const b = e.currentTarget; b.disabled = true;
     try { const r = await api.get(`/api/attendance/checkins?${qsOf()}`);
-      await saveXlsx([{ name: t("nav_att_online"), center: [0, 2, 3, 4, 9], rows: [LOG_COLS.map(([k]) => t(k)), ...r.rows.map((x) => LOG_COLS.map(([, f]) => f(x)))] }], `${fileBase(r.from, r.to)}.xlsx`); }
+      await saveXlsx([{ name: t("nav_att_online"), center: [0, 2, 3, 4, 10], rows: [LOG_COLS.map(([k]) => t(k)), ...r.rows.map((x) => LOG_COLS.map(([, f]) => f(x)))] }], `${fileBase(r.from, r.to)}.xlsx`); }
     catch (x) { toast(errText(x), "bad"); } finally { b.disabled = false; }
   } }, "⬇ ", t("ol_export_xlsx"));
   const pdfBtn = h("button", { class: "btn primary", type: "button", onclick: () => {
@@ -70,7 +77,7 @@ export async function render(el, _p, { me, can, query }) {
         h("div", { class: `card tile ${waiting ? "warn" : ""}` }, h("div", { class: "n" }, num(waiting)), h("div", { class: "l" }, t("ci_appr_pending")))),
       h("section", { class: "card", style: { marginTop: "16px" } },
         h("p", { class: "sub" }, `${dmy(r.from)} – ${dmy(r.to)} · `, t("ol_note")),
-        r.rows.length ? logRows(r.rows) : empty(t("ol_none"))));
+        r.rows.length ? logRows(r.rows, { check: can.edit() }) : empty(t("ol_none"))));
   }
   for (const c of [from, to, dept, emp, flag].filter(Boolean)) c.addEventListener("change", load);
   keepFilters([[from, "from", today.slice(0, 8) + "01"], [to, "to", today], [dept, "dept"], [emp, "emp"], [flag, "flag"]]); // Back returns to the same log
@@ -87,15 +94,15 @@ async function logPdf(r, onStep) {
   const c = document.createElement("canvas").getContext("2d"); c.font = "600 10px 'Plex PDF', sans-serif";
   const nameW = Math.min(260, Math.max(90, ...r.rows.map((x) => c.measureText(nameOf(x.employee)).width + 14)));
   const css = () => h("style", null, `.ol td,.ol th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;height:22px;font-size:9.5px}.ol th{white-space:normal;line-height:1.2}.ol td.s,.ol th.s{text-align:start;padding-inline:5px}.ol td.n{font-weight:600;overflow:visible}`);
-  const widths = [62, nameW, 66, 50, 54, null, 70, null, 112, 70];
+  const widths = [62, nameW, 66, 50, 54, null, null, 70, null, 112, 70];
   const PER = 22, pages = [];
   for (let i = 0; i < Math.max(1, r.rows.length); i += PER) {
     const part = r.rows.slice(i, i + PER);
     pages.push(letterPage(head, logo, [css(),
       h("h2", null, t("ol_days"), h("small", null, `${num(r.rows.length)}${r.rows.length > PER ? ` · ${num(i + 1)}–${num(Math.min(i + PER, r.rows.length))}` : ""}`)),
       h("table", { class: "ol" }, h("colgroup", null, widths.map((w) => h("col", w ? { style: `width:${w}px` } : null))),
-        h("thead", null, h("tr", null, LOG_COLS.map(([k], j) => h("th", { class: [1, 5, 7].includes(j) ? "s" : null }, t(k))))),
-        h("tbody", null, part.map((x) => h("tr", null, LOG_COLS.map(([, f], j) => h("td", { class: j === 1 ? "s n" : [5, 7].includes(j) ? "s" : null }, f(x)))))))]));
+        h("thead", null, h("tr", null, LOG_COLS.map(([k], j) => h("th", { class: [1, 5, 6, 8].includes(j) ? "s" : null }, t(k))))),
+        h("tbody", null, part.map((x) => h("tr", null, LOG_COLS.map(([, f], j) => h("td", { class: j === 1 ? "s n" : [5, 6, 8].includes(j) ? "s" : null }, f(x)))))))]));
   }
   return makePdf(pages, `nama-online-checkin-log-${r.from}-${r.to}.pdf`, onStep);
 }
@@ -103,7 +110,7 @@ async function logPdf(r, onStep) {
 /** One line per person per day: Date | No. | Name | Department | In | Out | Hours | Location — every cell and heading on one
  * line and shown in full (the columns take the width of their content); where that doesn't fit, a card per row.
  * Each time has small icons (📷 photo, 🗺️ map, ⚠️ flag, ⏳ waiting); phones get a compact card per row. */
-function logRows(rows) {
+function logRows(rows, { check = false } = {}) {
   const L = document.documentElement.lang === "en" ? "en" : "ar";
   const dept = (e) => (L === "en" ? e.dept_en || e.dept_ar : e.dept_ar || e.dept_en) || "—";
   // the time, then 🔐 (Face ID), 📷 photo, 🗺️ map, ⚠️ flag (tooltip with the reason), ⏳ waiting for the manager
@@ -112,8 +119,14 @@ function logRows(rows) {
   // short in the table: the site's name inside; "Outside · 11.1 km" outside (the full text is in the tooltip and the files)
   const km = (c) => { const m = c.distance ?? (((c.flags || []).find((f) => f.code === "outside") || {}).km ?? null) * (c.distance ? 1 : 1000); return m ? (m >= 1000 ? `${num(Math.round(m / 100) / 10)} ${L === "en" ? "km" : "كم"}` : `${num(m)} ${L === "en" ? "m" : "م"}`) : ""; };
   const short = (c) => (!c ? "" : c.outside ? [t("ol_outside_short"), km(c)].filter(Boolean).join(" · ") : (c.site && (L === "en" ? c.site.name_en || c.site.name_ar : c.site.name_ar || c.site.name_en)) || t("ol_inside"));
-  const where = (x) => both(x, short) || "—";
-  const whereFull = (x) => both(x, locText) || "—";
+  // the last place first (after an "Update location"), with the check-in place under it when it was different
+  const where = (x) => (x.last ? lastPlace(x.last) : both(x, short) || "—");
+  const atIn = (x) => (x.last && both(x, short) && !lastPlace(x.last).startsWith(both(x, short)) ? t("ol_at_in", { p: both(x, short) }) : null);
+  const bad = (x) => (x.last ? x.last.status === "outside" : (x.in && x.in.outside) || (x.out && x.out.outside));
+  // 🧭 the day's timeline: every location update with its time and place (HR / Admin also the location check)
+  const openDay = async (x) => { try { const d = await api.get(`/api/attendance/employee/${x.employee.id}?month=${x.date.slice(0, 7)}&source=online`); const day = d.days.find((y) => y.date === x.date); if (day) timelineDialog(day, { check }); } catch (e) { toast(errText(e), "bad"); } };
+  const tlBtn = (x) => (x.loc_count ? h("button", { type: "button", class: "ico ol-tl", title: `${t("adl_timeline")} · ${t("ol_updates", { n: num(x.loc_count) })}`, "aria-label": t("adl_timeline"), onclick: () => openDay(x) }, "🧭") : null);
+  const whereFull = (x) => [x.last ? `${t("ol_c_last")}: ${lastText(x)}` : null, both(x, locText) || "—"].filter(Boolean).join("\n");
   const more = (x) => (x.count > 2 ? ` · ${t("ol_count", { n: num(x.count) })}` : "");
   const hours = (x) => (x.minutes !== null ? durText(x.minutes) : "—");
   const table = h("div", { class: "table-wrap ol-wrap" }, h("table", { class: "ol-one" },
@@ -125,12 +138,12 @@ function logRows(rows) {
       h("td", { class: "nm" }, h("a", { href: `#/attendance?emp=${x.employee.id}&m=${x.date.slice(0, 7)}&source=online` }, nameOf(x.employee))),
       h("td", null, dept(x.employee)),
       h("td", { class: "c tmc" }, time(x.in)), h("td", { class: "c tmc" }, time(x.out), x.count > 2 ? h("small", { class: "ol-n", title: t("ol_count", { n: num(x.count) }) }, `×${num(x.count)}`) : null), h("td", { class: "c" }, hours(x)),
-      h("td", { class: `loc${(x.in && x.in.outside) || (x.out && x.out.outside) ? " bad-text" : ""}`, title: whereFull(x) + more(x) }, h("span", null, where(x))))))));
+      h("td", { class: `loc${bad(x) ? " bad-text" : ""}`, title: whereFull(x) + more(x) }, h("span", null, where(x)), tlBtn(x), atIn(x) ? h("small", { class: "ol-atin" }, atIn(x)) : null))))));
   const cards = h("div", { class: "ol-cards" }, rows.map((x) => h("div", { class: "dd-card" },
     // the name on its own line (the whole width; a slightly smaller font if long — never cut), the date under it
     h("div", { class: "ol-cname" }, nameOf(x.employee)), h("div", { class: "muted" }, `${dmy(x.date).slice(0, 5)} ${weekday(x.date)}`),
     h("div", { class: "dd-times" }, h("span", null, h("small", null, t("att_in")), " ", time(x.in)), h("span", null, h("small", null, t("att_out")), " ", time(x.out)), h("span", null, h("small", null, t("pdf_hours")), " ", hours(x))),
-    h("div", { class: "sub" }, `${x.employee.emp_no} · ${dept(x.employee)} · ${where(x)}${more(x)}`))));
+    h("div", { class: "sub" }, `${x.employee.emp_no} · ${dept(x.employee)} · ${where(x)}${more(x)}`, tlBtn(x)), atIn(x) ? h("div", { class: "sub ol-atin" }, atIn(x)) : null)));
   const box = h("div", null, table, cards);
   const shrink = () => box.querySelectorAll(".ol-cname").forEach((n) => { if (!n.offsetParent) return; n.style.fontSize = ""; let px = parseFloat(getComputedStyle(n).fontSize); n.style.whiteSpace = ""; while (n.scrollWidth > n.clientWidth + 1 && px > 12) { px -= 0.5; n.style.fontSize = `${px}px`; } if (n.scrollWidth > n.clientWidth + 1) n.style.whiteSpace = "normal"; }); // never smaller than 12px: a very long name wraps
   // the table, every cell on one line; names and departments always in full. Too wide: first a little tighter, then a

@@ -115,7 +115,7 @@ export function dayTimeline(x, { nowMin = null } = {}) {
   };
   return h("ol", { class: "ci-timeline" }, steps.map(row));
 }
-function timelineDialog(x, { check = false } = {}) {
+export function timelineDialog(x, { check = false } = {}) {
   const dlg = h("dialog", { class: "dialog tl-dialog" },
     h("div", { class: "viewer-head" }, h("b", null, "🧭 ", t("adl_timeline"), " · ", dmy(x.date)), h("button", { class: "btn small", type: "button", "aria-label": t("close"), onclick: () => dlg.close() }, "✕")),
     dayTimeline(x, { nowMin: x.date === new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10) ? (() => { const d = new Date(Date.now() + 4 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); })() : null }),

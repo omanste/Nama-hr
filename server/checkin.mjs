@@ -725,20 +725,38 @@ export function registerCheckin(api, ctx) {
       byKey.get(k).all.push(c);
     }
     const toMin = (at) => Number(at.slice(11, 13)) * 60 + Number(at.slice(14, 16));
+    // the day's "Update location" entries: the last place (up to the check-out) and how many there were
+    const siteList = [...sites.values()].filter((x) => Number.isFinite(Number(x.lat)) && Number.isFinite(Number(x.lng))).map((x) => ({ ...x, lat: Number(x.lat), lng: Number(x.lng) }));
+    const locsBy = new Map();
+    if (byKey.size) for (const l of db.prepare("SELECT employee_id, date, at, status, site_id, lat, lng, flags FROM att_locations WHERE date BETWEEN ? AND ? ORDER BY at, id").all(from, to)) {
+      const k = `${l.employee_id}|${l.date}`; if (!byKey.has(k)) continue;
+      if (!locsBy.has(k)) locsBy.set(k, []); locsBy.get(k).push(l);
+    }
+    const lastOf = (k, out) => {
+      const ls = (locsBy.get(k) || []).filter((l) => !out || l.at <= out.at); const l = ls[ls.length - 1];
+      if (!l) return null;
+      let flags = []; try { flags = JSON.parse(l.flags || "[]") || []; } catch { /* old row */ }
+      const st = siteName(l.site_id);
+      return { time: l.at.slice(11, 16), status: l.status, approx: flags.some((f) => f.code === "approx"), site: st ? { name_ar: st.name_ar || null, name_en: st.name_en || null } : null,
+        distance: l.lat !== null && l.lat !== undefined && siteList.length ? siteOf(siteList, { lat: Number(l.lat), lng: Number(l.lng) }).distance : null };
+    };
     const rows = [...byKey.values()].map((r) => {
       const inn = r.all.find((c) => c.kind === "in"), out = [...r.all].reverse().find((c) => c.kind === "out");
+      const k = `${r.employee.id}|${r.date}`;
       return { employee: r.employee, date: r.date, in: one(inn), out: one(out), count: r.all.length,
+        last: lastOf(k, out), loc_count: (locsBy.get(k) || []).length,
         minutes: inn && out && out.at > inn.at ? toMin(out.at) - toMin(inn.at) : null };
     }).sort((a, b) => (a.date === b.date ? String(a.employee.name_ar || a.employee.name_en).localeCompare(String(b.employee.name_ar || b.employee.name_en), "ar") : a.date < b.date ? 1 : -1));
     if (q.get("format") === "csv") {
       const place = (x) => (!x ? "" : x.outside ? `Outside the work sites${x.reason ? ` — ${x.reason}` : ""}` : (x.site && (x.site.name_en || x.site.name_ar)) || "");
       const appr = (x) => (x && x.approval ? { pending: "Awaiting manager", approved: "Approved", rejected: "Rejected" }[x.approval] : "");
+      const lastPlace = (l) => (!l ? "" : `${l.status === "office" ? (l.site && (l.site.name_en || l.site.name_ar)) || "In the office" : l.status === "task" ? "External task" : "Outside the office"}${l.approx ? " (approximate)" : ""} · ${l.time}`);
       const map = (x) => (x && x.lat !== null && x.lat !== undefined ? `https://maps.google.com/?q=${x.lat},${x.lng}` : "");
       const lines = [["Date", "Employee ID", "Name (Arabic)", "Name (English)", "Department", "Check-in", "Check-in place", "Check-in approval", "Check-in map",
-        "Check-out", "Check-out place", "Check-out approval", "Check-out map", "Hours", "Check-ins that day"].join(",")];
+        "Check-out", "Check-out place", "Check-out approval", "Check-out map", "Hours", "Check-ins that day", "Last location", "Location updates"].join(",")];
       for (const r of rows) lines.push([r.date, r.employee.emp_no, r.employee.name_ar, r.employee.name_en, r.employee.dept_en || r.employee.dept_ar || "",
         r.in ? r.in.time : "", place(r.in), appr(r.in), map(r.in), r.out ? r.out.time : "", place(r.out), appr(r.out), map(r.out),
-        r.minutes === null ? "" : (r.minutes / 60).toFixed(2), r.count].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+        r.minutes === null ? "" : (r.minutes / 60).toFixed(2), r.count, lastPlace(r.last), r.loc_count].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
       return sendRaw(req, res, 200, Buffer.from("\ufeff" + lines.join("\r\n"), "utf8"), "text/csv; charset=utf-8",
         { "Content-Disposition": `attachment; filename="online-checkins-${from}-to-${to}.csv"`, "Cache-Control": "no-store" });
     }
