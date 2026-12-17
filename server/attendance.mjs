@@ -683,7 +683,9 @@ function presence(db, emp, today, nowMin) {
     if (nowMin !== null && nowMin >= expectedOut && !stayingOn) return { code: "no_checkout", in: d.in, expectedOut };
     // the latest "Update location" after the last check-in: outside the office, or on an external task
     const lastIn = [...(d.checkins || [])].reverse().find((c) => c.kind === "in");
-    const loc = [...(d.locations || [])].reverse().find((l) => !lastIn || l.time >= lastIn.time);
+    const loc0 = [...(d.locations || [])].reverse().find((l) => !lastIn || l.time >= lastIn.time);
+    // an update in the office in the same minute as the check-in adds nothing ("On duty 08:55 · At <site> since 08:55")
+    const loc = loc0 && lastIn && loc0.time === lastIn.time && loc0.status === "office" ? null : loc0;
     // after an "Update location": where they are now, the office (with the site's name) included; before any, only a
     // check-in outside the sites is said
     const where = loc ? (loc.status === "office" && loc.approx ? "office_approx" : loc.status) : lastIn && lastIn.outside ? "outside" : null;

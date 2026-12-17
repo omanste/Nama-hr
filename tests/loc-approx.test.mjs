@@ -75,3 +75,16 @@ test("within radius + accuracy: in the office (approximate), no reason; the accu
   assert.equal(b.approx, true); assert.equal(c.approx, false); assert.equal(c.status, "outside"); assert.equal(e.distance, 0);
   assert.equal(d.checkins[0].distance, 0); assert.equal(d.checkins[0].accuracy, 12);
 });
+
+test("an office update in the same minute as the check-in is not repeated in the live status", async () => {
+  clock("2026-11-04", "08:55");
+  assert.equal((await ci()).status, 201);
+  assert.equal((await loc(OFFICE, 10)).status, 201);
+  let n = await nowOf();
+  assert.equal(n.code, "on_duty"); assert.equal(n.where, undefined, "no \"At <site> since 08:55\" after \"On duty 08:55\"");
+  // a later update is said as before
+  clock("2026-11-04", "10:10");
+  assert.equal((await loc(OFFICE, 10)).status, 201);
+  n = await nowOf();
+  assert.equal(n.where, "office"); assert.equal(n.since, "10:10");
+});

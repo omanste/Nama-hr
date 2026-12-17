@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-17
+- [Attendance · Fix] Staff list status no longer repeats the check-in time | حالة قائمة الموظفين لا تكرر وقت الحضور
+  When a person updated their location in the office in the same minute as their check-in, the status read "On duty 08:55 · At <site> since 08:55". It now reads "On duty 08:55"; later updates still say where the person is and since when | عند تحديث الموقع في المكتب في نفس دقيقة الحضور كانت الحالة «في الدوام 08:55 · في <الموقع> منذ 08:55». الآن تظهر «في الدوام 08:55» فقط، والتحديثات اللاحقة تقول أين الشخص ومنذ متى كما كانت
+  key: staff-status-no-repeat
 - [Attendance · Improvement] Check-in card without "My attendance" and "Ask for a personal break" | بطاقة الحضور بدون «حضوري» و«طلب استراحة شخصية»
   The check-in card on Home no longer shows the "My attendance" and "Ask for a personal break" buttons. My attendance is in the menu, and a personal break is asked for from Permissions › Personal break; an approved break still shows its Start / Back to work button on the card | بطاقة الحضور في الرئيسية لم تعد تعرض زرَّي «حضوري» و«طلب استراحة شخصية». «حضوري» في القائمة، والاستراحة الشخصية تُطلب من «الاستئذانات» ← «استئذان خلال الدوام»، والاستراحة المعتمدة يبقى زر بدئها والعودة منها في البطاقة
   key: checkin-card-fewer-buttons

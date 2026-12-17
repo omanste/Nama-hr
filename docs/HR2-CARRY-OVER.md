@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-17 · COMMIT (staff list status: no repeated check-in time)
+- EN: Fix: an "Update location" in the office in the same minute as the check-in no longer adds "· At <site> since <check-in time>" to the live status; "since" is also left out whenever it equals the check-in time.
+- AR: إصلاح: تحديث الموقع في المكتب في نفس دقيقة الحضور لم يعد يضيف «· في <الموقع> منذ <وقت الحضور>» للحالة؛ ولا تُكتب «منذ» إذا كانت هي وقت الحضور نفسه.
+- Rule: the live status says the place only when it adds something beyond the check-in.
+- HR 2.0 phase: 4 (attendance / locations).
+- Migrate: nothing.
+
 ## 2026-12-17 · 6b08eb6 (check-in card: no My attendance / break request buttons)
 - EN: The Home check-in card no longer has the "📊 My attendance" link or the "☕ Ask for a personal break" button. My attendance stays in the menu; a break is requested from Permissions › Personal break. The break's waiting note, Start break and Back to work stay on the card.
 - AR: بطاقة الحضور في الرئيسية لم يعد فيها رابط «📊 حضوري» ولا زر «☕ طلب استراحة شخصية». «حضوري» في القائمة، والاستراحة تُطلب من «الاستئذانات» ← «استئذان خلال الدوام». ملاحظة الانتظار وزر بدء الاستراحة و«العودة إلى العمل» باقية في البطاقة.

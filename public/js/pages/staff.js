@@ -85,7 +85,7 @@ export async function render(el, _p, { can, query }) {
   const placeText = (n, full) => {
     const site = n.site ? (L === "ar" ? n.site.name_ar || n.site.name_en : n.site.name_en || n.site.name_ar) : "";
     const label = n.where === "office_approx" ? (full && site ? `${t("adl_st_office")} (${site}${L === "ar" ? "، " : ", "}${t("adl_approx_word")})` : t("adl_st_office_approx")) : n.where === "office" ? (site ? t("adl_in_site", { s: site }) : t("adl_st_office")) : t("adl_st_" + n.where); // approximate: the site name only in the tooltip, to keep the cell at two lines
-    return `${label}${n.since ? ` ${t("now_since", { t: n.since })}` : ""}`;
+    return `${label}${n.since && !(n.in !== undefined && n.in !== null && hm(n.in) === n.since) ? ` ${t("now_since", { t: n.since })}` : ""}`; // no "since" when it is the check-in time itself
   };
   const statusText = (e) => (live(e) ? nowText(live(e)) : t("st_" + e.status));
   // the tooltip: always the full status (it may wrap in the cell), then any detail
