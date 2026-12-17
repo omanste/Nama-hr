@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-17 · COMMIT (staff list status: no repeated check-in time)
+## 2026-12-17 · 7fa35ae (staff list status: no repeated check-in time)
 - EN: Fix: an "Update location" in the office in the same minute as the check-in no longer adds "· At <site> since <check-in time>" to the live status; "since" is also left out whenever it equals the check-in time.
 - AR: إصلاح: تحديث الموقع في المكتب في نفس دقيقة الحضور لم يعد يضيف «· في <الموقع> منذ <وقت الحضور>» للحالة؛ ولا تُكتب «منذ» إذا كانت هي وقت الحضور نفسه.
 - Rule: the live status says the place only when it adds something beyond the check-in.
