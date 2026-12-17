@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-17 · COMMIT (check-in log: last location)
+## 2026-12-17 · 3a46cff (check-in log: last location)
 - EN: Online check-in log: each day row now carries the last "Update location" up to the check-out (place / outside with distance / external task, approximate flag, time) and the number of updates. The Location column shows the last place first, "At check-in: …" under it when different, and 🧭 opens the day's timeline (HR/Admin also the location check). Excel/PDF add a "Last location" column (with the count); the CSV adds "Last location" and "Location updates". On the check-in card the check-in line says "At check-in: outside the work sites" (the line below says where the person is now). Check-in approvals are unchanged: the manager still decides on the check-in made outside.
 - AR: سجل الحضور الإلكتروني: كل سطر يوم يحمل آخر «تحديث موقع» حتى الانصراف (الموقع / خارج مع المسافة / مهمة خارجية، وعلامة التقريب، والوقت) وعدد التحديثات. عمود الموقع يعرض آخر مكان أولاً، وتحته «عند الحضور: …» إن اختلف، و🧭 يفتح مسار اليوم (وللموارد البشرية والمسؤول تفاصيل الموقع). في Excel وPDF عمود «آخر موقع» (مع العدد). وفي بطاقة الحضور سطر الحضور «عند الحضور: خارج مواقع العمل». قرار المدير على الحضور من خارج المواقع كما هو.
 - Rule: the log's place = the last location update of the day (up to the check-out); the check-in place stays on record and still needs the manager's decision when outside.
