@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-17 · COMMIT (home balance box without request buttons)
+## 2026-12-17 · 956e6c0 (home balance box without request buttons)
 - EN: The leave balance box on Home no longer has the four buttons (Apply for leave, Apply for permission, External task, Business trip); it shows the balance only. Requests are made from My leave › New request and from the Permissions page tabs.
 - AR: مربع رصيد الإجازة في الرئيسية لم يعد فيه الأزرار الأربعة (طلب إجازة، طلب استئذان، مهمة خارجية، رحلة عمل)؛ يعرض الرصيد فقط. الطلبات من «إجازاتي» ← «طلب جديد» ومن تبويبات صفحة «الاستئذانات».
 - Rule: Home is for the balance and check-in; new requests start from My leave or Permissions.
