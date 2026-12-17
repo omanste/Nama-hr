@@ -931,7 +931,7 @@ export function leaveSections(p, { own = false, limit = 0 } = {}) {
   return [
     h("div", { class: "grid cols2" },
       h("div", { class: "grid" },
-        balanceHero(L, { apply: own }),
+        balanceHero(L),
         L.eligibleFrom && L.eligibleFrom > todayIso() ? h("div", { class: "note" }, t("eligible_from", { d: dmy(L.eligibleFrom) })) : null,
         !e.join_date ? h("div", { class: "note" }, t("no_join_date")) : null),
       h("section", { class: "card" }, h("h2", null, t(own ? "my_leave" : "by_type")),

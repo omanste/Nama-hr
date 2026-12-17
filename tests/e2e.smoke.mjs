@@ -36,6 +36,7 @@ try {
   assert.equal(await s.getAttribute("html", "dir"), "rtl");
   await s.waitForSelector(".hero .big");
   assert.match(await s.textContent(".hero .big"), /^10/);
+  assert.equal(await s.locator(".hero a.btn").count(), 0, "no request buttons in the balance box on Home");
   await s.goto(`${t.base}/#/leave/new`);
   await s.waitForSelector("input[name=start]");
   await s.fill("input[name=start]", "2026-12-01"); await s.dispatchEvent("input[name=start]", "change");

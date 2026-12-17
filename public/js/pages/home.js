@@ -5,7 +5,7 @@ import { checkinCard } from "../checkin.js";
 import { h, num, daysOf, daysText, balDays, balText, dmy, badge, when, amountText, empty, todayIso, avatar, pager } from "../ui.js";
 import { depName, daysPill } from "../family.js";
 
-export const balanceHero = (leave, { apply = true } = {}) => h("section", { class: "card hero", "aria-label": t("bal_available") },
+export const balanceHero = (leave) => h("section", { class: "card hero", "aria-label": t("bal_available") },
   h("div", { class: "lbl" }, t("bal_available")),
   h("div", { class: "big" }, num(balDays(leave.available)), h("small", null, t("days", { n: "" }).trim())),
   h("div", { class: "lbl" }, t("leave_year", { d: dmy(leave.yearStart) })),
@@ -15,8 +15,7 @@ export const balanceHero = (leave, { apply = true } = {}) => h("section", { clas
     leave.adjustments ? fact("bal_adjustments", leave.adjustments) : null,
     leave.encashed ? fact("bal_encashed", leave.encashed) : null,
     leave.accrual?.mode === "daily" ? fact("bal_accrued_year", leave.accrual.accruedThisYear) : null),
-  leave.accrual?.mode === "daily" ? accrualNote(leave) : null,
-  apply ? h("div", { class: "row hero-actions" }, h("a", { class: "btn gold", href: "#/leave/new" }, t("apply_leave")), h("a", { class: "btn ghost-light", href: "#/permissions/new" }, t("apply_permission")), h("a", { class: "btn ghost-light", href: "#/permissions/new?type=mission" }, t("lt_mission")), h("a", { class: "btn ghost-light", href: "#/permissions/new?type=trip" }, t("lt_trip"))) : null);
+  leave.accrual?.mode === "daily" ? accrualNote(leave) : null);
 // daily accrual: how it is earned, when earning starts, and the cap warning
 const accrualNote = (leave) => {
   const a = leave.accrual, today = todayIso();

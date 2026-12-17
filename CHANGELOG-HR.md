@@ -21,6 +21,11 @@ How to write an entry (one per change, under the day it was made):
 The history before this page existed (26 October – 22 November 2026) was filled in from the project history; its dates
 are the dates of each change on dev.
 
+## 2026-12-17
+- [Leave · Improvement] No request buttons in the balance box on Home | إزالة أزرار الطلبات من مربع الرصيد في الرئيسية
+  The leave balance box on Home now shows only the balance. Leave requests are made from My leave › New request, and permissions, external tasks and business trips from Permissions | مربع رصيد الإجازة في الرئيسية يعرض الرصيد فقط. طلب الإجازة من «إجازاتي» ← «طلب جديد»، والاستئذان والمهمة الخارجية ورحلة العمل من «الاستئذانات»
+  key: home-no-request-buttons
+
 ## 2026-12-16
 - [Attendance · Improvement] Staff list says where each person is, live | قائمة الموظفين تعرض مكان كل شخص مباشرة
   The status on the staff list now wraps onto two lines instead of being cut off, and after "Update location" it says where the person is: at the office (with the site), outside, or on an external task, and since when. The statuses refresh every minute while the page is open. An update just outside a work site that is within the phone's location accuracy (up to 100 m) counts as "In the office (approximate)", and HR can see each reading's distance and accuracy in the day's timeline | الحالة في قائمة الموظفين تلتف على سطرين بدل أن تُقطع، وبعد «تحديث الموقع» تقول أين الشخص: في المكتب (مع اسم الموقع) أو خارج المكتب أو في مهمة خارجية، ومنذ متى. تتحدّث الحالات كل دقيقة والصفحة مفتوحة. التحديث القريب جداً من موقع العمل وضمن دقة موقع الهاتف (حتى 100 م) يُسجَّل «في المكتب (تقريبي)»، وترى الموارد البشرية المسافة والدقة لكل قراءة في مسار اليوم

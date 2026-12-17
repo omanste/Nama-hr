@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.44",
+ "version": "1.45",
  "updated": "2026-12-17",
- "hash": "9dfc89f43e1c1ecc",
+ "hash": "a469806154201bf3",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "طلب الإجازة من «إجازاتي»",
+   "en": "Leave request from My leave"
+  },
   {
    "ar": "تحديث الموقع: في المكتب (تقريبي)",
    "en": "Update location: in the office (approximate)"
@@ -31,10 +35,6 @@
   {
    "ar": "تحديث الموقع خلال اليوم؛ «ما زلت في العمل» يوقف التذكيرات فقط؛ عند الانصراف المتأخر تختار نوع البقاء",
    "en": "Update your location during the day; “I’m still working” only pauses reminders; at a late check-out choose what kept you"
-  },
-  {
-   "ar": "اختر الواتساب والبريد لكل مجموعة",
-   "en": "Choose WhatsApp and e-mail for each group"
   }
  ],
  "intro": [],
@@ -678,8 +678,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "من «الرئيسية» اضغط «طلب إجازة»، واختر النوع والتاريخ واكتب السبب ثم أرسل. يقرر طلبك مديرك المباشر (بعد رئيس القسم إن وُجد)، وقراره نهائي:",
-        "en": "On “Home” press “Apply for leave”, choose the type and dates, write the reason and send. Your direct manager decides (after your department head, if there is one), and the decision is final:"
+        "ar": "من «إجازاتي» اضغط «طلب جديد»، واختر النوع والتاريخ واكتب السبب ثم أرسل. يقرر طلبك مديرك المباشر (بعد رئيس القسم إن وُجد)، وقراره نهائي:",
+        "en": "In “My leave” press “New request”, choose the type and dates, write the reason and send. Your direct manager decides (after your department head, if there is one), and the decision is final:"
        }
       },
       {

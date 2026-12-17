@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-17 · COMMIT (home balance box without request buttons)
+- EN: The leave balance box on Home no longer has the four buttons (Apply for leave, Apply for permission, External task, Business trip); it shows the balance only. Requests are made from My leave › New request and from the Permissions page tabs.
+- AR: مربع رصيد الإجازة في الرئيسية لم يعد فيه الأزرار الأربعة (طلب إجازة، طلب استئذان، مهمة خارجية، رحلة عمل)؛ يعرض الرصيد فقط. الطلبات من «إجازاتي» ← «طلب جديد» ومن تبويبات صفحة «الاستئذانات».
+- Rule: Home is for the balance and check-in; new requests start from My leave or Permissions.
+- HR 2.0 phase: Home / self-service — no request buttons in the balance box.
+- Migrate: nothing (screen only).
+
 ## 2026-12-16 · 0df3d93 (staff list live status + location)
 - EN: Staff list: the live status wraps onto two lines (never clipped; full text in the tooltip, phone cards too) and, after "Update location", says where the person is from the latest location update after the last check-in — "At <site> since 10:40", "Outside the office since 09:25", "External task since …", "In the office (approximate) since …". The list refreshes every minute while open (paused when the tab is hidden) and shows "as of". A location update outside a site's radius but within radius + min(accuracy, 100 m) of the nearest site is recorded as office with an "approx" flag (no reason, nothing to approve, no alert). The day timeline shows each reading's accuracy and distance from the nearest site; HR/Admin get a "Location check" table (time, recorded status, nearest site, distance, radius, accuracy, why). Rows recorded before this change keep their stored status.
 - AR: قائمة الموظفين: الحالة المباشرة تلتف على سطرين (لا تُقطع؛ النص الكامل عند الوقوف عليها، وفي بطاقات الهاتف كذلك)، وبعد «تحديث الموقع» تقول أين الشخص من آخر تحديث موقع بعد آخر حضور — «في <الموقع> منذ 10:40»، «خارج المكتب منذ 09:25»، «مهمة خارجية منذ …»، «في المكتب (تقريبي) منذ …». تتحدّث القائمة كل دقيقة والصفحة مفتوحة وتعرض «حتى الساعة». تحديث الموقع خارج نطاق الموقع لكن ضمن النطاق + الدقة (حتى 100 م) من أقرب موقع يُسجَّل «في المكتب» مع علامة «تقريبي» (بلا سبب ولا موافقة ولا تنبيه). مسار اليوم يعرض دقة كل قراءة والمسافة من أقرب موقع، وللموارد البشرية والمسؤول جدول «تفاصيل الموقع». ما سُجّل قبل التغيير يبقى كما سُجّل.
