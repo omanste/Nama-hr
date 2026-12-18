@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.51",
+ "version": "1.52",
  "updated": "2026-12-19",
- "hash": "3387c168a6c36406",
+ "hash": "d93fd8d5edefd3ae",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الهيكل التنظيمي: عودة إلى الشريط السابق؛ الهيكل يملأ الشاشة",
+   "en": "Org chart: back to the earlier toolbar; the chart fills the screen"
+  },
   {
    "ar": "تسجيل الدخول: رمز التحقق عبر واتساب أو البريد",
    "en": "Sign-in: the verification code by WhatsApp or e-mail"
@@ -31,10 +35,6 @@
   {
    "ar": "إن كنت المستشار القانوني: تنبيهات القوانين",
    "en": "If you are the legal advisor: law alerts"
-  },
-  {
-   "ar": "إجازة العمرة: بدون حد لعدد المرات",
-   "en": "Umrah leave: no limit on how many times"
   }
  ],
  "intro": [],
@@ -1316,14 +1316,14 @@
          "الهيكل التنظيمي",
          "ابحث عن شخص",
          "اسحب لتحريكه · العجلة أو إصبعان للتكبير",
-         "ملاءمة · − / 100% / +",
+         "− / + / 1:1 / ملاءمة الشاشة",
          "ملء الشاشة"
         ],
         "en": [
          "Organization chart",
          "Find a person",
          "Drag to move · wheel or two fingers to zoom",
-         "Fit · − / 100% / +",
+         "− / + / 1:1 / Fit to screen",
          "Full screen"
         ]
        },
@@ -1332,8 +1332,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "اضغط أي صندوق لإبراز خطّ الشخص حتى رئيس مجلس الإدارة ومن تحته، و«التفاصيل» لترى قسمه ومن يتبع. اضغط قسماً لطيّه أو فتحه، واختر «مفصّل» أو «مختصر». ابحث بالاسم للوصول إلى صندوقه، وصغّر أو كبّر، أو اختر «ملء الشاشة» (Esc أو «خروج» للعودة). يُحفظ آخر عرض لك على جهازك. الهيكل للعرض فقط — قسمك ومديرك تغيّرهما الموارد البشرية.",
-        "en": "Tap any box to highlight the person's line up to the Chairman and everyone under them, and “Details” to see their department and who they report to. Click a department to fold or unfold it, and choose “Detailed” or “Compact”. Search a name to find their box; zoom out or in, or “Full screen” (Esc or “Exit” to come back). Your last view is kept on your device. It is for viewing only — your department or manager is changed by HR."
+        "ar": "الهيكل يملأ عرض الصفحة وباقي ارتفاع الشاشة، ويفتح كل مرة بملاءمة الشاشة. اضغط أي صندوق لترى قسم الموظف ومن يتبع. ابحث بالاسم للوصول إلى صندوقه، وصغّر أو كبّر، أو اختر «ملء الشاشة» لرؤية الهيكل كاملاً (Esc أو «خروج» للعودة). الهيكل للعرض فقط — قسمك ومديرك تغيّرهما الموارد البشرية.",
+        "en": "The chart fills the page width and the rest of the screen height, and opens fitted to the screen every time. Tap any box to see the person’s department and who they report to. Search a name to find their box; zoom out or in, or “Full screen” to see the whole chart (Esc or “Exit” to come back). It is for viewing only — your department or manager is changed by HR."
        },
        "small": true
       }

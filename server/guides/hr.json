@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.80",
+ "version": "1.81",
  "updated": "2026-12-19",
- "hash": "5c725848408561a9",
+ "hash": "5ac9683fdf3d7e05",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الهيكل التنظيمي: عودة إلى الشريط السابق؛ الهيكل يملأ الشاشة",
+   "en": "Org chart: back to the earlier toolbar; the chart fills the screen"
+  },
   {
    "ar": "التحقق عند الدخول: رمز بالواتساب بعد كلمة المرور (المسؤول)",
    "en": "Sign-in verification: a code by WhatsApp after the password (Admin)"
@@ -31,10 +35,6 @@
   {
    "ar": "التوظيف: صفحة الوظيفة وبطاقاتها، الحذف لمدير النظام؛ إخفاء مربّع تدقيق الملفات",
    "en": "Recruitment: vacancy page and cards, Admin delete; profile check box hidden"
-  },
-  {
-   "ar": "الهيكل التنظيمي: التعديل للمسؤول، النسخ، أماكن الصناديق",
-   "en": "Organization chart: live edits by Admin, versions, positions"
   }
  ],
  "intro": [
@@ -729,8 +729,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "على الهيكل الحالي يعدّل المسؤول فقط (والموارد البشرية والرئيس التنفيذي ورئيس المجلس يعدّلون في مسودة، أدناه، بالطريقة نفسها): اسحب أي صندوق — موظفاً أو مديراً أو رئيس القسم أو الرئيس التنفيذي أو رئيس مجلس الإدارة أو مستشاراً أو قسماً كاملاً — إلى شخص ليصبح تحته، أو إلى قسم لينضم إليه. ينتقل معه كل من تحته، ولا حد لعدد الأقسام تحت المدير، ويُمنع فقط ما يجعل الهيكل حلقة. تظهر رسالة «نقل … (ومعه N تحته) إلى …؟» فاضغط «تأكيد»، فيُحفظ فوراً في ملف الموظف (القسم والمدير المباشر) ويُسجَّل، ويظهر «تراجع» مباشرة لإلغائه. على الهاتف أو الآيباد: اضغط مطوّلاً على الصندوق نصف ثانية ثم اسحبه بإصبعك (السحب السريع يحرّك الهيكل، وإصبعان للتكبير، واللمسة تُبرز خطّ الشخص و«التفاصيل» تفتح بطاقته). أو أفلت الصندوق في مساحة فارغة ليبقى حيث وضعته مع كل من تحته، دون تغيير من يتبع من. ويُحفظ المكان بالنسبة للصندوق الذي فوقه، فيتحرك مع مديره عند تغيّر الهيكل؛ وإن صار الصندوق فوق صندوق آخر يُعاد لمكانه التلقائي مع رسالة «أُعيد صندوق … لمكانه التلقائي». و«إعادة الترتيب التلقائي» تُرجع كل الصناديق إلى أماكنها في الهيكل.",
-        "en": "On the live chart only Admin makes changes (HR, the CEO and the Chairman make them in a draft, below, where the same works): drag any box — a person, a manager, a department head, the CEO, the Chairman, an advisor or a whole department — onto a person to put it under them, or onto a department to join it. Everyone under it moves too, a manager can have any number of departments, and only a loop is refused. A box asks “Move … (and N people under) to …?” — press “Confirm” and it is saved at once on the profile (department and direct manager) and logged, with “Undo” right there to put it back. On a phone or iPad: press and hold a box for half a second, then drag it with your finger (a quick swipe still scrolls, two fingers zoom, a tap highlights the person's line and “Details” opens their card). Or drop a box on empty space to place it anywhere, with everyone under it; who reports to whom doesn’t change. The place is kept from the box above it, so it moves with its manager when the tree changes; a box that would cover another goes back to its automatic place, with the message “The … box went back to its automatic place”. “Reset positions” puts every box back in its place in the tree."
+        "ar": "على الهيكل الحالي يعدّل المسؤول فقط (والموارد البشرية والرئيس التنفيذي ورئيس المجلس يعدّلون في مسودة، أدناه، بالطريقة نفسها): اسحب أي صندوق — موظفاً أو مديراً أو رئيس القسم أو الرئيس التنفيذي أو رئيس مجلس الإدارة أو مستشاراً أو قسماً كاملاً — إلى شخص ليصبح تحته، أو إلى قسم لينضم إليه. ينتقل معه كل من تحته، ولا حد لعدد الأقسام تحت المدير، ويُمنع فقط ما يجعل الهيكل حلقة. تظهر رسالة «نقل … (ومعه N تحته) إلى …؟» فاضغط «تأكيد»، فيُحفظ فوراً في ملف الموظف (القسم والمدير المباشر) ويُسجَّل، ويظهر «تراجع» مباشرة لإلغائه. على الهاتف أو الآيباد: اضغط مطوّلاً على الصندوق نصف ثانية ثم اسحبه بإصبعك (السحب السريع يحرّك الهيكل، وإصبعان للتكبير، واللمسة تفتح التفاصيل). أو أفلت الصندوق في مساحة فارغة ليبقى حيث وضعته مع كل من تحته، دون تغيير من يتبع من. ويُحفظ المكان بالنسبة للصندوق الذي فوقه، فيتحرك مع مديره عند تغيّر الهيكل؛ وإن صار الصندوق فوق صندوق آخر يُعاد لمكانه التلقائي مع رسالة «أُعيد صندوق … لمكانه التلقائي». و«إعادة الترتيب التلقائي» تُرجع كل الصناديق إلى أماكنها في الهيكل.",
+        "en": "On the live chart only Admin makes changes (HR, the CEO and the Chairman make them in a draft, below, where the same works): drag any box — a person, a manager, a department head, the CEO, the Chairman, an advisor or a whole department — onto a person to put it under them, or onto a department to join it. Everyone under it moves too, a manager can have any number of departments, and only a loop is refused. A box asks “Move … (and N people under) to …?” — press “Confirm” and it is saved at once on the profile (department and direct manager) and logged, with “Undo” right there to put it back. On a phone or iPad: press and hold a box for half a second, then drag it with your finger (a quick swipe still scrolls, two fingers zoom, a tap opens the details). Or drop a box on empty space to place it anywhere, with everyone under it; who reports to whom doesn’t change. The place is kept from the box above it, so it moves with its manager when the tree changes; a box that would cover another goes back to its automatic place, with the message “The … box went back to its automatic place”. “Reset positions” puts every box back in its place in the tree."
        }
       },
       {
@@ -771,16 +771,16 @@
       {
        "type": "p",
        "text": {
-        "ar": "أدوات التعديل في قائمة «تعديل» أعلى الهيكل، ولا تظهر إلا لمن يحق له التعديل: «مباشر / مسودة»، «＋ قسم»، «＋ جهة خارجية / مستشار»، «إعادة الترتيب التلقائي»، «تراجع»، «النسخ» و«سجل التغييرات». في المسودة (أو على الهيكل الحالي للمسؤول): زر ✎ على صندوق القسم لتغيير اسمه (ومديره ورئيسه وتحت من يكون)، و«＋ جهة خارجية / مستشار» يضيف صندوقاً دون حساب. اضغط صندوق الشخص ثم «التفاصيل» ثم «تعديل» لتغيير الاسم والمسمى الوظيفي والقسم و«المدير المباشر» (خط متصل — تتبعه الموافقات) و«يتبع أيضاً» (خط منقط — للهيكل فقط). كل تغيير يُحفظ في ملف الموظف وقائمة الأقسام ويُسجَّل. من أُزيل من الهيكل يظهر في «أُزيلوا من الهيكل» مع «إرجاع».",
-        "en": "The editing tools are in the “Edit” menu at the top of the chart, shown only to who may edit: “Live / Draft”, “+ Department”, “+ External / advisor”, “Reset positions”, “Undo”, “Versions” and “Change log”. In a draft (or on the live chart, for Admin): the ✎ button on a department box renames it (and sets its manager, head and where it sits); “+ External / advisor” adds a box with no account. Click a person's box, then “Details”, then “Edit”, to change the name, job title, department, “Main manager” (solid line — approvals follow it) and “Also reports to” (dotted line — chart only). Every change is saved to the profile and the department list and logged. Anyone removed from the chart is listed under “Removed from the chart” with “Put back”."
+        "ar": "في المسودة (أو على الهيكل الحالي للمسؤول): اضغط اسم القسم لتغيير اسمه (ومديره ورئيسه وتحت من يكون)، و«＋ قسم» لإضافة قسم، و«＋ جهة خارجية / مستشار» لإضافة صندوق دون حساب. اضغط صندوق الشخص ثم «تعديل» لتغيير الاسم والمسمى الوظيفي والقسم و«المدير المباشر» (خط متصل — تتبعه الموافقات) و«يتبع أيضاً» (خط منقط — للهيكل فقط). كل تغيير يُحفظ في ملف الموظف وقائمة الأقسام ويُسجَّل. من أُزيل من الهيكل يظهر في «أُزيلوا من الهيكل» مع «إرجاع».",
+        "en": "In a draft (or on the live chart, for Admin): click a department name to rename it (and set its manager, head and where it sits); “+ Department” adds one, “+ External / advisor” adds a box with no account. Click a person’s box, then “Edit”, to change the name, job title, department, “Main manager” (solid line — approvals follow it) and “Also reports to” (dotted line — chart only). Every change is saved to the profile and the department list and logged. Anyone removed from the chart is listed under “Removed from the chart” with “Put back”."
        },
        "small": true
       },
       {
        "type": "p",
        "text": {
-        "ar": "الهيكل يملأ عرض الصفحة وباقي ارتفاع الشاشة، ويفتح بملاءمة الشاشة. شريط واحد بالأيقونات: البحث · ملاءمة · − / 100% / + · ملء الشاشة · مفصّل/مختصر · طيّ الكل / فتح الكل · PDF · و«؟» للمساعدة. للتنقل: اسحب المساحة الفارغة، وعجلة الفأرة للتكبير، وإصبعان على الهاتف، والخريطة الصغيرة في الزاوية. البحث يكبّر إلى الشخص ويُبرزه. اضغط قسماً لطيّ من تحته (يظهر العدد) أو فتحه، واضغط شخصاً لإبراز خطّه حتى رئيس مجلس الإدارة وكل من تحته ويخفت الباقي. «مفصّل» يعرض الصورة والاسم والمسمى و«مختصر» الاسم فقط، ولكل قسم لون على حافة صناديقه. يُحفظ آخر عرض لكل مستخدم على جهازه (التكبير والأقسام المطوية والعرض). «تصدير PDF» بحجم A3 أفقي مع الشعار والتاريخ ودليل الخطوط — الشركة كلها أو قسم واحد — ويطبع الهيكل كاملاً مفتوحاً دائماً.",
-        "en": "The chart fills the page width and the rest of the screen height, and opens fitted to the screen. One toolbar line with icons: search · fit · − / 100% / + · full screen · detailed/compact · fold all / unfold all · PDF · and “?” for help. To move around: drag empty space, the mouse wheel to zoom, two fingers on a phone, and the small map in the corner. Search zooms to the person and highlights them. Click a department to fold who is under it (the count shows) or unfold it; click a person to highlight their line up to the Chairman and everyone under them, the rest fades. “Detailed” shows the photo, name and title, “Compact” the name only, and each department has a colour on the edge of its boxes. Each user's last view (zoom, folded departments, view) is kept on their device. “Export PDF” is A3 landscape with the logo, the date and the legend — the whole company or one department — and always prints the full chart, unfolded."
+        "ar": "الهيكل يملأ عرض الصفحة وباقي ارتفاع الشاشة، ويفتح كل مرة بملاءمة الشاشة. للتنقل: اسحب على مساحة فارغة لتحريك الهيكل (مؤشر اليد)، واستخدم عجلة الفأرة للتكبير والتصغير حول المؤشر، أو أزرار − / + / 1:1 / ملاءمة الشاشة في زاوية الهيكل. وعلى الهاتف: إصبع للتحريك وإصبعان للتكبير. ويبقى العرض كما تركته ما دمت في الصفحة حتى تضغط «ملاءمة الشاشة»، والتصدير PDF يطبع الهيكل كاملاً. و«تصدير PDF» يطبع الهيكل كاملاً دائماً مع دليل الخطوط — الشركة كلها أو قسماً واحداً. وتتبع الألوان الوضع الفاتح أو الداكن، في ملء الشاشة أيضاً.",
+        "en": "The chart fills the page width and the rest of the screen height, and opens fitted to the screen every time. To move around: drag on empty space to move the chart (hand cursor), and use the mouse wheel to zoom around the pointer, or the − / + / 1:1 / Fit to screen buttons in the chart's corner. On a phone: one finger to move, two to zoom. While you stay on the page the view stays as you left it until you press “Fit to screen”, and the PDF export prints the whole chart. “Export PDF” always prints the full chart with the legend — the whole company or one department. The colours follow light / dark mode, in full screen too."
        },
        "small": true
       },
