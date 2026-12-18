@@ -21,6 +21,7 @@ import { runLeaveAccrual, isDaily } from "./accrual.mjs";
 import { runRecruitmentRetention, runInterviewReminders } from "./recruitment.mjs";
 import { runCompExpiry } from "./trips.mjs";
 import { runContractReminders } from "./contracts.mjs";
+import { runLawCheck, runLawReminders, weeklyDue } from "./law-watch.mjs";
 
 const dmy = (iso) => iso.split("-").reverse().join("/");
 
@@ -244,7 +245,7 @@ const muscatTime = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Musc
 export function registerJobs(api, ctx) {
   const { env } = ctx;
   if (env.NO_JOBS === "1") return;
-  const state = { daily: null, backup: null, accrual: null, interviews: null };
+  const state = { daily: null, backup: null, accrual: null, interviews: null, law: null, lawRemind: null };
   const tick = () => {
     try {
       const today = todayMuscat();
@@ -253,6 +254,9 @@ export function registerJobs(api, ctx) {
       if (state.accrual !== today && muscatTime() >= "00:05") { state.accrual = today; try { const a = runLeaveAccrual(ctx, today); if (a.days) console.log(`Leave accrual: ${a.days} day(s) for ${a.people} people`); } catch (e) { console.error("leave accrual failed", e.message); } }
       // interview reminders for tomorrow's interviews, once a day in the morning (not at midnight)
       if (state.interviews !== today && muscatTime() >= "09:00") { state.interviews = today; runInterviewReminders(ctx, today).catch((e) => console.error("interview reminders failed", e.message)); }
+      // laws & regulations: every link source checked on Sunday morning; alerts waiting > 3 working days reminded each morning
+      if (state.law !== today && muscatTime() >= "07:00" && weeklyDue(ctx.db, today)) { state.law = today; runLawCheck(ctx, { scheduled: true }).catch((e) => console.error("law check failed", e.message)); }
+      if (state.lawRemind !== today && muscatTime() >= "08:00") { state.lawRemind = today; try { runLawReminders(ctx, today); } catch (e) { console.error("law reminders failed", e.message); } }
       if (state.backup !== today && muscatTime() >= (env.BACKUP_TIME || "02:00")) { state.backup = today; backup(ctx, today, Number(env.BACKUP_KEEP_DAYS || 14)); }
     } catch (e) { console.error("scheduled job failed:", e); }
   };

@@ -170,6 +170,33 @@ ${src}`;
   return out.slice(0, 8000);
 }
 
+/** Laws & regulations watch: compare law articles with the company rules. `input`: { source: {name,type,number},
+ * articles: [{no, kind, text, old?}], rules: [{key, label_en, value, where}] } — law text and policy settings only, never
+ * anything about a person. Returns [{ no, summary_ar, summary_en, effective_date, conflicts: [{ rule_key, law_requires_ar,
+ * law_requires_en, suggested_ar, suggested_en, suggested_value }] }]; the caller checks every rule_key and value. */
+export async function aiLawCompare(ctx, input, active = aiActive(ctx)) {
+  if (!active) throw new AiError("off", "AI is not set up in Settings › AI");
+  const rules = input.rules.map((r) => ({ key: r.key, rule: r.label_en, value: r.value, can_change_in_settings: r.where !== "code" }));
+  const prompt = `You are an employment-law analyst for a private company in the Sultanate of Oman.
+Below are articles of: ${input.source.name} (${input.source.type}${input.source.number ? ` no. ${input.source.number}` : ""}), and the company's HR rules as stored in its HR portal.
+For EACH article: summarise in one short sentence (Arabic and English) what it says or what changed (kind: added / changed / removed / initial / upload; "old" is the previous text),
+then list every company rule that does NOT comply with it (a conflict). Only real conflicts that this article creates; none when the rule already complies or the article is unrelated to these rules.
+For each conflict give the rule "key" exactly as listed, what the law requires (Arabic and English), the suggested change (Arabic and English) and, when the rule is a single number,
+true/false or HH:MM, "suggested_value" as that exact JSON value (else null). If the article states when it takes effect, "effective_date" as YYYY-MM-DD, else null.
+Return ONLY JSON: {"results":[{"no":"<article no as given>","summary_ar":"","summary_en":"","effective_date":null,"conflicts":[{"rule_key":"","law_requires_ar":"","law_requires_en":"","suggested_ar":"","suggested_en":"","suggested_value":null}]}]}
+
+COMPANY RULES:
+${JSON.stringify(rules)}
+
+ARTICLES:
+${JSON.stringify(input.articles)}`;
+  const ans = jsonFrom(await askText(ctx, active, prompt));
+  if (!ans || !Array.isArray(ans.results)) throw new AiError("bad_answer", "The AI did not return a comparison");
+  const nos = new Set(input.articles.map((a) => a.no));
+  return ans.results.filter((r) => r && nos.has(String(r.no))).map((r) => ({ no: String(r.no), summary_ar: String(r.summary_ar || "").slice(0, 600), summary_en: String(r.summary_en || "").slice(0, 600),
+    effective_date: typeof r.effective_date === "string" ? r.effective_date : null, conflicts: Array.isArray(r.conflicts) ? r.conflicts : [] }));
+}
+
 // ---------- checking what the AI says ----------
 const realDate = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
 const AR = /^[ء-ي]+$/, EN = /^[A-Za-z'’-]+$/;

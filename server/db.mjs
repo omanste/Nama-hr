@@ -548,6 +548,24 @@ const MIGRATIONS = [
   // so a later migration gets a new number; put the real ones back here when that branch is merged.
   () => {},
   () => {},
+  // 84: laws & regulations watch (server/law-watch.mjs): sources (a link or an uploaded file), dated versions of their
+  // articles, alerts (what changed + the AI's comparison with the company rules) and each step of advisor → HR → CEO
+  (db) => db.exec(`CREATE TABLE law_sources(id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('link','file')),
+      doc_type TEXT NOT NULL DEFAULT 'law' CHECK(doc_type IN ('law','decision','regulation')), number TEXT, issued_date TEXT, effective_date TEXT, url TEXT,
+      parent_id INTEGER REFERENCES law_sources(id), active INTEGER NOT NULL DEFAULT 1, last_check_at TEXT, last_ok_at TEXT, fail_weeks INTEGER NOT NULL DEFAULT 0,
+      last_error TEXT, unreachable_alerted INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at TEXT NOT NULL);
+    CREATE TABLE law_files(id INTEGER PRIMARY KEY, name TEXT, mime TEXT, size INTEGER, uploaded_by INTEGER, uploaded_at TEXT NOT NULL);
+    CREATE TABLE law_versions(id INTEGER PRIMARY KEY, source_id INTEGER NOT NULL REFERENCES law_sources(id), fetched_at TEXT NOT NULL, hash TEXT NOT NULL,
+      articles TEXT NOT NULL, file_id INTEGER REFERENCES law_files(id), is_baseline INTEGER NOT NULL DEFAULT 0);
+    CREATE INDEX lv_source ON law_versions(source_id);
+    CREATE TABLE law_alerts(id INTEGER PRIMARY KEY, source_id INTEGER NOT NULL REFERENCES law_sources(id), version_id INTEGER REFERENCES law_versions(id),
+      kind TEXT NOT NULL, article_no TEXT, article_title TEXT, article_text TEXT, old_text TEXT, link TEXT, effective_date TEXT, ai TEXT,
+      status TEXT NOT NULL CHECK(status IN ('advisor','hr','ceo','needs_update','done','rejected','ignored')), holder_since TEXT NOT NULL, last_reminded TEXT,
+      created_at TEXT NOT NULL, updated_at TEXT);
+    CREATE INDEX la_status ON law_alerts(status);
+    CREATE TABLE law_steps(id INTEGER PRIMARY KEY, alert_id INTEGER NOT NULL REFERENCES law_alerts(id), step TEXT NOT NULL, user_id INTEGER, action TEXT NOT NULL,
+      comment TEXT, file_id INTEGER REFERENCES law_files(id), proposed TEXT, effective_date TEXT, at TEXT NOT NULL);
+    CREATE INDEX ls_alert ON law_steps(alert_id);`),
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

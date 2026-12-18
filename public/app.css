@@ -1647,3 +1647,31 @@ dialog.dialog.tl-dialog{max-width:min(520px,calc(100vw - 24px))} .tl-dialog .ci-
 .tl-check-table .tl-chk-step tr:first-child td{border-bottom:0}
 .tl-check-table .tl-chk-why td{color:var(--muted);padding-top:0}
 .tl-check-table td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Laws & regulations watch (Settings › Laws & regulations, #/law, #/law/<id>) */
+.law-list { display: grid; gap: 8px; }
+.law-row { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--fg); text-decoration: none; }
+.law-row:hover { border-color: var(--brand); }
+.law-row-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: .88em; }
+.law-facts { display: grid; gap: 6px; margin: 8px 0; overflow-wrap: anywhere; }
+.law-texts { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 10px; }
+.law-text { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; background: var(--surface-2); }
+.law-text.old { border-color: var(--bad-soft); }
+.law-text h3 { margin: 0 0 6px; font-size: 1em; }
+.law-text p { margin: 0; white-space: pre-wrap; line-height: 1.7; }
+.law-conflict { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.law-conflict:last-child { border-bottom: 0; }
+.law-order pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; font-size: .85em; margin: 6px 0; }
+.law-steps { margin: 0; padding-inline-start: 20px; display: grid; gap: 10px; }
+.law-steps p { margin: 4px 0 0; white-space: pre-wrap; }
+.law-targets label { gap: 8px; align-items: center; margin: 4px 0; flex-wrap: wrap; }
+.law-srcs { display: grid; gap: 8px; margin-bottom: 14px; }
+.law-src { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 6px; }
+.law-src.child { margin-inline-start: 18px; border-style: dashed; }
+.law-src.off { opacity: .6; }
+.law-src-meta { font-size: .85em; overflow-wrap: anywhere; }
+.law-src-acts { gap: 6px; flex-wrap: wrap; }
+.law-st-advisor, .law-st-hr, .law-st-ceo, .law-st-needs_update { background: var(--warn-soft); }
+.law-st-done { background: var(--gold-soft); }
+.law-add h3 { margin-top: 4px; }
+.law-alert .note.warn, .law-act .note.warn, .card .note.warn { background: var(--warn-soft); border-color: var(--warn); }

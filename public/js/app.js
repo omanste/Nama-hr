@@ -34,6 +34,8 @@ const ROUTES = [
   ["/voice/:id", "voice-item"],
   ["/leave/:id", "request"],
   ["/approvals", "approvals"],
+  ["/law", "law"], // القوانين واللوائح: alerts (Admin, HR, the CEO, the legal advisor)
+  ["/law/:id", "law"],
   ["/notifications", "notifications"],
   ["/import", "import"],
   ["/settings", "settings"],
@@ -109,6 +111,7 @@ function navItems() {
   if (can.approve()) items.push(["#/approvals", "nav_approvals", "check", me.pendingApprovals]);
   if (me.employee || ["hr", "ceo", "chairman", "admin"].includes(me.user.role)) items.push(["#/voice", "nav_voice", "chat", me.voiceInbox]);
   if (can.edit()) items.push(["#/staff", "nav_staff", "people"]); // the Staff tab: HR and Admin only
+  if (me.law && me.law.view) items.push(["#/law", "law_nav", "book", me.law.mine]); // laws & regulations: alerts (the legal advisor sees only these)
   if (can.edit()) items.push(["#/onboarding", "ob_list_title", "user", me.pendingOnboarding]); // new employees: activation, incomplete, to review
   if (me.orgChart && me.orgChart.view) items.push(["#/org-chart", "nav_org", "org"]); // Admin, HR, management; staff when Admin allows
   if (can.edit()) items.push(["#/departments", "departments", "org"]); // HR and Admin: departments, their Manager and Department head

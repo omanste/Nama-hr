@@ -15,6 +15,7 @@ import { companiesTab } from "../company-settings.js";
 import { recruitmentTab } from "../rec-settings.js";
 import { tripSettingsCard } from "../trip-settings.js";
 import { jobTitlesCard } from "../job-titles.js";
+import { lawTab } from "../law-settings.js";
 
 export async function render(el, p, { can, me, query }) {
   if (!can.admin()) throw { status: 403 };
@@ -91,12 +92,13 @@ export async function render(el, p, { can, me, query }) {
     companies: () => [companiesTab()],
     recruitment: () => [recruitmentTab()],
     ai: () => [aiTab()],
+    law: () => [lawTab()],
     // WhatsApp & E-mail: the HR mailbox (Microsoft), the channel per message type, WhatsApp, and one log for both
     whatsapp: () => [emailCard(), channelsCard(), waTab(), messageLogCard()],
     backup: () => [...offsiteCards({ query }), backupCard(), restoreCard()],
   };
   // old links to a card (#/settings with a card id) and the tab in the address: #/settings/<tab>
-  const CARD_TAB = { offsite: "backup", "org-chart": "org", "leave-accrual": "leave", "accrual-switch": "leave", "leave-remind": "org", pantry: "pantry", verify: "attendance", "perm-allowance": "attendance", "perm-recalc": "attendance", shifts: "attendance", relations: "lists", "family-relations": "lists", "family-alerts": "lists", email: "whatsapp", channels: "whatsapp", "message-log": "whatsapp" };
+  const CARD_TAB = { offsite: "backup", "org-chart": "org", "leave-accrual": "leave", "accrual-switch": "leave", "leave-remind": "org", pantry: "pantry", verify: "attendance", "perm-allowance": "attendance", "perm-recalc": "attendance", shifts: "attendance", relations: "lists", "family-relations": "lists", "family-alerts": "lists", email: "whatsapp", channels: "whatsapp", "message-log": "whatsapp", "law-sources": "law", "law-alerts": "law", "law-advisor": "law" };
   if (!p.tab && query && query.get("tab")) p = { ...p, tab: query.get("tab") }; // an old link: #/settings?tab=…
   const tab = TABS[p.tab] ? p.tab : CARD_TAB[p.tab] || "org";
   const cards = TABS[tab]();
@@ -118,7 +120,7 @@ export async function render(el, p, { can, me, query }) {
   strip.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "center" });
   if (p.tab && CARD_TAB[p.tab]) document.getElementById(p.tab)?.scrollIntoView({ block: "start" });
 }
-const TAB_ICON = { companies: "🏛️", recruitment: "🤝", org: "🏢", attendance: "🕘", lists: "📅", leave: "🌴", trips: "✈️", pantry: "☕", ai: "🤖", whatsapp: "💬", backup: "💾" };
+const TAB_ICON = { companies: "🏛️", recruitment: "🤝", org: "🏢", attendance: "🕘", lists: "📅", leave: "🌴", trips: "✈️", pantry: "☕", ai: "🤖", law: "⚖️", whatsapp: "💬", backup: "💾" };
 
 /** How many days before an approved leave starts its manager and department head are reminded (default 2). */
 function leaveRemindCard(settings, save) {

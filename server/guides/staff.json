@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.46",
+ "version": "1.47",
  "updated": "2026-12-18",
- "hash": "021e5edea8c64897",
+ "hash": "6c5a0e8f5e7e8ac3",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "إن كنت المستشار القانوني: تنبيهات القوانين",
+   "en": "If you are the legal advisor: law alerts"
+  },
   {
    "ar": "إجازة العمرة: بدون حد لعدد المرات",
    "en": "Umrah leave: no limit on how many times"
@@ -31,10 +35,6 @@
   {
    "ar": "خيارات التعويض متوقفة مؤقتاً",
    "en": "Compensation choices on hold for now"
-  },
-  {
-   "ar": "الدخول كما كان",
-   "en": "Sign-in as before"
   }
  ],
  "intro": [],
@@ -1466,6 +1466,42 @@
        "text": {
         "ar": "رمز QR على العقد يفتح صفحة تحقق عامة تُظهر أن العقد صالح دون أي راتب أو بيانات شخصية.",
         "en": "The QR on the contract opens a public page that shows the contract is valid, without any salary or personal details."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "إن كنت المستشار القانوني",
+      "en": "If you are the legal advisor"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "إن اختارك مدير النظام مستشاراً قانونياً تصلك تنبيهات القوانين أولاً في «الموافقات» والجرس، وفي «القوانين واللوائح». ترى تنبيهات القوانين فقط: ما تغير، نص المادة ورابطها، وقاعدة الشركة التي قد تتعارض معها، وتحليل الذكاء الاصطناعي.",
+        "en": "If Admin chose you as the legal advisor, law alerts reach you first in “Approvals” and the bell, and in “Laws & regulations”. You see the law alerts only: what changed, the article text and link, the company rule it may conflict with, and the AI’s analysis."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "التعارض قائم — إرسال للموارد البشرية",
+         "لا تعارض"
+        ],
+        "en": [
+         "Conflict confirmed — send to HR",
+         "No conflict"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "اكتب رأيك: هل التعارض قائم وما الذي يتطلبه القانون، ويمكنك إرفاق ملف PDF أو Word. يذهب التنبيه بعدها للموارد البشرية ثم للرئيس التنفيذي.",
+        "en": "Write your opinion: is the conflict real and what does the law require; you can attach a PDF or Word file. The alert then goes to HR, then to the CEO."
        },
        "small": true
       }

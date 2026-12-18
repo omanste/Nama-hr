@@ -42,6 +42,7 @@ import { registerVacancies } from "./vacancies.mjs";
 import { registerJobTitles } from "./jobtitles.mjs";
 import { registerJobTitlesFile } from "./jobtitles-file.mjs";
 import { registerCompanies } from "./companies.mjs";
+import { registerLawWatch } from "./law-watch.mjs";
 export async function registerModules(api, ctx) {
   registerAuth(api, ctx);
   registerEmployees(api, ctx);
@@ -81,6 +82,7 @@ export async function registerModules(api, ctx) {
   registerOnboarding(api, ctx);
   registerAccrual(api, ctx);
   registerCompanies(api, ctx);
+  registerLawWatch(api, ctx);
   registerRecruitment(api, ctx);
   registerContracts(api, ctx);
   registerVacancies(api, ctx);

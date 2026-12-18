@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.67",
- "updated": "2026-12-17",
- "hash": "3b964d9ecb8e5787",
+ "version": "1.68",
+ "updated": "2026-12-18",
+ "hash": "fe19db159a243f7c",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "القوانين واللوائح: التنبيهات والأثر والإرسال للرئيس التنفيذي",
+   "en": "Laws & regulations: alerts, impact and sending to the CEO"
+  },
   {
    "ar": "قائمة الموظفين: أين كل شخص وتحديث كل دقيقة؛ تفاصيل الموقع",
    "en": "Staff list: where each person is, refreshed every minute; location check"
@@ -31,10 +35,6 @@
   {
    "ar": "الإعدادات ← الحضور ← خلال اليوم: تحديث الموقع، دقائق قبل السبب، إيقاف التذكير",
    "en": "Settings › Attendance › During the day: Update location, minutes before the reason, the still-working pause"
-  },
-  {
-   "ar": "اختيار الإدارة افتراضي ويغيّره كل شخص",
-   "en": "Admin's channels are the default; each person can change them"
   }
  ],
  "intro": [
@@ -2060,6 +2060,52 @@
         "ar": "العقد المقفل: «تجديد» ينشئ C2 بنقرة (العقد غير محدد المدة يبقى C1)، و«ملحق» ينشئ صفحة قصيرة A1 بالتغييرات وتاريخ سريانها، ويمر بالتوقيعات نفسها. القالب وأرقام الشركة: «التوظيف» ← «الإعدادات»؛ القالب الجديد ينتظر موافقة مدير النظام.",
         "en": "A locked contract: “Renew” makes C2 in one click (an unlimited contract stays C1), and “Addendum” makes a short page A1 with the changes and their effective date, signed the same way. The template and settings: «Recruitment» › “Settings”; a new template waits for Admin's approval."
        }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "القوانين واللوائح",
+      "en": "Laws & regulations"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "يتابع النظام قانون العمل (53/2023) وقانون الحماية الاجتماعية (52/2023) وأي قانون أو قرار وزاري أو لائحة يضيفها مدير النظام في «الإعدادات» ← «القوانين واللوائح»: رابط يُفحص كل أحد، أو ملف PDF أو Word يُرفع. أي مادة جديدة أو معدلة تُقارن بقواعد الشركة (الإجازات ومنها الحج والعمرة، ساعات العمل، العمل الإضافي، أيام الراحة، التجربة، الإشعار، نهاية الخدمة، التعويض) ويصل تنبيه في الجرس.",
+        "en": "The system follows the Labour Law (53/2023), the Social Protection Law (52/2023) and any law, ministerial decision or regulation Admin adds in “Settings” → “Laws & regulations”: a link checked every Sunday, or an uploaded PDF or Word file. Any new or changed article is compared with the company rules (leave incl. Hajj and Umrah, working hours, overtime, rest days, probation, notice, end of service, compensation) and an alert arrives in the bell."
+       }
+      },
+      {
+       "type": "chips",
+       "arrow": true,
+       "items": {
+        "ar": [
+         "القوانين واللوائح",
+         "أثر التغيير والتغيير المقترح",
+         "إرسال للرئيس التنفيذي"
+        ],
+        "en": [
+         "Laws & regulations",
+         "Impact and proposed change",
+         "Send to the CEO"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "المسار: المستشار القانوني أولاً (يؤكد التعارض ويكتب رأيه)، ثم أنتم: الأثر على الموظفين والسياسة الحالية، والتغيير المقترح، وتاريخ النفاذ، ثم «إرسال للرئيس التنفيذي». أو «تجاهل» مع السبب، أو «إعادة» للمستشار مع ملاحظة. إن كان المستشار في إجازة تأخذون خطوته ويُبلّغ.",
+        "en": "The path: the legal advisor first (confirms the conflict and writes an opinion), then you: the impact on staff and current policy, the proposed change and the effective date, then “Send to the CEO”. Or “Ignore” with a reason, or “Return” to the advisor with a comment. When the advisor is on leave you take their step and they are told."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "لا يتغير أي إعداد إلا بعد «اعتماد التغيير» من الرئيس التنفيذي، ويُسجل في سجل التدقيق. القاعدة المكتوبة داخل النظام تصبح «معتمد — يحتاج تحديث النظام» ويصل المسؤول نص الطلب. التحليل بالذكاء الاصطناعي — يُؤكد مع المستشار القانوني؛ ولا تُرسل له بيانات الموظفين.",
+        "en": "No setting changes until the CEO’s “Approve change”, and it is recorded in the audit log. A rule written inside the system becomes “Approved — needs a system update” and Admin gets the order text. The analysis is by AI — confirm with legal advisor; no employee data is sent to it."
+       },
+       "small": true
       }
      ]
     }

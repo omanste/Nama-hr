@@ -1,4 +1,5 @@
 import { api } from "../api.js";
+import { alertRows } from "../law-settings.js";
 import { usageBox } from "../perm-allowance.js";
 import { t, nm, getLang } from "../i18n.js";
 import { h, when, amountText, daysText, pageHead, empty, select, field, dmy, toast, errText, todayIso, confirm, viewFile, avatar, balText, showFieldError } from "../ui.js";
@@ -372,7 +373,10 @@ export async function render(el, _p, { me, query }) {
     list.replaceChildren(...(vis.length ? vis.map(rowEl) : [empty(st.tab === "pending" && !st.q && !st.type && !st.late ? t("no_approvals") : t("apv_none_match"))]));
   };
 
+  // laws & regulations alerts waiting for me (legal advisor → HR → CEO; Admin for a system update)
+  const law = me && me.law && me.law.mine ? await api.get("/api/law/alerts?mine=1").catch(() => null) : null;
   el.append(pageHead(t("nav_approvals")),
+    law && law.alerts.length ? h("section", { class: "card", "data-apv": "law" }, h("h2", null, "⚖️ ", t("law_title")), h("p", { class: "sub" }, t("law_apv_hint")), alertRows(law.alerts)) : null,
     kpiBox,
     h("section", { class: "card apv-card" }, h("div", { class: "apv-head" }, tabs, count), bar, bulkBar, table),
     coverSection(cover, me));

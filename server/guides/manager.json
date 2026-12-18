@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.35",
+ "version": "1.36",
  "updated": "2026-12-18",
- "hash": "aa68962e08675f03",
+ "hash": "0e91ee243b9f9eae",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "تنبيهات القوانين للرئيس التنفيذي: اعتماد أو رفض أو إعادة",
+   "en": "Law alerts for the CEO: approve, reject or return"
+  },
   {
    "ar": "إجازة العمرة كالإجازة السنوية",
    "en": "Umrah leave like annual leave"
@@ -31,10 +35,6 @@
   {
    "ar": "النائب يُختار من الموظفين",
    "en": "Deputy chosen from staff"
-  },
-  {
-   "ar": "صفوف الموافقات: النوع فوق الاسم والسبب في التفاصيل",
-   "en": "Approvals rows: type above the name, reason in the details"
   }
  ],
  "intro": [
@@ -928,6 +928,44 @@
        "text": {
         "ar": "المديرون لا يرون الرواتب.",
         "en": "Managers never see salaries."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "للرئيس التنفيذي: تنبيهات القوانين",
+      "en": "For the CEO: law alerts"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "يصل تنبيه القانون إليك بعد رأي المستشار القانوني والموارد البشرية، في «الموافقات» و«القوانين واللوائح». ترى ما تغير ونص المادة ورابطها، وقاعدة الشركة المتعارضة، وكل الآراء السابقة، وبالضبط أي إعداد سيتغير ومن أي قيمة إلى أي قيمة.",
+        "en": "A law alert reaches you after the legal advisor’s and HR’s opinions, in “Approvals” and “Laws & regulations”. You see what changed, the article text and link, the company rule in conflict, every earlier opinion, and exactly which setting will change, from which value to which."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "اعتماد التغيير",
+         "رفض",
+         "إعادة"
+        ],
+        "en": [
+         "Approve change",
+         "Reject",
+         "Return"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«اعتماد التغيير» يطبق الإعدادات المذكورة فقط ويسجلها في سجل التدقيق؛ القواعد داخل النظام تُحال لمدير النظام ليحدثها ويبقى التنبيه مفتوحاً حتى ينتهي. الرفض يحتاج سبباً، والإعادة ترجع التنبيه للموارد البشرية مع ملاحظتك. يُذكّر من لديه التنبيه إن انتظر أكثر من 3 أيام عمل.",
+        "en": "“Approve change” applies only the settings listed and records them in the audit log; rules inside the system go to Admin to update, and the alert stays open until that is done. Rejecting needs a reason; Return sends it back to HR with your comment. Whoever holds an alert is reminded if it waits more than 3 working days."
        },
        "small": true
       }
