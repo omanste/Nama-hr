@@ -27,3 +27,16 @@
   window.hrTheme = { current, toggle, apply, mode, set };
   apply();
 })();
+// The texts in the person's language (public/js/i18n.js loads them before the app starts): asked for now, together with
+// the app's own files, instead of after them. Same address as the app's import, so the browser uses this copy.
+(function () {
+  try {
+    if (!document.currentScript || !/\bv=/.test(document.currentScript.src)) return;
+    const v = /[?&]v=([^&]+)/.exec(document.currentScript.src)[1];
+    let l = "ar";
+    try { if (localStorage.getItem("hr_lang") === "en") l = "en"; } catch {}
+    const link = document.createElement("link");
+    link.rel = "modulepreload"; link.href = `/js/i18n-dict.${l}.js?v=${v}`;
+    document.head.appendChild(link);
+  } catch {}
+})();

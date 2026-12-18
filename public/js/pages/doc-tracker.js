@@ -5,7 +5,7 @@
 // expiry; the old copy is archived and the row leaves the list), and Excel / PDF of what is shown, in Arabic or English.
 // A second tab keeps the companies' documents (add, edit, renew, history). Phones get cards instead of the table.
 import { api } from "../api.js";
-import { t, nm, getLang, withLang } from "../i18n.js";
+import { t, nm, getLang, withLang, ensureLang } from "../i18n.js";
 import { h, select, field, dmy, num, toast, errText, empty, pageHead, todayIso, busy } from "../ui.js";
 import { keepFilters, keepQuery, qget } from "../nav.js";
 import { saveXlsx } from "../xlsx-out.js";
@@ -155,6 +155,7 @@ async function trackerTab(el, me, query, exportSlot) {
   async function exportXlsx() {
     const L = await pickLang(); if (!L) return;
     try {
+      await ensureLang(L); // the export's language may not be loaded yet
       const X = withLang(L, exportRows);
       await saveXlsx([{ name: withLang(L, () => t("dt_title")).slice(0, 30), rows: [X.head, ...X.rows] }], fileName("xlsx", L));
     } catch (er) { toast(errText(er), "bad"); }
@@ -163,6 +164,7 @@ async function trackerTab(el, me, query, exportSlot) {
     const ls = langSel();
     pdfPreview({ title: t("dt_title"), options: [{ label: t("dt_export_lang"), control: ls }], make: async (onStep) => {
       const L = ls.value, logo = await logoData();
+      await ensureLang(L);
       return withLang(L, () => {
         const X = exportRows(), PER = 18, pages = [];
         const head = { title: t("dt_title"), period: subtitle(), range: "", generated: new Date().toISOString(), by: nm(me.employee) || me.user.username, note: t("pdf_confidential") };

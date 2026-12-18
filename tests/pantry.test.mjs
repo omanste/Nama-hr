@@ -195,7 +195,7 @@ test("delivery places: HR and Admin keep the list; staff choose one (or write an
 });
 
 test("the rename: Pantry is Hospitality · الضيافة in both languages (labels only — the role and the data stay)", async () => {
-  const src = (await import("node:fs")).readFileSync(new URL("../public/js/i18n.js", import.meta.url), "utf8");
+  const src = (await import("node:fs")).readFileSync(new URL("../public/js/i18n-dict.js", import.meta.url), "utf8");
   const pair = (k) => { const m = new RegExp(`\\b${k}: \\[("[^"]*"), ("[^"]*")\\]`).exec(src); return m && [JSON.parse(m[1]), JSON.parse(m[2])]; };
   assert.deepEqual(pair("pt_order"), ["اطلب ضيافة", "Order hospitality"]);
   assert.deepEqual(pair("pt_nav"), ["الضيافة", "Hospitality"]);

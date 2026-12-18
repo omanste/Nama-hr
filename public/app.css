@@ -1796,3 +1796,11 @@ tr.lt-more > td{height:auto!important;overflow:visible!important;text-overflow:c
 .att-one td.num,.att-one td.num *{overflow:visible;text-overflow:clip}
 .pl-table td.pl-t1,.pl-table td.pl-t2,.pl-table td.pl-d,.pl-table td.pl-st,.pl-table td.pl-st *{overflow:visible;text-overflow:clip}
 .dt-fixed td.num,.dt-fixed td.dt-st,.dt-fixed td.dt-st *,.dt-fixed td.fam-date{overflow:visible;text-overflow:clip}
+
+/* Admin › System health */
+.sh-hours{display:flex;align-items:flex-end;gap:3px;height:64px;margin:4px 0 12px;padding-bottom:2px;border-bottom:1px solid var(--line)}
+.sh-bar{flex:1;min-width:3px;max-width:28px;background:var(--brand);border-radius:3px 3px 0 0;opacity:.75}
+.sh-bar.warn{background:var(--warn)}.sh-bar.bad{background:var(--bad)}
+.sh-routes td.warn,.sh-jobs td.warn{color:var(--warn);font-weight:600}.sh-routes td.bad,.sh-jobs td.bad,dl.facts dd.bad{color:var(--bad);font-weight:600}
+.sh-route bdi{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}.sh-m{font-size:10.5px;padding:1px 5px}
+.sh-routes,.sh-jobs{margin-bottom:4px}[data-sh="routes"] h3{margin:16px 0 8px}

@@ -22,7 +22,7 @@ Every change to a screen or a step updates the matching guide **in the same comm
 1. Edit `server/guides/<id>.json` — every text is `{ "ar": "…", "en": "…" }`; a step is a title and blocks
    (`p` text — add `"small": true` for a grey note; `chips` buttons, `arrow` when they are steps; `code`; `list`).
    Only these four types exist: a block such as `{"type": "small"}` stops the guide from opening (the test checks it). Button names exactly
-   as the portal shows them (`public/js/i18n.js`).
+   as the portal shows them (`public/js/i18n-dict.js`).
 2. `npm run guide:bump <id> "What changed, in English | ما الذي تغيّر، بالعربية"` — new version, today's date, the line
    at the top of "What's new", and the content hash.
 3. `npm test` — `tests/guides.test.mjs` fails if a guide's content changed without a bump, or a text lacks a language.

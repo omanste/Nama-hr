@@ -1,6 +1,6 @@
 // Excel import wizard: upload → map columns → preview (server validates) → import.
 import { api } from "../api.js";
-import { t, nm, both } from "../i18n.js";
+import { t, nm, both, ensureBoth } from "../i18n.js";
 import { h, clear, field, select, toast, errText, todayIso, dmy, num } from "../ui.js";
 import { parseWorkbook } from "../sheet.js";
 import { scrollPageTo } from "../nav.js";
@@ -79,6 +79,7 @@ function autoMap(labels) {
 }
 
 export async function render(el, _p, { can }) {
+  await ensureBoth(); // a file's column names may be in either language
   if (!can.edit()) throw { status: 403 };
   const S = { step: 1, file: null, wb: null, sheet: null, start: 0, count: 1, asOf: todayIso(), labels: [], data: [], mapping: {}, preview: null, onlyErrors: false, createLogins: false, result: null, mode: "add" };
   const body = h("div", { class: "grid" });

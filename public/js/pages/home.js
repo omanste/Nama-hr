@@ -1,6 +1,5 @@
 import { api } from "../api.js";
 import { t, nm, tx } from "../i18n.js";
-import { leaveSections } from "./profile.js";
 import { checkinCard } from "../checkin.js";
 import { h, num, daysOf, daysText, balDays, balText, dmy, badge, when, amountText, empty, todayIso, avatar, pager } from "../ui.js";
 import { depName, daysPill } from "../family.js";
@@ -63,7 +62,8 @@ export async function render(el, _p, { me, can }) {
         left(b.date) === 0 ? t("today") : left(b.date) === 1 ? t("tomorrow") : t("in_n_days", { n: num(left(b.date)) })))));
   }).catch(() => null));
   // my leave balance, leave by type, permissions and request history
-  if (me.employee && !me.noLeave) jobs.push(api.get(`/api/employees/${me.employee.id}`).then((p) => h("div", { class: "grid" }, leaveSections(p, { own: true, limit: 10 }))));
+  if (me.employee && !me.noLeave) jobs.push(Promise.all([api.get(`/api/employees/${me.employee.id}`), import("./profile.js")]) // the profile page's code only when needed
+    .then(([p, { leaveSections }]) => h("div", { class: "grid" }, leaveSections(p, { own: true, limit: 10 }))));
   else jobs.push(Promise.resolve(h("div", { class: "note" }, t("no_profile"))));
 
   // tiles: tap one to list its records right below (50 a page)

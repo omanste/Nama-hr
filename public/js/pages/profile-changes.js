@@ -125,7 +125,7 @@ export async function rereadCard() {
   const poll = async () => {
     clearTimeout(timer);
     if (!box.isConnected && timer) return; // left the page
-    const { batch } = await api.get("/api/profiles/reread-ids").catch(() => ({ batch: null }));
+    const { batch } = await api.get("/api/profiles/reread-ids", { fresh: true }).catch(() => ({ batch: null }));
     draw(batch);
     if (batch && batch.running) timer = setTimeout(poll, 2000);
   };

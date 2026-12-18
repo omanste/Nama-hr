@@ -21,6 +21,23 @@ How to write an entry (one per change, under the day it was made):
 The history before this page existed (26 October – 22 November 2026) was filled in from the project history; its dates
 are the dates of each change on dev.
 
+## 2026-12-19
+- [General · Improvement] Faster attendance report, calendar and staff list — others no longer wait | تقرير الحضور والتقويم وقائمة الموظفين أسرع — ولا ينتظر الآخرون
+  The monthly attendance and the attendance report open about 4–5 times faster, the calendar nearly 4 times, the staff list and the permission allowance preview 2–6 times; while one of them is being made, everyone else's pages no longer stall. The numbers are exactly the same as before | الحضور الشهري وتقرير الحضور يفتحان أسرع بنحو 4–5 مرات، والتقويم قرابة 4 مرات، وقائمة الموظفين ومعاينة حد الاستئذان من 2 إلى 6 مرات؛ وأثناء إعداد أحدها لا تتوقف صفحات الآخرين. والأرقام نفسها تماماً كما كانت
+  key: perf-attendance-speed
+- [General · Improvement] Pages open faster on phones | الصفحات تفتح أسرع على الهاتف
+  The portal downloads only the language on screen (the other comes quietly afterwards), asks for all its start-up files at once, uses smaller compressed files, and no longer asks the server twice for the same list; the home page doesn't load the profile page's code until it's needed | البوابة تنزّل لغة الشاشة فقط (والأخرى بهدوء بعدها)، وتطلب ملفات البداية كلها دفعة واحدة، بملفات مضغوطة أصغر، ولا تطلب القائمة نفسها من الخادم مرتين؛ والصفحة الرئيسية لا تحمّل ملف الموظف إلا عند الحاجة
+  key: perf-pages-phone
+- [General · Improvement] HR backup download and the audit log are faster | تنزيل نسخة الموارد البشرية وسجل التغييرات أسرع
+  The full HR backup is made in about 0.6 s instead of 1 s (the file is the same), and the audit log opens in about 10 ms instead of 60 | نسخة الموارد البشرية الكاملة تُعدّ في نحو 0.6 ثانية بدل ثانية (والملف نفسه)، وسجل التغييرات يفتح في نحو 10 أجزاء من الثانية بدل 60
+  key: perf-backup-audit
+- [General · New feature] Admin › System health | مسؤول النظام › صحة النظام
+  A live page for the System Admin only: server uptime and memory, database size, disk space left, the last backups, each background job's status and last error, and how fast the main routes answered over the last 24 hours (slowest first). Refreshes every 30 seconds | صفحة حيّة لمسؤول النظام فقط: مدة تشغيل الخادم وذاكرته، حجم قاعدة البيانات، المساحة المتبقية، آخر النسخ الاحتياطية، حالة كل مهمة خلفية وآخر خطأ، وسرعة استجابة المسارات الرئيسية خلال آخر 24 ساعة (الأبطأ أولاً). تتحدّث كل 30 ثانية
+  key: system-health
+- [General · Improvement] Logs kept: sign-in and messages 1 year, audit log in full | حفظ السجلات: الدخول والرسائل سنة، والتغييرات كاملاً
+  Sign-in and message log lines older than a year are removed every day (a line in the audit log says how many); the audit log is kept in full; copies taken before a system update are kept 30 days (the newest always stays) | تُحذف كل يوم أسطر سجل الدخول وسجل الرسائل الأقدم من سنة (مع سطر في سجل التغييرات بعددها)؛ ويُحفظ سجل التغييرات كاملاً؛ وتُحفظ النسخ المأخوذة قبل تحديث النظام 30 يوماً (وتبقى أحدثها دائماً)
+  key: logs-retention
+
 ## 2026-12-18
 - [Recruitment · Improvement] Vacancies: each vacancy is a card, and opens its own page | التوظيف: كل وظيفة بطاقة، وتفتح صفحتها الخاصة
   Cards show the title, department, hired/needed (e.g. 1/2), applicants, closing date and status, with "Copy link" and "QR" and an Open / Closed / All filter; "New vacancy" opens a full page with Back; the vacancy page has its details with Edit and Save, its link and QR, and "Applicants for this vacancy" with "Add candidate" linked to it automatically | البطاقة تعرض المسمى والقسم والمعيَّنين/المطلوب (مثل 1/2) والمتقدّمين وآخر موعد والحالة، مع «نسخ الرابط» و«QR» وفلتر مفتوحة / مغلقة / الكل؛ و«وظيفة شاغرة جديدة» تفتح صفحة كاملة مع «رجوع»؛ وصفحة الوظيفة فيها بياناتها مع «تعديل» و«حفظ» ورابطها ورمز QR و«المتقدّمون لهذه الوظيفة» مع «إضافة مرشح» يُربط بها تلقائياً

@@ -67,9 +67,12 @@ export function flexRules(db) {
 }
 
 /** The shift a person was on that day: shift_history (latest change on or before it), else their current one. */
-export function shiftOn(db, emp, date) {
+export function shiftOn(db, emp, date, memo = null) {
   if (!emp) return defaultShift;
-  const r = emp.id ? db.prepare("SELECT shift FROM shift_history WHERE employee_id=? AND from_date<=? ORDER BY from_date DESC, id DESC LIMIT 1").get(emp.id, date) : null;
+  // memo (one person over many days, e.g. a month's report): their shift changes are read once, not once a day
+  const r = !emp.id ? null : memo
+    ? (memo.hist ??= db.prepare("SELECT shift, from_date FROM shift_history WHERE employee_id=? ORDER BY from_date DESC, id DESC").all(emp.id)).find((h) => h.from_date <= date)
+    : db.prepare("SELECT shift FROM shift_history WHERE employee_id=? AND from_date<=? ORDER BY from_date DESC, id DESC LIMIT 1").get(emp.id, date);
   if (r) return r.shift;
   return emp.shift !== null && emp.shift !== undefined && isShiftNo(emp.shift) ? Number(emp.shift) : defaultShift;
 }
@@ -78,10 +81,10 @@ export function shiftOn(db, emp, date) {
  * check-out), expected (work minutes), brk (break minutes), grace, ramadan, flex?}. On the Flexible shift the end
  * follows the arrival `inMin` (unknown: the earliest; `latest` asks for the latest instead). */
 export function shiftFor(db, emp, date, inMin = null, opts = {}) {
-  const no = shiftOn(db, emp, date);
+  const no = shiftOn(db, emp, date, opts.memo);
   // exempt that day: the Flexible shift's times (so nothing breaks), marked exempt — the day isn't judged
   if (no === EXEMPT_SHIFT) return { ...shiftForNo(db, FLEX_SHIFT, date, inMin, opts), exempt: true, no: EXEMPT_SHIFT };
-  const sh = withNursing(shiftForNo(db, no, date, inMin, opts), nursingOn(db, emp, date));
+  const sh = withNursing(shiftForNo(db, no, date, inMin, opts), nursingOn(db, emp, date, opts.memo));
   return withJuvenile(sh, juvenileOn(db, emp, date));
 }
 /** Labour Law Art. 99: a worker under 18 works at most 6 actual hours a day (the day ends earlier). */
@@ -100,9 +103,10 @@ function withJuvenile(sh, on) {
  * leave. From the day after an approved maternity leave for 1 year (or up to the date HR set on the profile, for a birth
  * not in the portal). Returns "start" (comes an hour later) or "end" (leaves an hour earlier), or null. */
 export const NURSING_MIN = 60;
-export function nursingOn(db, emp, date) {
+export function nursingOn(db, emp, date, memo = null) {
   if (!emp || !emp.id || !date) return null;
-  const e = db.prepare("SELECT nursing_until, nursing_when FROM employees WHERE id=?").get(emp.id);
+  const e = memo ? (memo.nurse ??= db.prepare("SELECT nursing_until, nursing_when FROM employees WHERE id=?").get(emp.id) || null)
+    : db.prepare("SELECT nursing_until, nursing_when FROM employees WHERE id=?").get(emp.id);
   if (!e) return null;
   const when = e.nursing_when === "start" ? "start" : "end";
   if (e.nursing_until && date <= e.nursing_until) {
@@ -110,7 +114,9 @@ export function nursingOn(db, emp, date) {
     const [y, m, d] = e.nursing_until.split("-").map(Number);
     if (date > new Date(Date.UTC(y - 1, m - 1, d)).toISOString().slice(0, 10)) return when;
   }
-  const mat = db.prepare("SELECT end_date FROM leave_requests WHERE employee_id=? AND type='maternity' AND status='approved' AND end_date<? ORDER BY end_date DESC LIMIT 1").get(emp.id, date);
+  const mat = memo
+    ? (memo.mats ??= db.prepare("SELECT end_date FROM leave_requests WHERE employee_id=? AND type='maternity' AND status='approved' ORDER BY end_date DESC").all(emp.id)).find((x) => x.end_date < date)
+    : db.prepare("SELECT end_date FROM leave_requests WHERE employee_id=? AND type='maternity' AND status='approved' AND end_date<? ORDER BY end_date DESC LIMIT 1").get(emp.id, date);
   if (!mat) return null;
   const [y, m, d] = mat.end_date.split("-").map(Number);
   return date <= new Date(Date.UTC(y + 1, m - 1, d)).toISOString().slice(0, 10) ? when : null;

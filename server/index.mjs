@@ -71,6 +71,9 @@ export async function startServer({ dataDir, port = 3000, env = process.env } = 
     const url = new URL(req.url, "http://x");
     try {
       if (url.pathname.startsWith("/api/")) {
+        const t0 = performance.now();
+        // System health: each answered call is timed under its route pattern (server/health.mjs)
+        res.once("finish", () => { if (req.route && ctx.health) ctx.health.record(req.route, performance.now() - t0, res.statusCode); });
         res.setHeader("X-App-Version", serveStatic.version()); // an open page sees a new deploy and moves to it (public/js/api.js)
         if (req.method !== "GET" && req.method !== "HEAD" && req.headers.origin) {
           let host = ""; try { host = new URL(req.headers.origin).host; } catch {}
@@ -79,7 +82,7 @@ export async function startServer({ dataDir, port = 3000, env = process.env } = 
         if (ctx.guard && (await ctx.guard(req, res, url.pathname)) === false) return;
         const m = api.match(req.method, url.pathname);
         if (!m) return fail(req, res, 404, "not_found", "Unknown API route");
-        req.params = m.params; req.query = url.searchParams;
+        req.params = m.params; req.query = url.searchParams; req.route = `${req.method === "HEAD" ? "GET" : req.method} ${m.pattern}`;
         return await m.handler(req, res, ctx);
       }
       if (req.method !== "GET" && req.method !== "HEAD") return fail(req, res, 405, "method_not_allowed");
@@ -98,7 +101,7 @@ export async function startServer({ dataDir, port = 3000, env = process.env } = 
   await new Promise((r) => server.listen(port, r));
   return {
     server, db, ctx,
-    async close() { ctx.timers.forEach(clearInterval); ctx.timers.forEach(clearTimeout); await new Promise((r) => server.close(r)); server.closeAllConnections?.(); await stopOcr(); db.close(); },
+    async close() { try { ctx.health?.flush(); } catch {} ctx.timers.forEach(clearInterval); ctx.timers.forEach(clearTimeout); await new Promise((r) => server.close(r)); server.closeAllConnections?.(); await stopOcr(); db.close(); },
   };
 }
 

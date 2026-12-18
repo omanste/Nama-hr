@@ -22,6 +22,7 @@ import { runRecruitmentRetention, runInterviewReminders } from "./recruitment.mj
 import { runCompExpiry } from "./trips.mjs";
 import { runContractReminders } from "./contracts.mjs";
 import { runLawCheck, runLawReminders, weeklyDue } from "./law-watch.mjs";
+import { runLogRetention } from "./health.mjs";
 
 const dmy = (iso) => iso.split("-").reverse().join("/");
 
@@ -246,22 +247,44 @@ export function registerJobs(api, ctx) {
   const { env } = ctx;
   if (env.NO_JOBS === "1") return;
   const state = { daily: null, backup: null, accrual: null, interviews: null, law: null, lawRemind: null };
+  // each job runs through System health (server/health.mjs): its last run, how long it took and its last error are kept;
+  // one job failing doesn't stop the ones after it
+  const job = (name, fn) => (ctx.health ? ctx.health.job(name, fn) : (() => { try { return fn(); } catch (e) { console.error(`${name} failed:`, e.message); } })());
   const tick = () => {
     try {
       const today = todayMuscat();
-      if (state.daily !== today) { state.daily = today; const r = isDaily(ctx.db) ? { credits: 0 } : runAnniversaries(ctx, today); runExpiryCheck(ctx, today); try { runFamilyCheck(ctx, today); } catch (e) { console.error("family visa check failed", e.message); } try { runDocAlerts(ctx, today); } catch (e) { console.error("document reminders failed", e.message); } try { runOnboardingReminders(ctx, today); } catch (e) { console.error("onboarding reminders failed", e.message); } try { runRecruitmentRetention(ctx, today); } catch (e) { console.error("recruitment retention failed", e.message); } try { runCompExpiry(ctx, today); } catch (e) { console.error("replacement leave expiry failed", e.message); } try { runContractReminders(ctx, today); } catch (e) { console.error("contract reminders failed", e.message); } runBirthdayAlerts(ctx, today); runWeeklyAttendance(ctx, today); runMonthlySummary(ctx, today); runCheckinRetention(ctx, today); try { cleanNotifications(ctx.db); } catch (e) { console.error("notifications clean-up failed", e.message); } syncLeaveStatus(ctx.db, today); try { runLeaveReminders(ctx, today); } catch (e) { console.error("leave reminders failed", e.message); } if (r.credits) console.log(`Leave credits posted: ${r.credits}, balances over the cap for review: ${r.reviews}`); }
+      if (state.daily !== today) {
+        state.daily = today;
+        const r = job("anniversaries", () => (isDaily(ctx.db) ? { credits: 0 } : runAnniversaries(ctx, today))) || { credits: 0 };
+        job("expiry_check", () => runExpiryCheck(ctx, today));
+        job("family_check", () => runFamilyCheck(ctx, today));
+        job("document_reminders", () => runDocAlerts(ctx, today));
+        job("onboarding_reminders", () => runOnboardingReminders(ctx, today));
+        job("recruitment_retention", () => runRecruitmentRetention(ctx, today));
+        job("replacement_leave_expiry", () => runCompExpiry(ctx, today));
+        job("contract_reminders", () => runContractReminders(ctx, today));
+        job("birthdays", () => runBirthdayAlerts(ctx, today));
+        job("weekly_attendance", () => runWeeklyAttendance(ctx, today));
+        job("monthly_summary", () => runMonthlySummary(ctx, today));
+        job("checkin_retention", () => runCheckinRetention(ctx, today));
+        job("log_retention", () => runLogRetention(ctx, today)); // sign-in and message logs 1 year; the audit log stays in full
+        job("notifications_cleanup", () => cleanNotifications(ctx.db));
+        job("leave_status", () => syncLeaveStatus(ctx.db, today));
+        job("leave_reminders", () => runLeaveReminders(ctx, today));
+        if (r.credits) console.log(`Leave credits posted: ${r.credits}, balances over the cap for review: ${r.reviews}`);
+      }
       // daily leave accrual: yesterday's days (and any missed), once a day from 00:05 Muscat
-      if (state.accrual !== today && muscatTime() >= "00:05") { state.accrual = today; try { const a = runLeaveAccrual(ctx, today); if (a.days) console.log(`Leave accrual: ${a.days} day(s) for ${a.people} people`); } catch (e) { console.error("leave accrual failed", e.message); } }
+      if (state.accrual !== today && muscatTime() >= "00:05") { state.accrual = today; job("leave_accrual", () => { const a = runLeaveAccrual(ctx, today); if (a.days) console.log(`Leave accrual: ${a.days} day(s) for ${a.people} people`); }); }
       // interview reminders for tomorrow's interviews, once a day in the morning (not at midnight)
-      if (state.interviews !== today && muscatTime() >= "09:00") { state.interviews = today; runInterviewReminders(ctx, today).catch((e) => console.error("interview reminders failed", e.message)); }
+      if (state.interviews !== today && muscatTime() >= "09:00") { state.interviews = today; job("interview_reminders", () => runInterviewReminders(ctx, today)); }
       // laws & regulations: every link source checked on Sunday morning; alerts waiting > 3 working days reminded each morning
-      if (state.law !== today && muscatTime() >= "07:00" && weeklyDue(ctx.db, today)) { state.law = today; runLawCheck(ctx, { scheduled: true }).catch((e) => console.error("law check failed", e.message)); }
-      if (state.lawRemind !== today && muscatTime() >= "08:00") { state.lawRemind = today; try { runLawReminders(ctx, today); } catch (e) { console.error("law reminders failed", e.message); } }
-      if (state.backup !== today && muscatTime() >= (env.BACKUP_TIME || "02:00")) { state.backup = today; backup(ctx, today, Number(env.BACKUP_KEEP_DAYS || 14)); }
+      if (state.law !== today && muscatTime() >= "07:00" && weeklyDue(ctx.db, today)) { state.law = today; job("law_check", () => runLawCheck(ctx, { scheduled: true })); }
+      if (state.lawRemind !== today && muscatTime() >= "08:00") { state.lawRemind = today; job("law_reminders", () => runLawReminders(ctx, today)); }
+      if (state.backup !== today && muscatTime() >= (env.BACKUP_TIME || "02:00")) { state.backup = today; job("nightly_backup", () => backup(ctx, today, Number(env.BACKUP_KEEP_DAYS || 14))); }
     } catch (e) { console.error("scheduled job failed:", e); }
   };
   // reminders every minute, so they arrive close to the time set in Settings
-  const remind = () => { try { runReminders(ctx, todayMuscat(), clockMin(muscatTime())); } catch (e) { console.error("reminders failed:", e); } };
+  const remind = () => job("reminders", () => runReminders(ctx, todayMuscat(), clockMin(muscatTime())));
   tick(); remind();
   ctx.timers.push(setInterval(tick, 5 * 60e3).unref(), setInterval(remind, 60e3).unref());
 }

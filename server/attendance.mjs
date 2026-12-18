@@ -212,8 +212,9 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
   const start = getSetting(db, "attendance_start", null);
   const pa = paSettings(db); // the monthly permission rule (approved permissions are working time) for the months it applies to
   const days = [];
+  const memo = {}; // this person's shift changes and maternity dates, read once for all the days
   for (let date = from; date <= to; date = addDays(date, 1)) {
-    const shift = shiftFor(db, emp, date);
+    const shift = shiftFor(db, emp, date, null, { memo });
     const on = reqs.filter((r) => r.start_date <= date && r.end_date >= date);
     const approved = on.filter((r) => r.status === "approved");
     const leaveReq = approved.find((r) => !TYPES[r.type].permission && !TYPES[r.type].attendance && r.type !== "comp_day");
@@ -233,7 +234,7 @@ export function employeeDays(db, emp, from, to, today, source = "all", nowMin = 
     const awayMin = gaps.reduce((a, [x, y]) => a + uncovered(x, y, covers), 0);
     const excusedAt = (sh) => approved.filter((r) => PERMISSION_TYPES.includes(r.type)).map((r) => permissionSpan(r.type, { time: r.early_time, endTime: r.end_time, dayStart: sh.start, dayEnd: sh.end }));
     const day = computeDay({
-      shift, shiftAt: shift.flex || shift.slide || shift.hoursOnly ? (inn) => shiftFor(db, emp, date, inn) : null, excusedAt, covered: covered || (!!shift.exempt && date <= today), exempt: !!shift.exempt, grace, rest: isRestDay(date), holiday: holidays.has(date), leave: leaveReq ? leaveReq.type : null,
+      shift, shiftAt: shift.flex || shift.slide || shift.hoursOnly ? (inn) => shiftFor(db, emp, date, inn, { memo }) : null, excusedAt, covered: covered || (!!shift.exempt && date <= today), exempt: !!shift.exempt, grace, rest: isRestDay(date), holiday: holidays.has(date), leave: leaveReq ? leaveReq.type : null,
       pending: on.some((r) => r.status === "pending" && r.type !== "comp_day") || waiting.has(date),
       waitingCheckin: waiting.has(date), rejected: rejected.get(date) || [], awayMin,
       now: date === today && !closed.has(date) ? nowMin : null, // today's time: the day isn't judged before its shift ends (unless closed at 23:59)

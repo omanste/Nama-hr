@@ -3,7 +3,7 @@
 // a PDF — Mobile (portrait, large text, one step a page) or Computer (A4, two columns, no step split) — through the
 // PDF preview (Download / Print). HR and Admin also see the tab "Updates log" here.
 import { api } from "../api.js";
-import { t, getLang, both } from "../i18n.js";
+import { t, getLang, both, ensureBoth } from "../i18n.js";
 import { h, pageHead, empty, dmy, num, backLink } from "../ui.js";
 import { toPdf, logoData, pdfFonts } from "../att-pdf.js";
 import { pdfPreview } from "../pdf-preview.js";
@@ -53,6 +53,7 @@ function stepCard(s, n, L, q = "") {
 }
 
 export async function render(el, params, { can }) {
+  await ensureBoth(); // a guide can be read or printed in either language
   const L0 = getLang();
   if (!params.id) {
     const { items } = await api.get("/api/guides");

@@ -3,7 +3,7 @@
 // (forms to fill, hiring proposals to decide, contracts to sign).
 import { recruitmentTab } from "../rec-settings.js";
 import { api } from "../api.js";
-import { t, nm, getLang, withLang } from "../i18n.js";
+import { t, nm, getLang, withLang, ensureLang } from "../i18n.js";
 import { h, select, field, num, toast, errText, empty, pageHead, dmy } from "../ui.js";
 import { keepQuery, keepFilters, qget } from "../nav.js";
 import { saveXlsx } from "../xlsx-out.js";
@@ -190,6 +190,7 @@ export async function candidatesTab(body, me, query, exportSlot, only = {}) {
     const ls = langSel();
     recDialog(t("rc_export_xlsx"), [field(t("rc_export_lang"), ls)], async () => {
       const L = ls.value;
+      await ensureLang(L); // the export's language may not be loaded yet
       const X = withLang(L, exportRows);
       await saveXlsx([{ name: withLang(L, () => t("rc_candidates")).slice(0, 30), rows: [X.head, ...X.rows] }], fileName("xlsx", L));
     }, { okText: t("download"), wide: false });
@@ -198,6 +199,7 @@ export async function candidatesTab(body, me, query, exportSlot, only = {}) {
     const ls = langSel();
     pdfPreview({ title: t("rc_candidates"), options: [{ label: t("rc_export_lang"), control: ls }], make: async (onStep) => {
       const L = ls.value, logo = await logoData();
+      await ensureLang(L);
       return withLang(L, () => {
         const X = exportRows(), PER = 18, pages = [];
         const head = { title: t("rc_candidates"), period: subtitle(), range: "", generated: new Date().toISOString(), by: nm(me.employee) || me.user.username, note: t("pdf_confidential") };

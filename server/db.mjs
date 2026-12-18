@@ -570,6 +570,21 @@ const MIGRATIONS = [
   // is undone or an older version is restored — nothing is lost
   `CREATE TABLE org_versions(id INTEGER PRIMARY KEY, at TEXT NOT NULL, user_id INTEGER,
      reason TEXT NOT NULL CHECK(reason IN ('apply','undo','restore')), draft_name TEXT, restored_from INTEGER, snapshot TEXT NOT NULL);`,
+  // speed: indexes for lookups that read the whole table (a request's history, a person's documents, a request's ledger
+  // rows, a message by its reference, the last sign-in of a user, the audit log's filter lists); and Admin › System health — response times per route
+  // and hour (kept 7 days, server/health.mjs)
+  `CREATE INDEX IF NOT EXISTS re_request ON request_events(request_id);
+   CREATE INDEX IF NOT EXISTS files_emp_kind ON files(employee_id, kind, doc_type);
+   CREATE INDEX IF NOT EXISTS files_request ON files(request_id);
+   CREATE INDEX IF NOT EXISTS files_voice ON files(voice_id);
+   CREATE INDEX IF NOT EXISTS ll_request ON leave_ledger(request_id);
+   CREATE INDEX IF NOT EXISTS message_log_ref ON message_log(ref);
+   CREATE INDEX IF NOT EXISTS login_user_at ON login_log(user_id, at);
+   CREATE INDEX IF NOT EXISTS audit_action ON audit_log(action);
+   CREATE INDEX IF NOT EXISTS audit_entity ON audit_log(entity);
+   CREATE INDEX IF NOT EXISTS audit_actor ON audit_log(actor_user_id);
+   CREATE TABLE health_hourly(hour TEXT NOT NULL, route TEXT NOT NULL, n INTEGER NOT NULL, total_ms REAL NOT NULL, max_ms REAL NOT NULL,
+     slow INTEGER NOT NULL DEFAULT 0, errors INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(hour, route));`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record
@@ -627,6 +642,26 @@ export function openDb(dataDir) {
     }
     if (typeof m === "function") { const bad = db.prepare("PRAGMA foreign_key_check").all(); if (bad.length) throw new Error(`migration ${v} broke ${bad.length} links`); }
   });
+  return cachePrepared(db);
+}
+
+/* Prepared statements are kept and reused, by their SQL text: preparing the same SQL again for every person and every day
+ * (the attendance report, the calendar) was most of their time. SQLite prepares a kept statement again by itself after a
+ * change to the tables. Not kept: SQL on the backup attached as "b" (a restore detaches it afterwards). */
+export const STMT_CACHE_MAX = 1000;
+export function cachePrepared(db) {
+  if (db.__stmtCache) return db;
+  const prepare = db.prepare.bind(db), cache = new Map();
+  db.prepare = (sql, ...rest) => {
+    if (rest.length || /\bb\./.test(sql)) return prepare(sql, ...rest);
+    let st = cache.get(sql);
+    if (st) { cache.delete(sql); cache.set(sql, st); return st; } // most recently used last
+    st = prepare(sql);
+    cache.set(sql, st);
+    if (cache.size > STMT_CACHE_MAX) cache.delete(cache.keys().next().value);
+    return st;
+  };
+  db.__stmtCache = cache;
   return db;
 }
 

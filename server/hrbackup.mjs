@@ -20,7 +20,7 @@ export const VERSION = 1;
 export const SECTIONS = ["settings", "staff", "attendance", "requests", "calendar", "documents", "pantry"];
 const START_PASSWORD = "2026";
 // never in a backup: secrets and the jobs' own bookkeeping
-const SECRET_OR_STATE = /^(offsite_destinations|offsite_schedules|push_vapid|attendance_week_sent|birthday_notified|expiry_notified|monthly_summary_sent|id_reread_last)$|_(sent|notified|last|secret|token|key)$/;
+const SECRET_OR_STATE = /^(jobs_status|offsite_destinations|offsite_schedules|push_vapid|attendance_week_sent|birthday_notified|expiry_notified|monthly_summary_sent|id_reread_last)$|_(sent|notified|last|secret|token|key)$/;
 // these settings belong with the calendar section (holidays, Ramadan, the shift times)
 const CALENDAR_KEYS = /^(official_holidays|national_hidden|national_hidden_dates|ramadan_start|ramadan_end|ramadan_hours|shift_[1-4]_(start|end))$/;
 const EMP_SETTINGS = ["managers_approver_employee_id", "chairman_employee_id"]; // hold a staff id → written as the staff ID
@@ -41,7 +41,8 @@ export function buildBackup(ctx, { type = "full", photos = false, by = null } = 
   const deptName = new Map(all("SELECT id, name_ar, name_en FROM departments").map((d) => [d.id, d.name_ar || d.name_en]));
   const E = (id) => (id ? empNo.get(id) || null : null), U = (id) => (id ? userName.get(id) || null : null), D = (id) => (id ? deptName.get(id) || null : null);
   const R = (id) => (id ? `req:${id}` : null), F = (id) => (id ? `file:${id}` : null);
-  const without = (row, ...cols) => { const o = { ...row }; for (const c of cols) delete o[c]; return o; };
+  // a copy of the row without some columns (same key order; built fresh — "delete" makes every row a slow object)
+  const without = (row, ...cols) => { const o = {}; for (const k in row) if (!cols.includes(k)) o[k] = row[k]; return o; };
   const settingsRows = all("SELECT key, value FROM settings").filter((r) => !SECRET_OR_STATE.test(r.key));
   const settingValue = (r) => (EMP_SETTINGS.includes(r.key) ? E(Number(parse(r.value))) : parse(r.value));
   const sections = {};
@@ -116,10 +117,13 @@ export function buildBackup(ctx, { type = "full", photos = false, by = null } = 
   }
   sections.documents = { files: docs, checkin_photos: photos };
   // the pantry: its menu (the picture is one of the documents above) and every order with its items
+  // the order lines read in one go (not one query per order), grouped by order in id order
+  const lines = new Map();
+  for (const i of all("SELECT * FROM pantry_order_items ORDER BY order_id, id")) { if (!lines.has(i.order_id)) lines.set(i.order_id, []); lines.get(i.order_id).push(i); }
   sections.pantry = {
     items: all("SELECT * FROM pantry_items ORDER BY id").map((x) => ({ ...without(x, "id", "photo_file_id"), photo: F(x.photo_file_id) })),
     orders: all("SELECT * FROM pantry_orders ORDER BY id").map((o) => ({ ...without(o, "id", "employee_id", "user_id", "accepted_by"), employee: E(o.employee_id), user: U(o.user_id), accepted_by: U(o.accepted_by),
-      items: all("SELECT * FROM pantry_order_items WHERE order_id=? ORDER BY id", o.id).map((i) => without(i, "id", "order_id", "item_id")) })),
+      items: (lines.get(o.id) || []).map((i) => without(i, "id", "order_id", "item_id")) })),
   };
   return finish(ctx, { type, by, sections, files });
 }

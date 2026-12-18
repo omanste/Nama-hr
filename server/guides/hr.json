@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.76",
- "updated": "2026-12-18",
- "hash": "be4ddd1853f490b1",
+ "version": "1.77",
+ "updated": "2026-12-19",
+ "hash": "9215417bd54a62c1",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "صفحة صحة النظام (لمسؤول النظام)؛ حفظ السجلات: الدخول والرسائل سنة، والتغييرات كاملاً",
+   "en": "System health page (Admin); log retention: sign-in and message logs 1 year, audit log in full"
+  },
   {
    "ar": "التوظيف: صفحة الوظيفة وبطاقاتها، الحذف لمدير النظام؛ إخفاء مربّع تدقيق الملفات",
    "en": "Recruitment: vacancy page and cards, Admin delete; profile check box hidden"
@@ -31,10 +35,6 @@
   {
    "ar": "Excel وPDF في كل جداول الإعداد",
    "en": "Excel and PDF on every set-up table"
-  },
-  {
-   "ar": "الموظفون وتقارير الحضور ولوحة الضيافة: سطر لكل سجل، وExcel وPDF في الأعلى",
-   "en": "Staff, attendance report and hospitality board: one line per row, Excel/PDF at the top"
   }
  ],
  "intro": [
@@ -1398,6 +1398,48 @@
        "text": {
         "ar": "سجل التغييرات يراه مسؤول النظام فقط؛ لا يظهر للموارد البشرية ولا للمديرين ولا للموظفين، لكن كل ما يقومون به يُسجَّل. كل سطر: التاريخ والوقت، من قام به، الإجراء، القسم، السجل، والتفاصيل (الحقل: القديم ← الجديد، والسبب). تصفية بالفترة ومن قام به والإجراء والقسم والموظف والبحث، وتصدير Excel أو PDF.",
         "en": "The audit log is for the system admin only; HR, managers and staff don’t see it, but everything they do is logged. Each line: date & time, done by, action, section, record and details (field: old → new, plus the reason). Filter by period, done by, action, section, staff member and search; export to Excel or PDF."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "يُحفظ سجل التغييرات كاملاً ولا يُحذف منه شيء. أما سجل الدخول وسجل الرسائل فيُحفظان سنة واحدة، ويُحذف الأقدم تلقائياً كل يوم مع سطر في هذا السجل بعدد ما حُذف.",
+        "en": "The audit log is kept in full; nothing is removed from it. The sign-in log and the message log are kept for 1 year: older lines are removed every day, with a line in this log saying how many."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "صحة النظام (مسؤول النظام فقط)",
+      "en": "System health (system admin only)"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "صفحة «صحة النظام» في القائمة لمسؤول النظام فقط: مدة تشغيل الخادم وذاكرته، حجم قاعدة البيانات والمساحة المتبقية على القرص، آخر نسخة احتياطية ليلية وآخر نسخة موارد بشرية، حالة كل مهمة خلفية (التذكيرات، الاستحقاق اليومي، النسخ الليلي، متابعة القوانين…) مع آخر خطأ إن وُجد، وسرعة استجابة المسارات الرئيسية خلال آخر 24 ساعة والأبطأ منها.",
+        "en": "The «System health» page in the menu is for the system admin only: the server's uptime and memory, the database size and the disk space left, the last nightly backup and the last HR backup, the status of each background job (reminders, daily accrual, the nightly backup, the laws watch…) with its last error if any, and how fast the main routes answered over the last 24 hours, slowest first."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "صحة النظام"
+        ],
+        "en": [
+         "System health"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "تتحدّث الصفحة كل 30 ثانية. مهمة فشلت أو مساحة قرص قليلة تظهر بالأحمر. الطلب البطيء هو ما استغرق نصف ثانية أو أكثر.",
+        "en": "The page refreshes every 30 seconds. A failed job or low disk space shows in red. A slow call is one that took half a second or more."
        }
       }
      ]

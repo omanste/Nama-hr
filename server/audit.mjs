@@ -98,7 +98,8 @@ export function registerAudit(api, ctx) {
     const out = { items: rows.slice(0, limit).map((a) => ({ ...a, ...read(a) })), more: rows.length > limit };
     if (!q.get("before")) {
       // for the filters: who has done something, which actions and sections exist
-      out.actors = db.prepare(`SELECT DISTINCT a.actor_user_id id, u.username, e.name_ar, e.name_en FROM audit_log a JOIN users u ON u.id=a.actor_user_id LEFT JOIN employees e ON e.id=u.employee_id ORDER BY e.name_en, u.username`).all()
+      out.actors = db.prepare(`SELECT u.id, u.username, e.name_ar, e.name_en FROM users u LEFT JOIN employees e ON e.id=u.employee_id
+        WHERE EXISTS(SELECT 1 FROM audit_log a WHERE a.actor_user_id=u.id) ORDER BY e.name_en, u.username`).all()
         .map((x) => ({ id: x.id, ar: x.name_ar || x.name_en || x.username, en: x.name_en || x.name_ar || x.username }));
       out.actions = db.prepare("SELECT DISTINCT action FROM audit_log ORDER BY action").all().map((x) => x.action);
       out.sections = db.prepare("SELECT DISTINCT entity FROM audit_log WHERE entity IS NOT NULL ORDER BY entity").all().map((x) => x.entity);

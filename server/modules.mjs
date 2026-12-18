@@ -44,7 +44,9 @@ import { registerJobTitles } from "./jobtitles.mjs";
 import { registerJobTitlesFile } from "./jobtitles-file.mjs";
 import { registerCompanies } from "./companies.mjs";
 import { registerLawWatch } from "./law-watch.mjs";
+import { registerHealth } from "./health.mjs";
 export async function registerModules(api, ctx) {
+  registerHealth(api, ctx); // first: the jobs report to it
   registerAuth(api, ctx);
   registerEmployees(api, ctx);
   registerFiles(api, ctx);

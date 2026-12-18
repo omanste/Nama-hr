@@ -3,7 +3,7 @@ import { setCompOn } from "./comp-ui.js";
 import { outChip } from "./checkin.js";
 import { watchPhones } from "./phone.js";
 import { watchIosFixed } from "./ios-fixed.js";
-import { api, staleVersion, checkVersion } from "./api.js";
+import { api, staleVersion, checkVersion, forgetAnswers } from "./api.js";
 import { t, setLang, getLang, nm, has } from "./i18n.js";
 import { h, clear, errText, empty, confirm } from "./ui.js";
 import { refreshPush, maybeAskForPush } from "./push.js";
@@ -45,6 +45,7 @@ const ROUTES = [
   ["/hr-backup", "hr-backup"],
   ["/users", "users"],
   ["/audit", "audit"],
+  ["/system-health", "system-health"], // Admin only: server, database, backups, jobs, response times
   ["/cap-reviews", "cap-reviews"],
   ["/leave-balances", "leave-balances"],
   ["/calendar", "calendar"],
@@ -135,6 +136,7 @@ function navItems() {
   if (["hr", "admin", "ceo", "chairman"].includes(me.user.role)) items.push(["#/pantry/reports", "pt_reports", "cup"]); // pantry reports (and the menu for HR / Admin)
   if (can.admin()) items.push(["#/settings", "nav_settings", "gear"], ["#/users", "nav_users", "key"], ["#/hr-backup", "nav_hr_backup", "upload"]);
   if (can.admin()) items.push(["#/audit", "nav_audit", "clock"]); // the system audit log: Admin only
+  if (can.admin()) items.push(["#/system-health", "nav_system_health", "chart"]); // System health: Admin only
   if (me.employee) items.push(["#/me", "nav_me", "user"]); // my profile is always the last entry
   return items;
 }
@@ -166,7 +168,7 @@ export async function loadMe() {
   if (!pushChecked) { pushChecked = true; refreshPush(); } // keep this device's pop-ups current
   // not on for this device yet: offer it (after the page has drawn; not while the password must be changed)
   if (!state.me.user.mustChange) setTimeout(() => maybeAskForPush(), 1500);
-  if (state.me.user.lang && state.me.user.lang !== getLang()) setLang(state.me.user.lang);
+  if (state.me.user.lang && state.me.user.lang !== getLang()) await setLang(state.me.user.lang); // its texts may still be loading
   return state.me;
 }
 
@@ -242,7 +244,7 @@ export function themeButton(cls) {
 
 export async function toggleLang() {
   const next = getLang() === "ar" ? "en" : "ar";
-  setLang(next);
+  await setLang(next); // the other language's texts, if they haven't arrived yet
   if (state.me) { state.me.user.lang = next; api.put("/api/me/lang", { lang: next }).catch(() => {}); }
   render();
 }
@@ -263,6 +265,7 @@ function match(path) {
 let renderSeq = 0;
 export async function render() {
   const seq = ++renderSeq;
+  forgetAnswers(); // a new page reads everything fresh (another person may have changed it)
   const root = document.getElementById("app");
   const path = (location.hash.replace(/^#/, "") || "/").split("?")[0];
   const route = match(path);
