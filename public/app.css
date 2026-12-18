@@ -1847,3 +1847,10 @@ tr.lt-more > td{height:auto!important;overflow:visible!important;text-overflow:c
 .sh-routes td.warn,.sh-jobs td.warn{color:var(--warn);font-weight:600}.sh-routes td.bad,.sh-jobs td.bad,dl.facts dd.bad{color:var(--bad);font-weight:600}
 .sh-route bdi{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}.sh-m{font-size:10.5px;padding:1px 5px}
 .sh-routes,.sh-jobs{margin-bottom:4px}[data-sh="routes"] h3{margin:16px 0 8px}
+/* Settings lists: one pattern (list-editor.js) — read-only table, ✏️ opens the item's page in the same card */
+.le-top{margin-block:4px 10px}.le-extra{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.le-save{margin-top:14px;gap:8px;align-items:center;flex-wrap:wrap}.le-save .grow{flex:1}
+.le-check{width:20px;height:20px;margin:0}.le-checkfield .le-checkrow{display:flex;align-items:center;gap:8px;min-height:44px}
+.le-empty{margin:6px 0}.le-nodel{margin:0;color:var(--muted)}.le-wide{flex-basis:100%}
+.le-edit .dept-top,.cs-edit .dept-top{margin-bottom:10px}
+td.dept-act{white-space:nowrap;width:1%;text-align:end}

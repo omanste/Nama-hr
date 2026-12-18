@@ -6,5 +6,5 @@ import { jobTitlesCard } from "../job-titles.js";
 
 export async function render(el, params, { me }) {
   if (!(me.recruitment && me.recruitment.is_hr)) throw { status: 403 };
-  el.append(backLink("#/recruitment"), pageHead(t("jt_title")), await jobTitlesCard({ heading: false }));
+  el.append(backLink("#/recruitment"), pageHead(t("jt_title")), await jobTitlesCard({ heading: false, me }));
 }

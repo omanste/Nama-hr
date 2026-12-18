@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-19
+- [General · Improvement] Settings lists: one way to edit | قوائم الإعدادات: طريقة واحدة للتعديل
+  Work sites, contract types, relations, job titles, interview places, law sources, companies and backups are now read-only tables: ✏️ opens the item's page with Back and Save, and Delete is only on that page (system admin) | مواقع العمل وأنواع العقود وصلات القرابة والمسميات الوظيفية وأماكن المقابلات ومصادر القوانين والشركات والنسخ الاحتياطية أصبحت جداول للعرض: زر ✏️ يفتح صفحة العنصر مع «رجوع» و«حفظ»، والحذف من تلك الصفحة فقط (مدير النظام)
+  key: settings-lists-edit-page
 - [General · Improvement] Tables: names in full, headings on one line | الجداول: الأسماء كاملة والعناوين في سطر واحد
   In Staff, Approvals and every list the employee name takes the width of the longest name (with the staff ID under it) and is never cut with "…"; only on a screen really too narrow does it wrap to two lines. Job title, department, dates and status take only the room they need, headings stay on one line with the sort arrow beside them, and on Approvals the status comes right after the details with the buttons together at the end | في الموظفين والموافقات وكل القوائم يأخذ اسم الموظف عرض أطول اسم (مع الرقم الوظيفي تحته) ولا يُقطع بـ«…»؛ ولا يلتف إلى سطرين إلا على شاشة ضيقة فعلاً. والمسمى والقسم والتواريخ والحالة تأخذ ما تحتاجه فقط، والعناوين في سطر واحد وسهم الترتيب بجانبها، وفي الموافقات تأتي الحالة بعد التفاصيل مباشرة والأزرار معاً في النهاية
   key: tables-names-full

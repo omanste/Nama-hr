@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.78",
+ "version": "1.79",
  "updated": "2026-12-19",
- "hash": "97c4a83e031bb638",
+ "hash": "bc1255bbd2deb5e1",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "قوائم الإعدادات: نمط واحد (✏️ يفتح صفحة العنصر)",
+   "en": "Settings lists: one pattern (✏️ opens the item's page)"
+  },
   {
    "ar": "الأقسام: قائمة للقراءة وصفحة تعديل ونقل الموظفين؛ العطل تُحفظ فوراً؛ شريط الهيكل والطيّ والتركيز والعرض",
    "en": "Departments: read-only list, edit page, move staff; holidays saved at once; org chart toolbar, fold, focus, views"
@@ -31,10 +35,6 @@
   {
    "ar": "أرصدة الإجازات: فوق الحد؛ أزرار تقارير الحضور",
    "en": "Leave balances: Over cap; attendance reports buttons"
-  },
-  {
-   "ar": "الأعمدة بحسب محتواها، الحقائق لا تُختصر، والصف يفتح تفاصيله",
-   "en": "Columns by content, facts never cut, rows open their details"
   }
  ],
  "intro": [
@@ -899,8 +899,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "المسمى المستخدم لا يُحذف (يظهر عدد الموظفين والشواغر)؛ أرشِفه، فلا يُعرض للاختيارات الجديدة ويبقى في الملفات الحالية. كل تعديل يُسجّل (القديم ← الجديد). العقود الموقّعة تحتفظ بالمسمى الذي وُقّعت به.",
-        "en": "A title in use can't be deleted (the number of employees and vacancies shows); archive it — it isn't offered for new choices but stays on existing records. Every change is logged (old → new). Signed contracts keep the title they were signed with."
+        "ar": "المسمى المستخدم لا يُحذف (يظهر عدد الموظفين والشواغر)؛ أرشِفه، فلا يُعرض للاختيارات الجديدة ويبقى في الملفات الحالية. كل تعديل يُسجّل (القديم ← الجديد). العقود الموقّعة تحتفظ بالمسمى الذي وُقّعت به. في القائمة لكل مسمى زر ✏️ يفتح صفحته (زر «رجوع» في الأعلى) للتعديل، أو إلغاء «فعّال» للأرشفة، أو «حذف» لمدير النظام فقط وإذا لم يكن مستخدماً.",
+        "en": "A title in use can't be deleted (the number of employees and vacancies shows); archive it — it isn't offered for new choices but stays on existing records. Every change is logged (old → new). Signed contracts keep the title they were signed with. In the list each title has ✏️: it opens the title's page (Back at the top) to edit, untick “Active” to archive, or — system admin only, and only if unused — Delete."
        }
       },
       {
@@ -1856,6 +1856,13 @@
       {
        "type": "p",
        "text": {
+        "en": "Every list in Settings works the same way: work sites, contract types, emergency and family relations, job titles, interview places, law sources, companies and backups. The list is a read-only table; add with the form or “+ Add” at the top; ✏️ on a row opens that item's page in the same card, with “Back” at the top and “Save”. Delete is only on that page (system admin). Interview places and law sources aren't deleted — switch them off so their history is kept. Leaving with unsaved changes asks first.",
+        "ar": "كل قوائم الإعدادات تعمل بالطريقة نفسها: مواقع العمل، أنواع العقود، صلات القرابة للطوارئ وللعائلة، المسميات الوظيفية، أماكن المقابلات، مصادر القوانين، الشركات والنسخ الاحتياطية. القائمة جدول للعرض فقط؛ الإضافة من النموذج أو «+ إضافة» في الأعلى؛ وزر ✏️ في كل سطر يفتح صفحة العنصر في البطاقة نفسها، مع «رجوع» في الأعلى و«حفظ». الحذف من تلك الصفحة فقط (مدير النظام). أماكن المقابلات ومصادر القوانين لا تُحذف بل تُوقَف حتى يبقى سجلها. والخروج قبل حفظ التعديلات يسأل أولاً."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
         "ar": "في كل الجداول: الأعمدة بعرض محتواها، والاسم بعرض ثابت. الحالة والتواريخ والأوقات والمدد والأرقام لا تُختصر أبداً، والنص الطويل وحده (اسم طويل جداً، ملاحظة، سبب، مكان) يُختصر بـ«…» ويظهر كاملاً عند الوقوف عليه. اضغط أي صف عليه ▾ لتظهر تفاصيله تحته (السبب والمرفقات والسجل، وما اختُصر من الصف)؛ الضغط على زر أو مربع اختيار لا يفتحه. في «سجل الطلبات» تجمع «الحالة» القرار («موافق · الاسم · 18/12»)، ويفتح الصف تحته بدل الانتقال إلى صفحة الطلب، ومنه «فتح الطلب».",
         "en": "In every table: columns take their content's width and the name a fixed width. Status, dates, times, durations and numbers are never cut; only long text (a very long name, a note, a reason, a place) ends with “…” and shows in full when you hover it. Click any row with ▾ to see its details under it (reason, attachments, history, and anything cut from the row); clicking a button or tick box doesn't open it. In the “Requests log” the “Status” column holds the decision (“Approved · name · 18/12”), and a row opens under itself instead of going to the request page; “Open” is there."
        }
@@ -1917,8 +1924,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "ثم «إضافة جدول»: ماذا يُنسخ (النسخة الكاملة، أو نسخة الموارد البشرية مع صور الحضور أو بدونها، أو الاثنتان)، والوجهة، والتكرار (يومياً أو أسبوعياً أو شهرياً) والوقت بتوقيت مسقط، وعدد النسخ المحفوظة. «تشغيل الآن» يرسل نسخة فوراً.",
-        "en": "Then «Add schedule»: what to back up (the full backup, the HR backup with or without check-in photos, or both), the destination, how often (daily, weekly or monthly) and the time (Muscat), and how many copies to keep. «Run now» sends one straight away."
+        "ar": "ثم «إضافة جدول»: ماذا يُنسخ (النسخة الكاملة، أو نسخة الموارد البشرية مع صور الحضور أو بدونها، أو الاثنتان)، والوجهة، والتكرار (يومياً أو أسبوعياً أو شهرياً) والوقت بتوقيت مسقط، وعدد النسخ المحفوظة. «تشغيل الآن» يرسل نسخة فوراً. الوجهات والجداول تظهر في جداول؛ زر ✏️ يفتح صفحة العنصر (زر «رجوع» في الأعلى) وفيها «حفظ» و«اختبار» أو «ربط»، و«حذف».",
+        "en": "Then «Add schedule»: what to back up (the full backup, the HR backup with or without check-in photos, or both), the destination, how often (daily, weekly or monthly) and the time (Muscat), and how many copies to keep. «Run now» sends one straight away. Destinations and schedules are tables; ✏️ opens the item's page (Back at the top) with «Save», «Test» or «Connect», and «Delete»."
        }
       },
       {

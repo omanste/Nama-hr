@@ -50,11 +50,18 @@ try {
   await p.waitForFunction(() => document.querySelector("[data-field=secret_key] .field-err")?.textContent.trim(), null, { timeout: 5000 }); // the missing secret is pointed out
   await p.fill(".os-form input[name=secret_key]", SK);
   await p.click(".os-form button[type=submit]");
-  await p.waitForSelector(".os-item[data-dest]");
-  assert.match(await p.textContent(".os-item[data-dest]"), /Test storage.*nama-e2e\/nama-hr/s);
+  // saved: back to the list (a read-only table); ✏️ opens the destination's page with Test and Delete
+  await p.waitForSelector("tr[data-dest]");
+  assert.match(await p.textContent("tr[data-dest]"), /Test storage.*nama-e2e\/nama-hr/s);
+  assert.equal(await p.locator("tr[data-dest] [data-act=delete]").count(), 0, "no Delete in the row");
+  await p.click("tr[data-dest] [data-act=edit]");
+  await p.waitForSelector(".os-item[data-dest] [data-act=back], #offsite [data-act=back]");
+  assert.equal(await p.locator("#offsite [data-act=delete]").count(), 1, "Delete is on the page");
   // test it
   await p.click(".os-item[data-dest] button:has-text('Test')");
   await p.waitForSelector(".os-item[data-dest] .note.ai-ok");
+  await p.click("#offsite [data-act=back]");
+  await p.waitForSelector("tr[data-dest] [data-act=edit]");
   // a schedule, then run it now
   await p.click("text=Add schedule");
   await p.fill("#offsite-schedules input[name=name]", "Nightly to S3");
@@ -65,9 +72,9 @@ try {
   await p.fill("#offsite-schedules input[name=keep]", "5");
   await shot(p, "en-ipad-3-schedule");
   await p.click("#offsite-schedules button[type=submit]");
-  await p.waitForSelector(".os-item[data-schedule]");
-  assert.match(await p.textContent(".os-item[data-schedule]"), /Every Thursday at 02:00.*keeps 5.*next: \d{2}\/\d{2}\/\d{4} 02:00/s);
-  await p.click(".os-item[data-schedule] button:has-text('Run now')");
+  await p.waitForSelector("tr[data-schedule]");
+  assert.match(await p.textContent("tr[data-schedule]"), /Nightly to S3.*Every Thursday at 02:00.*next: \d{2}\/\d{2}\/\d{4} 02:00.*5/s);
+  await p.click("tr[data-schedule] button:has-text('Run now')");
   await p.waitForSelector("#offsite-runs tr[data-run] .badge.b-approved", { timeout: 30000 });
   assert.ok([...s3.objects.keys()].some((k) => k.startsWith("nama-hr/") && k.endsWith(".db")), "the full backup is in the bucket");
   assert.ok([...s3.objects.keys()].some((k) => k.endsWith(".zip")), "and the HR backup");
@@ -83,7 +90,7 @@ try {
   await a.setViewportSize(phone); await a.waitForTimeout(150);
   assert.equal(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, "no sideways scroll on a phone");
   await shot(a, "ar-phone-1");
-  await a.click(".os-item[data-dest] button:has-text('تعديل')");
+  await a.click("tr[data-dest] [data-act=edit]");
   await a.waitForSelector(".os-form input[name=secret_key]");
   assert.match(await a.getAttribute(".os-form input[name=secret_key]", "placeholder"), /WXYZ/, "the saved secret shows only its last 4");
   assert.equal(await a.inputValue(".os-form input[name=secret_key]"), "");

@@ -1,6 +1,7 @@
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
-import { h, field, select, toast, errText, pageHead, confirm } from "../ui.js";
+import { h, field, select, toast, errText, pageHead, confirm, num } from "../ui.js";
+import { listEditor } from "../list-editor.js";
 import { aiTab } from "../ai-settings.js";
 import { waTab } from "../wa-settings.js";
 import { emailCard, channelsCard, messageLogCard } from "../msg-settings.js";
@@ -28,12 +29,11 @@ export async function render(el, p, { can, me, query }) {
   (p.dept ? departmentEdit({ id: p.dept, me, backHref: "#/settings/org" }) : departmentsList({ editHref: (id) => `#/settings/org/dept/${id}` })).then((c) => deptSlot.replaceWith(c)).catch((e) => deptSlot.replaceChildren(h("div", { class: "note bad" }, errText(e))));
   // the job titles: one list, next to the departments
   const jtSlot = h("div", null, h("p", { class: "sub" }, t("loading")));
-  jobTitlesCard().then((c) => jtSlot.replaceWith(c)).catch((e) => jtSlot.replaceChildren(h("div", { class: "note bad" }, errText(e))));
+  jobTitlesCard({ me }).then((c) => jtSlot.replaceWith(c)).catch((e) => jtSlot.replaceChildren(h("div", { class: "note bad" }, errText(e))));
   const mgr = select("managers", people, settings.managers_approver_employee_id);
   const chair = select("chairman", people, settings.chairman_employee_id);
   const FINAL = ["unpaid", "annual", "umrah", "hajj", "exam", "patient_care", "childcare", "comp_day"];
   const finalBoxes = FINAL.map((k) => [k, h("input", { type: "checkbox", checked: (settings.ceo_final_types || []).includes(k) })]);
-  const types = h("textarea", { rows: 4 }); types.value = settings.contract_types.join("\n");
   const HALF = []; for (let m = 10 * 60; m <= 20 * 60; m += 30) HALF.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`);
   const START = []; for (let m = 6 * 60; m <= 12 * 60 + 30; m += 30) START.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`);
   const attStart = h("input", { type: "date", value: settings.attendance_start || "" });
@@ -67,9 +67,7 @@ export async function render(el, p, { can, me, query }) {
       h("div", { class: "row", style: { gap: "6px 16px", flexWrap: "wrap" } }, h("label", { class: "row", style: { gap: "6px" } }, h("input", { type: "checkbox", checked: true, disabled: true, style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } }), t("role_admin")),
         applyBoxes.map(([r, box]) => h("label", { class: "row", style: { gap: "6px" } }, box, t("role_" + r)))),
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { org_chart_staff: orgSwitch.checked, org_apply_roles: applyBoxes.filter(([, x]) => x.checked).map(([r]) => r) })) }, t("save")))),
-    h("section", { class: "card" }, h("h2", null, t("contract_types")),
-      field(t("contract_types"), types, { hint: t("contract_types_hint") }),
-      h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { contract_types: types.value.split("\n").map((x) => x.trim()).filter(Boolean) })) }, t("save"))))],
+    contractTypesCard(settings)],
     attendance: () => [
     h("section", { class: "card" }, h("h2", null, t("work_hours")),
       h("p", { class: "sub" }, t("work_hours_hint")),
@@ -79,7 +77,7 @@ export async function render(el, p, { can, me, query }) {
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
         ...(attStart.value ? { attendance_start: attStart.value } : {}),
         ramadan_start: rStart.value || null, ramadan_end: rEnd.value || null, ramadan_hours: Number(rHours.value) })) }, t("save")))),
-      shiftsCard(settings, save), allowanceCard(settings), recalcCard(), verifyCard(settings, save), sitesCard(settings, save)],
+      shiftsCard(settings, save), allowanceCard(settings), recalcCard(), verifyCard(settings, save), workSitesCard(settings), sitesCard(settings, save)],
     lists: () => [
     h("section", { class: "card", id: "holidays", "data-export": "nama-holidays", "data-own-save": "" }, h("h2", null, t("official_holidays")),
       h("p", { class: "sub" }, t("hol_hint")),
@@ -179,18 +177,86 @@ function verifyCard(settings, save) {
       verify: { photo: boxes.photo.checked, faceid: boxes.faceid.checked, location: boxes.location.checked } })) }, t("save"))));
 }
 
-/** Lists › Emergency contact relationship, and the family members' relationship (family only): one per line
- * "English | Arabic"; "Other family member" stays last. */
+/** Lists › Emergency contact relationship, and the family members' relationship (family only): English and Arabic;
+ * "Other family member" always stays last. Each add, edit and delete is saved at once. */
 function relationsCard(settings, save, name = "emergency_relations") {
   const fam = name === "dependent_relations";
   const L = settings[name] || [];
-  const box = h("textarea", { rows: 8, dir: "auto" }); box.value = L.filter((r) => !r.other).map((r) => `${r.en} | ${r.ar}`).join("\n");
-  const other = L.find((r) => r.other);
+  const other = L.find((r) => r.other) || { en: "Other family member", ar: "فرد آخر من العائلة", other: true };
   const title = fam ? t("fam_rel_list") : t("rel_list");
-  return h("section", { class: "card", id: fam ? "family-relations" : "relations" }, h("h2", null, title), h("p", { class: "sub" }, fam ? t("fam_rel_list_hint") : t("rel_list_hint")),
-    field(title, box, { hint: other ? `+ ${other.en} · ${other.ar}` : null }),
-    h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
-      [name]: [...box.value.split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((p) => p[0]).map(([en, ar]) => ({ en, ar: ar || "", key: (L.find((r) => r.en === en) || {}).key })), other || { en: "Other family member", ar: "فرد آخر من العائلة", other: true }] })) }, t("save"))));
+  const same = (a, b) => a.en.toLowerCase() === b.en.toLowerCase() || a.ar === b.ar;
+  const le = listEditor({
+    items: L.filter((r) => !r.other), addInline: true, addLabel: t("le_add"),
+    columns: [{ label: t("le_en"), value: (x) => x.en, dir: "ltr" }, { label: t("le_ar"), value: (x) => x.ar, dir: "rtl" }],
+    fields: [{ key: "en", label: t("le_en"), dir: "ltr", req: true, attrs: { maxlength: 40 } }, { key: "ar", label: t("le_ar"), dir: "rtl", req: true, attrs: { maxlength: 40 } }],
+    title: (x) => `${x.en} · ${x.ar}`,
+    check: (x, list, prev) => (list.some((y) => y !== prev && same(x, y)) || same(x, other) ? t("le_taken") : null),
+    canDelete: () => true, deleteQ: (x) => t("le_delete_q", { name: `${x.en} · ${x.ar}` }),
+    save: (next) => api.put("/api/settings", { [name]: [...next.map(({ en, ar, key }) => ({ en, ar, key })), other] }),
+  });
+  return h("section", { class: "card", id: fam ? "family-relations" : "relations", "data-own-save": "", "data-export": fam ? "nama-family-relations" : "nama-relations" },
+    h("h2", null, title), h("p", { class: "sub" }, t(fam ? "fam_rel_hint2" : "rel_hint2")), le.el,
+    h("p", { class: "sub" }, t("rel_other_last", { name: `${other.en} · ${other.ar}` })));
+}
+
+/** Organization › Contract types: one name per row; each add, edit and delete is saved at once. */
+function contractTypesCard(settings) {
+  const le = listEditor({
+    items: (settings.contract_types || []).map((name) => ({ name })), addInline: true, addLabel: t("le_add"),
+    columns: [{ label: t("ct_type_name"), value: (x) => x.name }],
+    fields: [{ key: "name", label: t("ct_type_name"), req: true, attrs: { maxlength: 80 } }],
+    title: (x) => x.name,
+    check: (x, list, prev) => (list.some((y) => y !== prev && y.name === x.name) ? t("le_taken") : null),
+    canDelete: () => true, deleteQ: (x) => t("le_delete_q", { name: x.name }),
+    save: (next) => api.put("/api/settings", { contract_types: next.map((x) => x.name) }),
+  });
+  return h("section", { class: "card", id: "contract-types", "data-own-save": "", "data-export": "nama-contract-types" },
+    h("h2", null, t("contract_types")), h("p", { class: "sub" }, t("ct_types_hint2")), le.el);
+}
+
+/** Attendance › Work sites: a check-in within a site's radius counts as at work. The list with ✏️; a site's page has its
+ *  Google Maps link reader, "Use my location" and "Show on the map". Each add, edit and delete is saved at once. */
+function workSitesCard(settings) {
+  const mapUrl = (x) => `https://maps.google.com/?q=${x.lat},${x.lng}`;
+  const le = listEditor({
+    items: settings.att_sites || [], addInline: false, addLabel: t("site_add"), newTitle: t("site_add"),
+    columns: [
+      { label: t("site_name_ar"), value: (x) => x.name_ar, dir: "rtl" }, { label: t("site_name_en"), value: (x) => x.name_en, dir: "ltr" },
+      { label: t("le_coords"), value: (x) => (x.lat !== "" && x.lng !== "" ? h("bdi", { dir: "ltr" }, `${x.lat}, ${x.lng}`) : ""), cls: "num" },
+      { label: t("site_radius"), value: (x) => num(x.radius_m), cls: "num" },
+      { label: t("site_map"), value: (x) => h("a", { href: mapUrl(x), target: "_blank", rel: "noopener" }, "🗺 ", t("site_map")) }],
+    fields: [
+      { key: "name_ar", label: t("site_name_ar"), dir: "rtl" }, { key: "name_en", label: t("site_name_en"), dir: "ltr" },
+      { key: "lat", label: t("site_lat"), dir: "ltr", req: true, attrs: { inputmode: "decimal" } }, { key: "lng", label: t("site_lng"), dir: "ltr", req: true, attrs: { inputmode: "decimal" } },
+      { key: "radius_m", label: t("site_radius"), type: "number", req: true, attrs: { min: 30, max: 2000, step: 10 } }],
+    newItem: () => ({ radius_m: 150 }),
+    extra: (f) => {
+      // paste the place's Google Maps link (a short one too) or "lat, lng": the portal reads the coordinates
+      const link = h("input", { name: "map_link", dir: "ltr", placeholder: "https://maps.app.goo.gl/…" });
+      const readLink = async () => {
+        if (!link.value.trim()) return;
+        try { const c = await api.post("/api/settings/map-link", { link: link.value.trim() }); f.lat.value = c.lat; f.lng.value = c.lng; toast(t("site_link_ok")); }
+        catch (e) { toast(errText(e), "bad"); }
+      };
+      return [field(t("site_link"), h("div", { class: "row", style: { flexWrap: "nowrap", gap: "6px" } }, link, h("button", { class: "btn small", type: "button", onclick: readLink }, t("site_link_read"))), { hint: t("site_link_hint") }),
+        h("div", { class: "row", style: { gap: "8px", marginTop: "8px" } },
+          h("button", { class: "btn small", type: "button", onclick: () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(
+            (p) => { f.lat.value = p.coords.latitude.toFixed(6); f.lng.value = p.coords.longitude.toFixed(6); toast(`±${Math.round(p.coords.accuracy)} m`); },
+            (e) => (e.code === 1 ? geoHelp() : toast(t("ci_geo_failed"), "bad")), { enableHighAccuracy: true, timeout: 15000 }) : toast(t("ci_no_geo"), "bad") }, t("site_here")),
+          h("button", { class: "btn small", type: "button", onclick: () => f.lat.value && f.lng.value && window.open(mapUrl({ lat: f.lat.value, lng: f.lng.value }), "_blank", "noopener") }, "🗺 ", t("site_map")))];
+    },
+    title: (x) => nm(x) || x.name_ar || x.name_en,
+    check: (x) => (!x.name_ar && !x.name_en ? t("le_need_name") : null),
+    canDelete: () => true, deleteQ: (x) => t("le_delete_q", { name: nm(x) || x.name_ar || x.name_en }),
+    save: async (next) => {
+      await api.put("/api/settings", { att_sites: next.map(({ id, name_ar, name_en, lat, lng, radius_m }) => ({ id, name_ar, name_en, lat, lng, radius_m })) });
+      // the server gives a new site its id: take the list back from it
+      const r = await api.get("/api/settings").catch(() => null);
+      if (r) le.set(r.att_sites || []);
+    },
+  });
+  return h("section", { class: "card", id: "att-sites", "data-own-save": "", "data-export": "nama-work-sites" },
+    h("h2", null, t("att_sites")), h("p", { class: "sub" }, t("att_sites_hint")), le.el);
 }
 
 /** Lists › Family visa reminders: the days before a visa's use-by date, before a residence / visa expires (and weekly
@@ -252,7 +318,6 @@ function shiftsCard(settings, save) {
 
 /** Work sites for online check-in (a point and a radius) and the late grace. */
 function sitesCard(settings, save) {
-  const rows = h("div", { class: "sites" });
   const grace = h("input", { type: "number", min: 0, max: 60, step: 1, value: settings.late_grace_min ?? 15, style: { maxWidth: "120px" } });
   // forgotten check-in / check-out reminders: on / off, every how many minutes, how many; the leaving-site reminder
   const R = settings.att_reminders || { in: { on: true, every: 30, max: 4 }, out: { on: true, every: 30, max: 2 }, site: { on: true } };
@@ -268,34 +333,8 @@ function sitesCard(settings, save) {
   const adAfter = n(AD.extra_after_min ?? 30, 0, 240); adAfter.name = "att_day_after";
   const adSnooze = n(AD.snooze_min ?? 60, 10, 240); adSnooze.name = "att_day_snooze";
   const remOut = h("input", { type: "number", name: "remind_checkout_min", min: 1, max: 120, step: 1, value: settings.remind_checkout_min ?? 10, style: { maxWidth: "120px" } });
-  const row = (s = {}) => {
-    const inp = (k, attrs) => h("input", { name: k, value: s[k] ?? "", ...attrs });
-    const f = { name_ar: inp("name_ar", { dir: "rtl" }), name_en: inp("name_en", { dir: "ltr" }), lat: inp("lat", { inputmode: "decimal", dir: "ltr" }),
-      lng: inp("lng", { inputmode: "decimal", dir: "ltr" }), radius_m: inp("radius_m", { type: "number", min: 30, max: 2000, step: 10, value: s.radius_m ?? 150 }) };
-    // paste the place's Google Maps link (a short one too) or "lat, lng": the portal reads the coordinates
-    const link = h("input", { name: "map_link", dir: "ltr", placeholder: "https://maps.app.goo.gl/…" });
-    const readLink = async () => {
-      if (!link.value.trim()) return;
-      try { const c = await api.post("/api/settings/map-link", { link: link.value.trim() }); f.lat.value = c.lat; f.lng.value = c.lng; toast(t("site_link_ok")); }
-      catch (e) { toast(errText(e), "bad"); }
-    };
-    const box = h("div", { class: "site-row card" },
-      h("div", { class: "fields" }, field(t("site_name_ar"), f.name_ar), field(t("site_name_en"), f.name_en),
-        field(t("site_link"), h("div", { class: "row", style: { flexWrap: "nowrap", gap: "6px" } }, link, h("button", { class: "btn small", type: "button", onclick: readLink }, t("site_link_read"))), { full: true, hint: t("site_link_hint") }),
-        field(t("site_lat"), f.lat), field(t("site_lng"), f.lng), field(t("site_radius"), f.radius_m)),
-      h("div", { class: "row", style: { gap: "8px", marginTop: "8px" } },
-        h("button", { class: "btn small", type: "button", onclick: () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(
-          (p) => { f.lat.value = p.coords.latitude.toFixed(6); f.lng.value = p.coords.longitude.toFixed(6); toast(`±${Math.round(p.coords.accuracy)} m`); },
-          (e) => (e.code === 1 ? geoHelp() : toast(t("ci_geo_failed"), "bad")), { enableHighAccuracy: true, timeout: 15000 }) : toast(t("ci_no_geo"), "bad") }, t("site_here")),
-        h("button", { class: "btn small", type: "button", onclick: () => f.lat.value && f.lng.value && window.open(`https://maps.google.com/?q=${f.lat.value},${f.lng.value}`, "_blank", "noopener") }, "🗺 ", t("site_map")),
-        h("button", { class: "btn small danger", type: "button", onclick: () => box.remove() }, t("delete"))));
-    box.read = () => ({ id: s.id, name_ar: f.name_ar.value, name_en: f.name_en.value, lat: f.lat.value, lng: f.lng.value, radius_m: Number(f.radius_m.value) });
-    return box;
-  };
-  for (const s of settings.att_sites || []) rows.append(row(s));
-  return h("section", { class: "card" }, h("h2", null, t("att_sites")), h("p", { class: "sub" }, t("att_sites_hint")), rows,
-    h("div", { class: "row", style: { marginTop: "10px" } }, h("button", { class: "btn", type: "button", onclick: () => rows.append(row()) }, "+ ", t("site_add"))),
-    h("div", { class: "fields", style: { marginTop: "14px" } }, field(t("late_grace"), grace, { hint: t("att_policy_note", { n: grace.value }) }),
+  return h("section", { class: "card", id: "att-rules" }, h("h2", null, t("att_rules_title")),
+    h("div", { class: "fields" }, field(t("late_grace"), grace, { hint: t("att_policy_note", { n: grace.value }) }),
       field(t("remind_out"), remOut, { hint: t("remind_out_hint") })),
     h("h3", { style: { marginTop: "16px" } }, t("rem_title")),
     remBlock(t("rem_in"), t("rem_in_hint"), rin), remBlock(t("rem_out"), t("rem_out_hint"), rout),
@@ -304,7 +343,7 @@ function sitesCard(settings, save) {
     h("label", { class: "row", style: { gap: "8px", alignItems: "center", fontWeight: "600" } }, adLoc, t("adl_set_loc")), h("p", { class: "sub" }, t("adl_set_loc_hint")),
     h("div", { class: "fields" }, field(t("adl_set_after"), adAfter, { hint: t("adl_set_after_hint") }), field(t("adl_set_snooze"), adSnooze, { hint: t("adl_set_snooze_hint") })),
     h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
-      att_sites: [...rows.children].map((r) => r.read()), late_grace_min: Number(grace.value), remind_checkout_min: Number(remOut.value),
+      late_grace_min: Number(grace.value), remind_checkout_min: Number(remOut.value),
       att_day: { loc_on: adLoc.checked, extra_after_min: Number(adAfter.value), snooze_min: Number(adSnooze.value) },
       att_reminders: { in: { on: rin.on.checked, every: Number(rin.every.value), max: Number(rin.max.value) }, out: { on: rout.on.checked, every: Number(rout.every.value), max: Number(rout.max.value) }, site: { on: rsite.checked } } })) }, t("save"))));
 }

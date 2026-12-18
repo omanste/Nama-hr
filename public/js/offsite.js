@@ -3,6 +3,7 @@
 // never shown again; Google Drive and OneDrive sign in with «Connect».
 import { api } from "./api.js";
 import { t, has } from "./i18n.js";
+import { backArrow } from "./list-editor.js";
 import { h, field, select, toast, errText, confirm, dateTime, num, dmy, showFieldError } from "./ui.js";
 
 const TYPES = ["b2", "s3", "sftp", "gdrive", "onedrive"];
@@ -43,13 +44,34 @@ export function offsiteCards({ query } = {}) {
     if (d.type === "sftp") return `${c.username}@${c.host}${c.port && c.port !== 22 ? ":" + c.port : ""}${c.folder ? "  ·  " + c.folder : ""}`;
     return [c.account, c.folder].filter(Boolean).join("  ·  ");
   }
+  // the destinations: a read-only table with ✏️; a destination's page (Back at the top) has its form, Connect, Test and
+  // Delete; "+ Add destination" asks the type first
+  const backBtn = (fn) => h("button", { class: "btn small", type: "button", "data-act": "back", onclick: fn }, backArrow(), t("back"));
   function drawDests() {
-    const list = S.destinations.length ? h("div", { class: "os-list" }, S.destinations.map((d) => editing === d.id ? destForm(d.type, d) : destRow(d)))
-      : adding ? null : h("p", { class: "sub" }, t("os_no_dests"));
-    dBox.replaceChildren(...[
-      h("h2", null, "🌐 ", t("os_title")), h("p", { class: "sub" }, t("os_hint")),
-      h("h3", null, t("os_dests")), list,
-      adding ? destForm(adding, null) : h("div", { class: "row", style: { marginTop: "10px" } }, h("button", { class: "btn", type: "button", onclick: () => pickType() }, "＋ ", t("os_add_dest")))].filter(Boolean));
+    const d = editing ? S.destinations.find((x) => x.id === editing) : null;
+    if (d || adding) {
+      const back = () => { editing = null; adding = null; drawDests(); };
+      dBox.replaceChildren(...[h("div", { class: "dept-top" }, backBtn(back), h("h2", null, "🌐 ", d ? d.name : t("os_add_dest"))),
+        d ? destRow(d) : null, destForm(d ? d.type : adding, d),
+        d ? h("div", { class: "row dept-save le-save" }, h("button", { class: "btn danger", type: "button", "data-act": "delete", onclick: async () => {
+          if (!(await confirm(t("os_del_dest_q", { n: d.name }), { danger: true, okText: t("delete") }))) return;
+          try { S = await api.del(`/api/admin/offsite/dest/${d.id}`); toast(t("os_deleted")); editing = null; draw(); } catch (e) { toast(errText(e), "bad"); }
+        } }, t("delete"))) : null].filter(Boolean));
+      return;
+    }
+    const table = S.destinations.length ? h("div", { class: "table-wrap os-dests" }, h("table", null,
+      h("thead", null, h("tr", null, [t("os_f_name"), t("os_d_type"), t("os_d_where"), t("rc_c_status"), ""].map((x) => h("th", null, x)))),
+      h("tbody", null, S.destinations.map((x) => {
+        const drive = x.type === "gdrive" || x.type === "onedrive", missing = Object.values(x.secrets).some((v) => v.saved && !v.usable);
+        return h("tr", { "data-dest": x.id },
+          h("td", null, h("b", null, x.name)), h("td", null, ICON[x.type], " ", t(`os_t_${x.type}`)), h("td", null, ltr(summary(x) || "—")),
+          h("td", null, missing ? h("span", { class: "badge b-rejected" }, t("os_key_again")) : drive && !x.connected ? h("span", { class: "badge b-pending" }, t("os_not_connected"))
+            : h("span", { class: "badge b-approved" }, "✓ ", t(drive ? "os_connected" : "os_ready"))),
+          h("td", { class: "dept-act" }, h("button", { class: "btn small", type: "button", "data-act": "edit", title: t("edit"), "aria-label": `${t("edit")}: ${x.name}`, onclick: () => { editing = x.id; adding = null; drawDests(); } }, "✏️")));
+      })))) : h("p", { class: "sub" }, t("os_no_dests"));
+    dBox.replaceChildren(
+      h("div", { class: "dept-top" }, h("h2", null, "🌐 ", t("os_title")), h("button", { class: "btn primary", type: "button", "data-act": "le-new", onclick: () => pickType() }, "＋ ", t("os_add_dest"))),
+      h("p", { class: "sub" }, t("os_hint")), h("h3", null, t("os_dests")), table);
   }
   function pickType() {
     const box = h("div", { class: "ai-provs os-types", role: "group", "aria-label": t("os_pick_type") }, TYPES.map((k) =>
@@ -88,11 +110,7 @@ export function offsiteCards({ query } = {}) {
       h("div", { class: "row os-acts" },
         drive ? h("a", { class: `btn small${d.connected ? "" : " primary"}`, href: `/api/admin/offsite/dest/${d.id}/oauth/start` }, "🔑 ", t(d.connected ? "os_reconnect" : "os_connect")) : null,
         testBtn,
-        h("button", { class: "btn small", type: "button", onclick: () => { editing = d.id; adding = null; drawDests(); } }, "✏️ ", t("edit")),
-        h("button", { class: "btn small danger", type: "button", onclick: async () => {
-          if (!(await confirm(t("os_del_dest_q", { n: d.name }), { danger: true, okText: t("delete") }))) return;
-          try { S = await api.del(`/api/admin/offsite/dest/${d.id}`); toast(t("os_deleted")); draw(); } catch (e) { toast(errText(e), "bad"); }
-        } }, t("delete"))),
+        null),
       out);
   }
 
@@ -156,33 +174,41 @@ export function offsiteCards({ query } = {}) {
   /* ---------------- schedules ---------------- */
   const whenText = (s) => s.freq === "daily" ? t("os_when_daily", { t: s.time }) : s.freq === "weekly" ? t("os_when_weekly", { d: dayName(s.weekday), t: s.time }) : t("os_when_monthly", { d: s.monthday, t: s.time });
   let sEditing = null;
+  // the schedules: a read-only table (Run now, ✏️); a schedule's page (Back at the top) has its form and Delete
   function drawSchedules() {
     const noDest = !S.destinations.length;
-    sBox.replaceChildren(...[h("h2", null, "🗓️ ", t("os_schedules")), h("p", { class: "sub" }, t("os_sched_hint")),
-      S.schedules.length ? h("div", { class: "os-list" }, S.schedules.map((s) => sEditing === s.id ? schedForm(s) : schedRow(s))) : sEditing === "new" ? null : h("p", { class: "sub" }, t(noDest ? "os_need_dest" : "os_no_scheds")),
-      sEditing === "new" ? schedForm(null) : h("div", { class: "row", style: { marginTop: "10px" } }, h("button", { class: "btn", type: "button", disabled: noDest, onclick: () => { sEditing = "new"; drawSchedules(); } }, "＋ ", t("os_add_sched")))].filter(Boolean));
+    const cur = sEditing && sEditing !== "new" ? S.schedules.find((x) => x.id === sEditing) : null;
+    if (cur || sEditing === "new") {
+      const back = () => { sEditing = null; drawSchedules(); };
+      sBox.replaceChildren(...[h("div", { class: "dept-top" }, backBtn(back), h("h2", null, "🗓️ ", cur ? cur.name : t("os_add_sched"))),
+        schedForm(cur),
+        cur ? h("div", { class: "row dept-save le-save" }, h("button", { class: "btn danger", type: "button", "data-act": "delete", onclick: async () => {
+          if (!(await confirm(t("os_del_sched_q", { n: cur.name }), { danger: true, okText: t("delete") }))) return;
+          try { S = await api.del(`/api/admin/offsite/schedule/${cur.id}`); toast(t("os_deleted")); sEditing = null; drawSchedules(); } catch (e) { toast(errText(e), "bad"); }
+        } }, t("delete"))) : null].filter(Boolean));
+      return;
+    }
+    sBox.replaceChildren(
+      h("div", { class: "dept-top" }, h("h2", null, "🗓️ ", t("os_schedules")), h("button", { class: "btn primary", type: "button", "data-act": "le-new", disabled: noDest, onclick: () => { sEditing = "new"; drawSchedules(); } }, "＋ ", t("os_add_sched"))),
+      h("p", { class: "sub" }, t("os_sched_hint")),
+      S.schedules.length ? h("div", { class: "table-wrap os-scheds" }, h("table", null,
+        h("thead", null, h("tr", null, [t("os_f_name"), t("os_f_contents"), t("os_f_dest"), t("os_f_freq"), t("os_f_keep"), t("os_s_last"), ""].map((x) => h("th", null, x)))),
+        h("tbody", null, S.schedules.map(schedRow)))) : h("p", { class: "sub" }, t(noDest ? "os_need_dest" : "os_no_scheds")));
   }
   function schedRow(s) {
     const d = S.destinations.find((x) => x.id === s.dest_id);
     const running = s.last && s.last.status === "running";
-    const last = s.last ? h("span", { class: `badge ${s.last.status === "ok" ? "b-approved" : s.last.status === "failed" ? "b-rejected" : "b-pending"}` },
-      s.last.status === "ok" ? "✓ " : s.last.status === "failed" ? "✗ " : "⏳ ", t(`os_st_${s.last.status}`), " · ", dateTime(s.last.finished_at || s.last.started_at)) : null;
-    return h("div", { class: "os-item", "data-schedule": s.id },
-      h("div", { class: "os-item-head" }, h("span", { class: "os-ic", "aria-hidden": "true" }, s.enabled ? "🟢" : "⏸"),
-        h("div", { class: "os-item-tx" }, h("b", null, s.name),
-          h("div", { class: "sub" }, t(`os_c_${s.contents}`), " → ", d ? `${ICON[d.type]} ${d.name}` : "—"),
-          h("div", { class: "sub" }, whenText(s), " · ", t("os_keep_n", { n: s.keep }), s.enabled && s.next ? [" · ", t("os_next", { d: `${dmy(s.next.slice(0, 10))} ${s.next.slice(11)}` })] : s.enabled ? null : [" · ", t("os_paused")])),
-        last ? h("div", { class: "os-badges" }, last) : null),
-      s.last && s.last.status === "failed" && s.last.error ? h("div", { class: "sub os-err", dir: "auto" }, s.last.error) : null,
-      h("div", { class: "row os-acts" },
+    const last = s.last ? h("span", { class: `badge ${s.last.status === "ok" ? "b-approved" : s.last.status === "failed" ? "b-rejected" : "b-pending"}`, title: s.last.error || "" },
+      s.last.status === "ok" ? "✓ " : s.last.status === "failed" ? "✗ " : "⏳ ", t(`os_st_${s.last.status}`), " · ", dateTime(s.last.finished_at || s.last.started_at)) : "—";
+    return h("tr", { "data-schedule": s.id, class: s.enabled ? null : "muted" },
+      h("td", null, s.enabled ? "🟢 " : "⏸ ", h("b", null, s.name)), h("td", null, t(`os_c_${s.contents}`)), h("td", null, d ? `${ICON[d.type]} ${d.name}` : "—"),
+      h("td", null, whenText(s), s.enabled && s.next ? h("div", { class: "sub" }, t("os_next", { d: `${dmy(s.next.slice(0, 10))} ${s.next.slice(11)}` })) : s.enabled ? null : h("div", { class: "sub" }, t("os_paused"))),
+      h("td", { class: "num" }, num(s.keep)), h("td", null, last),
+      h("td", { class: "dept-act" }, h("div", { class: "row lt-actions" },
         h("button", { class: "btn small primary", type: "button", disabled: running, onclick: async () => {
           try { await api.post(`/api/admin/offsite/schedule/${s.id}/run`); toast(t("os_started")); await refreshRuns(); watch(); } catch (e) { toast(errText(e), "bad"); }
         } }, "▶ ", t("os_run_now")),
-        h("button", { class: "btn small", type: "button", onclick: () => { sEditing = s.id; drawSchedules(); } }, "✏️ ", t("edit")),
-        h("button", { class: "btn small danger", type: "button", onclick: async () => {
-          if (!(await confirm(t("os_del_sched_q", { n: s.name }), { danger: true, okText: t("delete") }))) return;
-          try { S = await api.del(`/api/admin/offsite/schedule/${s.id}`); toast(t("os_deleted")); drawSchedules(); } catch (e) { toast(errText(e), "bad"); }
-        } }, t("delete"))));
+        h("button", { class: "btn small", type: "button", "data-act": "edit", title: t("edit"), "aria-label": `${t("edit")}: ${s.name}`, onclick: () => { sEditing = s.id; drawSchedules(); } }, "✏️"))));
   }
   function schedForm(s) {
     const v = s || { name: t("os_default_name"), enabled: true, contents: "both", dest_id: S.destinations[0]?.id, freq: "daily", time: "02:00", weekday: 0, monthday: 1, keep: 14 };

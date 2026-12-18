@@ -6,6 +6,8 @@ import { api } from "./api.js";
 import { t, nm, tx } from "./i18n.js";
 import { h, select, field, toast, errText, empty, confirm } from "./ui.js";
 import { rfield, reqNote, checkRequired, fieldError, liveMarks } from "./rec-common.js";
+import { backArrow } from "./list-editor.js";
+import { guardLeave } from "./app.js";
 
 let cache = null;
 /** The list (cached for the page's pickers; dropped after a change). */
@@ -47,7 +49,7 @@ export function jobPicker(items, { dept = null, cur = {}, req = false, label = t
 }
 
 /** The list with its editor: HR and Admin. */
-export async function jobTitlesCard({ heading = true } = {}) {
+export async function jobTitlesCard({ heading = true, me = null } = {}) {
   const card = h("section", { class: "card jt-card", id: "job-titles", "data-export": "nama-job-titles", "data-export-title": t("jt_title") });
   const [d, deps, jd] = await Promise.all([jobTitles(true), api.get("/api/departments").catch(() => ({ items: [] })), api.get("/api/job-descriptions")]);
   const full = new Map(jd.items.map((j) => [j.id, j]));
@@ -59,28 +61,22 @@ export async function jobTitlesCard({ heading = true } = {}) {
     const s = norm(q.value), dd = depF.value ? Number(depF.value) : null;
     const list = d.items.filter((j) => (showArch.checked || j.active) && (!dd || j.department_id === dd) && (!s || norm(j.title_ar).includes(s) || norm(j.title_en).includes(s)));
     box.replaceChildren(list.length ? h("div", { class: "table-wrap" }, h("table", null,
-      h("thead", null, h("tr", null, ["jt_title_ar", "jt_title_en", "rc_department", "jt_used", "rc_c_status", ""].map((k) => h("th", null, k ? t(k) : "")))),
+      h("thead", null, h("tr", null, ["jt_title_ar", "jt_title_en", "rc_department", "jt_used", "rc_c_status", ...(d.can_edit ? [""] : [])].map((k) => h("th", null, k ? t(k) : "")))),
       h("tbody", null, list.map((j) => h("tr", { "data-jt": j.id },
         h("td", { "data-label": t("jt_title_ar") }, h("b", { dir: "rtl" }, j.title_ar || "—")),
         h("td", { "data-label": t("jt_title_en") }, h("span", { dir: "ltr" }, j.title_en || "—")),
         h("td", { "data-label": t("rc_department") }, nm({ name_ar: j.dept_ar, name_en: j.dept_en }) || h("span", { class: "badge b-pending" }, t("jt_no_dept"))),
         h("td", { "data-label": t("jt_used"), class: "num" }, j.used ? t("jt_used_n", { e: j.used.employees, v: j.used.vacancies }) : "—"),
         h("td", { "data-label": t("rc_c_status") }, h("span", { class: `badge ${j.active ? "b-approved" : "b-cancelled"}` }, t(j.active ? "rc_jd_active" : "jt_archived"))),
-        h("td", null, d.can_edit ? h("div", { class: "row" }, h("button", { class: "btn small", type: "button", "data-act": "edit", onclick: () => edit(j) }, "✏️ ", t("edit")),
-          h("button", { class: "btn small", type: "button", "data-act": j.active ? "archive" : "restore", onclick: () => setActive(j, !j.active) }, t(j.active ? "jt_archive" : "jt_restore")),
-          h("button", { class: "btn small danger", type: "button", "data-act": "delete", onclick: () => del(j) }, "🗑 ", t("delete"))) : null)))))) : empty(t("jt_none")));
+        d.can_edit ? h("td", { class: "dept-act" }, h("button", { class: "btn small", type: "button", "data-act": "edit", title: t("edit"), "aria-label": `${t("edit")}: ${nm(j, "title")}`, onclick: () => edit(j) }, "✏️")) : null))))) : empty(t("jt_none")));
   };
   for (const x of [q, depF, showArch]) x.addEventListener(x === q ? "input" : "change", draw);
   const reload = async () => { const n = await jobTitles(true); d.items = n.items; d.unmatched = n.unmatched; const f = await api.get("/api/job-descriptions"); full.clear(); for (const j of f.items) full.set(j.id, j); head(); draw(); };
-  const setActive = async (j, on) => {
-    if (!on && j.used && j.used.employees && (await confirm(t("jt_archive_q", { n: j.used.employees }), { okText: t("jt_archive") })) === null) return;
-    try { const cur = full.get(j.id); await api.put(`/api/job-descriptions/${j.id}`, { ...cur, active: on }); toast(t("saved")); await reload(); } catch (e) { toast(errText(e), "bad"); }
-  };
   const del = async (j) => {
     const u = j.used || {};
-    if (u.employees || u.vacancies || u.candidates) { toast(t("jt_in_use", { e: u.employees || 0, v: u.vacancies || 0 }), "bad"); return; }
-    if ((await confirm(t("jt_delete_q", { name: nm(j, "title") }), { okText: t("delete"), danger: true })) === null) return;
-    try { await api.del(`/api/job-titles/${j.id}`); toast(t("saved")); await reload(); } catch (e) { toast(errText(e), "bad"); }
+    if (u.employees || u.vacancies || u.candidates) { toast(t("jt_in_use", { e: u.employees || 0, v: u.vacancies || 0 }), "bad"); return false; }
+    if ((await confirm(t("jt_delete_q", { name: nm(j, "title") }), { okText: t("delete"), danger: true })) !== true) return false;
+    try { await api.del(`/api/job-titles/${j.id}`); toast(t("le_deleted")); await reload(); return true; } catch (e) { toast(errText(e), "bad"); return false; }
   };
   const top = h("div");
   const head = () => top.replaceChildren(...[
@@ -90,7 +86,9 @@ export async function jobTitlesCard({ heading = true } = {}) {
       d.can_edit ? h("a", { class: "btn", href: "#/job-titles/match", "data-act": "approved-file-link" }, "📥 ", t("jf_title")) : null,
       d.can_edit ? h("button", { class: "btn primary", type: "button", "data-act": "new-jt", onclick: () => edit(null) }, "➕ ", t("jt_new")) : null)].filter(Boolean));
   head(); draw();
-  card.append(top, box);
+  const listBox = h("div", null, top, box), editBox = h("div", { class: "le-edit", hidden: true });
+  card.append(listBox, editBox);
+  const isAdmin = me ? me.user.role === "admin" : d.can_edit;
 
   function edit(j0) {
     const j = j0 ? full.get(j0.id) : null;
@@ -124,23 +122,33 @@ export async function jobTitlesCard({ heading = true } = {}) {
         h("div", { class: "row" }, h("label", { class: "grow" }, h("b", null, t("rc_jdk_" + k))), mark, tr, ok),
         h("div", { class: "grid", style: { gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,260px),1fr))", gap: "8px" } }, ar, en));
     });
-    const form = liveMarks(h("form", { class: "form", novalidate: true, onsubmit: async (ev) => {
+    let changed = false;
+    const close = () => { guardLeave(null); editBox.hidden = true; listBox.hidden = false; editBox.replaceChildren(); };
+    const tryClose = async () => { if (changed && !(await confirm(t("unsaved_leave_q"), { okText: t("unsaved_leave_ok"), danger: true }))) return; close(); };
+    const form = liveMarks(h("form", { class: "form", novalidate: true, oninput: () => { changed = true; }, onchange: () => { changed = true; }, onsubmit: async (ev) => {
       ev.preventDefault(); err.textContent = "";
       const miss = checkRequired(form);
       if (miss) { err.textContent = miss; return; }
+      // archiving a title people still have: they keep it, but it isn't offered for new choices
+      if (j && j.active && !active.checked && j0.used && j0.used.employees && (await confirm(t("jt_archive_q", { n: j0.used.employees }), { okText: t("jt_archive") })) !== true) return;
       try {
         const b = { title_ar: tAr.value, title_en: tEn.value, department_id: dep.value || null, data, active: active.checked };
         if (j) await api.put(`/api/job-descriptions/${j.id}`, b); else await api.post("/api/job-descriptions", b);
-        dlg.close(); toast(t("saved")); await reload();
+        toast(t("saved")); close(); await reload();
       } catch (e) { err.textContent = fieldError(form, e); }
-    } }, h("h2", null, j ? nm(j, "title") : t("jt_new")), reqNote(),
+    } }, h("div", { class: "dept-top" }, h("button", { class: "btn small", type: "button", "data-act": "back", onclick: tryClose }, backArrow(), t("back")),
+      h("h3", null, j ? nm(j, "title") : t("jt_new"))), reqNote(),
       h("div", { class: "fields" }, rfield(t("rc_jd_title_ar"), tAr, { req: true }), rfield(t("rc_jd_title_en"), tEn, { req: true }), rfield(t("rc_department"), dep, { req: true, choice: true }),
         h("label", { class: "row", style: { gap: "8px" } }, active, t("rc_jd_active")),
         h("h3", { class: "full" }, t("jt_desc")), rows),
-      err, h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), h("button", { class: "btn primary", type: "submit" }, t("save")))));
-    const dlg = h("dialog", { class: "dialog wide" }, form);
-    dlg.addEventListener("close", () => dlg.remove());
-    document.body.append(dlg); dlg.showModal();
+      err, h("div", { class: "row dept-save le-save" },
+        j && isAdmin ? h("button", { class: "btn danger", type: "button", "data-act": "delete", onclick: async () => { if (await del(j0)) close(); } }, t("delete")) : null,
+        h("span", { class: "grow" }),
+        h("button", { class: "btn", type: "button", onclick: tryClose }, t("cancel")), h("button", { class: "btn primary", type: "submit", "data-act": "save" }, t("save")))));
+    editBox.replaceChildren(form);
+    listBox.hidden = true; editBox.hidden = false;
+    guardLeave(() => editBox.isConnected && !editBox.hidden && changed);
+    tAr.focus();
   }
   return card;
 }

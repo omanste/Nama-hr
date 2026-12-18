@@ -61,8 +61,14 @@ try {
   const used = (await admin.post("/api/employees", { emp_no: "NAMA-935", name_ar: "موظف خامس تجريبي", job_id: tech.id })).data.employee;
   assert.ok(used.id);
   await hp.reload(); await hp.waitForSelector(".jt-card [data-jt]");
-  await hp.click(`.jt-card [data-jt="${tech.id}"] [data-act=delete]`);
-  await hp.waitForSelector(".toast");
+  // rows are read-only: ✏️ opens the title's page (Back at the top); Delete is on that page for the system admin only
+  assert.equal(await hp.locator(`.jt-card [data-jt="${tech.id}"] [data-act=delete]`).count(), 0, "no Delete in the row");
+  await hp.click(`.jt-card [data-jt="${tech.id}"] [data-act=edit]`);
+  await hp.waitForSelector(".jt-card .le-edit [data-act=back]");
+  assert.equal(await hp.locator(".jt-card .le-edit [data-act=delete]").count(), 0, "HR: no Delete on the page");
+  await noSideScroll(hp, "job title page (phone)");
+  await hp.click(".jt-card .le-edit [data-act=back]");
+  await hp.waitForSelector(".jt-card [data-jt] [data-act=edit]");
 
   // 2. Match job titles: one line from the list, one new title; nothing changes before "Apply all"
   await hp.goto(`${t.base}/#/job-titles/match`);
@@ -150,10 +156,18 @@ try {
   await ap.waitForSelector(".jt-card [data-jt]");
   await noSideScroll(ap, "settings org (phone)");
   await ap.click(".jt-card [data-act=new-jt]");
-  await ap.waitForSelector("dialog[open] [data-field=title_en]");
-  await ap.click("dialog[open] button[type=submit]");
-  await ap.waitForSelector("dialog[open] .invalid");
+  await ap.waitForSelector(".jt-card .le-edit [data-field=title_en]");
+  await ap.click(".jt-card .le-edit [data-act=save]");
+  await ap.waitForSelector(".jt-card .le-edit .invalid");
+  await noSideScroll(ap, "new job title page (phone)");
   await shot(ap, "ar-phone-dark-5-new-title");
+  // Admin: Delete is on a title's page; a title in use is refused with the reason
+  await ap.click(".jt-card .le-edit [data-act=back]");
+  await ap.waitForSelector(`.jt-card [data-jt="${tech.id}"] [data-act=edit]`);
+  await ap.click(`.jt-card [data-jt="${tech.id}"] [data-act=edit]`);
+  await ap.click(".jt-card .le-edit [data-act=delete]");
+  await ap.waitForSelector(".toast");
+  assert.ok(t.db.prepare("SELECT id FROM job_descriptions WHERE id=?").get(tech.id), "a title in use stays");
   assert.deepEqual(pageErrors, []);
   console.log("e2e job titles: OK");
 } finally {

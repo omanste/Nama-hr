@@ -9,5 +9,5 @@ export async function render(el, p, { me }) {
   if (!["hr", "admin"].includes(me.user.role)) throw { status: 403 };
   if (p.dept) { el.append(pageHead(t("departments")), await departmentEdit({ id: p.dept, me, backHref: "#/departments" })); return; }
   // the job titles list sits next to the departments (each title belongs to one)
-  el.append(pageHead(t("departments")), await departmentsList({ editHref: (id) => `#/departments/${id}` }), await jobTitlesCard());
+  el.append(pageHead(t("departments")), await departmentsList({ editHref: (id) => `#/departments/${id}` }), await jobTitlesCard({ me }));
 }
