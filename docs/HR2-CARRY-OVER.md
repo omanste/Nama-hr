@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-18 · COMMIT (Excel / PDF on the set-up tables)
+- EN: Every set-up table now has Excel and PDF at the top of its card: departments, job titles, user accounts (page head), staff voice, official holidays, trip settings, message channels, the accrual-switch and permission-recalc previews, contract template versions, off-site backup runs, the restore check, the import map and check. The export reads the table on screen; a field's value (typed name, option chosen, ✓/✗) is exported, button columns are left out. Fixed a stray "null" on the Job titles card.
+- AR: صار لكل جدول إعداد زرا Excel وPDF أعلى بطاقته (الأقسام، المسميات، حسابات المستخدمين، صوت الموظف، العطل، المهمات، قنوات الرسائل، معاينات إعادة الاحتساب، نسخ قالب العقد، سجل النسخ الخارجية، فحص الاسترجاع، فحص الاستيراد). التصدير يقرأ الجدول المعروض بقيمه المختارة ويترك أعمدة الأزرار. وأُصلحت كلمة "null" في بطاقة المسميات.
+- Rule: every table in the portal can be exported to Excel and PDF with the screen's columns.
+- HR 2.0 phase: 1 (platform: one table and export component).
+- Migrate: none.
+
 ## 2026-12-18 · 7c9aa85 (one table rule on staff, attendance report, approvals, hospitality; export audit)
 - EN: The one table rule now also covers Staff, Attendance reports, Approvals and Hospitality orders (HR/Admin board and «My orders»): on a computer one line per record at full width, long text cut with the full text on hover, buttons on one line, cards only on a phone. Every list's Excel/PDF now has the screen's columns in its order and follows the tab and filters; recruitment interviews/contracts, overtime and task allowances got Excel/PDF at the top (a shared export that reads the table on screen); the attendance report's export is now the screen's two tables (the English server CSV is no longer linked). Recruitment/onboarding tabs styled as pills.
 - AR: صارت قاعدة الجداول الموحدة تشمل الموظفين وتقارير الحضور والموافقات وطلبات الضيافة (لوحة الموارد البشرية و«طلباتي»): على الكمبيوتر سطر لكل سجل بعرض الشاشة، والنص الطويل يُختصر ويظهر كاملاً عند الوقوف عليه، والأزرار في سطر، والبطاقات على الهاتف فقط. وصار Excel/PDF لكل قائمة بأعمدة الشاشة وترتيبها ويتبع التبويب والفلاتر؛ وأضيف Excel/PDF في الأعلى للمقابلات والعقود والعمل الإضافي وعلاوات المهام؛ وتصدير تقرير الحضور صار جدولي الشاشة. وتبويبات التوظيف صارت أزراراً منفصلة.

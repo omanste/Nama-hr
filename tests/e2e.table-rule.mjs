@@ -150,6 +150,33 @@ try {
     await s.context().close();
   }
 
+  // set-up tables: Excel / PDF at the top of the card (departments, job titles, Settings), the users list in the page
+  // head; the Excel has the table's columns and a field's value (the role chosen, a name typed in)
+  const ad = await open("en", { width: 1280, height: 900 }, "admin", "NewAdmin#2026");
+  await ad.goto(`${t.base}/#/departments`);
+  await ad.waitForSelector("#departments .card-exp [data-act=xlsx]");
+  await ad.waitForSelector("#job-titles .card-exp [data-act=pdf]");
+  await shot(ad, "en-1280-8-departments");
+  const dx = await xlsxHead(ad, "#departments .card-exp [data-act=xlsx]");
+  const dHead = await ad.$$eval("#departments thead th", (ths) => ths.map((x) => x.textContent.trim()).filter(Boolean));
+  assert.deepEqual(dx[0][0], dHead, "departments: Excel = the table's columns");
+  assert.ok(dx[0].some((r) => r.includes("Operations and Support Services")), "departments: the typed names are in the Excel");
+  await ad.goto(`${t.base}/#/users`);
+  await ad.waitForSelector(".page-head [data-act=xlsx]");
+  const ux = await xlsxHead(ad, ".page-head [data-act=xlsx]");
+  assert.deepEqual(ux[0][0], ["Username", "Employee", "Role", "Status", "Last login"].map((x) => ux[0][0].find((y) => y.toLowerCase() === x.toLowerCase()) || x));
+  assert.equal(ux[0][0].length, 5, "users: the buttons column is left out");
+  assert.ok(ux[0].some((r) => r[0] === "nama-881" && r[2] === "HR Manager"), "users: the role chosen");
+  for (const [tab, sel] of [["lists", "[data-export=nama-holidays]"], ["trips", "#trips"], ["whatsapp", "#channels"]]) {
+    await ad.goto(`${t.base}/#/settings/${tab}`);
+    await ad.waitForSelector(`${sel} .card-exp [data-act=xlsx]`);
+    await shot(ad, `en-1280-9-settings-${tab}`);
+  }
+  await ad.goto(`${t.base}/#/reports`);
+  await ad.waitForSelector("[data-export=nama-staff-voice] .card-exp [data-act=pdf]");
+  await shot(ad, "en-1280-9-users-voice");
+  await ad.context().close();
+
   // phones: cards
   const ph = await open("ar", { width: 390, height: 844 }, "nama-881", H.a);
   await ph.goto(`${t.base}/#/staff`);

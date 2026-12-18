@@ -90,7 +90,7 @@ export async function render(el, _p, { me }) {
       h("div", { class: "hb-grid" },
         h("div", null, fullBtn, h("p", { class: "sub" }, t("hb_full_hint")), h("label", { class: "row", style: { gap: "8px" } }, photos, t("hb_photos"))),
         h("div", null, setBtn, h("p", { class: "sub" }, t("hb_settings_hint"))))),
-    h("section", { class: "card" }, h("h2", null, t("hb_restore")), h("p", { class: "sub" }, t("hb_restore_hint")),
+    h("section", { class: "card", "data-export": "nama-restore-check" }, h("h2", null, t("hb_restore")), h("p", { class: "sub" }, t("hb_restore_hint")),
       h("div", { class: "row", style: { gap: "10px" } }, field(t("hb_file"), file), previewBtn), out),
     h("section", { class: "card" }, h("h2", null, t("hb_history")), hist));
   loadHistory();

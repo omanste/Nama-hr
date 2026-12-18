@@ -68,7 +68,7 @@ function templateCard(T, isAdmin) {
     h("td", null, h("span", { class: `badge ${ST[v.status] || ""}` }, t(`rset_tpl_st_${v.status}`))),
     h("td", null, dmy(v.uploaded_at)),
     h("td", { class: "rset-actions" }, dl(v.version), isAdmin && !v.current && v.status !== "retired" ? h("button", { class: "btn small primary", type: "button", onclick: () => approve(v.version) }, "✓ ", t("rset_tpl_approve")) : null)));
-  return h("section", { class: "card", "data-own-save": "", id: "rec-template" },
+  return h("section", { class: "card", "data-own-save": "", id: "rec-template", "data-export": "nama-contract-template" },
     h("h2", null, "📄 ", t("rset_tpl")),
     h("p", { class: "sub" }, t("rset_tpl_hint")),
     h("div", { class: "note" }, "🔒 ", t("rset_tpl_private")),

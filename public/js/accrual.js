@@ -31,7 +31,7 @@ const GROUPS = { this_year: "acc_g_this_year", before: "acc_g_before", no_join: 
 /** The switch-over card: preview per person, HR confirms (or adjusts) the older staff's balances, Admin applies. */
 export function switchCard({ me, settings }) {
   const s = settings.leave_accrual || {};
-  const card = h("section", { class: "card acc-switch", id: "accrual-switch" }, h("h2", null, t("acc_switch_title")));
+  const card = h("section", { class: "card acc-switch", id: "accrual-switch", "data-export": "nama-leave-switch" }, h("h2", null, t("acc_switch_title")));
   if (s.mode === "daily") { card.append(h("p", { class: "sub" }, t("acc_mode_daily", { d: dmy(s.switch_date) }))); return card; }
   const isAdmin = me.user.role === "admin";
   const date = h("input", { type: "date", name: "switch_date", value: tomorrow(), min: tomorrow() });

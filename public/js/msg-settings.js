@@ -68,7 +68,7 @@ export function emailCard() {
 
 /** WhatsApp, E-mail or Both for each message type, with its WhatsApp templates and their check. */
 export function channelsCard() {
-  const box = h("section", { class: "card", id: "channels", "data-own-save": "" }, h("p", { class: "sub" }, t("loading")));
+  const box = h("section", { class: "card", id: "channels", "data-own-save": "", "data-export": "nama-message-channels" }, h("p", { class: "sub" }, t("loading")));
   let S = null, check = null;
   const load = async () => { S = await api.get("/api/settings/messages"); draw(); };
   const STATUS = { approved: "b-approved", waiting: "b-pending", missing: "b-rejected", wrong_language: "b-rejected", not_set: "", not_checked: "" };

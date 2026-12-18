@@ -1,5 +1,6 @@
 import { api } from "../api.js";
 import { t, nm, getLang } from "../i18n.js";
+import { exportButtons } from "../table-export.js";
 import { h, field, select, toast, errText, pageHead, dateTime, confirm } from "../ui.js";
 import { render as rerender, state } from "../app.js";
 import { showTempPassword } from "./profile.js";
@@ -19,8 +20,8 @@ export async function render(el, _p, { can }) {
   const emp = select("employee_id", [["", "—"], ...emps.items.filter((e) => !linked.has(e.id)).map((e) => [e.id, `${nm(e)} (${e.emp_no})`])], "");
   emp.addEventListener("change", () => { const e = emps.items.find((x) => String(x.id) === emp.value); if (e && !uname.value) uname.value = e.emp_no.toLowerCase(); });
 
-  el.append(pageHead(t("users_title"), h("button", { class: "btn", type: "button", onclick: () => hrCheck() }, "🔎 ", t("uhc_btn"))),
-    h("div", { class: "table-wrap" }, h("table", null,
+  const xp = h("div", { class: "row" });
+  const list = h("table", null,
       h("thead", null, h("tr", null, [t("username"), t("employee"), t("role"), t("status"), t("last_login"), ""].map((x) => h("th", null, x)))),
       h("tbody", null, users.items.map((u) => {
         const self = u.id === state.me.user.id;
@@ -35,7 +36,10 @@ export async function render(el, _p, { can }) {
               try { const r = await api.post(`/api/users/${u.id}/reset`); await showTempPassword(u.username, r.tempPassword); } catch (e) { toast(errText(e), "bad"); }
             } }, t("reset_password")),
             self ? null : h("button", { class: `btn small ${u.active ? "danger" : ""}`, type: "button", onclick: () => act(() => api.put(`/api/users/${u.id}`, { active: !u.active })) }, u.active ? t("deactivate") : t("activate")))));
-      })))),
+      })));
+  exportButtons(xp, { title: t("users_title"), file: "nama-users", me: state.me, parts: () => [{ title: t("users_title"), table: list }] });
+  el.append(pageHead(t("users_title"), h("button", { class: "btn", type: "button", onclick: () => hrCheck() }, "🔎 ", t("uhc_btn")), xp),
+    h("div", { class: "table-wrap" }, list),
     h("section", { class: "card" }, h("h2", null, t("add_user")),
       h("form", { class: "fields", onsubmit: async (e) => {
         e.preventDefault();

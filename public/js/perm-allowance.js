@@ -37,7 +37,7 @@ export function allowanceCard(settings, after) {
 export function recalcCard() {
   const month = h("input", { type: "month", name: "pa_month", value: todayIso().slice(0, 7), max: todayIso().slice(0, 7) });
   const body = h("div");
-  const card = h("section", { class: "card", id: "perm-recalc" }, h("h2", null, t("pa_recalc")), h("p", { class: "sub" }, t("pa_recalc_hint")),
+  const card = h("section", { class: "card", id: "perm-recalc", "data-export": "nama-permission-recalc" }, h("h2", null, t("pa_recalc")), h("p", { class: "sub" }, t("pa_recalc_hint")),
     h("div", { class: "fields" }, field(t("month"), month)), body);
   async function load() {
     let pv;

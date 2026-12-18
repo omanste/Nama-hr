@@ -18,7 +18,7 @@ export function offsiteCards({ query } = {}) {
   let S = null, runs = [], editing = null, adding = null, poll = null;
   const dBox = h("section", { class: "card os-card", id: "offsite", "data-own-save": "" }, h("p", { class: "sub" }, t("loading")));
   const sBox = h("section", { class: "card os-card", id: "offsite-schedules", "data-own-save": "" });
-  const rBox = h("section", { class: "card os-card", id: "offsite-runs", "data-own-save": "" });
+  const rBox = h("section", { class: "card os-card", id: "offsite-runs", "data-own-save": "", "data-export": "nama-backup-runs" });
 
   const load = async () => {
     try {

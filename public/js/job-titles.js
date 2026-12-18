@@ -48,7 +48,7 @@ export function jobPicker(items, { dept = null, cur = {}, req = false, label = t
 
 /** The list with its editor: HR and Admin. */
 export async function jobTitlesCard({ heading = true } = {}) {
-  const card = h("section", { class: "card jt-card", id: "job-titles" });
+  const card = h("section", { class: "card jt-card", id: "job-titles", "data-export": "nama-job-titles", "data-export-title": t("jt_title") });
   const [d, deps, jd] = await Promise.all([jobTitles(true), api.get("/api/departments").catch(() => ({ items: [] })), api.get("/api/job-descriptions")]);
   const full = new Map(jd.items.map((j) => [j.id, j]));
   const q = h("input", { type: "search", placeholder: t("jt_search"), "aria-label": t("jt_search"), autocomplete: "off" });
@@ -83,12 +83,12 @@ export async function jobTitlesCard({ heading = true } = {}) {
     try { await api.del(`/api/job-titles/${j.id}`); toast(t("saved")); await reload(); } catch (e) { toast(errText(e), "bad"); }
   };
   const top = h("div");
-  const head = () => top.replaceChildren(
+  const head = () => top.replaceChildren(...[
     heading ? h("h2", null, t("jt_title")) : null, h("p", { class: "sub" }, t("jt_hint")),
     d.unmatched ? h("div", { class: "note", "data-unmatched": d.unmatched }, "⚠️ ", t("jt_unmatched_n", { n: d.unmatched }), " ", h("a", { href: "#/job-titles/match" }, t("jt_match_open"))) : null,
     h("div", { class: "row jt-tools" }, q, depF, h("label", { class: "row", style: { gap: "6px" } }, showArch, t("jt_show_archived")),
       d.can_edit ? h("a", { class: "btn", href: "#/job-titles/match", "data-act": "approved-file-link" }, "📥 ", t("jf_title")) : null,
-      d.can_edit ? h("button", { class: "btn primary", type: "button", "data-act": "new-jt", onclick: () => edit(null) }, "➕ ", t("jt_new")) : null));
+      d.can_edit ? h("button", { class: "btn primary", type: "button", "data-act": "new-jt", onclick: () => edit(null) }, "➕ ", t("jt_new")) : null)].filter(Boolean));
   head(); draw();
   card.append(top, box);
 

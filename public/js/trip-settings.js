@@ -14,7 +14,7 @@ const keyText = (k) => { const m = k.match(/^deciders\.(\w+)\.(\w+)$/); return m
 
 /** The card (loads itself). */
 export function tripSettingsCard() {
-  const card = h("section", { class: "card ts-card", id: "trips", "data-own-save": "1" }, h("h2", null, t("ts_title")), h("p", { class: "sub" }, t("ts_hint")), h("p", { class: "sub" }, t("loading")));
+  const card = h("section", { class: "card ts-card", id: "trips", "data-own-save": "1", "data-export": "nama-trip-settings" }, h("h2", null, t("ts_title")), h("p", { class: "sub" }, t("ts_hint")), h("p", { class: "sub" }, t("loading")));
   api.get("/api/settings/trips").then((d) => draw(card, d)).catch((e) => card.replaceChildren(...[h("h2", null, t("ts_title")), h("div", { class: "note bad" }, errText(e))].filter((x) => x != null)));
   return card;
 }

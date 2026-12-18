@@ -9,6 +9,7 @@ import { h, clear, errText, empty, confirm } from "./ui.js";
 import { refreshPush, maybeAskForPush } from "./push.js";
 import { enterEntry, leaveEntry, restoreEntry, watchOpens, scrollPageTo } from "./nav.js";
 import { lineTables } from "./table-line.js";
+import { cardExports } from "./table-export.js";
 
 const ROUTES = [
   ["/login", "login", { bare: true }],
@@ -317,7 +318,7 @@ function labelTables(root) {
 let ltQueued = false, pageName = "";
 new MutationObserver(() => {
   labelTables(document.getElementById("app"));
-  if (!ltQueued) { ltQueued = true; requestAnimationFrame(() => { ltQueued = false; lineTables(document.getElementById("app"), pageName); }); }
+  if (!ltQueued) { ltQueued = true; requestAnimationFrame(() => { ltQueued = false; lineTables(document.getElementById("app"), pageName); cardExports(document.getElementById("app"), state.me); }); }
 }).observe(document.getElementById("app"), { childList: true, subtree: true });
 // phone ⇄ tablet/desktop (rotation, split screen): pages that pick a layout in code redraw
 matchMedia("(min-width: 900px)").addEventListener("change", () => render());

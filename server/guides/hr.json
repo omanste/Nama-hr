@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.71",
+ "version": "1.72",
  "updated": "2026-12-18",
- "hash": "0d78df92c9cc9d86",
+ "hash": "6aac01aa6a8c3504",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "Excel وPDF في كل جداول الإعداد",
+   "en": "Excel and PDF on every set-up table"
+  },
   {
    "ar": "الموظفون وتقارير الحضور ولوحة الضيافة: سطر لكل سجل، وExcel وPDF في الأعلى",
    "en": "Staff, attendance report and hospitality board: one line per row, Excel/PDF at the top"
@@ -31,10 +35,6 @@
   {
    "ar": "قائمة الموظفين: أين كل شخص وتحديث كل دقيقة؛ مسار اليوم",
    "en": "Staff list: where each person is, refreshed every minute; day timeline"
-  },
-  {
-   "ar": "خيارات التعويض متوقفة مؤقتاً",
-   "en": "Compensation choices on hold for now"
   }
  ],
  "intro": [
@@ -1795,6 +1795,13 @@
        "text": {
         "ar": "يعرض كل حساب اسم ورقم ملف الموظف المرتبط به. تعرض المطابقة الحسابات المرتبطة بملف غادر أو بسجل ثانٍ للشخص نفسه، والحسابات بلا ملف أو بلا تطابق واضح، والحسابات التي يختلف اسم دخولها عن الرقم الوظيفي. «تطبيق» يأخذ نسخة احتياطية ثم يربط الحسابات الأولى بملفاتها الحالية فقط، ويُسجَّل كل تغيير.",
         "en": "Each account shows the name and number of the profile it is linked to. The check lists accounts on a profile that has left or on a second record of the same person, accounts with no profile or no clear match, and logins that differ from the staff number. “Apply” takes a backup, then only links the first group to their current profiles; every change is logged."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "لكل جدول إعداد (الأقسام، المسميات الوظيفية، الحسابات، العطل، المهمات، قنوات الرسائل، النسخ الاحتياطي، الاستيراد) زرا «تصدير Excel» و«تصدير PDF» أعلى بطاقته أو أعلى الصفحة؛ يخرج الجدول كما هو معروض مع القيم المختارة فيه.",
+        "en": "Every set-up table (departments, job titles, accounts, holidays, trips, message channels, backup, import) has Export Excel and Export PDF at the top of its card or page; the table comes out as shown, with the values set in it."
        }
       }
      ]

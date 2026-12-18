@@ -157,7 +157,7 @@ export async function render(el, _p, { can }) {
       } });
       return h("tr", null, h("td", null, label || h("span", { class: "muted" }, `${t("column")} ${c + 1}`)), h("td", { class: "muted" }, sample(c).slice(0, 40)), h("td", null, sel));
     });
-    body.append(h("section", { class: "card" }, h("h2", null, t("step_map")),
+    body.append(h("section", { class: "card", "data-export": "nama-import-map" }, h("h2", null, t("step_map")),
       h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, h("th", null, t("column")), h("th", null, t("sample")), h("th", null, t("maps_to")))), h("tbody", null, rows)))),
       err,
       h("div", { class: "form-actions" }, h("button", { class: "btn", type: "button", onclick: () => go(1) }, t("back")),
@@ -194,7 +194,7 @@ export async function render(el, _p, { can }) {
         h("div", { class: "card tile warn" }, h("div", { class: "n" }, num(P.summary.warnings)), h("div", { class: "l" }, t("rows_warn")))),
       h("p", { class: "sub" }, t("data_rows_found", { n: num(P.summary.total) }), S.mode === "add" ? [" · ", t("balance_as_of"), " ", dmy(S.asOf)] : [" · ", t("import_mode_update_hint")]),
       h("label", { class: "row" }, h("input", { type: "checkbox", checked: S.onlyErrors, onchange: (e) => { S.onlyErrors = e.target.checked; draw(); } }), t("only_errors")),
-      h("div", { class: "table-wrap keep-table" }, h("table", null, h("thead", null, h("tr", null, h("th", null, "#"), cols.map((f) => h("th", null, t("f_" + f))), h("th", null, t("details")))), table)),
+      h("div", { "data-export": "nama-import-check", "data-export-title": t("step_preview") }, h("div", { class: "table-wrap keep-table" }, h("table", null, h("thead", null, h("tr", null, h("th", null, "#"), cols.map((f) => h("th", null, t("f_" + f))), h("th", null, t("details")))), table))),
       S.mode === "add" ? logins : null,
       h("div", { class: "form-actions" }, h("button", { class: "btn", type: "button", onclick: () => go(2) }, t("back")),
         h("button", { class: "btn primary", type: "button", disabled: !P.summary.ok, onclick: async (e) => {

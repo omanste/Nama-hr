@@ -151,7 +151,7 @@ export async function departmentsCard({ onSaved, me } = {}) {
   }
 
   for (const d of depts.items) { const r = rowEl(d, false); rows.push(r); body.append(r.el); }
-  const card = h("section", { class: "card", id: "departments", "data-own-save": "" }, h("h2", null, t("departments")),
+  const card = h("section", { class: "card", id: "departments", "data-own-save": "", "data-export": "nama-departments" }, h("h2", null, t("departments")),
     h("p", { class: "sub" }, t("dept_hint")),
     h("div", { class: "table-wrap" }, h("table", { class: "dept-table" },
       h("thead", null, h("tr", null, [t("dept_name_ar"), t("dept_name_en"), t("dept_manager"), t("dept_head"), t("dept_head_team_short"), t("nav_staff"), t("active"), ""].map((x) => h("th", null, x)))),

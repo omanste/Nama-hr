@@ -22,6 +22,12 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-18
+- [General · Improvement] Excel and PDF on the set-up tables too | Excel وPDF في جداول الإعداد أيضاً
+  Departments, job titles, user accounts, staff voice, official holidays, business-trip settings, message channels, the leave and permission recalculation previews, the contract template versions, off-site backup runs, the restore check and the import check now have Excel and PDF at the top of their card, with the table's columns and the values set in it | الأقسام والمسميات الوظيفية وحسابات المستخدمين وصوت الموظف والعطل الرسمية وإعدادات المهمات الرسمية وقنوات الرسائل ومعاينات إعادة احتساب الإجازات والاستئذانات ونسخ قالب العقد وسجل النسخ الخارجية وفحص الاسترجاع وفحص الاستيراد صار لها Excel وPDF أعلى البطاقة بأعمدة الجدول والقيم المختارة فيه
+  key: setup-exports
+- [General · Fix] Job titles: a stray word no longer shows above the search | المسميات الوظيفية: لم تعد كلمة زائدة تظهر فوق البحث
+  An empty line showed the word "null" on the Job titles card | كان سطر فارغ يُظهر كلمة "null" في بطاقة المسميات الوظيفية
+  key: jt-null-fix
 - [General · Improvement] Every list's Excel and PDF match the screen | ملفات Excel وPDF لكل قائمة تطابق الشاشة
   Each list's Excel and PDF now have the screen's columns in the screen's order and follow the tab and filters shown (requests log, family visas, candidates, permissions report, hospitality reports, staff); recruitment interviews and contracts, overtime and task allowances now have Excel and PDF at the top | صار لكل قائمة ملف Excel وPDF بأعمدة الشاشة وترتيبها، ويتبعان التبويب والفلاتر المعروضة (سجل الطلبات، تأشيرات العائلات، المرشحون، تقرير الاستئذانات، تقارير الضيافة، الموظفون)؛ وصار للمقابلات والعقود في التوظيف وللعمل الإضافي وعلاوات المهام زرا Excel وPDF في أعلى الصفحة
   key: export-audit

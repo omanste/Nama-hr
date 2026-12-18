@@ -83,7 +83,7 @@ export async function render(el, _p, { me, can, query }) {
   // HR and Admin: the monthly permission allowance and the recalculation of a month (preview, then apply)
   if (["hr", "admin"].includes(me.user.role)) { const st = await api.get("/api/settings"); el.append(allowanceCard(st), recalcCard()); }
   const voiceOut = h("div");
-  if (["hr", "ceo", "chairman", "admin"].includes(me.user.role)) el.append(h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("report_voice")), voiceOut));
+  if (["hr", "ceo", "chairman", "admin"].includes(me.user.role)) el.append(h("section", { class: "card", style: { marginTop: "16px" }, "data-export": "nama-staff-voice" }, h("h2", null, t("report_voice")), voiceOut));
   async function loadVoice() {
     if (!el.contains(voiceOut)) return;
     const r = await api.get(`/api/reports/voice?from=${from.value}&to=${to.value}`);

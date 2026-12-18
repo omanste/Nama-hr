@@ -76,7 +76,7 @@ export async function render(el, p, { can, me, query }) {
         ramadan_start: rStart.value || null, ramadan_end: rEnd.value || null, ramadan_hours: Number(rHours.value) })) }, t("save")))),
       shiftsCard(settings, save), allowanceCard(settings), recalcCard(), verifyCard(settings, save), sitesCard(settings, save)],
     lists: () => [
-    h("section", { class: "card" }, h("h2", null, t("official_holidays")),
+    h("section", { class: "card", "data-export": "nama-holidays" }, h("h2", null, t("official_holidays")),
       hol.el,
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("span", { class: "sub" }, t("holidays_save_hint")), h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
         official_holidays: hol.value(),
