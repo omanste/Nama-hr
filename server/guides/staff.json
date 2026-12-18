@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.45",
- "updated": "2026-12-17",
- "hash": "a469806154201bf3",
+ "version": "1.46",
+ "updated": "2026-12-18",
+ "hash": "021e5edea8c64897",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "إجازة العمرة: بدون حد لعدد المرات",
+   "en": "Umrah leave: no limit on how many times"
+  },
   {
    "ar": "طلب الإجازة من «إجازاتي»",
    "en": "Leave request from My leave"
@@ -31,10 +35,6 @@
   {
    "ar": "الدخول كما كان",
    "en": "Sign-in as before"
-  },
-  {
-   "ar": "تحديث الموقع خلال اليوم؛ «ما زلت في العمل» يوقف التذكيرات فقط؛ عند الانصراف المتأخر تختار نوع البقاء",
-   "en": "Update your location during the day; “I’m still working” only pauses reminders; at a late check-out choose what kept you"
   }
  ],
  "intro": [],
@@ -715,8 +715,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "إجازة لأداء العمرة: حتى ٧ أيام مرة في السنة، تُخصم من رصيد إجازتك السنوية (سياسة الشركة). ويمكنك إرفاق التأشيرة أو الحجز مع الطلب (اختياري).",
-        "en": "Umrah leave: up to 7 days once a year, taken from your annual leave balance (company policy). You can attach the visa or booking to the request (optional)."
+        "ar": "إجازة لأداء العمرة: تُخصم من رصيد إجازتك السنوية، بدون حد لعدد المرات، وبنفس شروط الإجازة السنوية. ويمكنك إرفاق التأشيرة أو الحجز مع الطلب (اختياري).",
+        "en": "Umrah leave: taken from your annual balance, no limit on how many times, on the same terms as annual leave. You can attach the visa or booking to the request (optional)."
        },
        "small": true
       },

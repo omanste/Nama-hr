@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.34",
- "updated": "2026-12-17",
- "hash": "a87f5aa70654ff05",
+ "version": "1.35",
+ "updated": "2026-12-18",
+ "hash": "aa68962e08675f03",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "إجازة العمرة كالإجازة السنوية",
+   "en": "Umrah leave like annual leave"
+  },
   {
    "ar": "سجل الحضور: آخر موقع ومسار اليوم",
    "en": "Check-in log: last location and day timeline"
@@ -31,10 +35,6 @@
   {
    "ar": "صفوف الموافقات: النوع فوق الاسم والسبب في التفاصيل",
    "en": "Approvals rows: type above the name, reason in the details"
-  },
-  {
-   "ar": "الموافقات كقائمة: صفوف وإحصائيات وفلاتر وتبويب تم البت والموافقة الجماعية",
-   "en": "Approvals as a list: rows, statistics, filters, decided tab, approve several"
   }
  ],
  "intro": [
@@ -147,8 +147,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تصلك طلبات الموظفين الذين عيّنتك الموارد البشرية مديراً مباشراً لهم، وإلا طلبات قسمك. الرفض يحتاج سبباً يصل للموظف. الإجازة المرضية تحتاج الشهادة الطبية قبل الموافقة؛ وفي إجازات الوفاة والزواج والحج والعمرة وغيرها المستند اختياري، ويظهر على الصف «بدون مستند» إن لم يُرفق.",
-        "en": "You get the requests of the people HR made you direct manager of, otherwise your department's. A rejection needs a reason, which the person sees. Sick leave needs the medical certificate before approval; for bereavement, marriage, Hajj, Umrah and the other leaves the document is optional, and the row shows “No document” when none is attached."
+        "ar": "تصلك طلبات الموظفين الذين عيّنتك الموارد البشرية مديراً مباشراً لهم، وإلا طلبات قسمك. الرفض يحتاج سبباً يصل للموظف. الإجازة المرضية تحتاج الشهادة الطبية قبل الموافقة؛ وفي إجازات الوفاة والزواج والحج والعمرة وغيرها المستند اختياري، ويظهر على الصف «بدون مستند» إن لم يُرفق. إجازة لأداء العمرة: تُخصم من رصيد إجازتك السنوية، بدون حد لعدد المرات — قرارك فيها كالإجازة السنوية.",
+        "en": "You get the requests of the people HR made you direct manager of, otherwise your department's. A rejection needs a reason, which the person sees. Sick leave needs the medical certificate before approval; for bereavement, marriage, Hajj, Umrah and the other leaves the document is optional, and the row shows “No document” when none is attached. Umrah leave: taken from your annual balance, no limit on how many times — you decide it like annual leave."
        },
        "small": true
       }

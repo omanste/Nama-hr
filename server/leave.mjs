@@ -28,8 +28,9 @@ export const TYPES = {
   paternity: { effect: "record", range: true, proof: true, maxDays: 7, gender: "male", event: "birth" },
   maternity: { effect: "record", range: true, proof: true, maxDays: 98, gender: "female", event: "birth" },
   hajj: { effect: "record", range: true, proof: true, maxDays: 15, once: true, minServiceMonths: 12 },
-  // Umrah: not in the 2023 law (Art. 84 has Hajj only) — company policy: from the annual balance, up to 7 days, once a year, with proof
-  umrah: { effect: "deduct", range: true, proof: true, maxDays: 7, yearOnce: true },
+  // Umrah: not in the 2023 law (Art. 84 has Hajj only) — company policy: from the annual balance, on the same rules as annual
+  // leave (balance, 6 months, manager, deputy), no limit on how many times; the visa or booking is optional
+  umrah: { effect: "deduct", range: true, proof: true, maxDays: 60 },
   exam: { effect: "record", range: true, proof: true, yearCap: 15, maxDays: 15, omani: true },
   patient_care: { effect: "record", range: true, proof: true, yearCap: 15, maxDays: 15, omani: true, relation: "text" },
   childcare: { effect: "record", range: true, maxDays: 365, gender: "female", paid: false, event: "child" },

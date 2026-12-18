@@ -94,19 +94,22 @@ test("Hajj: 15 days once, after a continuous year of service", async () => {
   assert.equal((await ask(expat, { type: "hajj", start: "2028-05-20", end: "2028-05-21" })).data.error, "already_taken");
 });
 
-test("Umrah (company policy, not in the law): from the annual balance, up to 7 days, once a year, proof, the manager decides (final)", async () => {
-  assert.equal((await ask(expat, { type: "umrah", start: "2027-01-10", end: "2027-01-17" })).data.error, "too_long");
+test("Umrah (company policy, not in the law): from the annual balance like annual leave, no 7-day cap, no once-a-year limit, the manager decides (final)", async () => {
   const before = await remaining(expat.emp.id);
-  const r = await ask(expat, { type: "umrah", start: "2027-01-10", end: "2027-01-16" });
-  assert.equal(r.status, 201); assert.equal(r.data.request.minutes, days(7));
+  const r = await ask(expat, { type: "umrah", start: "2027-01-10", end: "2027-01-17" });
+  assert.equal(r.status, 201, JSON.stringify(r.data)); assert.equal(r.data.request.minutes, days(8), "more than 7 days");
+  assert.equal(r.data.request.type, "umrah", "its own type (reports)");
   const id = r.data.request.id;
   assert.equal((await proof(expat, id)).status, 201);
   const a = await mgr.c.post(`/api/requests/${id}/approve`, {});
   assert.ok(!(await expat.c.get(`/api/requests/${id}`)).data.events.some((e) => e.action === "approved_no_doc"), "with a document: no note");
   assert.equal(a.status, 200); assert.equal(a.data.request.status, "approved", "no HR step");
-  assert.equal(await remaining(expat.emp.id), before - days(7), "taken from the annual balance");
-  assert.equal((await ask(expat, { type: "umrah", start: "2027-04-04", end: "2027-04-05" })).data.error, "year_limit");
-  assert.equal((await ask(expat, { type: "umrah", start: "2028-01-09", end: "2028-01-10" })).status, 201, "next year again");
+  assert.equal(await remaining(expat.emp.id), before - days(8), "taken from the annual balance");
+  // again in the same year, without a document (optional)
+  const again = await ask(expat, { type: "umrah", start: "2027-04-04", end: "2027-04-05" });
+  assert.equal(again.status, 201, "no once-a-year limit");
+  // more than the balance: refused, as annual leave
+  assert.equal((await ask(expat, { type: "umrah", start: "2029-02-01", end: "2029-04-01" })).data.error, "insufficient_balance");
   assert.equal((await ask(junior, { type: "umrah", start: "2026-11-15", end: "2026-11-16" })).data.error, "not_eligible_yet", "like annual leave: after 6 months");
 });
 

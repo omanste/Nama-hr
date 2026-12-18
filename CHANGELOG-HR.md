@@ -21,6 +21,11 @@ How to write an entry (one per change, under the day it was made):
 The history before this page existed (26 October – 22 November 2026) was filled in from the project history; its dates
 are the dates of each change on dev.
 
+## 2026-12-18
+- [Leave · Improvement] Umrah leave: no 7-day cap and no once-a-year limit | إجازة العمرة: بدون حد ٧ أيام ولا مرة في السنة
+  Umrah leave is taken from the annual balance and now follows the same rules as annual leave (enough balance, after the first 6 months, the manager decides, a deputy can be named), with no limit on its length or on how many times. The visa or booking stays optional, and reports still show Umrah as its own type | إجازة لأداء العمرة تُخصم من رصيد الإجازة السنوية وتتبع الآن نفس شروط الإجازة السنوية (رصيد كافٍ، بعد أول 6 أشهر، قرار المدير، ويمكن تعيين بديل)، بدون حد لمدتها ولا لعدد المرات. إرفاق التأشيرة أو الحجز يبقى اختيارياً، والتقارير تعرض العمرة نوعاً مستقلاً
+  key: umrah-like-annual
+
 ## 2026-12-17
 - [Attendance · Improvement] The check-in log shows the last location | سجل الحضور الإلكتروني يعرض آخر موقع
   After "Update location", the Location column of the online check-in log shows the person's last place and its time, with the check-in place under it when it was different; 🧭 opens the day's timeline with every update, and Excel / PDF have a "Last location" column. On the check-in card the check-in line now says "At check-in: outside the work sites", so it is clear where the person is now | بعد «تحديث الموقع» يعرض عمود الموقع في سجل الحضور الإلكتروني آخر مكان للموظف ووقته، وتحته مكان الحضور إن كان مختلفاً؛ و🧭 يفتح مسار اليوم بكل التحديثات، وفي Excel وPDF عمود «آخر موقع». وفي بطاقة الحضور أصبح سطر الحضور «عند الحضور: خارج مواقع العمل» ليتضح أين الموظف الآن

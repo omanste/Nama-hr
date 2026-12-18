@@ -9,7 +9,7 @@ const RULES = {
   annual: { range: true, deduct: true }, early: { hours: true }, sick: { range: true, proof: true }, emergency: { range: true, deduct: true },
   bereavement: { range: true, proof: true, relation: "list", event: "death" }, marriage: { range: true, proof: true, max: 3, event: "marriage" },
   paternity: { range: true, proof: true, max: 7, gender: "male", event: true }, maternity: { range: true, proof: true, max: 98, gender: "female", event: true },
-  hajj: { range: true, proof: true, max: 15 }, umrah: { range: true, proof: true, deduct: true, max: 7 }, exam: { range: true, proof: true, max: 15, omani: true },
+  hajj: { range: true, proof: true, max: 15 }, umrah: { range: true, proof: true, deduct: true }, exam: { range: true, proof: true, max: 15, omani: true },
   patient_care: { range: true, proof: true, max: 15, omani: true, relation: "text" },
   childcare: { range: true, gender: "female", unpaid: true, event: "child" }, unpaid: { range: true, unpaid: true }, comp_day: {},
 };
