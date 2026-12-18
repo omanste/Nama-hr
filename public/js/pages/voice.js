@@ -1,5 +1,5 @@
 // Staff Voice: my messages (sent) and, for managers / HR / the CEO, the messages sent to them (inbox).
-import { keepQuery, keepFilters, qget } from "../nav.js";
+import { keepTab, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { h, clear, select, pageHead, empty, dateTime } from "../ui.js";
@@ -19,7 +19,7 @@ export async function render(el, _p, { me, query }) {
   const out = h("div");
   async function load() {
     tabs.replaceChildren(...(receives ? [["sent", "voice_sent"], ["inbox", "voice_inbox"]] : [["sent", "voice_sent"]]).map(([k, label]) =>
-      h("button", { type: "button", role: "tab", "aria-pressed": String(k === box), onclick: () => { box = k; keepQuery({ box: k === "inbox" ? "inbox" : null }); load(); } }, t(label), k === "inbox" && me.voiceInbox ? ` (${me.voiceInbox})` : "")));
+      h("button", { type: "button", role: "tab", "aria-pressed": String(k === box), onclick: () => { box = k; keepTab({ box: k === "inbox" ? "inbox" : null }); load(); } }, t(label), k === "inbox" && me.voiceInbox ? ` (${me.voiceInbox})` : "")));
     const qs = new URLSearchParams({ box });
     if (status.value) qs.set("status", status.value);
     if (cat.value) qs.set("category", cat.value);

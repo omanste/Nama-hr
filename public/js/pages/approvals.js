@@ -8,6 +8,7 @@ import { segField } from "./trip-new.js";
 import { compOf, prefText } from "../comp-ui.js";
 import { render as rerender, refreshMe } from "../app.js";
 import { decide } from "./request.js";
+import { newStep } from "../nav.js";
 import { flagLabel } from "../checkin.js";
 
 // leaves that ask for a supporting document (Art. 84) — optional, except the medical certificate for sick leave (Art. 47)
@@ -103,24 +104,27 @@ function rowAmount(x) {
 /** Columns sized by their content (one table rule): each column as wide as its widest cell on the screen — the name a
  *  fixed width (it gives way first, down to 120px) — so the status, the dates and the buttons are never cut. When even
  *  that is too wide, the list scrolls sideways inside its box. Phones and narrow boxes use the card layout (CSS). */
-const NAME_W = 220, NAME_MIN = 120;
+const NAME_MIN = 120; // on a really narrow screen the name may shrink to this (it then wraps to two lines, never "…")
+/** The columns (a computer): the name as wide as the longest name (avatar, full name, staff number under it); the type,
+ *  the date and time with its details, and the status each as wide as their widest value, side by side with no gap;
+ *  the room left goes before the action buttons, which stay together at the end. Headings on one line. */
 function fitCols(table) {
-  if (!table.isConnected || table.clientWidth < 880) { table.style.removeProperty("--apv-cols"); return; }
+  if (!table.isConnected || table.clientWidth < 880) { table.style.removeProperty("--apv-cols"); table.classList.remove("apv-wrapname"); return; }
   const mains = [...table.querySelectorAll(".apv-main")];
   if (!mains.length) return;
+  table.classList.remove("apv-wrapname");
   table.classList.add("apv-measure"); // every track max-content for a moment, to read each cell's own width
   const cls = [".apv-who", ".apv-type", ".apv-when", ".apv-st", ".apv-actions"];
-  const w = cls.map((c) => Math.ceil(Math.max(0, ...mains.map((m) => { const e = m.querySelector(`:scope > ${c}`); return e ? e.scrollWidth : 0; }))));
-  const head = [...table.querySelectorAll(".apv-thead > .apv-th")].map((e) => Math.ceil(e.scrollWidth));
+  const w = cls.map((c) => Math.ceil(Math.max(0, ...mains.map((m) => { const e = m.querySelector(`:scope > ${c}`); return e ? e.getBoundingClientRect().width : 0; }))));
+  const head = [...table.querySelectorAll(".apv-thead > .apv-th")].map((e) => Math.ceil(e.getBoundingClientRect().width));
   table.classList.remove("apv-measure");
-  const cols = w.map((x, i) => Math.max(x, Math.min(head[i] || 0, 160)));
-  cols[0] = Math.min(cols[0], NAME_W);
-  const gap = 10, fixed = 22 + 14 + gap * 6 + 26; // the tick, the ▾, the gaps, the padding
+  const cols = w.map((x, i) => Math.max(x, head[i] || 0));
+  const cs = getComputedStyle(mains[0]), gap = parseFloat(cs.columnGap) || 0;
+  const fixed = 18 + 12 + gap * 6 + parseFloat(cs.paddingInlineStart) + parseFloat(cs.paddingInlineEnd) + 2; // the tick, the ▾, the gaps, the padding
   const room = table.clientWidth - fixed;
-  let sum = cols.reduce((a, b) => a + b, 0);
-  if (sum > room) { const give = Math.min(sum - room, cols[0] - NAME_MIN); if (give > 0) { cols[0] -= give; sum -= give; } }
-  // the room left goes to the status and the dates (the name keeps its width): each at least its content, then a share
-  table.style.setProperty("--apv-cols", `22px ${cols[0]}px ${cols[1]}px minmax(${cols[2]}px, 3fr) minmax(${cols[3]}px, 5fr) ${cols[4]}px 14px`);
+  const sum = cols.reduce((a, b) => a + b, 0);
+  if (sum > room) { const give = Math.min(sum - room, cols[0] - NAME_MIN); if (give > 0) { cols[0] -= give; table.classList.add("apv-wrapname"); } }
+  table.style.setProperty("--apv-cols", `18px ${cols[0]}px ${cols[1]}px ${cols[2]}px ${cols[3]}px minmax(${cols[4]}px, 1fr) 12px`);
 }
 
 /** 18/12 this year, 18/12/2025 another year. */
@@ -170,7 +174,7 @@ function rowActions(x) {
   return h("div", { class: "apv-actions" },
     h("button", { class: "btn small ok", type: "button", "data-ap": "approve", onclick: go("approve") }, t("approve")),
     h("button", { class: "btn small danger", type: "button", "data-ap": "reject", onclick: go("reject") }, t("reject")),
-    h("button", { class: "btn small", type: "button", "data-ap": "return", onclick: go("return") }, "↩ ", t("return_req")));
+    h("button", { class: "btn small", type: "button", "data-ap": "return", title: t("return_req"), "aria-label": t("return_req"), onclick: go("return") }, "↩", h("span", { class: "apv-bl" }, " ", t("return_req"))));
 }
 
 /** HR: the person's waiting check-ins outside the work sites (a date range) become one business trip request. */
@@ -260,7 +264,7 @@ export async function render(el, _p, { me, query }) {
   const save = () => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(st)) if (v && !(k === "tab" && v === "pending")) p.set(k, v === true ? "1" : v);
-    history.replaceState(null, "", `#/approvals${p.toString() ? "?" + p : ""}`);
+    history.replaceState(history.state, "", `#/approvals${p.toString() ? "?" + p : ""}`);
   };
 
   // statistics: what waits for me now, and what I decided this month
@@ -278,7 +282,7 @@ export async function render(el, _p, { me, query }) {
 
   // tabs
   const tabs = h("div", { class: "seg apv-tabs", role: "tablist" }, TABS.map((k) => h("button", { type: "button", role: "tab", "data-tab": k,
-    onclick: () => { st.tab = k; st.late = false; if (k === "pending") st.status = ""; draw(); } }, t("apv_tab_" + k), " ", h("span", { class: "badge", "data-count": k }))));
+    onclick: () => { if (st.tab !== k) newStep(); st.tab = k; st.late = false; if (k === "pending") st.status = ""; draw(); } }, t("apv_tab_" + k), " ", h("span", { class: "badge", "data-count": k }))));
 
   // the filter bar
   const search = h("input", { type: "search", placeholder: t("apv_search"), "data-f": "q", value: st.q, oninput: () => { st.q = search.value.trim(); draw(); } });
@@ -400,6 +404,8 @@ export async function render(el, _p, { me, query }) {
     fitCols(table);
   };
   onResize(table, () => fitCols(table));
+  // the portal font arrives after the first drawing (and is wider): measure again then
+  if (document.fonts) { document.fonts.ready.then(() => fitCols(table)); document.fonts.addEventListener("loadingdone", () => fitCols(table)); }
 
   // laws & regulations alerts waiting for me (legal advisor → HR → CEO; Admin for a system update)
   const law = me && me.law && me.law.mine ? await api.get("/api/law/alerts?mine=1").catch(() => null) : null;

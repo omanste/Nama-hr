@@ -90,6 +90,14 @@ export function keepQuery(patch) {
   const url = `${location.pathname}${location.search}#${path}${s ? `?${s}` : ""}`;
   if (url !== `${location.pathname}${location.search}${location.hash}`) history.replaceState(history.state, "", url);
 }
+/** An option chosen in a page's top bar (its tabs): a Back step of its own, then the address names it — Back / Forward
+ * and a shared link open that same option. */
+export function newStep() {
+  const { dlg, ...st } = history.state || {};
+  cur = newId(); curDepth = (curDepth < 0 ? 0 : curDepth) + 1;
+  history.pushState({ ...st, hr: cur, d: curDepth }, "", location.href);
+}
+export function keepTab(patch) { newStep(); keepQuery(patch); }
 /** Read a kept value: the default when absent; "-" means "All" (empty) where the default is not empty. */
 export const qget = (query, key, def = "") => { const v = query && query.get(key); return v === null || v === undefined ? def : v === "-" ? "" : v; };
 /** Keep these controls in the address as they change: [[control, key, defaultValue]…]. */

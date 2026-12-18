@@ -1,4 +1,4 @@
-import { keepQuery } from "../nav.js";
+import { keepQuery, keepTab } from "../nav.js";
 import { api } from "../api.js";
 import { myNotificationsCard } from "../my-notifications.js";
 import { checkinSitesCard } from "../checkin-sites.js";
@@ -332,7 +332,7 @@ function requestTabs(el, e, start, me) {
   const orgTab = !!(me && me.orgChart && me.orgChart.view && (["hr", "admin", "ceo", "chairman", "manager"].includes(me.user.role) || me.isApprover || me.hasTeam));
   const tabs = h("div", { class: "seg pt-tabs", role: "tablist" });
   const show = (k, keep = true) => {
-    if (keep) keepQuery({ tab: k === "profile" ? null : k }); // the tab in the address: Back returns to it
+    if (keep) keepTab({ tab: k === "profile" ? null : k }); // the tab in the address: Back returns to it
     filePanel.hidden = k !== "profile"; reqPanel.hidden = k !== "requests"; orgPanel.hidden = k !== "org"; famPanel.hidden = k !== "family"; ctPanel.hidden = k !== "contracts";
     if (k === "contracts" && !ctLoaded) {
       ctLoaded = true; ctPanel.append(h("div", { class: "loading" }, t("loading")));

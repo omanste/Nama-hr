@@ -43,7 +43,7 @@ export async function render(el, _p, { me, can, query }) {
     const cols = columns(r.types, r.classes, r.allowance), T = totals(r.items, r.types, r.classes);
     const cell = (txt) => { const [a, b] = String(txt).split(" · "); return b ? h("span", { class: "pair" }, h("b", null, a), h("small", null, b)) : txt; };
     const grid = h("div", { class: "table-wrap keep-table att-grid perm-grid" }, h("table", null,
-      h("thead", null, h("tr", null, h("th", { class: "name-col" }, t("employee")), cols.map(([k]) => h("th", { class: "num" }, t(k).replace(/ /, "\n"))))),
+      h("thead", null, h("tr", null, h("th", { class: "name-col" }, t("employee")), cols.map(([k]) => h("th", { class: "num" }, t(k))))),
       h("tbody", null, r.items.map((x) => h("tr", null, h("td", { class: "name-col" }, h("a", { href: `#/staff/${x.employee.id}` }, nm(x.employee)), h("div", { class: "muted" }, x.employee.emp_no)),
         cols.map(([, f]) => h("td", { class: "num" }, cell(f(x)))))),
         h("tr", { class: "tot" }, h("td", { class: "name-col" }, h("b", null, t("pdf_totals"))), cols.map(([, f]) => h("td", { class: "num" }, cell(f(T))))))));

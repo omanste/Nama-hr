@@ -99,11 +99,52 @@ const CSS = `
 .op-label{font-size:12px;color:var(--oc-sub);margin:12px 0 2px;text-align:center}
 .op .oc-box.op-also{border:2px dashed var(--oc-also);background:var(--oc-card)}
 .oc-badge{display:inline-block;padding:3px 10px;border-radius:99px;border:1.5px dashed ${GOLD};background:var(--oc-bar);color:var(--oc-bar-text);font-size:12.5px;white-space:nowrap}
+/* the page: the chart fills the width and the rest of the screen; one line of icon tools */
+.oc-tools{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 8px}
+.oc-tools::-webkit-scrollbar{display:none}
+.oc-tools>*{flex:none}
+.oc-tools>.oc-find{flex:1 0 160px;max-width:280px;min-width:150px}
+.oc-ib{min-width:40px;padding-inline:10px;font-size:16px;line-height:1}
+.oc-ib.oc-z{font-size:13px;min-width:56px}
+.oc-grp{display:inline-flex;gap:4px}
+.oc-menu{position:relative}
+.oc-menu>summary{list-style:none;cursor:pointer;white-space:nowrap}.oc-menu>summary::-webkit-details-marker{display:none}
+.oc-menu-pop{position:fixed;z-index:60;margin-top:6px;min-width:240px;max-width:min(92vw,420px);display:grid;gap:6px;padding:10px;background:var(--surface,#fff);border:1px solid var(--line,#d3ddd9);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.oc-menu-pop .oc-mode{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 4px}
+.oc-menu-pop>.btn{justify-content:flex-start;text-align:start}
+.oc-help{margin:0 0 8px;line-height:1.7}ul.oc-help{padding-inline-start:20px}
+.oc-page .oc-stage,.oc-full .oc-stage{position:relative}
+.oc-full .oc-stage{flex:1;min-height:0;display:flex;flex-direction:column}
+.oc-slot:empty{display:none}
+.oc-page{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}.oc-stage{min-width:0}
+.oc-mini{position:absolute;bottom:10px;inset-inline-end:10px;z-index:5;background:var(--oc-card);border:1px solid var(--oc-frame);border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer;touch-action:none}
+.oc-focusbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;margin-bottom:8px;border:1px solid var(--oc-hit);border-radius:10px;background:var(--oc-card);color:var(--oc-text)}
+.oc-focusbar>span{flex:1 1 auto}
+.oc.oc-focus .oc-box:not(.oc-on),.oc.oc-focus .oc-dbox:not(.oc-on){opacity:.22}
+.oc.oc-focus .oc-box.oc-on{box-shadow:0 0 0 3px var(--oc-hit)}
+/* a colour edge per department */
+.oc-box[data-c]::after{content:"";position:absolute;inset-block:6px;inset-inline-start:-1px;width:4px;border-radius:4px;background:var(--c)}
+.oc-dbox{border-inline-start:5px solid var(--c,${GOLD})}
+/* the photo (detailed view): on the box's corner, so the boxes keep their size */
+.oc-av{position:absolute;top:-11px;inset-inline-start:-9px;z-index:2;line-height:0}
+.oc-av .avatar{border-radius:50%;border:2px solid var(--oc-card);box-shadow:0 1px 3px rgba(0,0,0,.2);object-fit:cover}
+.oc-compact .oc-av,.oc-compact .oc-box .oc-t,.oc-compact .oc-box .oc-tag{display:none}
+.oc-compact .oc-box{min-height:34px;padding-block:5px}
+.oc-compact .oc-members .oc-box{min-height:30px}
+/* folding a department: what is under it is hidden; its box keeps the count */
+.oc-folded>ul,.oc-folded>.oc-members{display:none}
+.oc-fold::before{content:"▾";display:inline-block;margin-inline-end:4px;font-size:11px}
+.oc-folded .oc-dbox .oc-fold::before,.oc-dbox[aria-expanded=false] .oc-fold::before{content:"▸"}
+[dir=rtl] .oc-dbox[aria-expanded=false] .oc-fold::before{content:"◂"}
+.oc-dbox[aria-expanded=false]{box-shadow:3px 3px 0 var(--oc-rail),6px 6px 0 var(--oc-frame)}
+.oc-dbox[aria-expanded=false] .oc-n{font-weight:700;color:var(--oc-dept-text)}
+.oc-dedit{position:absolute;top:3px;inset-inline-end:3px;border:0;background:transparent;color:var(--oc-dept-sub);cursor:pointer;font-size:13px;padding:2px 5px;border-radius:6px}
+.oc-dedit:hover{background:var(--oc-tag)}
 @media (max-width:640px){
+  .oc-tools .oc-lbl{display:none}
   .oc-sec{display:none}
   .oc-tools.open .oc-sec{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}
   .oc-morebtn{display:inline-flex}
-  .oc-tools>input[type=search]{flex:1 1 70px !important;max-width:none !important;min-width:0}
   .oc-tools{gap:6px !important}
   .oc-hint{margin:0 0 4px}
   .oc-tools .oc-lbl,.oc-mode .oc-lbl{display:none}
@@ -137,6 +178,7 @@ const deptName = (d) => (d ? nm(d) : "");
 export async function render(el, _p, { me, query }) {
   addCss();
   if (!me.orgChart || !me.orgChart.view) throw { status: 403 };
+  document.getElementById("main")?.classList.add("page-wide"); // the chart takes the page's full width
   let D = await api.get("/api/org-chart");
   // Live (changes save at once) or Draft (a named plan that changes nothing until it is applied)
   const MODE_KEY = "oc_mode", canDraft = !!D.canDraft;
@@ -145,17 +187,17 @@ export async function render(el, _p, { me, query }) {
   try { sessionStorage.removeItem(`oc-draft-${me.user.id}`); } catch { /* the old unsaved-draft store, no longer used */ }
   // every change is confirmed (for a move), saved at once, and can be undone: the opposite change, also saved and logged
   const undos = [];
-  const findBox = h("input", { type: "search", placeholder: t("oc_find"), "aria-label": t("oc_find"), style: { maxWidth: "240px", flex: "1 1 180px" } });
+  const findBox = h("input", { type: "search", class: "oc-find", placeholder: t("oc_find"), "aria-label": t("oc_find") });
   const undoBtn = h("button", { class: "btn", type: "button", disabled: true, "data-undo": "1", title: t("oc_undo"), "aria-label": t("oc_undo"), onclick: () => doUndo() }, "↶", h("span", { class: "oc-lbl" }, " ", t("oc_undo")));
   const logBtn = me.user.role === "admin" ? h("button", { class: "btn", type: "button", onclick: () => showLog() }, "🕘 ", t("oc_log")) : null;
-  const doneBar = h("div"), layoutBar = h("div");
+  const doneBar = h("div", { class: "oc-slot" }), layoutBar = h("div", { class: "oc-slot" });
   // Versions: the live chart as it was before each apply / undo / restore (Admin, HR, the CEO and the Chairman look;
   // Admin restores)
   const verBtn = h("button", { class: "btn", type: "button", onclick: () => showVersions() }, "🗂️ ", t("oc_versions"));
   let ver = null; // the version on screen (mode "version": view only)
   const addDept = h("button", { class: "btn", type: "button", onclick: () => deptForm() }, t("oc_add_dept_btn"));
   const addExt = h("button", { class: "btn", type: "button", onclick: () => extForm() }, t("oc_add_ext_btn"));
-  const pdfBtn = h("button", { class: "btn", type: "button", onclick: () => exportPdf() }, "📄 ", t("oc_export"));
+  const pdfBtn = h("button", { class: "btn oc-ib", type: "button", title: t("oc_export"), "aria-label": t("oc_export"), onclick: () => exportPdf() }, "📄");
   const resetBtn = h("button", { class: "btn", type: "button", onclick: async () => {
     const L0 = Object.entries(D.layout || {}); if (!L0.length) { toast(t("oc_reset_none")); return; }
     if (!(await confirm(t("oc_reset_q"), { okText: t("oc_reset_layout") }))) return;
@@ -163,36 +205,62 @@ export async function render(el, _p, { me, query }) {
   } }, "⟲ ", t("oc_reset_layout"));
   const box = h("div");
   // full screen: the chart over the whole window (the browser's own full screen where it has one), with zoom and fit
-  // the view (zoom and position) is kept while browsing (this tab); "Fit to screen" resets it
-  const VIEW_KEY = "oc_view";
-  const readView = () => { try { const v = JSON.parse(sessionStorage.getItem(VIEW_KEY) || "null"); return v && Number.isFinite(v.z) ? v : null; } catch { return null; } };
+  // each person's last view is kept on this device: zoom and place, the folded departments, detailed or compact; with
+  // nothing kept the chart opens fitted to the screen ("Fit to screen" also forgets the place)
+  const VIEW_KEY = `oc_view_${me.user.id}`;
+  const readPrefs = () => { try { return JSON.parse(localStorage.getItem(VIEW_KEY) || "null") || {}; } catch { return {}; } };
+  const prefs = readPrefs();
+  const writePrefs = (patch) => { Object.assign(prefs, patch); try { localStorage.setItem(VIEW_KEY, JSON.stringify(prefs)); } catch { /* private mode */ } };
+  const readView = () => (Number.isFinite(prefs.z) ? { z: prefs.z, x: prefs.x || 0, y: prefs.y || 0 } : null);
   const saved = readView();
   let full = false, zoom = saved ? saved.z : 1, normalZoom = 1, viewKept = !!saved;
-  const fsBtn = h("button", { class: "btn", type: "button", title: t("oc_full"), "aria-label": t("oc_full"), onclick: () => setFull(true) }, "⛶", h("span", { class: "oc-lbl" }, " ", t("oc_full")));
+  const folded = new Set(Array.isArray(prefs.folded) ? prefs.folded : []); // departments folded (their people hidden)
+  let compact = prefs.compact === true, focusKey = null;
+  const ib = (icon, label, onclick, extra = {}) => h("button", { class: "btn oc-ib", type: "button", title: label, "aria-label": label, onclick, ...extra }, icon);
+  const fsBtn = ib("⛶", t("oc_full"), () => setFull(true));
   // management (view-only) may export it too; staff who see it through Admin's switch only look
   const mgmt = ["ceo", "chairman", "manager"].includes(me.user.role) || !!me.isApprover || !!me.hasTeam;
-  const modeRow = h("div"), toolRow = h("div", { class: "row oc-tools", style: { flexWrap: "wrap", gap: "8px", marginBottom: "6px" } }), draftBar = h("div");
-  // the how-to: open on a computer, one tap away on a phone (it would push the chart off the screen)
-  const hintText = h("span"), hint = h("details", { class: "oc-hint", open: !window.matchMedia || matchMedia("(min-width: 641px)").matches }, h("summary", null, "ℹ️ ", t("oc_how")), hintText);
-  // on a phone the less used buttons sit behind "More"
-  const moreBtn = h("button", { class: "btn oc-morebtn", type: "button", "aria-expanded": "false", onclick: () => { const o = toolRow.classList.toggle("open"); moreBtn.setAttribute("aria-expanded", String(o)); } }, "⋯", h("span", { class: "oc-lbl" }, " ", t("oc_more")));
+  // one line of tools (icons): search · fit · zoom −/%/+ · 100% · full screen · views · fold all / unfold all · export ·
+  // help; the editing tools sit in one «Edit» menu, shown only to who may edit (Admin on the live chart; HR, the CEO and
+  // the Chairman work in a draft)
+  const modeRow = h("div"), toolRow = h("div", { class: "oc-tools" }), draftBar = h("div", { class: "oc-slot" }), focusBar = h("div", { class: "oc-slot" });
+  const hintText = h("span");
+  const helpBtn = ib("?", t("oc_how"), () => dialog(t("oc_how"), h("p", { class: "oc-help" }, hintText.textContent), h("ul", { class: "oc-help" },
+    [t("oc_help_pan"), t("oc_help_fold"), t("oc_help_focus"), t("oc_help_views")].map((x) => h("li", null, x)))), { class: "btn oc-ib oc-help-btn" });
+  const viewBtn = ib("", "", () => { compact = !compact; writePrefs({ compact }); paintView(); });
+  const foldAllBtn = ib("⊟", t("oc_fold_all"), () => foldAll(true)), unfoldAllBtn = ib("⊞", t("oc_unfold_all"), () => foldAll(false));
+  const fitBtn = ib("⤢", t("oc_fit"), () => fitView());
+  const zOut = ib("−", t("pv_zoom_out"), () => zoomAt(zoom - 0.1)), zIn = ib("+", t("pv_zoom_in"), () => zoomAt(zoom + 0.1));
+  const zPct = h("button", { class: "btn oc-ib oc-z", type: "button", title: "100%", "aria-label": "100%", onclick: () => zoomAt(1) }, "100%");
+  const editMenu = h("details", { class: "oc-menu" });
+  // the menu closes on a click outside it, and once one of its tools is chosen (the Live / Draft choice keeps it open)
+  const closeMenu = (e) => { if (editMenu.open && !editMenu.contains(e.target) && !e.target.closest("dialog")) editMenu.open = false; };
+  editMenu.addEventListener("click", (e) => { const b = e.target.closest(".oc-menu-pop button"); if (b && !b.closest(".oc-mode")) editMenu.open = false; });
+  document.addEventListener("click", closeMenu);
+  window.addEventListener("hashchange", () => document.removeEventListener("click", closeMenu), { once: true });
   function tools() {
     edit = mode === "draft" ? !!cur : mode === "version" ? false : D.canEdit;
     const seg = (m, label) => h("button", { class: `btn small${mode === m ? " primary" : ""}`, type: "button", "aria-pressed": String(mode === m), onclick: () => setMode(m) }, label);
-    modeRow.replaceChildren(...(canDraft ? [h("div", { class: "row oc-mode", style: { gap: "6px", flexWrap: "wrap", alignItems: "center", marginBottom: "8px" } },
+    modeRow.replaceChildren(...(canDraft ? [h("div", { class: "row oc-mode" },
       h("div", { class: "row", role: "group", style: { gap: "0" } }, seg("live", t("oc_live")), seg("draft", t("oc_draft"))),
       mode === "draft" ? draftPicker() : null)] : []));
-    const sec = [...(edit ? [addExt, resetBtn, pdfBtn, mode === "live" ? logBtn : null] : mgmt || canDraft ? [pdfBtn] : []), canDraft && mode !== "draft" ? verBtn : null].filter(Boolean);
-    toolRow.replaceChildren(findBox, fsBtn, ...(edit ? [undoBtn, addDept] : []), sec.length ? moreBtn : null, sec.length ? h("span", { class: "oc-sec" }, ...sec) : null);
+    const editTools = [...(edit ? [addDept, addExt, resetBtn, undoBtn] : []), canDraft && mode !== "draft" ? verBtn : null, edit && mode === "live" ? logBtn : null].filter(Boolean);
+    const showMenu = canDraft || editTools.length;
+    editMenu.replaceChildren(h("summary", { class: "btn", title: t("oc_edit_menu") }, "✎ ", h("span", { class: "oc-lbl" }, t("oc_edit_menu")), " ▾"),
+      h("div", { class: "oc-menu-pop" }, modeRow, editTools));
+    toolRow.replaceChildren(findBox, h("span", { class: "oc-grp" }, fitBtn, zOut, zPct, zIn), fsBtn, viewBtn, foldAllBtn, unfoldAllBtn,
+      edit || mgmt || canDraft ? pdfBtn : null, helpBtn, showMenu ? editMenu : null);
     hintText.textContent = mode === "version" ? t("oc_ver_hint") : mode === "draft" ? (cur ? t("oc_draft_hint") : t("oc_draft_pick")) : edit ? t("oc_drag_hint") : canDraft ? t("oc_live_admin_only") : t("oc_view_only");
+    paintViewBtn();
     draftBanner();
     refreshUndo();
   }
-  el.append(pageHead(t("nav_org")), modeRow, draftBar, toolRow, hint, doneBar, layoutBar, box);
+  const paintViewBtn = () => { viewBtn.textContent = compact ? "▤" : "▦"; const l = compact ? t("oc_view_detailed") : t("oc_view_compact"); viewBtn.title = l; viewBtn.setAttribute("aria-label", l); viewBtn.setAttribute("aria-pressed", String(compact)); };
+  el.append(pageHead(t("nav_org")), toolRow, draftBar, focusBar, doneBar, layoutBar, box);
   findBox.addEventListener("input", () => find(findBox.value));
   findBox.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(findBox.value, true); } });
   let resizeT = null;
-  const onResize = () => { clearTimeout(resizeT); resizeT = setTimeout(() => { const oc = box.querySelector(".oc"); if (oc) drawLinks(oc); }, 150); };
+  const onResize = () => { clearTimeout(resizeT); resizeT = setTimeout(() => { sizeWrap(); const oc = box.querySelector(".oc"); if (oc) drawLinks(oc); box.querySelector(".oc-mini")?.redo(); }, 150); };
   window.addEventListener("resize", onResize);
   window.addEventListener("hashchange", () => window.removeEventListener("resize", onResize), { once: true });
 
@@ -531,11 +599,14 @@ export async function render(el, _p, { me, query }) {
     M.placed.add(p.key); M.parent.set(p.key, parentKey);
     const k = p.top ? "k-top" : kind;
     const also = (p.also || []).filter((id) => M.byId.has(id)).map((id) => "e" + id);
+    const c = !p.ext && deptColour(p.department_id);
     const b = h("div", { class: `oc-box ${k}${p.ext ? " k-ext" : ""}${!p.ext && p.id === D.me ? " me" : ""}`, tabindex: "0", role: "button", "data-key": p.key,
-      "data-also": also.length ? also.join(",") : null, "data-name": norm(`${p.name_ar} ${p.name_en}`) },
-      h("b", null, nm(p) || "—"), titleOf(p) ? h("span", null, titleOf(p)) : null,
+      "data-also": also.length ? also.join(",") : null, "data-name": norm(`${p.name_ar} ${p.name_en}`), "data-c": c ? "" : null, style: c ? { "--c": c } : null },
+      p.ext ? null : h("span", { class: "oc-av" }, avatar(p, 30)),
+      h("b", null, nm(p) || "—"), titleOf(p) ? h("span", { class: "oc-t" }, titleOf(p)) : null,
       p.ext ? h("span", { class: "oc-tag" }, t("oc_external")) : null, p.head ? h("span", { class: "oc-tag" }, t("oc_head")) : null);
-    b.addEventListener("click", () => panel(p));
+    // a click focuses on the person's line (up to the top and everyone under them); «Details» opens their card
+    b.addEventListener("click", () => setFocus(focusKey === p.key ? null : p.key));
     b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); panel(p); } });
     if (edit) { dragFrom(b, p.key); if (!p.ext) dropOn(b, p.key); }
     return b;
@@ -604,11 +675,14 @@ export async function render(el, _p, { me, query }) {
     const leader = M.leaderOf.get(d.id), mem = M.members(d), n = mem.length + (leader ? 1 : 0);
     const mgr = d.approver_employee_id && M.byId.get(d.approver_employee_id);
     const shown = mgr && (leader === mgr || mem.includes(mgr));
-    const db = h("div", { class: "oc-dbox", tabindex: "0", role: "button", "data-dept": d.id, "data-key": "d" + d.id, "data-name": norm(`${d.name_ar} ${d.name_en}`) },
-      h("b", null, deptName(d)), mgr && !shown ? h("span", null, t("oc_dept_mgr", { name: nm(mgr) })) : null,
-      h("span", null, n === 1 ? t("oc_people_1") : t("oc_people_n", { n: num(n) })));
-    db.addEventListener("click", () => { if (edit) deptForm(d); });
-    db.addEventListener("keydown", (e) => { if (edit && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); deptForm(d); } });
+    const db = h("div", { class: "oc-dbox", tabindex: "0", role: "button", "aria-expanded": String(!folded.has(d.id)), title: t("oc_fold_hint"), "data-dept": d.id, "data-key": "d" + d.id,
+      "data-name": norm(`${d.name_ar} ${d.name_en}`), style: { "--c": deptColour(d.id) } },
+      h("b", null, h("span", { class: "oc-fold", "aria-hidden": "true" }), deptName(d)), mgr && !shown ? h("span", null, t("oc_dept_mgr", { name: nm(mgr) })) : null,
+      h("span", { class: "oc-n" }, n === 1 ? t("oc_people_1") : t("oc_people_n", { n: num(n) })),
+      edit ? h("button", { class: "oc-dedit", type: "button", title: t("edit"), "aria-label": `${t("edit")}: ${deptName(d)}`, onclick: (e) => { e.stopPropagation(); deptForm(d); } }, "✎") : null);
+    // a click folds / unfolds what is under the department (the count stays on its box)
+    db.addEventListener("click", () => fold(d.id));
+    db.addEventListener("keydown", (e) => { if (e.target === db && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); fold(d.id); } });
     if (edit) { dragFrom(db, "d" + d.id); dropOn(db, "d" + d.id); }
     return db;
   }
@@ -644,7 +718,7 @@ export async function render(el, _p, { me, query }) {
     const roots = M.roots.map((p) => item(p, null)).filter(Boolean);
     const loose = M.all.filter((p) => !M.placed.has(p.key));
     const looseDepts = D.departments.filter((d) => !M.placed.has("d" + d.id));
-    return h("div", { class: "oc" },
+    return h("div", { class: `oc${compact ? " oc-compact" : ""}` },
       h("div", { class: "oc-brand" }, h("img", { src: "/logo-wordmark.png", alt: "Nama", style: { background: GREEN, padding: "6px 10px", borderRadius: "8px" } }), h("b", null, t("nav_org"))),
       legend(),
       roots.length ? h("ul", { class: "oc-root" }, roots.map((r) => h("li", null, r))) : null,
@@ -723,6 +797,8 @@ export async function render(el, _p, { me, query }) {
   /** On every drawing: place the boxes, and send any box that would cover another back to its automatic place (saved for
    * the live chart by those who work on it; everyone is shown it there). */
   async function settleLayout(oc) {
+    // folded departments or the compact view change the boxes' places: shown as they are, nothing is put back or saved
+    if (folded.size || compact) { placeAll(oc, D.layout || {}); return; }
     const L = { ...(D.layout || {}) }, dropped = [];
     let conv = {};
     for (let i = 0, max = Object.keys(L).length + 1; i <= max; i++) { // (once more after the last box goes back)
@@ -772,38 +848,130 @@ export async function render(el, _p, { me, query }) {
     if (edit && D.hidden && D.hidden.length) extras.push(h("section", { class: "card" }, h("h2", null, t("oc_hidden")),
       h("div", { class: "row", style: { flexWrap: "wrap", gap: "6px" } }, D.hidden.map((x) => h("span", { class: "chip" }, nm(x), " ",
         h("button", { class: "btn small", type: "button", onclick: () => commit([{ op: "person", id: x.id, body: { chart_hidden: false } }], [{ op: "person", id: x.id, body: { chart_hidden: true } }], `${nm(x)} · ${t("oc_l_put_back")}`) }, t("oc_put_back")))))));
-    box.className = full ? "oc-full" : "";
-    // the zoom controls sit in the chart's corner (in full screen they are on the top bar)
-    const stage = h("div", { class: "oc-stage" }, wrap, full ? null : h("div", { class: "oc-corner" }, zoomCtl()));
-    box.replaceChildren(...(full ? [fsBar()] : extras), stage);
+    box.className = full ? "oc-full" : "oc-page";
+    // a small map of the whole chart sits in its corner (the zoom is on the tools line; in full screen on the top bar)
+    const mini = h("canvas", { class: "oc-mini", "aria-hidden": "true" });
+    const stage = h("div", { class: "oc-stage" }, wrap, mini);
+    box.replaceChildren(...(full ? [fsBar(), stage] : [stage, ...extras])); // the notes for the editors under the chart
+    applyFolds(wrap);
     applyZoom();
     navigate(wrap);
+    miniMap(wrap, mini);
     const oc = wrap.querySelector(".oc");
-    const links = (n = 0) => { if (oc.isConnected && oc.offsetWidth) { settleLayout(oc).finally(() => { if (oc.isConnected) drawLinks(oc); }); drawLinks(oc); } else if (n < 40) requestAnimationFrame(() => links(n + 1)); };
+    const links = (n = 0) => { if (oc.isConnected && oc.offsetWidth) { settleLayout(oc).finally(() => { if (oc.isConnected) { drawLinks(oc); paintFocus(); mini.redo(); } }); drawLinks(oc); } else if (n < 40) requestAnimationFrame(() => links(n + 1)); };
     links();
     refreshUndo();
+    sizeWrap(); requestAnimationFrame(sizeWrap); // (once the page is on screen)
     if (full) return;
-    // a kept view: the same zoom and place as before
+    // a kept view: the same zoom and place as before; else the whole chart fitted to the screen
     const v = viewKept && readView();
     if (v) { requestAnimationFrame(() => { wrap.scrollLeft = v.x; wrap.scrollTop = v.y; }); return; }
-    // the viewer's own box in view; a wide chart starts centred on the top
-    requestAnimationFrame(() => {
-      const mine = wrap.querySelector(".oc-box.me");
-      if (mine && !edit) { const r = mine.getBoundingClientRect(), w = wrap.getBoundingClientRect(); wrap.scrollLeft += r.left + r.width / 2 - (w.left + w.width / 2); } // sideways only
-      else wrap.scrollLeft = getLang() === "ar" ? -(wrap.scrollWidth - wrap.clientWidth) / 2 : (wrap.scrollWidth - wrap.clientWidth) / 2;
-    });
+    if (!fitted) { fitted = true; requestAnimationFrame(() => fitView(true)); return; }
+    requestAnimationFrame(() => { wrap.scrollLeft = getLang() === "ar" ? -(wrap.scrollWidth - wrap.clientWidth) / 2 : (wrap.scrollWidth - wrap.clientWidth) / 2; });
+  }
+  let fitted = false;
+  /** The chart takes the rest of the screen's height (and the page's full width). */
+  function sizeWrap() {
+    const wrap = wrapEl(); if (!wrap || full) return;
+    const top = wrap.getBoundingClientRect().top;
+    wrap.style.height = `${Math.max(320, Math.floor(innerHeight - top - (innerWidth < 900 ? 76 : 14)))}px`;
+  }
+
+  // ---------------------------------------------------------------- the view: colours, folding, focus, compact
+  const PALETTE = ["#2C7A6B", "#B08A3E", "#3A6EA5", "#A0523D", "#6B5AA6", "#4F8A3A", "#B5487A", "#2F8FA8", "#8A6D1F", "#5D6B7A", "#C0632B", "#3F7F5F"];
+  const deptOrder = () => [...D.departments].sort((a, b) => a.id - b.id).map((d) => d.id);
+  const deptColour = (id) => { const i = id ? deptOrder().indexOf(Number(id)) : -1; return i < 0 ? null : PALETTE[i % PALETTE.length]; };
+  function applyFolds(root = box) {
+    root.querySelectorAll("[data-block^=d]").forEach((n) => n.classList.toggle("oc-folded", folded.has(Number(n.dataset.block.slice(1)))));
+    root.querySelectorAll(".oc-dbox[data-dept]").forEach((b) => b.setAttribute("aria-expanded", String(!folded.has(Number(b.dataset.dept)))));
+  }
+  /** After folding or a view change: the boxes' places, the dotted lines and the map follow. */
+  function relayout() {
+    const oc = box.querySelector(".oc"); if (!oc) return;
+    if (folded.size || compact) placeAll(oc, D.layout || {}); else settleLayout(oc);
+    drawLinks(oc); paintFocus();
+    box.querySelector(".oc-mini")?.redo();
+  }
+  function fold(id) {
+    if (folded.has(id)) folded.delete(id); else folded.add(id);
+    writePrefs({ folded: [...folded] }); applyFolds(); relayout();
+  }
+  function foldAll(on) {
+    folded.clear(); if (on) for (const d of D.departments) folded.add(d.id);
+    writePrefs({ folded: [...folded] }); applyFolds(); relayout();
+  }
+  function paintView() { const oc = box.querySelector(".oc"); if (oc) oc.classList.toggle("oc-compact", compact); paintViewBtn(); relayout(); }
+  /** Focus: the person's line up to the top, and everyone under them; the rest fades. */
+  function setFocus(key) { focusKey = key; paintFocus(); }
+  function paintFocus() {
+    const oc = box.querySelector(".oc"); if (!oc) return;
+    oc.querySelectorAll(".oc-on").forEach((n) => n.classList.remove("oc-on"));
+    const p = focusKey && M && M.byKey.get(focusKey);
+    oc.classList.toggle("oc-focus", !!p);
+    if (!p) { focusBar.replaceChildren(); sizeWrap(); return; }
+    const mark = (k) => oc.querySelectorAll(`.oc-box[data-key="${k}"], .oc-dbox[data-key="${k}"]`).forEach((n) => n.classList.add("oc-on"));
+    mark(focusKey);
+    for (let k = M.parent.get(focusKey), i = 0; k && i < 99; k = M.parent.get(k), i++) mark(k);
+    oc.querySelector(`[data-block="${focusKey}"]`)?.querySelectorAll(".oc-box, .oc-dbox").forEach((n) => n.classList.add("oc-on"));
+    focusBar.replaceChildren(h("div", { class: "oc-focusbar", role: "status" }, h("span", null, "◎ ", t("oc_focus_on", { name: nm(p) })),
+      h("button", { class: "btn small primary", type: "button", onclick: () => panel(p) }, t("oc_details")),
+      h("button", { class: "btn small", type: "button", onclick: () => setFocus(null) }, "✕ ", t("oc_focus_clear"))));
+    sizeWrap();
+  }
+  /** The map: every box as a small block, the part on screen as a frame; a tap or a drag on it moves the view there. */
+  function miniMap(wrap, cv) {
+    let rects = [], W = 1, H = 1;
+    const measure = () => {
+      const oc = wrap.querySelector(".oc"); if (!oc) return;
+      const o = oc.getBoundingClientRect(); W = o.width / zoom || 1; H = o.height / zoom || 1;
+      rects = [...oc.querySelectorAll(".oc-box, .oc-dbox")].filter((b) => b.offsetParent).map((b) => {
+        const r = b.getBoundingClientRect();
+        return { x: (r.left - o.left) / zoom, y: (r.top - o.top) / zoom, w: r.width / zoom, h: r.height / zoom, c: b.matches(".k-top, .k-mgr") ? GREEN : b.matches(".oc-dbox") ? GOLD : "#9fb3ad", on: b.classList.contains("oc-on") || b.classList.contains("hit") };
+      });
+    };
+    const paint = () => {
+      const oc = wrap.querySelector(".oc"); if (!oc || !cv.isConnected) return;
+      const cw = innerWidth < 640 ? 112 : 168, s = Math.min(cw / W, (cw * 0.65) / H), ch = Math.max(24, Math.round(H * s));
+      const dpr = devicePixelRatio || 1;
+      cv.width = cw * dpr; cv.height = ch * dpr; cv.style.width = `${cw}px`; cv.style.height = `${ch}px`;
+      const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
+      const ox = (cw - W * s) / 2;
+      for (const r of rects) { g.fillStyle = r.on ? "#2C5C8A" : r.c; g.fillRect(ox + r.x * s, r.y * s, Math.max(1.5, r.w * s), Math.max(1.5, r.h * s)); }
+      const o = oc.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+      g.strokeStyle = "#B42318"; g.lineWidth = 1.5;
+      g.strokeRect(ox + ((w.left - o.left) / zoom) * s, ((w.top - o.top) / zoom) * s, (wrap.clientWidth / zoom) * s, (wrap.clientHeight / zoom) * s);
+      cv.hidden = wrap.scrollWidth <= wrap.clientWidth + 2 && wrap.scrollHeight <= wrap.clientHeight + 2; // all of it on screen: no map
+      cv._s = s; cv._ox = ox;
+    };
+    let raf = 0;
+    const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); };
+    cv.redo = () => { measure(); paint(); };
+    cv.paint = later;
+    wrap.addEventListener("scroll", later, { passive: true });
+    const go = (e) => {
+      const oc = wrap.querySelector(".oc"); if (!oc || !cv._s) return;
+      const c = cv.getBoundingClientRect(), px = (e.clientX - c.left - cv._ox) / cv._s, py = (e.clientY - c.top) / cv._s;
+      const o = oc.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+      wrap.scrollLeft += o.left + px * zoom - (w.left + wrap.clientWidth / 2); wrap.scrollTop += o.top + py * zoom - (w.top + wrap.clientHeight / 2);
+    };
+    let down = false;
+    cv.addEventListener("pointerdown", (e) => { down = true; cv.setPointerCapture(e.pointerId); go(e); e.preventDefault(); });
+    cv.addEventListener("pointermove", (e) => { if (down) go(e); });
+    cv.addEventListener("pointerup", () => { down = false; keepView(); });
+    requestAnimationFrame(() => cv.redo());
   }
   function applyZoom() {
     const oc = box.querySelector(".oc"); if (!oc) return;
     oc.style.zoom = zoom === 1 ? "" : String(zoom);
     el.querySelectorAll(".oc-z").forEach((z) => { z.textContent = `${Math.round(zoom * 100)}%`; });
+    box.querySelector(".oc-mini")?.paint?.();
   }
   /** The zoom at which the whole chart fits: the window in full screen, the page's width otherwise (never above 100%). */
   function fitZoom() {
     const wrap = box.querySelector(".oc-wrap"), oc = box.querySelector(".oc"); if (!wrap || !oc) return 1;
     const was = oc.style.zoom; oc.style.zoom = "";
     const w = oc.scrollWidth, ht = oc.scrollHeight; oc.style.zoom = was;
-    return Math.max(0.2, Math.min(1, (wrap.clientWidth - 28) / w, full ? (wrap.clientHeight - 44) / ht : 1));
+    return Math.max(0.15, Math.min(1, (wrap.clientWidth - 28) / w, (wrap.clientHeight - 44) / ht));
   }
   /** Zoom out / the size / zoom in / fit — on the page and in full screen. */
   function zoomCtl() {
@@ -814,7 +982,7 @@ export async function render(el, _p, { me, query }) {
       h("button", { class: "btn small", type: "button", title: "100%", onclick: () => zoomAt(1) }, "1:1"),
       h("button", { class: "btn small", type: "button", onclick: () => fitView() }, t("oc_fit")));
   }
-  const setZoom = (z) => { zoom = Math.min(2, Math.max(0.25, Math.round(z * 100) / 100)); applyZoom(); };
+  const setZoom = (z) => { zoom = Math.min(2, Math.max(0.15, Math.round(z * 100) / 100)); applyZoom(); };
   const wrapEl = () => box.querySelector(".oc-wrap");
   /** Zoom to z keeping the chart point under (cx, cy) in place (default: the middle of the view). */
   function zoomAt(z, cx, cy) {
@@ -827,9 +995,9 @@ export async function render(el, _p, { me, query }) {
     wrap.scrollLeft += r2.left + px * zoom - cx; wrap.scrollTop += r2.top + py * zoom - cy;
     keepView();
   }
-  /** "Fit to screen": the whole chart, centred; the kept view is reset. */
-  function fitView() {
-    try { sessionStorage.removeItem(VIEW_KEY); } catch {}
+  /** "Fit to screen": the whole chart, centred; the kept place is forgotten (opening fitted keeps nothing). */
+  function fitView(opening = false) {
+    if (!opening) writePrefs({ z: undefined, x: undefined, y: undefined });
     viewKept = false; setZoom(fitZoom());
     const wrap = wrapEl(); if (!wrap) return;
     requestAnimationFrame(() => { wrap.scrollTop = 0; wrap.scrollLeft = getLang() === "ar" ? -(wrap.scrollWidth - wrap.clientWidth) / 2 : (wrap.scrollWidth - wrap.clientWidth) / 2; });
@@ -837,7 +1005,7 @@ export async function render(el, _p, { me, query }) {
   let keepT = null;
   function keepView() {
     clearTimeout(keepT);
-    keepT = setTimeout(() => { const wrap = wrapEl(); if (!wrap || full) return; viewKept = true; try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ z: zoom, x: wrap.scrollLeft, y: wrap.scrollTop })); } catch {} }, 150);
+    keepT = setTimeout(() => { const wrap = wrapEl(); if (!wrap || full) return; viewKept = true; writePrefs({ z: zoom, x: wrap.scrollLeft, y: wrap.scrollTop }); }, 150);
   }
   /** Moving around: drag on empty space to pan (hand cursor), the mouse wheel to zoom around the pointer (the page doesn't
    * scroll), and on a phone one finger to pan (native scroll) and two to pinch-zoom. Dragging a person still moves them. */
@@ -912,7 +1080,11 @@ export async function render(el, _p, { me, query }) {
     const n = norm(q).trim(); if (!n) return;
     const hit = [...box.querySelectorAll(".oc-box[data-name], .oc-dbox[data-name]")].find((b) => b.dataset.name.includes(n));
     if (!hit) { if (jump) toast(t("oc_none_found"), "bad"); return; }
-    hit.classList.add("hit"); hit.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+    // a person in a folded department: unfold it first; then zoom to them (at least 100%) and centre them
+    const blk = hit.closest(".oc-folded"); if (blk) { fold(Number(blk.dataset.block.slice(1))); }
+    hit.classList.add("hit");
+    if (zoom < 1) zoomAt(1);
+    requestAnimationFrame(() => { hit.scrollIntoView({ block: "center", inline: "center", behavior: jump ? "smooth" : "auto" }); box.querySelector(".oc-mini")?.redo(); });
   }
 
   // ---------------------------------------------------------------- moving (drag and drop)
@@ -1115,6 +1287,7 @@ export async function render(el, _p, { me, query }) {
       let oc;
       if (d) {
         const part = src.querySelector(`[data-block="d${d.id}"]`).cloneNode(true);
+        part.classList.remove("oc-folded");
         oc = h("div", { class: "oc" }, h("div", { class: "oc-ptitle" }, deptName(d)), legend(), h("ul", { class: "oc-root" }, h("li", null, part)));
       } else {
         oc = src.cloneNode(true);
@@ -1122,6 +1295,10 @@ export async function render(el, _p, { me, query }) {
         oc.querySelectorAll(".oc-loose").forEach((n) => n.remove());
       }
       oc.style.zoom = ""; oc.style.minWidth = "0"; // its own width, the same off screen and on the page
+      // always everything, as on the detailed view without photos: nothing folded, faded or compact
+      oc.classList.remove("oc-focus", "oc-compact");
+      oc.querySelectorAll(".oc-folded, .oc-on").forEach((n) => n.classList.remove("oc-folded", "oc-on"));
+      oc.querySelectorAll(".oc-av, .oc-dedit, .oc-fold").forEach((n) => n.remove());
       oc.querySelectorAll(".hit,.me,.dragging,.drop").forEach((n) => n.classList.remove("hit", "me", "dragging", "drop"));
       // laid out off screen to measure it and draw its dotted lines
       const stage = h("div", { style: { position: "absolute", left: "-100000px", top: "0" } }, oc);

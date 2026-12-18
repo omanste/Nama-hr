@@ -148,3 +148,33 @@ test("batch: a new Department head re-routes the team's waiting requests, as bef
   assert.equal((await hr.c.post("/api/departments/batch", { update: [{ id: d.id, head_employee_id: head.emp.id, head_team: true }] })).status, 200);
   assert.equal(approverOf(), head.user.id, "the head decides first now");
 });
+
+test("one department for its edit page, waiting requests refuse a delete, and moving its staff (audited, re-routed)", async () => {
+  const from = await mkDept("قسم للنقل", { approver_employee_id: boss.emp.id });
+  const to = await mkDept("قسم الوجهة");
+  const off = await mkDept("قسم موقوف", { active: false });
+  const m = await makePerson(t.base, admin, { emp_no: "NAMA-761", name_ar: "منقول", name_en: "Moved Person", join_date: "2020-01-01", department_id: from.id, opening_days: 20 }, "staff");
+  const req = (await m.c.post("/api/requests", { type: "annual", start: "2027-01-12", end: "2027-01-12" })).data.request;
+  assert.ok(req, "request made");
+  // the edit page: its staff and how many requests wait (HR and Admin; staff 403)
+  assert.equal((await staff.c.get(`/api/departments/${from.id}`)).status, 403);
+  const one = await hr.c.get(`/api/departments/${from.id}`);
+  assert.equal(one.status, 200);
+  assert.deepEqual(one.data.staff.map((e) => e.emp_no), ["NAMA-761"]);
+  assert.equal(one.data.open_requests, 1);
+  // delete refused: staff and a waiting request
+  const reasons = (await admin.get(`/api/departments/${from.id}/delete-check`)).data.reasons.map((x) => x.reason);
+  assert.ok(reasons.includes("staff") && reasons.includes("requests"), JSON.stringify(reasons));
+  // move: only to another active department
+  assert.equal((await hr.c.post(`/api/departments/${from.id}/move`, { to: off.id })).status, 400);
+  assert.equal((await hr.c.post(`/api/departments/${from.id}/move`, { to: from.id })).status, 400);
+  assert.equal((await staff.c.post(`/api/departments/${from.id}/move`, { to: to.id })).status, 403);
+  const r = await hr.c.post(`/api/departments/${from.id}/move`, { to: to.id });
+  assert.equal(r.status, 200); assert.equal(r.data.moved, 1);
+  assert.equal(t.db.prepare("SELECT department_id d FROM employees WHERE id=?").get(m.emp.id).d, to.id);
+  const a = t.db.prepare("SELECT * FROM audit_log WHERE action='employee.update' AND entity_id=? ORDER BY id DESC").get(String(m.emp.id));
+  assert.equal(JSON.parse(a.after).department_id, to.id);
+  // the waiting request now goes to whoever decides for the new department (nobody set there: the fallback)
+  assert.notEqual(t.db.prepare("SELECT approver_user_id a FROM leave_requests WHERE id=?").get(req.id).a, boss.user.id);
+  assert.equal((await hr.c.get(`/api/departments/${from.id}`)).data.staff.length, 0);
+});

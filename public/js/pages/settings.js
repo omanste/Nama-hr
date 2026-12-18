@@ -4,7 +4,7 @@ import { h, field, select, toast, errText, pageHead, confirm } from "../ui.js";
 import { aiTab } from "../ai-settings.js";
 import { waTab } from "../wa-settings.js";
 import { emailCard, channelsCard, messageLogCard } from "../msg-settings.js";
-import { departmentsCard } from "../departments.js";
+import { departmentsList, departmentEdit } from "../departments.js";
 import { render as rerender } from "../app.js";
 import { holidayEditor } from "../holidays.js";
 import { geoHelp } from "../geo-help.js";
@@ -25,7 +25,7 @@ export async function render(el, p, { can, me, query }) {
 
   // the departments (also on the Departments page for HR): Manager and Department head
   const deptSlot = h("div", null, h("p", { class: "sub" }, t("loading")));
-  departmentsCard({ onSaved: () => rerender(), me }).then((c) => deptSlot.replaceWith(c)).catch((e) => deptSlot.replaceChildren(h("div", { class: "note bad" }, errText(e))));
+  (p.dept ? departmentEdit({ id: p.dept, me, backHref: "#/settings/org" }) : departmentsList({ editHref: (id) => `#/settings/org/dept/${id}` })).then((c) => deptSlot.replaceWith(c)).catch((e) => deptSlot.replaceChildren(h("div", { class: "note bad" }, errText(e))));
   // the job titles: one list, next to the departments
   const jtSlot = h("div", null, h("p", { class: "sub" }, t("loading")));
   jobTitlesCard().then((c) => jtSlot.replaceWith(c)).catch((e) => jtSlot.replaceChildren(h("div", { class: "note bad" }, errText(e))));
@@ -40,7 +40,7 @@ export async function render(el, p, { can, me, query }) {
   const rStart = h("input", { type: "date", value: settings.ramadan_start || "" });
   const rEnd = h("input", { type: "date", value: settings.ramadan_end || "" });
   const rHours = select("ramadan_hours", [[4, "4"], [4.5, "4.5"], [5, "5"], [5.5, "5.5"], [6, "6"]], settings.ramadan_hours); // at most 6 (Labour Law, Art. 70)
-  const hol = holidayEditor(settings.official_holidays || []);
+  const hol = holidayEditor(settings.official_holidays || [], { save: (list) => api.put("/api/settings", { official_holidays: list }) });
   const pantrySwitch = h("input", { type: "checkbox", name: "pantry_daily_email", checked: settings.pantry_daily_email === true, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
   const orgSwitch = h("input", { type: "checkbox", name: "org_chart_staff", checked: settings.org_chart_staff === true, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
   // who applies organization chart drafts to the live chart (Admin always)
@@ -48,7 +48,7 @@ export async function render(el, p, { can, me, query }) {
 
   // the cards, by tab (each card keeps its own Save)
   const TABS = {
-    org: () => [
+    org: () => p.dept ? [deptSlot] : [ // a department's edit page opens alone under the tabs (Back returns to the list)
     deptSlot, jtSlot,
     // top management: who the CEO and the Chairman are, and which leave needs the CEO's final approval
     h("section", { class: "card" }, h("h2", null, t("top_mgmt")), h("p", { class: "sub" }, t("top_mgmt_hint")),
@@ -81,11 +81,9 @@ export async function render(el, p, { can, me, query }) {
         ramadan_start: rStart.value || null, ramadan_end: rEnd.value || null, ramadan_hours: Number(rHours.value) })) }, t("save")))),
       shiftsCard(settings, save), allowanceCard(settings), recalcCard(), verifyCard(settings, save), sitesCard(settings, save)],
     lists: () => [
-    h("section", { class: "card", "data-export": "nama-holidays" }, h("h2", null, t("official_holidays")),
-      hol.el,
-      h("div", { class: "row end", style: { marginTop: "12px" } }, h("span", { class: "sub" }, t("holidays_save_hint")), h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", {
-        official_holidays: hol.value(),
-      })) }, t("save")))),
+    h("section", { class: "card", id: "holidays", "data-export": "nama-holidays", "data-own-save": "" }, h("h2", null, t("official_holidays")),
+      h("p", { class: "sub" }, t("hol_hint")),
+      hol.el),
       relationsCard(settings, save), relationsCard(settings, save, "dependent_relations"), familyAlertsCard(settings, save)],
     pantry: () => [
     h("section", { class: "card", id: "pantry" }, h("h2", null, "☕ ", t("pt_nav")),
@@ -114,14 +112,17 @@ export async function render(el, p, { can, me, query }) {
     c.addEventListener("input", mark); c.addEventListener("change", (e) => { if (e.target.type !== "file") mark(); });
   }
   const go = async (k) => {
-    if (k === tab) return;
-    if (panel.querySelector("section.card.dirty") && !(await confirm(t("st_leave_q")))) return;
+    if (k === tab && !p.dept) return;
+    if (panel.querySelector("section.card.dirty") && !(await confirm(t("st_leave_q")))) { pick.value = tab; return; }
     location.hash = `#/settings/${k}`;
   };
   const strip = h("div", { class: "st-tabs", role: "tablist", "aria-label": t("nav_settings") }, Object.keys(TABS).map((k) =>
     h("button", { type: "button", role: "tab", class: `st-tab${k === tab ? " on" : ""}`, "aria-selected": String(k === tab), "aria-controls": "st-panel", onclick: () => go(k) },
       h("span", { class: "st-ic", "aria-hidden": "true" }, TAB_ICON[k]), h("span", null, t(`st_${k}`)))));
-  el.append(pageHead(t("nav_settings")), strip, panel);
+  // a phone: the tabs as one dropdown
+  const pick = h("select", { class: "st-pick", "aria-label": t("nav_settings"), onchange: () => go(pick.value) },
+    Object.keys(TABS).map((k) => h("option", { value: k, selected: k === tab }, `${TAB_ICON[k]} ${t(`st_${k}`)}`)));
+  el.append(pageHead(t("nav_settings")), h("div", { class: "st-bar" }, strip, pick), panel);
   strip.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "center" });
   if (p.tab && CARD_TAB[p.tab]) document.getElementById(p.tab)?.scrollIntoView({ block: "start" });
 }

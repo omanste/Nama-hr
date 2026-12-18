@@ -2,7 +2,7 @@
 // Remote work · Business trip — each with its count. The tab filters everything under it: the "New request" button opens
 // that type's form (inside Permissions), the monthly allowance shows only for the permission types, and the table lists
 // only that type with its own columns (cards on a phone). The tab is kept in the address (?type=) and remembered per person.
-import { keepQuery, keepFilters, qget } from "../nav.js";
+import { keepQuery, keepTab, keepFilters, qget } from "../nav.js";
 import { usageBox } from "../perm-allowance.js";
 import { api } from "../api.js";
 import { t, getLang } from "../i18n.js";
@@ -85,7 +85,7 @@ export async function render(el, _p, { query, me }) {
     clear(out).append(shown.length ? table(tab, shown) : empty());
   };
   function setTab(k) {
-    tab = k; remember(me, k); keepQuery({ type: k === "all" ? null : k });
+    tab = k; remember(me, k); keepTab({ type: k === "all" ? null : k });
     drawTabs(); drawBody();
     showTab();
   }

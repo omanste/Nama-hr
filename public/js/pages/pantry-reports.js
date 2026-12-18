@@ -2,7 +2,7 @@
 // department; who orders most; by item; by office boy (orders handled, minutes to accept and to deliver, rating); the busiest
 // hours and days; meetings and guests. Every box opens its list of orders. Export to Excel and PDF (with the preview).
 // A second tab, "Response & speed" (?tab=speed): how fast orders are accepted and delivered (see ../pantry-speed.js).
-import { keepQuery, keepFilters, qget } from "../nav.js";
+import { keepQuery, keepTab, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm, getLang } from "../i18n.js";
 import { h, toast, errText, num, pageHead, empty, dmy, todayIso } from "../ui.js";
@@ -32,7 +32,7 @@ export async function render(el, _p, { me, query }) {
   const out = h("div");
   let R = null, SP = null, tab = query.get("tab") === "speed" ? "speed" : "overview";
   const tabs = h("div", { class: "tabs pt-tabs", role: "tablist" }, [["overview", t("pt_tab_overview")], ["speed", t("pt_tab_speed")]].map(([k, label]) => h("button", { type: "button", role: "tab", class: `tab${k === tab ? " on" : ""}`, "aria-selected": String(k === tab), "data-k": k,
-    onclick: () => { tab = k; keepQuery({ tab: k === "speed" ? "speed" : null }); tabs.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.k === k); b.setAttribute("aria-selected", String(b.dataset.k === k)); }); load(); } }, label)));
+    onclick: () => { tab = k; keepTab({ tab: k === "speed" ? "speed" : null }); tabs.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.k === k); b.setAttribute("aria-selected", String(b.dataset.k === k)); }); load(); } }, label)));
   el.append(pageHead(t("pt_reports"),
       ["hr", "admin"].includes(me.user.role) ? h("a", { class: "btn", href: "#/pantry/menu" }, "🍵 ", t("pt_menu_edit")) : null,
       h("button", { class: "btn", type: "button", onclick: () => xlsx() }, "⬇ ", t("ol_export_xlsx")),

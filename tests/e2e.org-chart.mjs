@@ -77,7 +77,12 @@ try {
   const h = await open("en", { width: 1366, height: 900 }, "oc3", "Passw0rd!" + hr.emp.id);
   await chartAt(h);
   assert.equal(await h.locator(".oc-box[draggable=true]").count(), 0, "nothing to drag on the live chart");
-  assert.match(await h.textContent(".oc-hint"), /only Admin changes it/);
+  // one line of tools; the how-to behind «?»; the editing tools in the «Edit» menu
+  assert.ok(await h.$eval(".oc-tools", (x) => x.scrollHeight < 70), "the tools on one line");
+  await h.click(".oc-help-btn");
+  assert.match(await h.textContent("dialog[open]"), /only Admin changes it/);
+  await h.keyboard.press("Escape");
+  await h.click(".oc-menu > summary");
   await h.click(".oc-mode button:has-text('Draft')");
   await h.waitForSelector(".oc-mode select");
   await h.selectOption(".oc-mode select", "new");
@@ -96,8 +101,8 @@ try {
   assert.equal((await admin.post(`/api/org-chart/drafts/${d.id}/apply`, {})).status, 200);
   assert.equal(t.db.prepare("SELECT department_id FROM employees WHERE id=?").get(clerk).department_id, sales.id);
   await chartAt(a);
-  await a.click(".oc-morebtn").catch(() => {});
-  await a.click("button:has-text('النسخ')");
+  await a.click(".oc-menu > summary");
+  await a.click(".oc-menu button:has-text('النسخ')");
   await a.waitForSelector("dialog[open] .oc-log-item:has-text('قبل تطبيق «Plan Test»')");
   await shot(a, "ar-1440-4-versions");
   await a.click("dialog[open] button:has-text('عرض')");
@@ -113,6 +118,22 @@ try {
   assert.equal(t.db.prepare("SELECT department_id FROM employees WHERE id=?").get(clerk).department_id, contracts.id, "restored");
   assert.equal(t.db.prepare("SELECT count(*) n FROM org_versions").get().n, 2, "the chart before the restore is kept too");
   await shot(a, "ar-1440-6-restored");
+
+  // the view: fold a department (its count stays), compact, focus on a person; kept on this device
+  await chartAt(a);
+  await a.click(`.oc-dbox[data-key="d${contracts.id}"]`);
+  await a.waitForSelector(`[data-block="d${contracts.id}"].oc-folded`);
+  assert.equal(await a.getAttribute(`.oc-dbox[data-key="d${contracts.id}"]`, "aria-expanded"), "false");
+  await a.click(".oc-tools button[aria-pressed]"); // compact
+  await a.waitForSelector(".oc.oc-compact");
+  await a.click(`.oc-box[data-key="${sk}"]`);
+  await a.waitForSelector(".oc.oc-focus .oc-box.oc-on");
+  assert.match(await a.textContent(".oc-focusbar"), /التركيز على/);
+  await shot(a, "ar-1440-6b-view");
+  await chartAt(a);
+  assert.ok(await a.$(`[data-block="d${contracts.id}"].oc-folded`), "the folded department is kept");
+  assert.ok(await a.$(".oc.oc-compact"), "the compact view is kept");
+  await a.click(".oc-tools button[aria-pressed]"); await a.click(`.oc-dbox[data-key="d${contracts.id}"]`);
 
   // Settings › Org chart: who applies drafts
   await a.goto(`${t.base}/#/settings/org`);

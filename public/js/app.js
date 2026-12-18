@@ -42,6 +42,7 @@ const ROUTES = [
   ["/import", "import"],
   ["/settings", "settings"],
   ["/settings/:tab", "settings"],
+  ["/settings/:tab/dept/:dept", "settings"], // a department's edit page, under the Settings tabs
   ["/hr-backup", "hr-backup"],
   ["/users", "users"],
   ["/audit", "audit"],
@@ -71,6 +72,7 @@ const ROUTES = [
   ["/hr-updates/guides/:id", "guides"],
   ["/org-chart", "org-chart"],
   ["/departments", "departments"],
+  ["/departments/:dept", "departments"], // a department's edit page
   ["/pantry", "pantry"],
   ["/pantry/menu", "pantry-menu"],
   ["/pantry/reports", "pantry-reports"],
@@ -311,6 +313,24 @@ export async function render() {
   pollNotifications();
 }
 
+// Every page with options at the top (tabs, sections, report kinds): its title and that bar of options stay at the top
+// while the content under them scrolls; an option opens its content below the bar (the page draws it there) and is in
+// the address (keepTab / the route). Settings keeps its own fixed tabs (st-fixed).
+const TOPBAR = "[role=tablist], .st-bar, .page-tabs";
+function pageBar(view) {
+  if (!view || !view.isConnected || document.documentElement.classList.contains("st-fixed") || view.querySelector(":scope > .page-bar")) return;
+  const kids = [...view.children];
+  const isBar = (x) => x.matches(TOPBAR) || (!x.matches("section, .card, .table-wrap") && x.querySelector(TOPBAR) && !x.querySelector("table, section.card"));
+  let head = kids.findIndex((x) => x.classList.contains("page-head"));
+  // the bar: right under the title (a short note or a filter line may sit between), not a box of content; a page whose
+  // title is a large box (a profile) keeps only its bar of options at the top
+  let bar = head < 0 ? -1 : kids.findIndex((x, i) => i > head && i <= head + 3 && isBar(x));
+  if (bar < 0) { bar = kids.findIndex((x, i) => i <= 3 && x.matches(TOPBAR)); head = bar; }
+  if (bar < 0) return;
+  const wrap = h("div", { class: "page-bar" });
+  kids[head].before(wrap);
+  wrap.append(...kids.slice(head, bar + 1));
+}
 // phones: tables turn into stacked cards, so every cell needs its column name as a label
 function labelTables(root) {
   for (const table of root.querySelectorAll(".table-wrap:not(.keep-table) table")) {
@@ -322,6 +342,7 @@ function labelTables(root) {
 let ltQueued = false, pageName = "";
 new MutationObserver(() => {
   labelTables(document.getElementById("app"));
+  pageBar(document.querySelector("#main > .view"));
   if (!ltQueued) { ltQueued = true; requestAnimationFrame(() => { ltQueued = false; lineTables(document.getElementById("app"), pageName); cardExports(document.getElementById("app"), state.me); }); }
 }).observe(document.getElementById("app"), { childList: true, subtree: true });
 // phone ⇄ tablet/desktop (rotation, split screen): pages that pick a layout in code redraw

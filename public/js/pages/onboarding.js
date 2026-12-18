@@ -4,7 +4,7 @@
 import { api } from "../api.js";
 import { t, nm, getLang, tx } from "../i18n.js";
 import { h, empty, toast, errText, confirm, dmy, dateTime, pageHead, num, viewFile } from "../ui.js";
-import { keepQuery, qget } from "../nav.js";
+import { keepTab, qget } from "../nav.js";
 import { countryName } from "../countries.js";
 import { relations, relationText } from "../relation.js";
 import { ibanText, bankName } from "../banks.js";
@@ -72,7 +72,7 @@ export async function render(el, _p, { can, query }) {
   async function load() {
     const r = await api.get(`/api/onboarding?list=${tab}`);
     tabsEl.replaceChildren(...TABS.map((k) => h("button", { type: "button", role: "tab", class: `tab ${k === tab ? "active" : ""}`, "aria-selected": String(k === tab), "data-tab": k,
-      onclick: () => { tab = k; keepQuery({ tab: k }); load(); } }, t("ob_tab_" + k), " ", h("span", { class: "badge" }, num(r.counts[k] || 0)),
+      onclick: () => { tab = k; keepTab({ tab: k }); load(); } }, t("ob_tab_" + k), " ", h("span", { class: "badge" }, num(r.counts[k] || 0)),
       k === "activation" && r.counts.expired ? h("span", { class: "badge b-rejected" }, `${num(r.counts.expired)} ⏱`) : null)));
     const reload = () => { load(); refreshMe(); };
     box.replaceChildren(r.items.length ? (tab === "review" ? h("div", null, r.items.map((x) => reviewItem(x, reload))) : h("div", { class: "list" }, r.items.map((x) => simpleItem(x, reload)))) : empty(t("ob_none")));

@@ -2,7 +2,7 @@
 // HR's queue (sick leave to verify, permissions over the monthly allowance to classify) sits underneath.
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
-import { keepQuery } from "../nav.js";
+import { keepQuery, keepTab } from "../nav.js";
 import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, toast, errText, durText, when, amountText, onResize, confirm } from "../ui.js";
 import { monthlyData, monthlyPdf, downloadXlsx, srcLabel, letterPage, logoData, makePdf } from "../att-pdf.js";
 import { saveXlsx } from "../xlsx-out.js";
@@ -74,7 +74,7 @@ export async function render(el, _p, { me, can, query }) {
   // which punches count: the fingerprint machine, the online check-ins, or both (kept apart while both are on trial)
   let source = currentSource(query);
   const srcTabs = h("div");
-  const drawTabs = () => srcTabs.replaceChildren(sourceTabs(source, (k) => { source = k; keepQuery({ source: k }); drawTabs(); load(); }));
+  const drawTabs = () => srcTabs.replaceChildren(sourceTabs(source, (k) => { source = k; keepTab({ source: k }); drawTabs(); load(); }));
   drawTabs();
   const out = h("div"), queue = h("div");
   // HR / Admin: older check-ins whose source couldn't be told (they count nowhere until sorted out)

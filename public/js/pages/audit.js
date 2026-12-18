@@ -159,6 +159,6 @@ export async function render(el, _p, { me, query }) {
   } }) }, "📄 PDF");
   el.append(pageHead(t("audit_title"), xls, pdf), h("p", { class: "sub" }, W("كل تغيير في النظام: من قام به، ومتى، وما الذي تغيّر بالضبط. للمسؤول فقط.", "Every change in the system: who did it, when, and exactly what changed. Admin only.")),
     h("div", { class: "toolbar au-filters" }, from, to, by, act, sec, who, q),
-    h("div", { class: "table-wrap au-table" }, h("table", null, h("thead", null, h("tr", null, head.map((x) => h("th", null, x)))), body)), cards, more);
+    h("div", { class: "table-wrap au-table" }, h("table", null, h("thead", null, h("tr", null, head.map((x, i) => h("th", i === 1 ? { "data-lt-col": "name" } : null, x)))), body)), cards, more); // «Done by» holds people: never cut
   await load(true);
 }

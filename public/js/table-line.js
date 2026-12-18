@@ -1,8 +1,8 @@
 // One table rule for the whole portal (every list or report table, now and new): on a computer each record is one line —
 // nothing wraps except the small line under a name — the page uses the full screen width, and the action buttons stay on
-// one line in their column. Columns take their content's width: the name shows in full while there is room (it gives way
-// only after free text), facts (status, dates,
-// times, durations, numbers, IDs) are never cut; only long free text ends with "…" (full text in the tooltip). A
+// one line in their column. Columns take their content's width: headings on one line (the sort arrow beside the text),
+// the name in full (only on a screen really too narrow, after free text has given way, it wraps to two lines — never "…"),
+// facts (status, dates, times, durations, numbers, IDs) are never cut; only long free text ends with "…" (full text in the tooltip). A
 // click on a row opens its full details under it (what was cut, and what the page or the request adds). Phones get one card per
 // row (the CSS in app.css turns any .table-wrap table into cards). It runs by itself on every ".table-wrap" table the
 // app draws (app.js watches the page), so a new page follows it without doing anything.
@@ -15,7 +15,7 @@ const SELF = ".lt-own, .att-grid, .ol-wrap, .tl-path-wrap, .sl-wrap, .dd-wrap";
 const NARROW = new Set(["profile", "family", "candidate", "contract-edit", "contract-sign", "request", "voice-item", "assessment", "apply", "careers",
   "home", "guides", "permission-new", "request-new", "trip-new", "voice-new", "onboard-wizard", "onboard-new", "activate", "password", "login", "profile-edit"]);
 const MIN = 64; // a free-text column is never cut narrower than this (px)
-const NAME_MIN = 150; // …that gives way only when nothing else can
+const NAME_MIN = 120; // …that gives way (wrapping to two lines) only when nothing else can
 const phone = () => matchMedia("(max-width: 640px)").matches;
 // cells with these are never cut (actions, status badges, fields stay whole)
 const ACT = "button, a.btn, input, select, textarea, .badge, svg";
@@ -70,7 +70,7 @@ function prepare(table) {
     td.dataset.lt = cut ? "cut" : "keep";
     if (cut && !td.querySelector(":scope > .lt-cut")) { const d = document.createElement("div"); d.className = "lt-cut"; d.append(...td.childNodes); td.append(d); }
   };
-  if (head) for (const th of head.cells) if (th.colSpan === 1) cutOne(th, !!th.textContent.trim() && !th.querySelector("button, input, select"));
+  if (head) for (const th of head.cells) if (th.colSpan === 1) cutOne(th, false); // a heading is never cut (one line)
   for (const tr of bodyRows(table)) {
     if (tr.cells.length !== kinds.length) continue; // a group or "nothing found" row
     [...tr.cells].forEach((td, i) => {
@@ -84,10 +84,10 @@ function prepare(table) {
   }
 }
 
-/** Fit one table. The name column gets its fixed width; if the table is still wider than its box, only free text gives
- *  way (never under MIN), the name next (never under NAME_MIN), and a header only down to its column's widest value.
- *  Facts (dates, times, numbers, IDs, status) are never cut; if they alone don't fit, the table scrolls inside its box.
- *  A mostly-empty column keeps a narrow header. Every cut cell gets its full text as a tooltip. */
+/** Fit one table. Every column takes its content's width (headings on one line); if the table is wider than its box,
+ *  only free text gives way (never under MIN), then the name wraps to two lines (never under NAME_MIN, never "…").
+ *  Facts (dates, times, numbers, IDs, status) and headings are never cut; if they alone don't fit, the table scrolls
+ *  inside its box. Every cut cell gets its full text as a tooltip. */
 export function fitTable(wrap) {
   const table = wrap.querySelector("table");
   if (!table || !wrap.isConnected) return;
@@ -95,32 +95,24 @@ export function fitTable(wrap) {
   prepare(table);
   const kinds = table._ltKinds || [];
   const cuts = [...table.querySelectorAll("td[data-lt=cut] > .lt-cut, th[data-lt=cut] > .lt-cut")];
-  for (const c of cuts) c.style.maxWidth = "";
+  for (const c of cuts) { c.style.maxWidth = ""; c.style.minWidth = ""; c.classList.remove("lt-wrap"); }
   setupRows(wrap, table);
   if (phone() || !wrap.offsetParent) { markRows(table); return; }
   const head = headRow(table), rows = bodyRows(table).filter((r) => r.cells.length === kinds.length);
-  const bodyW = (i) => Math.max(0, ...rows.map((r) => { const td = r.cells[i]; if (!td) return 0; const c = td.querySelector(":scope > .lt-cut"); return c ? c.scrollWidth : td.scrollWidth - 16; }));
-  const capOf = new Map(); // a .lt-cut → its max width
-  // 1. the name column: its full name; it gives way only after free text (step 3)
-  // 2. a mostly-empty column: its header no wider than its widest value
-  kinds.forEach((k, i) => {
-    const hc = head && head.cells[i] && head.cells[i].querySelector(":scope > .lt-cut");
-    if (k.sparse && hc) { const w = Math.max(48, bodyW(i)); if (hc.scrollWidth > w) capOf.set(hc, w); }
-  });
-  for (const [c, w] of capOf) c.style.maxWidth = `${w}px`;
-  // 3. still too wide: water-fill over what may give way
+  const capOf = new Map(); // a .lt-cut → its max width (none: headings are never cut)
+  const headW = (th) => { const r = document.createRange(); r.selectNodeContents(th); return Math.ceil(r.getBoundingClientRect().width); };
+  // too wide: water-fill over what may give way
   const excess = wrap.scrollWidth - wrap.clientWidth;
   if (excess > 1) {
     const items = []; // { cells, w, min }
     kinds.forEach((k, i) => {
-      const hc = head && head.cells[i] && head.cells[i].querySelector(":scope > .lt-cut");
+      const th = head && head.cells[i], hw = th && th.colSpan === 1 ? headW(th) : 0; // a heading is never cut: its column no narrower
       const own = rows.map((r) => r.cells[i] && r.cells[i].querySelector(":scope > .lt-cut")).filter(Boolean);
       const w = (c) => Math.min(capOf.get(c) || Infinity, c.scrollWidth);
-      if (k.kind === "text" && own.length) items.push({ cells: hc ? [...own, hc] : own, w: Math.max(...own.map(w), hc ? w(hc) : 0), min: MIN });
-      else if (k.kind === "name" && own.length) items.push({ name: true, cells: hc ? [...own, hc] : own, w: Math.max(...own.map(w), hc ? w(hc) : 0), min: NAME_MIN });
-      else if (hc) { const b = Math.max(48, bodyW(i)); if (w(hc) > b) items.push({ cells: [hc], w: w(hc), min: b }); }
+      if (k.kind === "text" && own.length) items.push({ cells: own, w: Math.max(...own.map(w)), min: Math.max(MIN, hw) });
+      else if (k.kind === "name" && own.length) items.push({ name: true, cells: own, w: Math.max(...own.map(w)), min: Math.max(NAME_MIN, hw) });
     });
-    // free text (and long headers) give way first; the name only when they can't free enough
+    // free text gives way first; the name (wrapping to two lines) only when that can't free enough
     const fill = (list, need) => {
       const cutAt = (cap) => list.reduce((s, x) => s + Math.max(0, x.w - Math.max(cap, x.min)), 0);
       let cap = 0;
@@ -128,12 +120,18 @@ export function fitTable(wrap) {
         const mid = Math.floor((lo + hi) / 2);
         if (cutAt(mid) >= need + 2) { cap = mid; lo = mid + 1; } else hi = mid - 1;
       }
-      for (const x of list) { const m = Math.max(cap, x.min); if (x.w > m) for (const c of x.cells) c.style.maxWidth = `${m}px`; }
+      for (const x of list) { const m = Math.max(cap, x.min); if (x.w > m) for (const c of x.cells) { c.style.maxWidth = `${m}px`; if (x.name) { c.classList.add("lt-wrap"); c.style.minWidth = `${m}px`; } } }
       return cutAt(cap);
     };
     const names = items.filter((x) => x.name), rest = items.filter((x) => !x.name);
     const freed = fill(rest, excess);
     if (names.length && freed < excess + 2) fill(names, excess - freed);
+  }
+  // a screen really too narrow (e.g. an iPad upright) and still too wide: headings of two or more words wrap to two
+  // lines (never cut) before the table scrolls; on a computer they stay on one line
+  if (head) {
+    for (const th of head.cells) th.classList.remove("lt-hwrap");
+    if (wrap.scrollWidth - wrap.clientWidth > 1) for (const th of head.cells) if (th.colSpan === 1 && /\S\s+\S/.test(th.textContent.trim())) th.classList.add("lt-hwrap");
   }
   for (const c of cuts) {
     const td = c.parentElement, own = td.dataset.ltTitle !== undefined || (td.title && !td.dataset.ltAuto);
@@ -217,4 +215,26 @@ export function lineTables(root, pageName) {
     requestAnimationFrame(() => fitTable(wrap));
     if (document.fonts) document.fonts.ready.then(() => requestAnimationFrame(() => fitTable(wrap)));
   }
+}
+
+/** A table that keeps its own fixed layout (colgroup): every column as wide as its widest value, headings on one line;
+ *  the room left goes to the columns in `extra`; on a screen really too narrow the columns in `give` ([index, min px], in
+ *  that order) give way first ("…", full text in the tooltip), then the name column wraps to two lines (class
+ *  "lt-wrapnames" on the table) — a name is never cut. opts: { name, give: [[i, min]…], extra: [i…], nameMin } */
+export function fitColumns(table, { name = 0, give = [], extra = [name], nameMin = NAME_MIN } = {}) {
+  if (!table || !table.isConnected || phone()) return;
+  const cols = [...table.querySelectorAll(":scope > colgroup > col")], head = headRow(table), room = table.parentElement.clientWidth;
+  if (!cols.length || !head || !room || head.cells.length !== cols.length) return;
+  table.classList.remove("lt-wrapnames");
+  table.classList.add("lt-measure"); // every column its content's width for a moment
+  const w = [...head.cells].map((th) => Math.ceil(th.getBoundingClientRect().width));
+  table.classList.remove("lt-measure");
+  const total = w.reduce((a, b) => a + b, 0);
+  if (total <= room) { const left = room - total, n = extra.length || 1; extra.forEach((i, k) => { w[i] += Math.floor(left / n) + (k === 0 ? left % n : 0); }); }
+  else {
+    let over = total - room;
+    for (const [i, min] of give) { const g = Math.min(over, Math.max(0, w[i] - min)); w[i] -= g; over -= g; }
+    if (over > 0) { const g = Math.min(over, Math.max(0, w[name] - nameMin)); w[name] -= g; if (g > 0) table.classList.add("lt-wrapnames"); }
+  }
+  cols.forEach((c, i) => { c.style.width = `${w[i]}px`; });
 }

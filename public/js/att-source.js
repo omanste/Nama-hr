@@ -21,7 +21,7 @@ export const srcIcon = (s) => (s === "online" ? h("span", { class: "src-ico", ti
 export const srcEmoji = (s) => ({ online: "📱", fingerprint: "👆", correction: "✍️" })[s] || "";
 /** The three buttons (one pressed). */
 export function sourceTabs(value, onPick) {
-  return h("div", { class: "seg att-src", role: "group", "aria-label": t("src_label") }, SOURCES.map((k) =>
+  return h("div", { class: "seg att-src page-tabs", role: "group", "aria-label": t("src_label") }, SOURCES.map((k) =>
     h("button", { type: "button", "aria-pressed": String(value === k), onclick: () => { rememberSource(k); onPick(k); } }, t("src_" + k))));
 }
 /** The same choice as a dropdown (download windows and the PDF preview). */

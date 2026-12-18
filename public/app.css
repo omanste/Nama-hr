@@ -112,6 +112,17 @@ nav.bottom .dot{position:absolute;top:-5px;inset-inline-end:-9px;background:var(
 /* building blocks */
 .view{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)} .view > *{min-width:0}
 .page-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+/* the shared page layout: the title and the bar of options at the top stay in view (app.js pageBar); on a phone the
+   options stay on one line and scroll sideways */
+.page-bar{position:sticky;top:0;z-index:20;background:var(--bg);box-shadow:0 -32px 0 var(--bg);margin-inline:-6px;padding:6px 6px 8px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+/* Approvals: its tabs and filters (the top of its box) stay in view */
+.apv-card>.apv-head{position:sticky;top:0;z-index:6;background:var(--surface);box-shadow:0 -32px 0 var(--bg);padding-block:6px}
+.page-bar>*{margin-top:0;margin-bottom:0}
+@media (max-width:899px){
+  .page-bar [role=tablist],.page-bar .seg,.page-bar .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+  .page-bar [role=tablist]::-webkit-scrollbar{display:none}
+  .page-bar [role=tablist]>*{flex:none}
+}
 .back{display:inline-flex;align-items:center;gap:4px;color:var(--muted);text-decoration:none;font-size:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row.end{justify-content:flex-end}
@@ -198,7 +209,10 @@ table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:9px 12px;text-align:start;border-bottom:1px solid var(--line);vertical-align:top}
 th{background:var(--surface-2);font-weight:600;font-size:12px;white-space:nowrap;position:sticky;top:0}
 tr:last-child td{border-bottom:0}
-td.num,th.num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* a value starts under its heading, on the heading's side (right in Arabic, left in English); numbers and dates keep
+   their own left-to-right order inside the cell */
+td.num,th.num{text-align:start;font-variant-numeric:tabular-nums;white-space:nowrap}
+:root[dir=rtl] td[dir=ltr],:root[dir=rtl] th[dir=ltr]{text-align:right} /* an ID or number written left to right still sits on the heading's side */
 .toolbar{display:flex;gap:8px;flex-wrap:wrap}
 .toolbar > *{flex:1 1 160px;min-width:0}
 .toolbar input[type="search"]{flex:2 1 220px}
@@ -638,6 +652,7 @@ dialog.push-ask .row.end{justify-content:center}
 /* permissions report: the same compact grid; a totals row */
 .att-grid tr.tot td{border-top:2px solid var(--gold);background:color-mix(in srgb,var(--gold-soft) 70%,transparent);font-weight:600}
 .perm-grid th.name-col{min-width:200px}
+.perm-grid th{white-space:nowrap;padding-inline:6px} /* headings on one line */
 /* one phone field: country (flag, code) + number, left to right */
 .phone-w{display:flex;gap:6px;align-items:stretch;min-width:0;width:100%}
 .phone-w>input{flex:1 1 auto;min-width:0}
@@ -656,8 +671,11 @@ dialog.push-ask .row.end{justify-content:center}
 .ph-report.warn{border-color:var(--warn)} .ph-report ul{margin:6px 0 10px;padding-inline-start:20px}
 /* the Staff tab: fixed columns, every row the same height, the name on one line */
 .sl-table{table-layout:fixed;width:100%}
-.sl-table th,.sl-table td{vertical-align:middle;height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-block:6px}
-.sl-table thead th{white-space:normal;height:auto;line-height:1.25;overflow:visible}.sl-table thead .th-sort{white-space:normal;text-align:inherit}
+.sl-table th,.sl-table td{vertical-align:middle;height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-block:6px;padding-inline:6px}
+.sl-table thead th{white-space:nowrap;height:auto;line-height:1.25;overflow:visible;font-size:12px}.sl-table thead .th-sort{white-space:nowrap;text-align:inherit;gap:3px}
+/* measuring (staff.js fit): every column its content's width, nothing cut */
+.sl-table.sl-measure{table-layout:auto;width:max-content}.sl-table.sl-measure col{width:auto!important}
+.sl-table.sl-measure th,.sl-table.sl-measure td,.sl-table.sl-measure .sl-nmt,.sl-table.sl-measure .sl-rep{overflow:visible!important}
 .sl-table td .btn.small{padding:4px 10px}
 /* the live status on one line and never cut: its column is as wide as the widest status (staff.js fit) */
 .sl-table td.sl-st{overflow:visible;text-overflow:clip}
@@ -666,7 +684,7 @@ dialog.push-ask .row.end{justify-content:center}
 .sl-table td.c{overflow:visible;text-overflow:clip}
 .sl-cards .badge{white-space:normal;font-size:12px;overflow-wrap:anywhere;text-align:center;line-height:1.3;max-width:100%}
 .sl-cards .badge{text-align:start}
-.sl-table th.c,.sl-table td.c{text-align:center}.sl-table th.c .th-sort{justify-content:center;width:100%}
+.sl-table th.c,.sl-table td.c{text-align:start}
 .sl-table td.sl-nm{overflow:visible;text-overflow:clip;font-size:var(--sl-name,14px)}
 .sl-table td.sl-nm a{display:flex;align-items:center;gap:8px;white-space:nowrap;color:inherit;font-weight:500;text-decoration:none}
 .sl-table td.sl-nm a:hover span{text-decoration:underline}
@@ -719,7 +737,7 @@ dialog.pdfv::backdrop{background:rgba(10,20,18,.6)}
 .dd{table-layout:fixed;width:100%}
 .dd th,.dd td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;height:44px;padding:4px 6px}
 .dd th{height:auto;white-space:normal;line-height:1.2;font-size:12.5px}
-.dd .c{text-align:center;font-variant-numeric:tabular-nums}
+.dd .c{text-align:start;font-variant-numeric:tabular-nums}
 .dd td.tmc{overflow:visible}
 .dd .tm{font-variant-numeric:tabular-nums}
 .dd td.nt{overflow:hidden;white-space:normal;height:auto;line-height:1.9}.dd td.nt .chip{font-size:11px;padding:1px 6px;margin:0 2px;white-space:normal;display:inline-block;max-width:100%}
@@ -763,7 +781,7 @@ input:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed
 .ol-one{table-layout:auto;width:100%}
 .ol-one th,.ol-one td{white-space:nowrap;vertical-align:middle;height:44px;padding:4px 8px;font-size:13.5px;text-align:start}
 .ol-one th{height:auto;line-height:1.2;font-size:12.5px}
-.ol-one .c{text-align:center;font-variant-numeric:tabular-nums}
+.ol-one .c{text-align:start;font-variant-numeric:tabular-nums}
 .ol-one td.dt{font-variant-numeric:tabular-nums}
 .ol-one td.nm a{white-space:nowrap;font-weight:500}
 .ol-cards{display:none}.ol-cname{white-space:nowrap;overflow:hidden;font-weight:700;font-size:15px}
@@ -827,9 +845,11 @@ input:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed
    shows or changes size); if that ever can't be done, the name ends inside its own cell (full name in the tooltip) */
 .att-one td.name-col{overflow:hidden;text-overflow:ellipsis;text-align:start}
 .att-one td.name-col > *{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
-.sl-table td.sl-nm{overflow:hidden}
-.sl-table td.sl-nm a{max-width:100%;overflow:hidden}
-.sl-table td.sl-nm a>.sl-nmt{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* the name is never cut: its column is as wide as the longest name; on a really narrow screen it wraps to two lines */
+.sl-table td.sl-nm{overflow:hidden;text-overflow:clip}
+.sl-table td.sl-nm a{max-width:100%;white-space:normal;line-height:1.3}
+.sl-table td.sl-nm a>.sl-nmt{flex:0 1 auto;min-width:0;overflow-wrap:normal}
+.sl-table td.sl-nm .sl-tag{white-space:nowrap}
 .att-one.att-wrapnames td.name-col{white-space:normal;line-height:1.35;height:auto}.att-one.att-wrapnames td.name-col > *{white-space:normal;display:inline}
 /* the report's cards, used on phones and whenever a table can't fit (a laptop with the menu open): styled at any width */
 .att-narrow .att-pcard{padding:12px 14px;margin:0}
@@ -931,7 +951,7 @@ dl.facts.rq-facts>.rq-reason{flex:1 1 100%}dl.facts.rq-facts>.rq-reason dd{white
 .pt-notes{margin:0 0 12px;border-inline-start:5px solid var(--warn)}.pt-notes ul{margin:6px 0 0;padding-inline-start:20px}
 @media (max-width:600px){.pt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pt-tile{min-height:96px;padding:8px 4px;font-size:13px}.pt-qside{align-items:flex-start}.pt-doneline{flex-wrap:wrap}.pt-doneline .grow{white-space:normal;flex-basis:100%;order:3}}
 /* Settings: tabs */
-.st-tabs{display:flex;flex-wrap:wrap;gap:6px;scrollbar-width:none;margin:4px 0 14px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.st-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;gap:6px;scrollbar-width:none;margin:4px 0 14px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
 /* Settings: the title and the tabs are a fixed area; only the content under them scrolls, so nothing passes behind the
    tabs (phone, iPad and computer). html.st-fixed is set by app.js on the Settings page only. */
 html.st-fixed,html.st-fixed body{height:100%;overflow:hidden}
@@ -941,7 +961,7 @@ html.st-fixed .shell{flex:1 1 auto;min-height:0;display:flex;flex-direction:colu
 html.st-fixed main{flex:1 1 auto;width:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding-bottom:calc(var(--bottom) + env(safe-area-inset-bottom))}
 html.st-fixed main>.view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:16px}
 html.st-fixed main>.view>*{flex:none}
-html.st-fixed .st-tabs{margin:0}
+html.st-fixed .st-tabs{margin:0}html.st-fixed .st-bar{flex:none}
 html.st-fixed main>.view>.st-panel{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 2px 24px;margin:-2px -2px 0}
 @media (min-width:900px){
   html.st-fixed .shell{display:grid}
@@ -975,13 +995,20 @@ section.card.dirty{border-color:var(--gold)}
 .ai-more{margin-top:10px}.ai-more summary{cursor:pointer;font-weight:600;margin-bottom:8px}.ai-more select{width:100%;margin-bottom:8px}
 .ai-test-out{margin-top:10px}.ai-found{margin:6px 0;padding-inline-start:20px}.ai-ok{border-color:var(--brand)}
 .read-by{margin-top:-4px}
-@media (max-width:640px){ .st-tabs{flex-wrap:nowrap;overflow-x:auto;border-radius:12px} .st-tab{padding:8px 12px} .ai-provs{grid-template-columns:1fr} }
+.st-pick{display:none}
+@media (max-width:640px){ .st-tabs{display:none} .st-pick{display:block;font-weight:600} .ai-provs{grid-template-columns:1fr} }
+/* add forms (holidays, sites…): the fields on one line, the same height, each label above and its hint under its own
+   field, the button in line with the fields */
+.add-form{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-start}
+.add-form>.field{flex:1 1 170px;align-content:start;margin:0}
+.add-form>.field.add-btn{flex:0 0 auto}
+.add-form input:not([type=checkbox]):not([type=radio]),.add-form select,.add-form>.field>.btn{height:44px;min-height:44px;box-sizing:border-box}
 .ai-prov-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .wa-pre{white-space:pre-wrap;unicode-bidi:plaintext;font-family:inherit;font-size:13px;line-height:1.55;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;overflow-wrap:anywhere}
 .wa-loglist{margin:6px 0;padding-inline-start:18px}.wa-loglist li{margin:4px 0;overflow-wrap:anywhere}.wa-tplinfo{margin-top:6px}
 tr.row-bad td{background:color-mix(in srgb,var(--bad,#c0392b) 12%,transparent)}
 .sl-rep{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
-.dept-table select{min-width:150px;max-width:200px}.dept-table input:not([type=checkbox]){min-width:110px;max-width:160px}.dept-table th,.dept-table td{padding-inline:8px}.dept-table td.c{text-align:center}
+.dept-wrap{overflow-x:auto}.dept-table{table-layout:auto;width:100%}.dept-table th,.dept-table td{padding:8px 5px;white-space:nowrap}.dept-table a.dept-flag-n{color:var(--bad);font-weight:700}@media (min-width:900px){.card.dept-card{padding-inline:8px}}.dept-table thead th{font-size:12px}.dept-table td.dept-act .btn{padding-inline:8px}.dept-table td.c{text-align:start}
 /* organization chart: pan and zoom */
 .oc-stage{position:relative}
 .oc-stage>.oc-wrap{height:max(420px,calc(100vh - 250px));height:max(420px,calc(100dvh - 250px));cursor:grab;touch-action:pan-x pan-y;overscroll-behavior:contain}
@@ -1271,22 +1298,20 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
 @media (max-width:560px){.fam-tree .ft-kids{grid-template-columns:1fr}.fam-tree .ft-emp{width:100%}}
 .fam-hint{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
 /* Departments: changes wait on the page until «Save changes» */
-.dept-table tr.dept-changed td{background:var(--warn-soft)}
-.dept-table tr.dept-new-row td{background:var(--info-soft)}
-.dept-table tr.dept-deleted td{background:var(--bad-soft)}
-.dept-table tr.dept-deleted input:not([type=checkbox]),.dept-table tr.dept-deleted select,.dept-table tr.dept-deleted td.num{text-decoration:line-through;opacity:.7}
-.dept-table td.dept-act{white-space:nowrap}
+.dept-table td.dept-act{white-space:nowrap;width:1%;text-align:end}
+.dept-table tr.dept-off td{color:var(--muted)}
+.dept-table .dept-flag{font-weight:600}
+.dept-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.dept-top h2{margin:0}
+.dept-card .dept-top{justify-content:space-between}
+.dept-edit .dept-check{gap:10px;align-items:center;margin-top:10px}
+.dept-edit .dept-save{margin-top:14px;gap:8px;align-items:center}.dept-edit .dept-save .grow{flex:1}
+.dept-edit .dept-warn{margin-top:12px}
+.dept-who{margin:6px 0;padding-inline-start:20px;display:grid;gap:2px}
+.dept-move{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:8px}.dept-move .field{min-width:220px}
+.dept-del-out:empty{display:none}.dept-del-out{margin-top:12px}
 .dept-table td.dept-act>*+*{margin-inline-start:6px}
-.dept-table .dept-err:empty{display:none}
-.dept-table .dept-err{max-width:320px;white-space:normal}
-.dept-savebar{position:static;margin:12px -16px -16px;padding:10px 16px;background:var(--surface);border-top:1px solid var(--line);border-radius:0 0 var(--radius,12px) var(--radius,12px)}
-.dept-savebar .row.end{gap:8px}
 .dept-reasons{margin:8px 0;padding-inline-start:20px;display:grid;gap:6px}
 @media (max-width:640px){
-  .dept-savebar .btn{flex:1}
-  .dept-table tr.dept-changed{background:var(--warn-soft)}.dept-table tr.dept-new-row{background:var(--info-soft)}.dept-table tr.dept-deleted{background:var(--bad-soft)}
-  .dept-table tr td{background:none!important}
-  .dept-table select,.dept-table input:not([type=checkbox]){max-width:none;min-width:0;width:100%}
   .dept-table td.dept-act{display:flex!important;justify-content:flex-end;padding-top:10px}
 }
 
@@ -1311,6 +1336,8 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
 .dt-fixed td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dt-fixed td.dt-act{overflow:visible}
 .dt-who-1,.dt-who .fam-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dt-who-1{text-overflow:clip} .dt-fixed th{white-space:nowrap}
+.dt-fixed.lt-wrapnames .dt-who-1{white-space:normal;line-height:1.3}
 .dt-actions .btn{padding-inline:4px;justify-content:center}
 .dt-actions .dt-a1{width:124px}.dt-actions .dt-a2{width:108px}.dt-actions .dt-a3{width:76px}
 /* a narrower screen: the same three buttons, icons only (the name in the tooltip), still on one line in the same place */
@@ -1587,7 +1614,7 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 /* one set of columns for the heading row and every request row, so dates and statuses sit under each other;
    the action column keeps its width even when a row has no button */
 .apv-table{container:apv / inline-size;--apv-cols:22px minmax(150px,1fr) 112px 140px 160px 262px 14px;overflow-x:auto}
-.apv-table.apv-measure .apv-thead,.apv-table.apv-measure .apv-main{grid-template-columns:22px repeat(5,max-content) 14px}
+.apv-table.apv-measure .apv-thead,.apv-table.apv-measure .apv-main{grid-template-columns:18px repeat(5,max-content) 12px}
 .apv-thead,.apv-main{display:grid;grid-template-columns:var(--apv-cols);gap:10px;align-items:center;padding:10px 12px;min-width:0}
 .apv-thead{position:sticky;top:0;z-index:3;background:var(--surface);border:1px solid transparent;border-bottom-color:var(--line);padding-block:8px;margin-bottom:8px;color:var(--muted);font-size:12px;font-weight:600}
 .apv-thead[hidden]{display:none}
@@ -1620,20 +1647,29 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 /* one table rule (a computer): every request on one line — the name with its number under it is the only second line; a
    long text ends with "…" (full text in the cell's tooltip); the action buttons on one line, always in the same order */
 @container apv (min-width:880px){
-  .apv-who .title,.apv-who .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .apv-who .title,.apv-who .meta{white-space:nowrap}
+  .apv-table.apv-wrapname .apv-who .title{white-space:normal;overflow-wrap:normal} /* a really narrow screen: two lines, never "…" */
+  .apv-th{white-space:nowrap}
+  .apv-thead,.apv-main{column-gap:6px;padding-inline:6px}
+  .apv-actions{gap:4px}
   .apv-who .grow{min-width:0}
   .apv-type{flex-wrap:nowrap;overflow:hidden}
   .apv-type .badge{white-space:nowrap;flex:none}
   /* facts are never cut: the type and its tags, the dates, the status with its wait or decision */
-  .apv-when{display:flex;flex-wrap:nowrap;gap:6px;align-items:baseline;white-space:nowrap}
+  .apv-when{display:flex;flex-wrap:nowrap;gap:4px;align-items:baseline;white-space:nowrap}
   .apv-when > *,.apv-when .apv-nw{flex:none;white-space:nowrap}
   .apv-st{flex-direction:row;display:flex;flex-wrap:nowrap;gap:6px;align-items:center;white-space:nowrap}
   .apv-st > *{flex:none;white-space:nowrap}
   .apv-st > .apv-stm{display:flex;min-width:0;flex:0 1 auto}
   .apv-stm .apv-dn{min-width:0;overflow:hidden;text-overflow:ellipsis} /* only the approver's name may be cut */
-  .apv-actions{flex-wrap:nowrap;overflow:hidden}
+  .apv-actions{flex-wrap:nowrap;overflow:hidden;justify-content:flex-end}
+  .apv-th-act{text-align:end}
   .apv-actions .btn{white-space:nowrap;flex:none}
 }
+/* a laptop: «Return for changes» shows its arrow only (the words in its tooltip), so the name keeps its room */
+@container apv (min-width:880px) and (max-width:1199px){ .apv-bl{display:none} }
+@media (min-width:900px){ .card.apv-card{padding-inline:6px} }
+@container apv (min-width:880px){ .apv-who{gap:6px} }
 /* narrow (phone, or a narrow window): the request cards, fields in the same order */
 @container apv (max-width:879px){
   .apv-thead{display:none}
@@ -1723,7 +1759,7 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 .tl-path{width:100%;border-collapse:collapse;font-size:13px}
 .tl-path th,.tl-path td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle;white-space:nowrap}
 .tl-path th{color:var(--muted);font-weight:600;font-size:12px}
-.tl-path .c{text-align:center}.tl-path .num{font-variant-numeric:tabular-nums}
+.tl-path .c{text-align:start}.tl-path .num{font-variant-numeric:tabular-nums}
 .tl-path .tl-cut{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tl-path td.tl-note .tl-cut{max-width:210px}
 .tl-path th,.tl-path td{padding-inline:6px}
@@ -1739,19 +1775,26 @@ dialog.dialog.tl-dialog{max-width:min(1200px,calc(100vw - 24px));width:min(1200p
    buttons on one line in their column; phones: one card per row (above). */
 @media (min-width:641px){
   .table-wrap.lt table{width:100%}
-  .table-wrap.lt th,.table-wrap.lt td{white-space:nowrap;vertical-align:middle}
-  /* a heading may take two lines (between words) so a fact under it never has to be cut; then "…" */
-  .table-wrap.lt th{white-space:normal}
-  .table-wrap.lt th .th-sort{white-space:normal;text-align:inherit}
-  .table-wrap.lt th > .lt-cut{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:normal;word-break:normal}
+  .table-wrap.lt th,.table-wrap.lt td{white-space:nowrap;vertical-align:middle;padding-inline:8px}
+  /* a heading on one line, never cut; the sort arrow beside its text */
+  .table-wrap.lt th{white-space:nowrap}
+  .table-wrap.lt th .th-sort{white-space:nowrap;text-align:inherit}
   .table-wrap.lt .lt-cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .table-wrap.lt .lt-cut > *{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* a name is never cut: on a screen really too narrow it wraps to two lines */
+  .table-wrap.lt td.lt-name > .lt-cut{text-overflow:clip}
+  .table-wrap.lt th.lt-hwrap,.table-wrap.lt th.lt-hwrap .th-sort{white-space:normal;line-height:1.25}
+  .table-wrap.lt .lt-cut.lt-wrap,.table-wrap.lt .lt-cut.lt-wrap > :first-child{white-space:normal;text-overflow:clip;overflow-wrap:normal;line-height:1.3}
   .table-wrap.lt td .row,.table-wrap.lt td .actions,.table-wrap.lt td .lt-actions{flex-wrap:nowrap}
   .table-wrap.lt td .btn{white-space:nowrap}
   .table-wrap.lt td .badge{white-space:nowrap}
   /* facts (status, dates, times, numbers, IDs) are never cut */
   .table-wrap.lt td.lt-fact,.table-wrap.lt td.lt-fact *{overflow:visible;text-overflow:clip}
 }
+/* measuring a table that keeps its own layout (table-line.js fitColumns): every column its content's width */
+table.lt-measure{table-layout:auto!important;width:max-content!important}
+table.lt-measure col{width:auto!important}
+table.lt-measure th,table.lt-measure td,table.lt-measure td *{overflow:visible!important}
 /* a row with more to show opens under itself (table-line.js): the whole row is the button, ▾ at its far end */
 tr.lt-x{cursor:pointer}
 tr.lt-x:hover > td{background:color-mix(in srgb,var(--surface-2) 60%,transparent)}

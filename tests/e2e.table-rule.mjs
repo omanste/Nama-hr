@@ -63,7 +63,8 @@ try {
   const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
   const wide = (p) => p.evaluate(() => document.getElementById("main").classList.contains("page-wide"));
   // every row of these tables one line tall (a name with its small line under it is the only two-line cell)
-  const tallRows = (p, sel, max) => p.$$eval(sel, (rs, m) => rs.filter((r) => r.getBoundingClientRect().height > m).length, max);
+  // (a name too long for the screen may wrap to two lines — never "…": that row may be up to 84px)
+  const tallRows = (p, sel, max) => p.$$eval(sel, (rs, m) => rs.filter((r) => { const hgt = r.getBoundingClientRect().height; return hgt > (r.querySelector(".lt-wrap") ? Math.max(m, 84) : m); }).length, max);
   const xlsxHead = async (p, btn) => {
     const [dl] = await Promise.all([p.waitForEvent("download"), p.click(btn)]);
     const wb = XLSX.read(new Uint8Array(fs.readFileSync(await dl.path())), { type: "array" });
@@ -80,10 +81,13 @@ try {
     assert.ok(await wide(p), "staff: full width");
     assert.equal(await sideways(p), false, "staff: no sideways scroll");
     assert.equal(await p.locator(".sl-cards").count(), 0, "staff: a table on a computer, never the cards");
-    assert.equal(await tallRows(p, ".sl-table tbody tr", 60), 0, "staff: one line per person");
+    // one line per person; only a name too long for the screen wraps to two lines (never "…")
+    const slWrap = await p.$eval(".sl-table", (x) => x.classList.contains("sl-wrapnames"));
+    assert.equal(await tallRows(p, ".sl-table tbody tr", slWrap ? 84 : 60), 0, "staff: one line per person");
     assert.ok(await p.$eval(".sl-table td.sl-nm a", (x) => !!x.title), "staff: the full name in the tooltip");
     assert.ok(await p.$$eval(".sl-table td.sl-st .badge, .sl-table td.c", (cs) => cs.every((c) => c.scrollWidth <= c.clientWidth + 1)), "staff: status, ID and dates never cut");
-    assert.ok(await p.$eval(".sl-table col:nth-child(2)", (c) => c.getBoundingClientRect().width <= 222), "staff: the name a fixed width");
+    // the name column takes the longest name in the list: every name in full, never "…"
+    assert.ok(await p.$$eval(".sl-table td.sl-nm a", (as) => as.every((a) => a.scrollWidth <= a.clientWidth + 1)), "staff: every name in full");
     await p.click(".sl-table tbody tr:nth-child(3) td:nth-child(5)");
     await p.waitForSelector(".sl-table tr.lt-more dl");
     assert.ok((await p.textContent(".sl-table tr.lt-more")).includes("NAMA-88"), "staff: the row's details under it");
@@ -140,14 +144,17 @@ try {
     assert.ok(await wide(m), "approvals: full width");
     assert.equal(await sideways(m), false, "approvals: no sideways scroll");
     await shot(m, `${lang}-${width}-5-approvals`);
-    assert.equal(await tallRows(m, ".apv-main", 64), 0, "approvals: one line per request");
+    // one line per request; only a name too long for the screen wraps to two lines (never "…")
+    const nameWraps = await m.$eval(".apv-table", (x) => x.classList.contains("apv-wrapname"));
+    if (!nameWraps) assert.equal(await tallRows(m, ".apv-main", 64), 0, "approvals: one line per request");
+    assert.ok(await m.$$eval(".apv-main > :not(.apv-who)", (cs) => cs.every((c) => c.getBoundingClientRect().height <= 40)), "approvals: everything but the name on one line");
+    assert.ok(await m.$$eval(".apv-main .apv-who", (cs) => cs.every((c) => c.scrollWidth <= c.clientWidth + 1)), "approvals: every name in full");
     assert.ok(await m.$$eval(".apv-list .apv-actions", (as) => as.every((e) => e.scrollWidth <= e.clientWidth + 1 && new Set([...e.children].map((c) => Math.round(c.getBoundingClientRect().top))).size <= 1)), "approvals: buttons on one line");
     assert.ok(await m.$$eval(".apv-main .apv-type, .apv-main .apv-when", (cs) => cs.every((c) => !!c.title)), "approvals: full text in the tooltip");
-    // column widths by content: the name a fixed width, the facts (type, dates, status) never cut, no Decision column
+    // column widths by content: the name its longest value, the facts (type, dates, status) never cut, no Decision column
     assert.equal(await m.locator(".apv-th-dec, .apv-dec").count(), 0, "approvals: the decision is in the Status column");
     assert.ok(await m.$$eval(".apv-main", (ms) => ms.every((x) => x.scrollWidth <= x.clientWidth + 1)), "approvals: every row fits " + await m.evaluate(() => { const tb = document.querySelector(".apv-table"); const r = document.querySelector(".apv-main"); return JSON.stringify([tb.clientWidth, r.clientWidth, r.scrollWidth, tb.style.getPropertyValue("--apv-cols"), [...r.children].map((c) => Math.round(c.getBoundingClientRect().width) + ":" + c.scrollWidth)]); }));
     assert.ok(await m.$$eval(".apv-main .apv-when, .apv-main .apv-when > *, .apv-main .apv-st, .apv-main .apv-st .badge, .apv-main .apv-type .badge", (cs) => cs.every((c) => c.scrollWidth <= c.clientWidth + 1)), "approvals: facts never cut");
-    assert.ok(await m.$$eval(".apv-main .apv-who", (cs) => cs.every((c) => c.getBoundingClientRect().width <= 232)), "approvals: the name a fixed width");
     await shot(m, `${lang}-${width}-5-approvals`);
     await m.context().close();
 

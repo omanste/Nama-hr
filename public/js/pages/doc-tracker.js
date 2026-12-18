@@ -6,7 +6,8 @@
 // A second tab keeps the companies' documents (add, edit, renew, history). Phones get cards instead of the table.
 import { api } from "../api.js";
 import { t, nm, getLang, withLang, ensureLang } from "../i18n.js";
-import { h, select, field, dmy, num, toast, errText, empty, pageHead, todayIso, busy } from "../ui.js";
+import { h, select, field, dmy, num, toast, errText, empty, pageHead, todayIso, busy, onResize } from "../ui.js";
+import { fitColumns } from "../table-line.js";
 import { keepFilters, keepQuery, qget } from "../nav.js";
 import { saveXlsx } from "../xlsx-out.js";
 import { pdfPreview } from "../pdf-preview.js";
@@ -96,6 +97,7 @@ async function trackerTab(el, me, query, exportSlot) {
         onclick: () => { box = box === "all" ? "" : "all"; keepQuery({ box: box || null }); draw(); } }, h("div", { class: "n" }, num(data.items.length)), h("div", { class: "l" }, t("dt_box_all"))));
   };
   const reload = async () => { data = await api.get("/api/doc-tracker"); draw(); };
+  let measureRows = () => []; // the rows of the documents not in this view (for measuring the columns)
   const draw = () => {
     drawBoxes();
     const rows = filtered();
@@ -115,16 +117,20 @@ async function trackerTab(el, me, query, exportSlot) {
         x.status === "in_renewal" ? "✏️" : "▶️", h("span", { class: "dt-lbl" }, " ", t(x.status === "in_renewal" ? "dt_edit_status" : "dt_start"))) : gap("dt-a1"),
       canEdit(x) ? h("button", { class: "btn small primary dt-a2", type: "button", "data-act": "renew", title: t("dt_renewed"), onclick: () => renewDialog(x, data, reload) }, "✅", h("span", { class: "dt-lbl" }, " ", t("dt_renewed"))) : gap("dt-a2"),
       fileLink(x) || gap("dt-a3"));
-    // every view (each box, every filter): the same one-line row and the same column widths; phones: one card per document
-    const table = h("div", { class: "table-wrap dt-table" }, h("table", { class: "dt-fixed" },
-      h("colgroup", null, ["dt-w-owner", "dt-w-type", "dt-w-no", "dt-w-exp", "dt-w-days", "dt-w-st", "dt-w-act"].map((c) => h("col", { class: c }))),
-      h("thead", null, h("tr", null, ["dt_c_owner", "dt_c_type", "dt_c_number", "dt_c_expiry", "dt_c_days", "dt_c_status", "ct_actions"].map((k) => h("th", null, t(k))))),
-      h("tbody", null, rows.map((x) => h("tr", { "data-key": x.key },
+    const rowOf = (x) => h("tr", { "data-key": x.key },
         h("td", { class: "dt-owner", title: [`${x.code || ""} ${ownerName(x)}`.trim(), ownerInfo(x)].filter(Boolean).join("\n") }, who(x)),
         h("td", { class: "dt-type", title: docTypeText(x) }, docTypeText(x)), h("td", { class: "num", dir: "ltr" }, x.number || "—"),
         h("td", { class: "num" }, dmy(x.expiry)), h("td", null, daysPill(x)),
         h("td", { class: "dt-st", title: [statusText(x), x.status_note].filter(Boolean).join(" — ") }, statusPill(x), x.status_note ? h("div", { class: "fam-sub", dir: "auto" }, x.status_note) : null),
-        h("td", { class: "dt-act" }, actions(x)))))));
+        h("td", { class: "dt-act" }, actions(x)));
+    // the column widths come from every document (not only this view), so each box and filter keeps the same columns
+    const shown = new Set(rows);
+    measureRows = () => data.items.filter((x) => !shown.has(x)).map(rowOf);
+    // every view (each box, every filter): the same one-line row and the same column widths; phones: one card per document
+    const table = h("div", { class: "table-wrap dt-table" }, h("table", { class: "dt-fixed" },
+      h("colgroup", null, ["dt-w-owner", "dt-w-type", "dt-w-no", "dt-w-exp", "dt-w-days", "dt-w-st", "dt-w-act"].map((c) => h("col", { class: c }))),
+      h("thead", null, h("tr", null, ["dt_c_owner", "dt_c_type", "dt_c_number", "dt_c_expiry", "dt_c_days", "dt_c_status", "ct_actions"].map((k) => h("th", null, t(k))))),
+      h("tbody", null, rows.map(rowOf))));
     const cards = h("div", { class: "dt-cards list" }, rows.map((x) => h("div", { class: "card dt-card", "data-key": x.key },
       h("div", { class: "row dt-card-head" }, h("div", { class: "grow" }, who(x)), daysPill(x)),
       h("div", { class: "dt-card-body" },
@@ -134,7 +140,17 @@ async function trackerTab(el, me, query, exportSlot) {
         h("div", null, h("span", { class: "sub" }, t("dt_c_status"), ": "), statusPill(x), x.status_note ? h("div", { class: "fam-sub", dir: "auto" }, x.status_note) : null)),
       actions(x))));
     listBox.replaceChildren(table, cards);
+    fit();
   };
+  // the columns: each as wide as its widest value, the owner's name in full; the room left goes to the name and the type
+  // (measured over every document: the other views' rows join the table for the moment of measuring, before any paint)
+  const fit = () => {
+    const tb = listBox.querySelector(".dt-fixed"); if (!tb || !tb.isConnected) return;
+    const more = measureRows(); tb.tBodies[0].append(...more);
+    try { fitColumns(tb, { name: 0, give: [[5, 110], [1, 100]], extra: [0, 1] }); } finally { for (const r of more) r.remove(); }
+  };
+  onResize(listBox, fit);
+  if (document.fonts) { document.fonts.ready.then(fit); document.fonts.addEventListener("loadingdone", fit); }
   let qt = null;
   q.addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(draw, 200); });
   for (const s of [typeSel, kindSel, coSel, deptSel, empSel, stSel]) s.addEventListener("change", draw);

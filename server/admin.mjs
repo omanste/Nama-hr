@@ -122,6 +122,9 @@ export function deptDeleteCheck(db, id) {
     const e = db.prepare("SELECT name_ar, name_en, emp_no FROM employees WHERE id=?").get(d[col]);
     reasons.push({ reason, employee_id: d[col], name: e ? { ar: e.name_ar || e.name_en, en: e.name_en || e.name_ar, emp_no: e.emp_no } : null });
   }
+  // requests still waiting from anyone in it (a person who left included): decide them first
+  const open = db.prepare("SELECT count(*) n FROM leave_requests r JOIN employees e ON e.id=r.employee_id WHERE e.department_id=? AND r.status='pending'").get(d.id).n;
+  if (open) reasons.push({ reason: "requests", n: open });
   for (const [key, which] of [["ceo_office_dept_id", "ceo_office"], ["chairman_office_dept_id", "chairman_office"]])
     if (Number(getSetting(db, key, 0)) === d.id) reasons.push({ reason: which });
   const pastStaff = db.prepare("SELECT count(*) n FROM employees WHERE department_id=?").get(d.id).n;
@@ -216,6 +219,37 @@ export function registerAdmin(api, ctx) {
     rerouteFallbacks(ctx);
     if (headChanged(cur, v)) rerouteTeam(cur.id);
     send(req, res, 200, { department: d });
+  });
+  // one department for its edit page (HR and Admin): its current staff (who a deactivation would leave in an inactive
+  // department) and how many of their requests are still waiting
+  api.get("/api/departments/:id", (req, res) => {
+    needDepts(req.sess);
+    const d = liveDept(req.params.id);
+    if (!d) throw new HttpError(404, "not_found", "Department not found");
+    const staff = db.prepare("SELECT id, emp_no, name_ar, name_en, status FROM employees WHERE department_id=? AND status IN ('active','on_leave') ORDER BY emp_no").all(d.id);
+    const open = db.prepare("SELECT count(*) n FROM leave_requests r JOIN employees e ON e.id=r.employee_id WHERE e.department_id=? AND r.status='pending'").get(d.id).n;
+    send(req, res, 200, { department: d, staff, open_requests: open });
+  });
+  // move a department's current staff to another department (HR and Admin) — before deactivating or deleting it; each
+  // person's change is in the audit log and their waiting requests go to whoever now decides them
+  api.post("/api/departments/:id/move", async (req, res) => {
+    needDepts(req.sess);
+    const from = liveDept(req.params.id);
+    if (!from) throw new HttpError(404, "not_found", "Department not found");
+    const b = await readJson(req), to = liveDept(b.to);
+    if (!to || to.id === from.id || !to.active) throw invalid("to", "Choose another active department");
+    const ids = Array.isArray(b.ids) ? new Set(b.ids.map(Number)) : null; // only these people (default: everyone)
+    const moved = tx(db, () => {
+      const list = db.prepare("SELECT * FROM employees WHERE department_id=? AND status IN ('active','on_leave')").all(from.id).filter((e) => !ids || ids.has(e.id));
+      for (const e of list) {
+        db.prepare("UPDATE employees SET department_id=?, updated_at=? WHERE id=?").run(to.id, new Date().toISOString(), e.id);
+        audit(db, req.sess.user.id, "employee.update", "employee", e.id, { department_id: from.id }, { department_id: to.id });
+      }
+      return list.map((e) => e.id);
+    });
+    for (const id of moved) rerouteFor(ctx, id);
+    rerouteFallbacks(ctx);
+    send(req, res, 200, { moved: moved.length });
   });
   // what deleting would do, shown before the System Admin confirms: refused (and why), archived or deleted
   api.get("/api/departments/:id/delete-check", (req, res) => {

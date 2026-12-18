@@ -11,8 +11,7 @@ const STATUSES = ["active", "on_leave", "resigned", "terminated", "disabled"];
 // the columns, in this order everywhere (screen, Excel, PDF) — Status always last: [key, label]
 const COLS = [["emp_no", "f_emp_no"], ["name", "sl_name"], ["dept", "f_department"], ["job", "f_job_title"], ["join", "sl_join"], ["remaining", "sl_remaining"], ["status", "f_status"]];
 const CENTER = new Set(["emp_no", "join", "remaining", "status"]);
-const STATUS_W = 196; // the live status column at least this wide; wider when a status needs it (never cut)
-const NAME_W = 220, NAME_MIN = 160; // the name column: a fixed, sensible width (name, avatar, tag)
+const NAME_MIN = 160; // on a really narrow screen the name column may shrink to this (the name then wraps to two lines)
 // the Excel export: the screen's columns, with "reports to" (the small line under Department) as its own column next to it
 const XCOLS = [...COLS.slice(0, 3), ["reports", "sl_reports_to"], ...COLS.slice(3)];
 const SORT_KEY = "nama.staffSort";
@@ -119,12 +118,12 @@ export async function render(el, _p, { can, query }) {
     const th = ([k, label]) => h("th", { class: CENTER.has(k) ? "c" : null, "aria-sort": sort.key === k ? (sort.dir > 0 ? "ascending" : "descending") : "none" },
       h("button", { class: "th-sort", type: "button", onclick: () => setSort(k) }, t(label), h("span", { class: "arrow", "aria-hidden": "true" }, sort.key === k ? (sort.dir > 0 ? "▲" : "▼") : "↕")));
     clear(out).append(summary, h("div", { class: "table-wrap sl-wrap" }, h("table", { class: "sl-table" },
-      h("colgroup", null, h("col", { style: "width:104px" }), h("col", { style: "width:240px" }), h("col"), h("col"), h("col", { style: "width:108px" }), h("col", { style: "width:104px" }), h("col", { style: `width:${STATUS_W}px` }), h("col", { style: "width:62px" })),
+      h("colgroup", null, COLS.map(() => h("col")), h("col")),
       h("thead", null, h("tr", null, COLS.map(th), h("th", null, ""))),
       h("tbody", null, list.map((e) => h("tr", { "data-emp": e.id },
         h("td", { class: "c mono" }, e.emp_no || "—"),
         h("td", { class: "sl-nm" }, h("a", { href: `#/staff/${e.id}`, title: [nameOf(e).text, nameOf(e).tag].filter(Boolean).join(" ") }, avatar(e, 28), h("span", { class: "sl-nmt" }, nameOf(e).text || "—"), nameOf(e).tag ? h("small", { class: "sl-tag" }, nameOf(e).tag) : null)),
-        h("td", { class: "cut", title: [deptOf(e), repOf(e) && `${t("sl_reports_to")}: ${repOf(e)}`].filter(Boolean).join("\n") }, deptOf(e) || "—", repOf(e) ? h("small", { class: "sl-rep" }, "↳ ", repOf(e)) : null), h("td", { class: "cut", title: jobOf(e) }, jobOf(e) || "—"),
+        h("td", { class: "cut", title: [deptOf(e), repOf(e) && `${t("sl_reports_to")}: ${repOf(e)}`].filter(Boolean).join("\n") }, h("span", { class: "sl-dn" }, deptOf(e) || "—"), repOf(e) ? h("small", { class: "sl-rep" }, "↳ ", repOf(e)) : null), h("td", { class: "cut", title: jobOf(e) }, jobOf(e) || "—"),
         h("td", { class: "c" }, dmy(e.join_date)), h("td", { class: "c" }, cellText(e, "remaining")), h("td", { class: "c sl-st", title: live(e) ? tipOf(e, live(e)) : statusText(e) }, statusBadge(e)),
         h("td", { class: "c" }, h("a", { class: "btn small", href: `#/staff/${e.id}/edit`, title: t("edit"), "aria-label": t("edit") }, "✎"))))))));
     // a click on a row (not on the name link or the edit button) opens the full details under it
@@ -141,31 +140,29 @@ export async function render(el, _p, { can, query }) {
   }
   // the portal font arrives after the first drawing (and is wider): measure again then
   if (document.fonts) document.fonts.addEventListener("loadingdone", () => { if (out.isConnected) requestAnimationFrame(fit); });
-  // the Name column as wide as the widest name as drawn (avatar and tag included); if that leaves Department and Job title
-  // too little room on this screen, the names get a slightly smaller font — never a second line, never cut
+  // the columns (a computer): each as wide as its widest value, headings on one line — the name in full (avatar, name and
+  // tag), Department with its manager line, Job title as wide as its longest title; the room left is shared by Name,
+  // Department and Job title. Only on a screen really too narrow: Job title and Department give way first (to 120 px,
+  // full text in the tooltip and the row's details), then the name wraps to two lines — a name never ends with "…".
   function fit() {
-    const tb = out.querySelector(".sl-table"); if (!tb) return;
-    const col = tb.querySelectorAll("col")[1], cells = [...tb.querySelectorAll("td.sl-nm")]; if (!cells.length) return;
-    const cs = getComputedStyle(cells[0]), pad = parseFloat(cs.paddingInlineStart) + parseFloat(cs.paddingInlineEnd);
-    const room = tb.parentElement.clientWidth - (104 + 108 + 104 + STATUS_W + 62) - 2 * 120; // the other columns, and at least 120 px each for Department and Job title
-    // the status column: as wide as the widest status shown (a status is never cut)
-    const stCol = tb.querySelectorAll("col")[6], badges = [...tb.querySelectorAll("td.sl-st .badge")];
-    const stW = Math.max(STATUS_W, Math.ceil(Math.max(0, ...badges.map((b) => b.scrollWidth))) + 20);
-    if (stCol) stCol.style.width = `${stW}px`;
-    // the name: a fixed width (as wide as the widest name, at most NAME_W); a longer name ends with "…" (full name in its
-    // tooltip and in the row's details) — the room left goes to Department and Job title
-    tb.style.setProperty("--sl-name", "14px");
-    const need = Math.ceil(Math.max(...cells.map((td) => td.firstChild.scrollWidth)) + pad + 2);
-    col.style.width = `${Math.max(NAME_MIN, Math.min(need, NAME_W, room + (STATUS_W - stW)))}px`;
-    // Department and Job title share what is left by their content (an empty column doesn't take half)
-    const [cD, cJ] = [2, 3].map((i) => tb.querySelectorAll("col")[i]);
-    const left = tb.parentElement.clientWidth - (104 + parseFloat(col.style.width) + 108 + 104 + stW + 62);
-    const needOf = (i) => Math.ceil(Math.max(60, ...[...tb.querySelectorAll(`tbody tr:not(.lt-more) > td:nth-child(${i + 1})`)].map((td) => [...td.childNodes].reduce((w, n) => Math.max(w, n.nodeType === 1 ? n.scrollWidth : (() => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().width; })()), 0)))) + 20;
-    const nD = needOf(2), nJ = needOf(3);
-    if (cD && cJ && left > 0) {
-      const j = nD + nJ <= left ? nJ + Math.floor((left - nD - nJ) / 2) : Math.max(100, Math.min(nJ, Math.round(left * nJ / (nD + nJ))));
-      cJ.style.width = `${j}px`; cD.style.width = `${Math.max(100, left - j)}px`;
+    const tb = out.querySelector(".sl-table"); if (!tb || !tb.isConnected) return;
+    const cols = [...tb.querySelectorAll("col")], room = tb.parentElement.clientWidth; if (!room) return;
+    tb.classList.remove("sl-wrapnames");
+    tb.classList.add("sl-measure"); // every column its content's width for a moment
+    const need = [...tb.tHead.rows[0].cells].map((th) => Math.ceil(th.getBoundingClientRect().width));
+    const deptMin = Math.ceil(Math.max(0, ...[...tb.querySelectorAll("td > .sl-dn")].map((x) => x.getBoundingClientRect().width)) + 14); // the department's name in full
+    tb.classList.remove("sl-measure");
+    need[cols.length - 1] = Math.max(need[cols.length - 1] || 0, 56);
+    const w = need.slice(), total = () => w.reduce((a, b) => a + b, 0);
+    const extra = room - total();
+    if (extra >= 0) { const share = Math.floor(extra / 3); w[1] += share; w[2] += share; w[3] += extra - 2 * share; }
+    else {
+      let over = -extra;
+      // first the manager's small line under Department (down to the department's own name), then Job title, then Department
+      for (const [i, min] of [[2, Math.max(120, deptMin)], [3, 120], [2, 120]]) { const give = Math.min(over, Math.max(0, w[i] - min)); w[i] -= give; over -= give; }
+      if (over > 0) { const give = Math.min(over, Math.max(0, w[1] - NAME_MIN)); w[1] -= give; tb.classList.add("sl-wrapnames"); }
     }
+    cols.forEach((c, i) => { c.style.width = `${w[i]}px`; });
   }
   // a family member's code typed in the search (NAMA-105-F1, or part of it such as 105-F1): family members are not on
   // this list, so the match is shown above it with a link to the family member
