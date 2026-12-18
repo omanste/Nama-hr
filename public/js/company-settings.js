@@ -9,6 +9,7 @@ import { api } from "./api.js";
 import { t, nm } from "./i18n.js";
 import { h, field, select, toast, errText, confirm } from "./ui.js";
 import { render as rerender } from "./app.js";
+import { backArrow } from "./list-editor.js";
 import { phoneText } from "./phone.js";
 import { splitPhone } from "./dialcodes.js";
 
@@ -66,18 +67,36 @@ function draw(box, data, emps) {
   // the PRO tracker's companies no profile is linked to yet (for a profile saved before the link existed)
   const free = (data.tracker || []).filter((r) => !saved.some((c) => c.company_id === r.id));
   // a tracker company is never removed here (archive it in Document tracker › Companies); only an unlinked profile
-  const cards = saved.map((co, i) => companyCard({ co, i, isNew: false, list, people, isAdmin, save, free, remove: !co.linked && saved.length > 1 ? remove : null }));
-  const addBtn = isAdmin ? h("button", { class: "btn", type: "button", onclick: () => {
+  // the list: one row per company (read-only); ✏️ opens its page (Back at the top, the form, Save; Remove inside it)
+  const listBox = h("div"), editBox = h("div", { class: "le-edit", hidden: true });
+  const openPage = (card) => {
+    editBox.replaceChildren(h("div", { class: "dept-top" }, h("button", { class: "btn small", type: "button", "data-act": "back", onclick: async () => {
+      if (card.classList.contains("dirty") && !(await confirm(t("unsaved_leave_q"), { okText: t("unsaved_leave_ok"), danger: true }))) return;
+      editBox.hidden = true; listBox.hidden = false; editBox.replaceChildren();
+    } }, backArrow(), t("back"))), card);
+    listBox.hidden = true; editBox.hidden = false;
+    card.querySelector("input:not([disabled])")?.focus();
+  };
+  const cardOf = (i) => companyCard({ co: saved[i], i, isNew: false, list, people, isAdmin, save, free, remove: !saved[i].linked && saved.length > 1 ? remove : null });
+  const table = h("div", { class: "table-wrap cs-table" }, h("table", null,
+    h("thead", null, h("tr", null, [t("cs_name") + " · " + t("cs_ar"), t("cs_name") + " · " + t("cs_en"), t("cs_cr"), t("cs_phone"), t("cs_email"), t("rc_c_status"), ""].map((x) => h("th", null, x)))),
+    h("tbody", null, saved.map((co, i) => h("tr", { "data-company": co.key },
+      h("td", { dir: "rtl" }, h("b", null, co.name_ar || "—")), h("td", { dir: "ltr" }, co.name_en || "—"),
+      h("td", { class: "num" }, h("bdi", { dir: "ltr" }, co.cr || "—")), h("td", { class: "num" }, h("bdi", { dir: "ltr" }, co.phone || "—")), h("td", null, h("bdi", { dir: "ltr" }, co.email || "—")),
+      h("td", null, co.archived ? h("span", { class: "badge b-cancelled" }, t("cs_archived_short")) : !co.linked ? h("span", { class: "badge b-rejected" }, t("cs_unlinked_short")) : h("span", { class: "badge b-approved" }, t("active"))),
+      h("td", { class: "dept-act" }, h("button", { class: "btn small", type: "button", "data-act": "edit", title: t("edit"), "aria-label": `${t("edit")}: ${co.name_ar || co.name_en || co.key}`, onclick: () => openPage(cardOf(i)) }, "✏️")))))));
+  const addBtn = isAdmin ? h("button", { class: "btn primary", type: "button", "data-act": "le-new", onclick: () => {
     const blank = { new: true, show: Object.fromEntries(list.map((d) => [d.key, d.default])), ceo_title_ar: saved[0]?.ceo_title_ar || "", ceo_title_en: saved[0]?.ceo_title_en || "",
       chairman_title_ar: saved[0]?.chairman_title_ar || "", chairman_title_en: saved[0]?.chairman_title_en || "" };
-    const c = companyCard({ co: blank, i: saved.length, isNew: true, list, people, isAdmin, save, free: [], remove: null });
-    addBtn.replaceWith(c);
-    c.querySelector("input")?.focus();
+    openPage(companyCard({ co: blank, i: saved.length, isNew: true, list, people, isAdmin, save, free: [], remove: null }));
   } }, "＋ ", t("cs_add")) : null;
+  listBox.append(h("section", { class: "card", id: "companies", "data-own-save": "", "data-export": "nama-companies" },
+    h("div", { class: "dept-top" }, h("h2", null, "🏛️ ", t("cs_list_title")), addBtn),
+    h("p", { class: "sub cs-shared" }, t("cs_shared_list"), " ", h("a", { href: "#/doc-tracker?tab=company" }, t("cs_open_tracker"))),
+    table));
   box.replaceChildren(
     h("div", { class: "note cs-note" }, h("b", null, t("cs_ticks_title")), h("div", null, t("cs_ticks_note")), h("div", null, t("cs_locked_note"))),
-    h("p", { class: "sub cs-shared" }, t("cs_shared_list"), " ", h("a", { href: "#/doc-tracker?tab=company" }, t("cs_open_tracker"))),
-    ...cards, addBtn ? h("div", { class: "row end" }, addBtn) : null);
+    listBox, editBox);
 }
 
 function companyCard({ co, i, isNew, list, people, isAdmin, save, free, remove }) {

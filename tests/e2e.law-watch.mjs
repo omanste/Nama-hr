@@ -49,8 +49,14 @@ try {
   const a = await ac.newPage(); a.on("pageerror", (e) => pageErrors.push(e.message));
   await signIn(a, "admin", "NewAdmin#2026");
   await a.goto(`${t.base}/#/settings/law`);
-  await a.waitForSelector("#law-sources .law-src");
-  assert.equal(await a.locator("#law-sources .law-src").count(), 2, "the two laws to start with");
+  await a.waitForSelector("#law-sources tr[data-src]");
+  assert.equal(await a.locator("#law-sources tr[data-src]").count(), 2, "the two laws to start with");
+  // a source's page: ✏️ in the row, Back at the top, no Delete (switched off instead)
+  await a.click("#law-sources tr[data-src] [data-act=edit]");
+  await a.waitForSelector("#law-sources [data-act=back]");
+  assert.equal(await a.locator("#law-sources [data-act=delete]").count(), 0);
+  await a.click("#law-sources [data-act=back]");
+  await a.waitForSelector("#law-sources tr[data-src]");
   assert.match(await a.textContent("#law-status"), /لم يُفحص بعد/);
   await a.selectOption("select[name=law_advisor]", String(adv.emp.id));
   await a.click("[data-law-act=advisor]");

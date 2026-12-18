@@ -6,6 +6,7 @@ import { api } from "./api.js";
 import { t } from "./i18n.js";
 import { h, field, toast, errText, dmy, num } from "./ui.js";
 import { render as rerender } from "./app.js";
+import { listEditor } from "./list-editor.js";
 
 const STEPS = ["interviews", "ceo_approval", "ceo_sign", "chairman_sign"];
 const VIEWERS = ["hr", "admin", "ceo", "chairman", "interviewers", "hiring_manager"];
@@ -92,39 +93,34 @@ function stepsCard(s) {
 }
 
 // the interview places: Arabic and English, the Google Maps link (sent to the candidate with the place), active or not
-// (no delete: a place in use stays readable), one default
+// (no delete: a place in use stays readable — switch it off), one default. ✏️ opens a place's page; saved at once.
 function placesCard(s) {
-  const list = h("div", { class: "rset-rows", "data-places": "" });
-  const row = (p = {}) => {
-    const def = h("input", { type: "radio", name: "place_default", checked: !!p.default, "aria-label": t("rset_place_default"), style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } });
-    const act = check("active", p.active !== false);
-    const r = h("div", { class: "rset-row rset-place", "data-place": p.id || "" },
-      h("input", { name: "ar", value: p.ar || "", placeholder: t("rset_place_ar"), "aria-label": t("rset_place_ar"), dir: "rtl" }),
-      h("input", { name: "en", value: p.en || "", placeholder: t("rset_place_en"), "aria-label": t("rset_place_en"), dir: "ltr" }),
-      h("label", { class: "row rset-mini" }, act, t("rset_place_active")),
-      h("label", { class: "row rset-mini" }, def, t("rset_place_default")),
-      h("input", { name: "maps", type: "url", value: p.maps || "", placeholder: `${t("rset_place_maps")} · https://maps.app.goo.gl/…`, "aria-label": t("rset_place_maps"), dir: "ltr", class: "rset-maps" }));
-    r.addEventListener("input", () => r.classList.remove("invalid"));
-    list.append(r);
-    return r;
-  };
-  (s.places || []).forEach((p) => row(p));
-  const err = h("div", { class: "form-error", role: "alert" });
-  const save = () => {
-    err.textContent = "";
-    const rows = [...list.children], read = rows.map((r) => ({ id: r.dataset.place || undefined, ar: r.querySelector("[name=ar]").value.trim(), en: r.querySelector("[name=en]").value.trim(),
-      maps: r.querySelector("[name=maps]").value.trim(), active: r.querySelector("[name=active]").checked, default: r.querySelector("[name=place_default]").checked }));
-    // a row left empty: named and marked red (a new empty row is just dropped)
-    const bad = read.findIndex((p, i) => !p.ar && !p.en && rows[i].dataset.place);
-    if (bad >= 0) { rows[bad].classList.add("invalid"); err.textContent = t("rset_place_need"); rows[bad].querySelector("input").focus(); return; }
-    const badMaps = read.findIndex((p) => p.maps && !/^https?:\/\/\S+\.\S+$/i.test(p.maps));
-    if (badMaps >= 0) { rows[badMaps].classList.add("invalid"); err.textContent = t("rset_place_maps_bad"); rows[badMaps].querySelector("[name=maps]").focus(); return; }
-    put({ places: read.filter((p) => p.ar || p.en) });
-  };
-  return markDirty(h("section", { class: "card", id: "rec-places" }, h("h2", null, "📍 ", t("rset_places")), h("p", { class: "sub" }, t("rset_places_hint")),
-    list.children.length ? null : h("p", { class: "sub", "data-no-places": "" }, t("rset_places_none")), list,
-    h("button", { class: "btn small", type: "button", "data-act": "add-place", onclick: () => row({ active: true, default: !list.children.length }).querySelector("input").focus() }, "＋ ", t("rset_place_add")),
-    err, saveRow(save)));
+  const le = listEditor({
+    items: s.places || [], addInline: false, addLabel: t("rset_place_add"), newTitle: t("rset_place_add"),
+    columns: [
+      { label: t("rset_place_ar"), value: (x) => x.ar, dir: "rtl" }, { label: t("rset_place_en"), value: (x) => x.en, dir: "ltr" },
+      { label: t("rset_place_maps"), value: (x) => (x.maps ? h("a", { href: x.maps, target: "_blank", rel: "noopener" }, "🗺 ", t("site_map")) : "") },
+      { label: t("rset_place_default"), value: (x) => (x.default ? "✓" : "") },
+      { label: t("rset_place_active"), value: (x) => h("span", { class: `badge ${x.active !== false ? "b-approved" : "b-cancelled"}` }, t(x.active !== false ? "active" : "inactive")) }],
+    fields: [
+      { key: "ar", label: t("rset_place_ar"), dir: "rtl" }, { key: "en", label: t("rset_place_en"), dir: "ltr" },
+      { key: "maps", label: t("rset_place_maps"), type: "url", dir: "ltr", attrs: { placeholder: "https://maps.app.goo.gl/…" } },
+      { key: "active", label: t("rset_place_active"), type: "check", default: true }, { key: "default", label: t("rset_place_default"), type: "check" }],
+    newItem: () => ({ active: true, default: !(s.places || []).length }),
+    title: (x) => [x.ar, x.en].filter(Boolean).join(" · "),
+    check: (x) => (!x.ar && !x.en ? t("rset_place_need") : x.maps && !/^https?:\/\/\S+\.\S+$/i.test(x.maps) ? t("rset_place_maps_bad") : null),
+    canDelete: () => t("rset_place_no_delete"),
+    // one default: a place made the default takes it from the others
+    save: async (next, { item }) => {
+      const places = next.map((p) => ({ ...p, default: item && item.default ? p === item : !!p.default }));
+      await api.put("/api/recruitment/settings", { places });
+      // the server gives a new place its id: take the list back from it
+      const r = await api.get("/api/recruitment/settings").catch(() => null);
+      s.places = r ? r.settings.places : places; le.set(s.places);
+    },
+  });
+  return h("section", { class: "card", id: "rec-places", "data-own-save": "", "data-export": "nama-interview-places" },
+    h("h2", null, "📍 ", t("rset_places")), h("p", { class: "sub" }, t("rset_places_hint")), le.el);
 }
 
 // the public careers page (#/careers): on by default
