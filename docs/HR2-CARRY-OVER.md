@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-19 · COMMIT (Settings lists: one edit-page pattern)
+## 2026-12-19 · 4379292 (Settings lists: one edit-page pattern)
 - EN: Every list in Settings (work sites, contract types, emergency/family relations, job titles, interview places, law sources, companies, off-site backup destinations and schedules) is a read-only table; ✏️ opens the item's page in the same card (Back, Save); Delete only there (system admin). Interview places and law sources are switched off, not deleted. A shared component (public/js/list-editor.js) drives the simple lists.
 - AR: كل قوائم الإعدادات أصبحت جداول للعرض فقط؛ زر ✏️ يفتح صفحة العنصر في البطاقة نفسها (رجوع، حفظ)؛ والحذف من تلك الصفحة فقط (مدير النظام). أماكن المقابلات ومصادر القوانين تُوقف ولا تُحذف.
 - Rule: one list pattern for every set-up list — table, ✏️ → item page, Delete inside, leave guard on unsaved changes, Excel/PDF on the card.
