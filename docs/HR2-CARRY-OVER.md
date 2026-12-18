@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-18 · COMMIT (Excel / PDF on the set-up tables)
+## 2026-12-18 · 4efed5f (Excel / PDF on the set-up tables)
 - EN: Every set-up table now has Excel and PDF at the top of its card: departments, job titles, user accounts (page head), staff voice, official holidays, trip settings, message channels, the accrual-switch and permission-recalc previews, contract template versions, off-site backup runs, the restore check, the import map and check. The export reads the table on screen; a field's value (typed name, option chosen, ✓/✗) is exported, button columns are left out. Fixed a stray "null" on the Job titles card.
 - AR: صار لكل جدول إعداد زرا Excel وPDF أعلى بطاقته (الأقسام، المسميات، حسابات المستخدمين، صوت الموظف، العطل، المهمات، قنوات الرسائل، معاينات إعادة الاحتساب، نسخ قالب العقد، سجل النسخ الخارجية، فحص الاسترجاع، فحص الاستيراد). التصدير يقرأ الجدول المعروض بقيمه المختارة ويترك أعمدة الأزرار. وأُصلحت كلمة "null" في بطاقة المسميات.
 - Rule: every table in the portal can be exported to Excel and PDF with the screen's columns.
