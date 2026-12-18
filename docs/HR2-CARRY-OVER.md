@@ -29,14 +29,14 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-18 · COMMIT (leave balances: over cap)
+## 2026-12-18 · 185128b (leave balances: over cap)
 - EN: /api/leave-balances returns over = over_balance + over_held. over_balance = max(0, balance − cap) in both modes; over_held (daily accrual only) = the pending cap_reviews with source 'accrual' (days earned but not added because of the cap — they are not in the balance). Yearly-credit reviews (source 'credit') are already inside the balance, so they are not added again. The Leave balances page shows the total, a tooltip "46 في الرصيد + 3 معلّقة" (daily), an "Over cap only" filter (?over=1), and the same total in Excel / PDF.
 - AR: عمود «فوق الحد» في أرصدة الإجازات = أيام الرصيد فوق الحد (max(0, الرصيد − الحد)) في النظامين، وبعد التحويل إلى الاستحقاق اليومي تُضاف إليه الأيام المستحقة المعلّقة بسبب الحد (مراجعات الحد المعلّقة). تلميح يبيّن التقسيم، وفلتر «فوق الحد فقط»، والرقم نفسه في Excel وPDF. للعرض فقط.
 - Rule: over cap is display only — nothing is deducted or changed automatically; HR decides on the extra days (Art. 78: nothing is forfeited automatically).
 - HR 2.0 phase: Leave (balances report).
 - Migrate: none (worked out from the ledger and cap_reviews).
 
-## 2026-12-18 · COMMIT (attendance reports: head buttons)
+## 2026-12-18 · 185128b (attendance reports: head buttons)
 - EN: The Attendance reports page head keeps only "Upload fingerprint file" (HR / Admin) and Excel / PDF; the source choice stays under the title. Removed the Online check-in log, Task allowances and Overtime buttons — the menu shows them to the same roles (checked: online log menu = report roles + team managers; allowances / overtime menu = HR, Admin, Accounts, CEO, Chairman, as the buttons). Removed the "Monthly attendance report (PDF / Excel)" button; monthlyDialog() stays in att-report.js, unused. A person's monthly PDF is still in their sheet.
 - AR: أعلى صفحة تقارير الحضور فيه فقط «رفع ملف البصمة» وExcel / PDF، واختيار المصدر تحت العنوان. أُزيلت أزرار سجل الحضور الإلكتروني وعلاوات المهام الخارجية والعمل الإضافي (موجودة في القائمة للأدوار نفسها)، وزر «تقرير الحضور الشهري».
 - Rule: a page's head holds only its own actions and exports; other pages open from the menu.
