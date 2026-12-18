@@ -70,56 +70,58 @@ export function timelineSteps(x, nowMin = null) {
 }
 /** "±25 م · على بعد 180 م من المكتب الرئيسي": the reading's accuracy and the distance to the nearest work site. */
 const nearName = (st) => (getLang() === "ar" ? st.near_ar || st.near_en : st.near_en || st.near_ar) || "";
-const readingText = (st) => [st.accuracy !== null && st.accuracy !== undefined ? t("adl_acc", { n: num(st.accuracy) }) : null,
-  st.distance !== null && st.distance !== undefined ? t("adl_dist", { n: num(st.distance), site: nearName(st) }) : null].filter(Boolean).join(" · ");
-/** HR / Admin: each check-in and location update with the numbers behind it — nearest site, distance, its radius, the
- * accuracy, and why it counted as it did (inside the radius; within radius + accuracy, up to 100 m; or how far beyond). */
+/** Why a reading counted as it did (HR / Admin): inside the radius; within radius + accuracy (up to 100 m); or how far beyond. */
 const MARGIN_CAP = 100;
-function locationCheck(x) {
-  const steps = timelineSteps(x).filter((st) => st.lat !== null && st.lat !== undefined);
-  if (!steps.length) return null;
-  const verdict = (st) => {
-    if (st.distance === null || st.distance === undefined || !st.radius) return t("adl_chk_nosite");
-    const m = Math.min(Number(st.accuracy) || 0, MARGIN_CAP);
-    if (st.distance <= st.radius) return t("adl_chk_inside");
-    if (st.distance <= st.radius + m) return t("adl_chk_approx", { r: num(st.radius), m: num(m) });
-    return t("adl_chk_outside", { n: num(st.distance - st.radius - m), r: num(st.radius), m: num(m) });
-  };
-  const recorded = (st) => t(st.approx ? "adl_st_office_approx" : "adl_st_" + st.status);
-  return h("details", { class: "tl-check", open: true }, h("summary", null, "🔎 ", t("adl_chk_title")),
-    h("div", { class: "table-wrap" }, h("table", { class: "tl-check-table" },
-      h("thead", null, h("tr", null, ["adl_chk_time", "adl_chk_what", "adl_chk_recorded", "adl_chk_site", "adl_chk_dist", "adl_chk_radius", "adl_chk_acc"].map((k) => h("th", null, t(k))))),
-      // each reading, then why it counted that way on its own line under it
-      steps.map((st) => h("tbody", { class: "tl-chk-step" }, h("tr", null,
-        h("td", { class: "num" }, st.time), h("td", null, t(st.step === "in" ? "ci_check_in" : st.step === "out" ? "ci_check_out" : "adl_update_short")),
-        h("td", null, st.step === "out" ? (st.outside ? t("adl_st_outside") : t("adl_st_office")) : recorded(st)), h("td", null, nearName(st) || "—"),
-        h("td", { class: "num" }, st.distance ?? "—"), h("td", { class: "num" }, st.radius ?? "—"), h("td", { class: "num" }, st.accuracy !== null && st.accuracy !== undefined ? `±${st.accuracy}` : "—")),
-        h("tr", { class: "tl-chk-why" }, h("td", { colspan: 7 }, `${t("adl_chk_why")}: ${verdict(st)}`)))))),
-    h("p", { class: "sub" }, t("adl_chk_note")));
+const verdict = (st) => {
+  if (st.distance === null || st.distance === undefined || !st.radius) return t("adl_chk_nosite");
+  const m = Math.min(Number(st.accuracy) || 0, MARGIN_CAP);
+  if (st.distance <= st.radius) return t("adl_chk_inside");
+  if (st.distance <= st.radius + m) return t("adl_chk_approx", { r: num(st.radius), m: num(m) });
+  return t("adl_chk_outside", { n: num(st.distance - st.radius - m), r: num(st.radius), m: num(m) });
+};
+const has = (v) => v !== null && v !== undefined;
+const actionText = (st) => t(st.step === "in" ? "ci_check_in" : st.step === "out" ? "ci_check_out" : "adl_update_short");
+const statusKey = (st) => (st.step === "out" ? (st.outside ? "outside" : "office") : st.status);
+const statusText = (st) => t(st.approx ? "adl_st_office_approx" : "adl_st_" + statusKey(st));
+const placeOf = (st, check) => (statusKey(st) === "task" ? t("adl_st_task") : siteName(st) || (statusKey(st) === "office" ? nearName(st) || t("adl_st_office") : "—"));
+const noteOf = (st) => [st.reason ? `“${st.reason}”` : null, st.extra_type ? `🕘 ${t("adl_type_" + st.extra_type)}${st.extra_note ? ` — “${st.extra_note}”` : ""}` : null].filter(Boolean).join(" · ");
+/** The same path as plain text, for the Excel and PDF files: one object per event (HR / Admin also distance, radius, accuracy). */
+export function pathText(x, { check = false } = {}) {
+  return timelineSteps(x, null).map((st) => ({ time: st.time, action: actionText(st), status: statusText(st) + (st.approval && st.approval !== "approved" ? ` · ${t("ci_appr_" + st.approval)}` : ""),
+    place: placeOf(st, check), distance: check && has(st.distance) ? `${t("adl_chk_dist")}: ${num(st.distance)}` : "", radius: check && has(st.radius) ? `${t("adl_chk_radius")}: ${num(st.radius)}` : "",
+    accuracy: check && has(st.accuracy) ? `${t("adl_chk_acc")}: ±${num(st.accuracy)}` : "", dur: st.dur !== undefined ? durText(st.dur) : "", note: [noteOf(st), check && has(st.lat) ? `${t("adl_chk_why")}: ${verdict(st)}` : ""].filter(Boolean).join(" · ") }));
 }
-export function dayTimeline(x, { nowMin = null } = {}) {
+/** The day's path as one table, one line per event: Time · Action · Status · Place · (HR / Admin: Distance · Radius ·
+ * Accuracy) · Duration · Reason / note · Map. HR / Admin also see why each reading counted as it did. */
+export function pathTable(x, { check = false, nowMin = null } = {}) {
   const steps = timelineSteps(x, nowMin);
-  const row = (st) => {
-    const place = st.step === "out" ? "" : st.status === "office" ? siteName(st) || t("adl_st_office") : t("adl_st_" + st.status);
-    return h("li", { class: `tl-step tl-${st.step} tl-${st.status || ""}` },
-      h("div", { class: "tl-dot", "aria-hidden": "true" }, st.step === "in" ? "⏱" : st.step === "out" ? "🏁" : ST_ICON[st.status] || "📍"),
-      h("div", { class: "tl-body" },
-        h("div", { class: "tl-head" }, h("b", null, st.time), " ", h("span", null, t(st.step === "in" ? "ci_check_in" : st.step === "out" ? "ci_check_out" : "adl_update_short")),
-          st.step !== "out" ? h("span", { class: `badge ${st.status === "office" ? "b-approved" : st.status === "task" ? "b-on_leave" : "b-pending"}` }, t(st.approx ? "adl_st_office_approx" : "adl_st_" + st.status)) : null,
+  const action = (st) => [st.step === "in" ? "⏱ " : st.step === "out" ? "🏁 " : `${ST_ICON[st.status] || "📍"} `, actionText(st)];
+  const place = (st) => placeOf(st, check);
+  const head = ["adl_chk_time", "adl_chk_what", "status", "adl_place", ...(check ? ["adl_chk_dist", "adl_chk_radius", "adl_chk_acc"] : []), "adl_dur", "adl_note", "ci_map"];
+  return h("div", { class: "table-wrap keep-table tl-path-wrap" }, h("table", { class: `tl-path${check ? " hr" : ""}` },
+    h("thead", null, h("tr", null, head.map((k, i) => h("th", { class: i === 0 || (check && i >= 4 && i <= 6) || k === "adl_dur" || k === "ci_map" ? "c" : null, title: t(k) }, k === "ci_map" ? "🗺️" : t(k))))),
+    h("tbody", null, steps.map((st) => {
+      const k = statusKey(st), pl = place(st);
+      const note = noteOf(st);
+      return h("tr", { class: `tl-row tl-${st.step} tl-${k}` },
+        h("td", { class: "c num" }, h("b", null, st.time)),
+        h("td", { class: "tl-act" }, action(st)),
+        h("td", null, h("span", { class: `badge ${k === "office" ? "b-approved" : k === "task" ? "b-on_leave" : "b-pending"}` }, statusText(st)),
           st.approval && st.approval !== "approved" ? h("span", { class: `badge ${st.approval === "pending" ? "b-pending" : "b-rejected"}` }, t("ci_appr_" + st.approval)) : null),
-        place || st.dur !== undefined ? h("div", { class: "muted" }, place, st.dur !== undefined ? `${place ? " · " : ""}${st.open ? t("adl_for_now", { d: durText(st.dur) }) : t("adl_for", { d: durText(st.dur) })}` : "") : null,
-        readingText(st) ? h("div", { class: "muted tl-reading" }, readingText(st)) : null,
-        st.reason ? h("div", { dir: "auto" }, "“", st.reason, "”") : null,
-        st.extra_type ? h("div", { class: "tl-extra" }, "🕘 ", h("b", null, t("adl_type_" + st.extra_type)), st.extra_note ? h("span", { dir: "auto" }, ` — “${st.extra_note}”`) : null) : null,
-        st.lat !== null && st.lat !== undefined ? h("button", { type: "button", class: "btn small tl-map", onclick: () => mapPopup(st) }, "🗺️ ", t("ci_map")) : null));
-  };
-  return h("ol", { class: "ci-timeline" }, steps.map(row));
+        h("td", { class: "tl-place", title: pl }, h("div", { class: "tl-cut" }, pl)),
+        check ? [h("td", { class: "c num" }, has(st.distance) ? num(st.distance) : "—"), h("td", { class: "c num" }, has(st.radius) ? num(st.radius) : "—"), h("td", { class: "c num" }, has(st.accuracy) ? `±${num(st.accuracy)}` : "—")] : null,
+        h("td", { class: "c num" }, st.dur !== undefined ? (st.open ? t("adl_for_now", { d: durText(st.dur) }) : durText(st.dur)) : "—"),
+        h("td", { class: "tl-note", dir: "auto", title: [note, check && has(st.lat) ? `${t("adl_chk_why")}: ${verdict(st)}` : ""].filter(Boolean).join("\n") }, h("div", { class: "tl-cut" }, note || (check ? "" : "—")),
+          check && has(st.lat) ? h("small", { class: "tl-why tl-cut" }, `${t("adl_chk_why")}: ${verdict(st)}`) : null),
+        h("td", { class: "c" }, has(st.lat) ? h("button", { type: "button", class: "btn small tl-map", title: t("ci_map"), onclick: () => mapPopup(st) }, "🗺️") : "—"));
+    }))),
+    check ? h("p", { class: "sub" }, t("adl_chk_note")) : null);
 }
+export const nowMinFor = (date) => (date === new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10) ? (() => { const d = new Date(Date.now() + 4 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); })() : null);
 export function timelineDialog(x, { check = false } = {}) {
   const dlg = h("dialog", { class: "dialog tl-dialog" },
     h("div", { class: "viewer-head" }, h("b", null, "🧭 ", t("adl_timeline"), " · ", dmy(x.date)), h("button", { class: "btn small", type: "button", "aria-label": t("close"), onclick: () => dlg.close() }, "✕")),
-    dayTimeline(x, { nowMin: x.date === new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10) ? (() => { const d = new Date(Date.now() + 4 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); })() : null }),
-    check ? locationCheck(x) : null);
+    pathTable(x, { check, nowMin: nowMinFor(x.date) }));
   dlg.addEventListener("close", () => dlg.remove());
   document.body.append(dlg); dlg.showModal();
 }

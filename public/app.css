@@ -765,9 +765,22 @@ input:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed
 .ol-one td.nm a{white-space:nowrap;font-weight:500}
 .ol-cards{display:none}.ol-cname{white-space:nowrap;overflow:hidden;font-weight:700;font-size:15px}
 @media (max-width:699px){.ol-wrap{display:none}.ol-cards{display:block}}
-.ol-narrow .ol-wrap{display:none}.ol-narrow .ol-cards{display:block}
-.ol-one.ol-tight th,.ol-one.ol-tight td{padding:4px 5px;font-size:12.5px}.ol-one.ol-tight th{font-size:12px}
-.ol-one td.loc > span{display:inline-block;vertical-align:middle;max-width:var(--ol-loc,none);overflow:hidden;text-overflow:ellipsis}
+/* a fixed table that fills the width: a long name, department or place ends with "…" (the full text in its tooltip) */
+.ol-one{table-layout:fixed}
+.ol-one col.ol-w-dt{width:122px}.ol-one col.ol-w-no{width:100px}.ol-one col.ol-w-nm{width:19%}.ol-one col.ol-w-dp{width:14%}
+.ol-one col.ol-w-tm{width:118px}.ol-one col.ol-w-hr{width:66px}
+@media (max-width:1199px){.ol-one col.ol-w-dt{width:96px}.ol-one col.ol-w-no{width:80px}.ol-one col.ol-w-nm{width:20%}.ol-one col.ol-w-dp{width:12%}.ol-one col.ol-w-tm{width:96px}.ol-one col.ol-w-hr{width:54px}.ol-one th,.ol-one td{padding:4px 5px;font-size:12.5px}}
+.ol-one th,.ol-one td{overflow:hidden;text-overflow:ellipsis}
+.ol-one td.nm a{display:block;overflow:hidden;text-overflow:ellipsis}
+.ol-one .ol-lc{display:flex;align-items:center;gap:4px;min-width:0}
+.ol-one .ol-lc > span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ol-one .ol-lc .ol-tl{flex:none;margin:0}
+.ol-one .ol-atin{overflow:hidden;text-overflow:ellipsis}
+.ol-one tr.ol-open td{background:var(--surface-2)}
+.ol-one tr.ol-path > td{white-space:normal;height:auto;padding:6px 8px 12px;background:var(--surface-2);overflow:visible}
+.ol-tl[aria-expanded=true]{outline:2px solid var(--accent,currentColor);border-radius:6px}
+/* this page uses the full screen width on desktop */
+@media (min-width:900px){html.has-shell main.page-wide,main.page-wide{max-width:none;padding-inline:20px}}
 /* the last place's 🧭 (the day's timeline) and, under it, the check-in place when different */
 .ol-tl{margin-inline-start:4px;vertical-align:middle}
 .ol-atin{display:block;font-size:11.5px;color:var(--muted);line-height:1.3}
@@ -1515,15 +1528,6 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 /* the day's location updates: where you are now (check-in card) and the day's path (attendance, approvals) */
 .ci-here{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:6px 0;padding:6px 10px;border-radius:10px;background:var(--ok-soft);color:var(--fg);font-size:14px}
 .ci-here-outside{background:var(--warn-soft)} .ci-here-task{background:var(--info-soft)}
-.ci-timeline{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:0}
-.ci-timeline .tl-step{display:flex;gap:10px;position:relative;padding-bottom:12px;min-width:0}
-.ci-timeline .tl-step:not(:last-child)::before{content:"";position:absolute;inset-inline-start:13px;top:28px;bottom:0;border-inline-start:2px solid var(--line)}
-.ci-timeline .tl-dot{flex:none;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface-2);font-size:14px}
-.ci-timeline .tl-outside .tl-dot{background:var(--warn-soft)} .ci-timeline .tl-task .tl-dot{background:var(--info-soft)}
-.ci-timeline .tl-body{flex:1;min-width:0;overflow-wrap:anywhere}
-.ci-timeline .tl-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.ci-timeline .tl-map{margin-top:4px;min-height:32px;padding:4px 10px}
-dialog.dialog.tl-dialog{max-width:min(520px,calc(100vw - 24px))} .tl-dialog .ci-timeline{max-height:70vh;overflow:auto;padding:4px 2px}
 
 /* Approvals: one row per request, statistics, tabs and filters */
 .apv-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
@@ -1638,15 +1642,6 @@ dialog.dialog.tl-dialog{max-width:min(520px,calc(100vw - 24px))} .tl-dialog .ci-
 }
 
 /* the day's timeline: the reading under each step; HR's location check table */
-.tl-reading{font-size:12px}
-.tl-check{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
-.tl-check summary{cursor:pointer;font-weight:600}
-.tl-check-table{width:100%;font-size:12.5px;border-collapse:collapse;margin-top:8px}
-.tl-check-table th,.tl-check-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
-.tl-check-table th{color:var(--muted);font-weight:600;white-space:nowrap}
-.tl-check-table .tl-chk-step tr:first-child td{border-bottom:0}
-.tl-check-table .tl-chk-why td{color:var(--muted);padding-top:0}
-.tl-check-table td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* Laws & regulations watch (Settings › Laws & regulations, #/law, #/law/<id>) */
 .law-list { display: grid; gap: 8px; }
@@ -1675,3 +1670,19 @@ dialog.dialog.tl-dialog{max-width:min(520px,calc(100vw - 24px))} .tl-dialog .ci-
 .law-st-done { background: var(--gold-soft); }
 .law-add h3 { margin-top: 4px; }
 .law-alert .note.warn, .law-act .note.warn, .card .note.warn { background: var(--warn-soft); border-color: var(--warn); }
+
+/* the day's path ("مسار اليوم"): one line per event — Time · Action · Status · Place · (HR: Distance · Radius · Accuracy) · Duration · Reason · Map */
+.tl-path-wrap{overflow-x:auto}
+.tl-path{width:100%;border-collapse:collapse;font-size:13px}
+.tl-path th,.tl-path td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle;white-space:nowrap}
+.tl-path th{color:var(--muted);font-weight:600;font-size:12px}
+.tl-path .c{text-align:center}.tl-path .num{font-variant-numeric:tabular-nums}
+.tl-path .tl-cut{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-path td.tl-note .tl-cut{max-width:210px}
+.tl-path th,.tl-path td{padding-inline:6px}
+.tl-path .tl-why{display:block;color:var(--muted);font-size:11.5px}
+.tl-path .badge + .badge{margin-inline-start:4px}
+.tl-path tr.tl-outside td.tl-place{color:var(--warn,#b26a00)}
+.tl-path .tl-map{min-height:28px;padding:2px 8px}
+dialog.dialog.tl-dialog{max-width:min(1200px,calc(100vw - 24px));width:min(1200px,calc(100vw - 24px))}
+.tl-dialog .tl-path-wrap{max-height:70vh;overflow:auto}

@@ -1,7 +1,7 @@
-// End-to-end (Playwright): the online check-in log, for all staff, keeps every cell and heading on one line, names and
-// departments in full (a long location ends with "…", full text in the tooltip), the date at the start of its cell
-// (right in Arabic, left in English); a computer always gets the table, and only where it can't fit (an iPad) a card
-// per row instead; no sideways scrolling. The Staff list shows the leave balance in whole
+// End-to-end (Playwright): the online check-in log, for all staff, is one table that fills the screen: every cell and
+// heading on one line (a long name, department or location ends with "…", the full text in its tooltip), the date at
+// the start of its cell (right in Arabic, left in English); computers and iPads get the table, phones a card per row;
+// no sideways scrolling. The Staff list shows the leave balance in whole
 // days (44.41 → 44). Made-up people only.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -29,7 +29,7 @@ try {
     }
   }
 
-  for (const [lang, vp, table] of [["ar", { width: 1440, height: 900 }, true], ["en", { width: 1440, height: 900 }, true], ["ar", { width: 820, height: 1180 }, false], ["en", { width: 390, height: 844 }, false]]) {
+  for (const [lang, vp, table] of [["ar", { width: 1440, height: 900 }, true], ["en", { width: 1440, height: 900 }, true], ["ar", { width: 820, height: 1180 }, true], ["en", { width: 390, height: 844 }, false]]) {
     const ctx = await browser.newContext({ viewport: vp });
     const p = await ctx.newPage();
     p.on("pageerror", (e) => pageErrors.push(e.message));
@@ -45,8 +45,10 @@ try {
       const cells = [...document.querySelectorAll(".ol-one td, .ol-one th")];
       return {
         table: vis(document.querySelector(".ol-one")), cards: vis(document.querySelector(".ol-cards .dd-card")),
-        cut: cells.filter((c) => vis(c) && !c.matches("td.loc") && (c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().height > 50)).map((c) => c.textContent),
-        names: [...document.querySelectorAll(".ol-one td.nm a")].filter(vis).every((a) => a.scrollWidth <= a.clientWidth + 1),
+        // a cell may end with "…" only when its tooltip holds the full text
+        cut: cells.filter((c) => vis(c) && ((c.scrollWidth > c.clientWidth + 1 && !(c.title || "").includes(c.textContent.trim().slice(0, 12))) || c.getBoundingClientRect().height > 50)).map((c) => c.textContent),
+        names: [...document.querySelectorAll(".ol-one td.nm")].filter(vis).every((td) => td.title && td.title === td.textContent.trim()),
+        full: document.querySelector(".ol-one").getBoundingClientRect().width / document.querySelector("main").clientWidth,
         tall: [...document.querySelectorAll(".ol-one tbody tr")].filter(vis).some((r) => r.getBoundingClientRect().height > 50),
         dateAlign: vis(document.querySelector(".ol-one td.dt")) ? getComputedStyle(document.querySelector(".ol-one td.dt")).textAlign : null,
         dateSide: (() => { const td = document.querySelector(".ol-one td.dt"); if (!vis(td)) return null; const a = td.getBoundingClientRect(), b = td.firstChild.getBoundingClientRect(); return document.dir === "rtl" || document.documentElement.dir === "rtl" ? Math.round(a.right - b.right) : Math.round(b.left - a.left); })(),
@@ -60,7 +62,8 @@ try {
     assert.equal(r.sideways, false, `${label}: no sideways scroll`);
     if (table) {
       assert.deepEqual(r.cut, [], `${label}: every cell on one line, in full (the location may end with …)`);
-      assert.ok(r.names && !r.tall, `${label}: names in full, one line per row`);
+      assert.ok(r.names && !r.tall, `${label}: full names in the tooltip, one line per row`);
+      assert.ok(r.full > 0.9, `${label}: the table fills the width (${r.full})`);
       assert.equal(r.dateAlign, "start", `${label}: date at the start`);
       assert.ok(r.dateSide <= 12, `${label}: date near the start edge (${r.dateSide}px)`);
       assert.ok(r.text.includes(lang === "en" ? "Office of the Chairman and Executive Affairs" : "مكتب رئيس مجلس الإدارة والشؤون التنفيذية"), `${label}: full department`);

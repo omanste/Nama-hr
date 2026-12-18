@@ -728,7 +728,7 @@ export function registerCheckin(api, ctx) {
     // the day's "Update location" entries: the last place (up to the check-out) and how many there were
     const siteList = [...sites.values()].filter((x) => Number.isFinite(Number(x.lat)) && Number.isFinite(Number(x.lng))).map((x) => ({ ...x, lat: Number(x.lat), lng: Number(x.lng) }));
     const locsBy = new Map();
-    if (byKey.size) for (const l of db.prepare("SELECT employee_id, date, at, status, site_id, lat, lng, flags FROM att_locations WHERE date BETWEEN ? AND ? ORDER BY at, id").all(from, to)) {
+    if (byKey.size) for (const l of db.prepare("SELECT * FROM att_locations WHERE date BETWEEN ? AND ? ORDER BY at, id").all(from, to)) {
       const k = `${l.employee_id}|${l.date}`; if (!byKey.has(k)) continue;
       if (!locsBy.has(k)) locsBy.set(k, []); locsBy.get(k).push(l);
     }
@@ -740,12 +740,32 @@ export function registerCheckin(api, ctx) {
       return { time: l.at.slice(11, 16), status: l.status, approx: flags.some((f) => f.code === "approx"), site: st ? { name_ar: st.name_ar || null, name_en: st.name_en || null } : null,
         distance: l.lat !== null && l.lat !== undefined && siteList.length ? siteOf(siteList, { lat: Number(l.lat), lng: Number(l.lng) }).distance : null };
     };
+    // ?path=1: the day's path — every check-in, location update and check-out, with the nearest of the person's own
+    // work sites, its distance and radius, and the reading's accuracy (the same as the person's day timeline)
+    const withPath = q.get("path") === "1", nearBy = new Map();
+    const nearOf = (empId, lat, lng) => {
+      if (lat === null || lat === undefined) return {};
+      if (!nearBy.has(empId)) nearBy.set(empId, [...siteNames(db, [db.prepare("SELECT id, checkin_sites FROM employees WHERE id=?").get(empId)]).values()]
+        .filter((x) => Number.isFinite(Number(x.lat)) && Number.isFinite(Number(x.lng))).map((x) => ({ ...x, lat: Number(x.lat), lng: Number(x.lng), radius_m: Number(x.radius_m) || 150 })));
+      const list = nearBy.get(empId); if (!list.length) return {};
+      const w = siteOf(list, { lat: Number(lat), lng: Number(lng) });
+      return w.nearest ? { distance: w.distance, near_ar: w.nearest.name_ar || null, near_en: w.nearest.name_en || null, radius: w.nearest.radius_m } : {};
+    };
+    const pj = (v, d) => { try { return v ? JSON.parse(v) : d; } catch { return d; } };
+    const pathOf = (r, k) => ({
+      checkins: r.all.map((c) => { const st = siteName(c.site_id); return { id: c.id, kind: c.kind, time: c.at.slice(11, 16), outside: !!c.outside, reason: c.reason || null,
+        site_ar: st ? st.name_ar || null : null, site_en: st ? st.name_en || null : null, lat: c.lat, lng: c.lng, accuracy: c.accuracy_m, approval: c.approval || null,
+        photo_file_id: c.photo_file_id || null, flags: pj(c.flags, []), flag_status: c.flag_status || null, ...nearOf(c.employee_id, c.lat, c.lng),
+        ...(c.extra_type ? { extra_type: c.extra_type, extra_note: c.extra_note } : {}) }; }),
+      locations: (locsBy.get(k) || []).map((l) => { const st = siteName(l.site_id), flags = pj(l.flags, []); return { id: l.id, time: l.at.slice(11, 16), status: l.status, reason: l.reason || null,
+        site_ar: st ? st.name_ar || null : null, site_en: st ? st.name_en || null : null, lat: l.lat, lng: l.lng, accuracy: l.accuracy_m, approval: l.approval || null,
+        photo_file_id: l.photo_file_id || null, flags, approx: flags.some((f) => f.code === "approx"), ...nearOf(l.employee_id, l.lat, l.lng) }; }) });
     const rows = [...byKey.values()].map((r) => {
       const inn = r.all.find((c) => c.kind === "in"), out = [...r.all].reverse().find((c) => c.kind === "out");
       const k = `${r.employee.id}|${r.date}`;
       return { employee: r.employee, date: r.date, in: one(inn), out: one(out), count: r.all.length,
         last: lastOf(k, out), loc_count: (locsBy.get(k) || []).length,
-        minutes: inn && out && out.at > inn.at ? toMin(out.at) - toMin(inn.at) : null };
+        minutes: inn && out && out.at > inn.at ? toMin(out.at) - toMin(inn.at) : null, ...(withPath ? pathOf(r, k) : {}) };
     }).sort((a, b) => (a.date === b.date ? String(a.employee.name_ar || a.employee.name_en).localeCompare(String(b.employee.name_ar || b.employee.name_en), "ar") : a.date < b.date ? 1 : -1));
     if (q.get("format") === "csv") {
       const place = (x) => (!x ? "" : x.outside ? `Outside the work sites${x.reason ? ` — ${x.reason}` : ""}` : (x.site && (x.site.name_en || x.site.name_ar)) || "");

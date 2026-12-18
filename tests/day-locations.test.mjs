@@ -83,6 +83,14 @@ test("a location update: only while checked in; in the office → no review; out
   assert.equal(d.in, 8 * 60 + 40); assert.equal(d.out, 18 * 60 + 10);
   // the person sees their own day too
   assert.equal((await s.c.get(`/api/attendance/employee/${s.emp.id}?month=2026-11&source=online`)).data.days.find((x) => x.date === day).locations.length, 3);
+  // the online check-in log with path=1: the day's events, each with the distance to the person's nearest site and its radius
+  const log = (await hr.c.get(`/api/attendance/checkins?from=${day}&to=${day}&emp=${s.emp.id}&path=1`)).data.rows.find((x) => x.date === day);
+  assert.deepEqual(log.checkins.map((c) => [c.kind, c.time]), [["in", "08:40"], ["out", "18:10"]]);
+  assert.deepEqual(log.locations.map((l) => [l.time, l.status]), [["10:00", "office"], ["11:15", "outside"], ["13:00", "office"]]);
+  assert.equal(log.locations[1].reason, "زيارة عميل تجريبي"); assert.equal(log.locations[1].radius, 150); assert.ok(log.locations[1].distance > 150);
+  assert.equal(log.checkins[0].distance, 0); assert.equal(log.checkins[0].accuracy, 12);
+  // without path=1 the log stays as it was
+  assert.equal((await hr.c.get(`/api/attendance/checkins?from=${day}&to=${day}&emp=${s.emp.id}`)).data.rows[0].locations, undefined);
 });
 
 test("an approved external task covering now: no reason asked, nothing to review; \"Where is everyone now\" shows it", async () => {

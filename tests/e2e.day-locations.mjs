@@ -4,6 +4,7 @@
 // asks what it was (overtime → the compensation preference) and why; the attendance record's 🧭 opens the day's
 // timeline. On a desktop in dark mode the manager sees the update in the day's card. No sideways scroll. Made-up data.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { boot, adminClient, makePerson } from "./helpers.mjs";
 
@@ -73,10 +74,29 @@ try {
     const lc = hp.locator(".ol-one tr:has-text('DL2') td.loc");
     await lc.locator("span:has-text('المكتب التجريبي · 11:40')").waitFor();
     if (process.env.SHOTS) await hp.locator(".ol-one").screenshot({ path: `${process.env.SHOTS}/adl-online-log-ar.png` });
+    // the page fills the screen; each day on one line
+    assert.ok(await hp.evaluate(() => document.querySelector(".ol-one").getBoundingClientRect().width > document.querySelector("main").clientWidth * 0.9), "full width");
+    assert.ok(await hp.evaluate(() => [...document.querySelectorAll(".ol-one tr.ol-day")].every((tr) => tr.getBoundingClientRect().height < 60)), "one line a day");
+    // 🧭 opens the day's path as a row under the day: one line per event, HR also distance / radius / accuracy / why
     await lc.locator("button.ol-tl").click();
-    await hp.waitForSelector("dialog.tl-dialog .tl-check");
-    assert.equal(await hp.locator("dialog.tl-dialog .tl-step").count(), 3);
-    await hp.click("dialog.tl-dialog .viewer-head button");
+    await hp.waitForSelector(".ol-one tr.ol-path .tl-path.hr");
+    assert.equal(await hp.locator(".ol-one tr.ol-path tr.tl-row").count(), 3);
+    assert.equal(await hp.locator(".ol-one tr.ol-path tr.tl-row .tl-why").count(), 3);
+    assert.match(await hp.textContent(".ol-one tr.ol-path thead"), /المسافة/);
+    assert.ok(await hp.evaluate(() => { const w = document.querySelector(".ol-one tr.ol-path .tl-path-wrap"); return w.scrollWidth <= w.clientWidth + 1; }), "every event on one line, the map in view");
+    if (process.env.SHOTS) await hp.screenshot({ path: `${process.env.SHOTS}/adl-online-path-ar.png` });
+    await lc.locator("button.ol-tl").click();
+    assert.equal(await hp.locator(".ol-one tr.ol-path").count(), 0, "again: closes it");
+    // the Excel file: the day's row, then its path events as rows (HR: distance and accuracy)
+    const [dl] = await Promise.all([hp.waitForEvent("download"), hp.click("button:has-text('Excel')")]);
+    const xml = execFileSync("unzip", ["-p", await dl.path()]).toString();
+    for (const ev of ["↳ 08:40", "↳ 11:15", "↳ 11:40"]) assert.ok(xml.includes(ev), `Excel path row ${ev}`);
+    assert.ok(xml.includes("±10") && xml.includes("زيارة عميل تجريبي"), "Excel: accuracy and reason");
+    // the PDF: the same layout (the preview renders the pages)
+    await hp.click("button:has-text('PDF')");
+    await hp.waitForSelector("dialog.pdfv .pdfv-pages img", { timeout: 60000 });
+    if (process.env.SHOTS) await hp.locator("dialog.pdfv .pdfv-pages img").first().screenshot({ path: `${process.env.SHOTS}/adl-online-pdf-ar.png` });
+    await hp.keyboard.press("Escape");
     await hc.close();
   }
 
@@ -108,10 +128,10 @@ try {
   await p.goto(`${t.base}/#/attendance?m=2026-11`);
   await p.waitForSelector(".dd-cards .tl-chip");
   await p.click(".dd-cards .tl-chip");
-  await p.waitForSelector("dialog.tl-dialog .ci-timeline");
-  assert.equal(await p.locator("dialog.tl-dialog .tl-step").count(), 4);
-  assert.match(await p.textContent("dialog.tl-dialog .tl-reading"), /±10/, "the reading's accuracy");
-  assert.equal(await p.locator("dialog.tl-dialog .tl-check").count(), 0, "the location check is for HR only");
+  await p.waitForSelector("dialog.tl-dialog .tl-path");
+  assert.equal(await p.locator("dialog.tl-dialog tr.tl-row").count(), 4);
+  assert.equal(await p.locator("dialog.tl-dialog .tl-path.hr").count(), 0, "distance, radius, accuracy: HR only");
+  assert.equal(await p.locator("dialog.tl-dialog .tl-why").count(), 0);
   const tl = await p.textContent("dialog.tl-dialog");
   assert.ok(/08:40/.test(tl) && /11:15/.test(tl) && /19:10/.test(tl) && /زيارة عميل تجريبي/.test(tl) && /عمل إضافي/.test(tl), tl);
   if (process.env.SHOTS) await p.locator("dialog.tl-dialog").screenshot({ path: `${process.env.SHOTS}/adl-timeline-ar.png` });
@@ -139,9 +159,11 @@ try {
     await hp.goto(`${t.base}/#/login`); await hp.fill("#u", "admin"); await hp.fill("#p", "NewAdmin#2026"); await hp.click("button[type=submit]"); await hp.waitForSelector("header.top");
     await hp.goto(`${t.base}/#/attendance?emp=${s.emp.id}&m=2026-11`);
     await hp.click(".tl-chip >> nth=0");
-    await hp.waitForSelector("dialog.tl-dialog .tl-check");
-    assert.equal(await hp.locator("dialog.tl-dialog .tl-check tbody").count(), 4);
-    assert.match(await hp.textContent("dialog.tl-dialog .tl-check"), /المكتب التجريبي/);
+    await hp.waitForSelector("dialog.tl-dialog .tl-path.hr");
+    assert.equal(await hp.locator("dialog.tl-dialog tr.tl-row").count(), 4);
+    assert.match(await hp.textContent("dialog.tl-dialog .tl-path"), /المكتب التجريبي/);
+    assert.match(await hp.textContent("dialog.tl-dialog .tl-path"), /±10/, "the reading's accuracy");
+    assert.ok(await hp.evaluate(() => document.querySelector("dialog.tl-dialog").getBoundingClientRect().width > 900), "a wide window");
     if (process.env.SHOTS) await hp.locator("dialog.tl-dialog").screenshot({ path: `${process.env.SHOTS}/adl-location-check-ar.png` });
     await hc.close();
   }

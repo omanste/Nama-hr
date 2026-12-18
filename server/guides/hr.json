@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.68",
+ "version": "1.69",
  "updated": "2026-12-18",
- "hash": "fe19db159a243f7c",
+ "hash": "99ad341da51ac9a6",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -13,12 +13,16 @@
  },
  "whatsNew": [
   {
+   "ar": "مسار اليوم: جدول بسطر لكل حدث مع أعمدة تفاصيل الموقع للموارد البشرية",
+   "en": "Day timeline: one table per event, with the location check columns for HR"
+  },
+  {
    "ar": "القوانين واللوائح: التنبيهات والأثر والإرسال للرئيس التنفيذي",
    "en": "Laws & regulations: alerts, impact and sending to the CEO"
   },
   {
-   "ar": "قائمة الموظفين: أين كل شخص وتحديث كل دقيقة؛ تفاصيل الموقع",
-   "en": "Staff list: where each person is, refreshed every minute; location check"
+   "ar": "قائمة الموظفين: أين كل شخص وتحديث كل دقيقة؛ مسار اليوم",
+   "en": "Staff list: where each person is, refreshed every minute; day timeline"
   },
   {
    "ar": "خيارات التعويض متوقفة مؤقتاً",
@@ -31,10 +35,6 @@
   {
    "ar": "صفوف الموافقات: تسجيلات خارج المواقع والإجازات المرضية للتحقق",
    "en": "Approvals rows: check-ins outside the sites and sick leave to verify"
-  },
-  {
-   "ar": "الإعدادات ← الحضور ← خلال اليوم: تحديث الموقع، دقائق قبل السبب، إيقاف التذكير",
-   "en": "Settings › Attendance › During the day: Update location, minutes before the reason, the still-working pause"
   }
  ],
  "intro": [
@@ -1157,8 +1157,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "«الإعدادات» ← «الحضور والدوام» ← «خلال اليوم»: تشغيل/إيقاف زر «تحديث الموقع»، والدقائق بعد نهاية الدوام قبل طلب نوع البقاء وسببه (30 افتراضياً)، ومدة إيقاف التذكير عند «ما زلت في العمل» (60 دقيقة افتراضياً، ثم تذكير واحد). تحديثات الموقع تظهر في «مسار اليوم» 🧭 بكشف الموظف مع دقة الموقع والمسافة من أقرب موقع عمل، وللموارد البشرية والمسؤول جدول «تفاصيل الموقع» (المسافة، نطاق الموقع، الدقة، ولماذا سُجّل داخل أو خارج)، والتحديث خارج المكتب في بطاقة اليوم في «الموافقات». تُحفظ المواقع سنة والصور 90 يوماً.",
-        "en": "“Settings” › “Attendance” › “During the day”: turn the “Update location” button on or off, the minutes after the shift's end before a check-out asks what kept them and why (30 by default), and how long “I'm still working” pauses the reminders (60 minutes by default, then one more). Location updates show in a person's sheet under 🧭 “Day timeline” with the location accuracy and the distance from the nearest work site; HR and Admin also see a “Location check” table there (distance, the site's radius, accuracy, and why it counted as inside or outside), and one outside the office in the day's card in “Approvals”. Places are kept a year, photos 90 days."
+        "ar": "«الإعدادات» ← «الحضور والدوام» ← «خلال اليوم»: تشغيل/إيقاف زر «تحديث الموقع»، والدقائق بعد نهاية الدوام قبل طلب نوع البقاء وسببه (30 افتراضياً)، ومدة إيقاف التذكير عند «ما زلت في العمل» (60 دقيقة افتراضياً، ثم تذكير واحد). تحديثات الموقع تظهر في «مسار اليوم» 🧭 بكشف الموظف وفي «سجل الحضور الإلكتروني»: جدول واحد، كل حدث في سطر (الوقت، الإجراء، الحالة، المكان، المدة، السبب، الخريطة)، وللموارد البشرية والمسؤول فيه أيضاً المسافة ونطاق الموقع والدقة ولماذا سُجّل داخل أو خارج، والتحديث خارج المكتب في بطاقة اليوم في «الموافقات». تُحفظ المواقع سنة والصور 90 يوماً.",
+        "en": "“Settings” › “Attendance” › “During the day”: turn the “Update location” button on or off, the minutes after the shift's end before a check-out asks what kept them and why (30 by default), and how long “I'm still working” pauses the reminders (60 minutes by default, then one more). Location updates show under 🧭 “Day timeline” in a person's sheet and in the “Online check-in log”: one table, one line per event (time, action, status, place, duration, reason, map); HR and Admin also see the distance, the site's radius, the accuracy and why it counted as inside or outside in it, and one outside the office in the day's card in “Approvals”. Places are kept a year, photos 90 days."
        }
       }
      ]

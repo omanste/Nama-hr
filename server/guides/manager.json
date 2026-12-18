@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.36",
+ "version": "1.37",
  "updated": "2026-12-18",
- "hash": "0e91ee243b9f9eae",
+ "hash": "7b82654793b14af4",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "سجل الحضور الإلكتروني: جدول واحد للجميع ومسار اليوم سطراً سطراً",
+   "en": "Online check-in log: one table for all staff and the day's path row by row"
+  },
   {
    "ar": "تنبيهات القوانين للرئيس التنفيذي: اعتماد أو رفض أو إعادة",
    "en": "Law alerts for the CEO: approve, reject or return"
@@ -31,10 +35,6 @@
   {
    "ar": "الموافقات كجدول بعناوين",
    "en": "Approvals as a table with headings"
-  },
-  {
-   "ar": "النائب يُختار من الموظفين",
-   "en": "Deputy chosen from staff"
   }
  ],
  "intro": [
@@ -459,8 +459,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "في كشف حضور الموظف يفتح 🧭 «مسار اليوم»: الحضور ← كل تحديث موقع (المكان، الوقت، المدة، داخل/خارج، الخريطة) ← الانصراف، مع نوع البقاء وسببه عند الانصراف المتأخر (عمل إضافي / إنهاء مهمة / شخصي). العمل الإضافي وحده يصلك طلباً للموافقة. و«أين الجميع الآن» تُظهر «خارج المكتب» أو «مهمة خارجية» حسب آخر تحديث.",
-        "en": "In a person's attendance sheet, 🧭 “Day timeline” shows check-in → each location update (place, time, how long, inside/outside, map) → check-out, with what kept them and why on a late check-out (overtime / finishing a task / personal). Only overtime comes to you as a request. “Where is everyone now” shows “Outside the office” or “External task” from the latest update."
+        "ar": "في كشف حضور الموظف يفتح 🧭 «مسار اليوم» جدولاً، كل حدث في سطر: الحضور ← كل تحديث موقع (الوقت، الحالة، المكان، المدة، السبب، الخريطة) ← الانصراف، مع نوع البقاء وسببه عند الانصراف المتأخر (عمل إضافي / إنهاء مهمة / شخصي). العمل الإضافي وحده يصلك طلباً للموافقة. و«أين الجميع الآن» تُظهر «خارج المكتب» أو «مهمة خارجية» حسب آخر تحديث.",
+        "en": "In a person's attendance sheet, 🧭 “Day timeline” is a table, one line per event: check-in → each location update (time, status, place, duration, reason, map) → check-out, with what kept them and why on a late check-out (overtime / finishing a task / personal). Only overtime comes to you as a request. “Where is everyone now” shows “Outside the office” or “External task” from the latest update."
        }
       },
       {
@@ -681,8 +681,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "من سجّل حضوره إلكترونياً ومتى وأين — سطر واحد لكل موظف في اليوم: الأوقات مع أيقونات 🔐 الوجه و📷 الصورة و🗺️ الخريطة و⚠️ التنبيه، والساعات والموقع. صفِّ بالتاريخ والموظف والتنبيهات (الكل، المنبَّه عليها فقط، غير الموثقة فقط). بعد «تحديث الموقع» يعرض عمود الموقع آخر مكان ووقته (مثلاً «نماء العقارية · 11:33»)، وتحته مكان الحضور إن كان مختلفاً («عند الحضور: خارج · 12.9 كم»)؛ و🧭 يفتح مسار اليوم بكل التحديثات. وفي Excel وPDF عمود «آخر موقع» مع عدد التحديثات.",
-        "en": "Who checked in online, when and where — one line per person per day: the times with 🔐 Face ID, 📷 photo, 🗺️ map and ⚠️ flag icons, the hours and the place. Filter by date, person and flags (all, flagged only, unverified only). After “Update location” the Location column shows the last place and its time (e.g. “Nama Real Estate · 11:33”), with the check-in place under it when different (“At check-in: Outside · 12.9 km”); 🧭 opens the day's timeline with every update. Excel and PDF have a “Last location” column with the number of updates."
+        "ar": "من سجّل حضوره إلكترونياً ومتى وأين — جدول واحد بعرض الشاشة لكل الموظفين أو لموظف واحد، سطر لكل موظف في اليوم (الأحدث أولاً ثم بالاسم): التاريخ، الرقم الوظيفي، الموظف، القسم، الحضور، الانصراف، الساعات، الموقع. الأوقات مع أيقونات 🔐 الوجه و📷 الصورة و🗺️ الخريطة و⚠️ التنبيه؛ والاسم أو المكان الطويل يُختصر بـ«…» ويظهر كاملاً عند الوقوف عليه. صفِّ بالتاريخ والموظف والتنبيهات (الكل، المنبَّه عليها فقط، غير الموثقة فقط). بعد «تحديث الموقع» يعرض عمود الموقع آخر مكان ووقته، وتحته مكان الحضور إن كان مختلفاً؛ و🧭 يفتح «مسار اليوم» سطراً تحت اليوم: كل حدث في سطر — الوقت، الإجراء (حضور / تحديث موقع / انصراف)، الحالة (في المكتب / خارج / مهمة)، المكان، المدة، السبب أو الملاحظة، والخريطة (وللموارد البشرية أيضاً المسافة ونطاق الموقع والدقة ولماذا سُجّل داخل أو خارج). على الهاتف بطاقة لكل يوم و🧭 يفتح المسار في نافذة عريضة. وفي Excel وPDF نفس الأعمدة: سطر لكل يوم وتحته أحداث مساره.",
+        "en": "Who checked in online, when and where — one full-width table for all staff or one person, one line per person per day (newest first, then by name): Date, Staff ID, Employee, Department, Check-in, Check-out, Hours, Location. The times have 🔐 Face ID, 📷 photo, 🗺️ map and ⚠️ flag icons; a long name or place ends with “…” and shows in full when you point at it. Filter by date, person and flags (all, flagged only, unverified only). After “Update location” the Location column shows the last place and its time, with the check-in place under it when different; 🧭 opens the “Day timeline” as a row under the day: one line per event — time, action (check-in / location update / check-out), status (in office / outside / task), place, duration, reason or note and map (HR also see the distance, the site's radius, the accuracy and why it counted as inside or outside). On a phone each day is a card and 🧭 opens the path in a wide window. Excel and PDF use the same columns: one line per day with its path events under it."
        }
       },
       {
