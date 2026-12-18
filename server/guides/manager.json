@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.38",
+ "version": "1.39",
  "updated": "2026-12-18",
- "hash": "3d72d9dea518e9c9",
+ "hash": "b43b813d47cfff9a",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "تقارير الحضور: Excel وPDF في الأعلى",
+   "en": "Attendance reports: Excel / PDF at the top"
+  },
   {
    "ar": "الموافقات: عمود حالة واحد يجمع القرار، والصف يفتح تفاصيله",
    "en": "Approvals: one Status column with the decision; rows open their details"
@@ -31,10 +35,6 @@
   {
    "ar": "سجل الحضور: آخر موقع ومسار اليوم",
    "en": "Check-in log: last location and day timeline"
-  },
-  {
-   "ar": "خيارات التعويض متوقفة مؤقتاً",
-   "en": "Compensation choices on hold for now"
   }
  ],
  "intro": [
@@ -665,8 +665,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "افتح اسم الموظف لترى شهره سطراً لكل يوم (📍 الموقع، 📷 الصورة، 🗺️ الخريطة، ⚠️ تنبيه). «تقرير الحضور الشهري (PDF / Excel)»: اختر الشهر والفريق كله أو موظفاً واحداً والمصدر. كل ملف PDF يُفتح أولاً في معاينة: كبّر، غيّر الخيارات، ثم نزّله أو اطبعه. ويصل الموظف تنبيه إن لم يسجّل حضوره أو انصرافه، وكل صباح يصلك من لم يسجّل انصرافه أمس من فريقك.",
-        "en": "Open a name to see their month, one line per day (📍 place, 📷 photo, 🗺️ map, ⚠️ flag). “Monthly attendance PDF / Excel”: pick the month, the whole team or one person, and the source. Every PDF opens in a preview first: zoom, change the options, then Download or Print. Staff are reminded when they haven't checked in or out, and each morning you get the list of who on your team didn't check out yesterday."
+        "ar": "افتح اسم الموظف لترى شهره سطراً لكل يوم (📍 الموقع، 📷 الصورة، 🗺️ الخريطة، ⚠️ تنبيه). «تصدير Excel» و«تصدير PDF» في أعلى الصفحة يصدّران التقرير كما على الشاشة، والملف الشهري لموظف واحد في كشفه. كل ملف PDF يُفتح أولاً في معاينة: كبّر، غيّر الخيارات، ثم نزّله أو اطبعه. ويصل الموظف تنبيه إن لم يسجّل حضوره أو انصرافه، وكل صباح يصلك من لم يسجّل انصرافه أمس من فريقك.",
+        "en": "Open a name to see their month, one line per day (📍 place, 📷 photo, 🗺️ map, ⚠️ flag). “Export Excel” and “Export PDF” at the top export the report as shown; a person's monthly PDF is in their sheet. Every PDF opens in a preview first: zoom, change the options, then Download or Print. Staff are reminded when they haven't checked in or out, and each morning you get the list of who on your team didn't check out yesterday."
        },
        "small": true
       },

@@ -289,11 +289,15 @@ export function registerAccrual(api, ctx) {
       const ahead = proj.days.filter((d) => d.date.startsWith(y)).reduce((a, d) => a + d.days, 0);
       const accrued = s.mode === "daily" ? (db.prepare("SELECT coalesce(sum(days),0) n FROM leave_accrual WHERE employee_id=? AND substr(date,1,4)=?").get(e.id, y).n + ahead) * DAY : sumKinds(["annual_credit"]);
       const taken = -sumKinds(["annual_leave", "emergency_leave", "early_leave"]);
-      const over = db.prepare("SELECT coalesce(sum(excess),0) n FROM cap_reviews WHERE employee_id=? AND status='pending'").get(e.id).n;
       const balance = proj.balance;
+      // over the cap (display only — nothing is deducted; HR decides): the days in the balance above the cap, and after the
+      // switch to daily accrual also the days earned but held back by the cap (pending accrual cap reviews, not in the balance)
+      const overBal = Math.max(0, balance - s.cap_days * DAY);
+      const overHeld = s.mode === "daily" ? db.prepare("SELECT coalesce(sum(excess),0) n FROM cap_reviews WHERE employee_id=? AND status='pending' AND source='accrual'").get(e.id).n : 0;
+      const over = overBal + overHeld;
       const pending = pendingMinutes(db, e.id);
       return { employee: { id: e.id, emp_no: e.emp_no, name_ar: e.name_ar, name_en: e.name_en, department_id: e.department_id, dept_ar: e.dept_ar, dept_en: e.dept_en, join_date: e.join_date },
-        accrued, taken, pending, balance, available: balance - pending, over, from: e.accrual_from || null };
+        accrued, taken, pending, balance, available: balance - pending, over, over_balance: overBal, over_held: overHeld, from: e.accrual_from || null };
     });
     send(req, res, 200, { as_of: asOf, today, year: y, mode: s.mode, cap: s.cap_days * DAY, warn: s.warn_days * DAY, items });
   });

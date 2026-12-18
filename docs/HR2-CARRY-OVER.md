@@ -29,6 +29,20 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-18 · COMMIT (leave balances: over cap)
+- EN: /api/leave-balances returns over = over_balance + over_held. over_balance = max(0, balance − cap) in both modes; over_held (daily accrual only) = the pending cap_reviews with source 'accrual' (days earned but not added because of the cap — they are not in the balance). Yearly-credit reviews (source 'credit') are already inside the balance, so they are not added again. The Leave balances page shows the total, a tooltip "46 في الرصيد + 3 معلّقة" (daily), an "Over cap only" filter (?over=1), and the same total in Excel / PDF.
+- AR: عمود «فوق الحد» في أرصدة الإجازات = أيام الرصيد فوق الحد (max(0, الرصيد − الحد)) في النظامين، وبعد التحويل إلى الاستحقاق اليومي تُضاف إليه الأيام المستحقة المعلّقة بسبب الحد (مراجعات الحد المعلّقة). تلميح يبيّن التقسيم، وفلتر «فوق الحد فقط»، والرقم نفسه في Excel وPDF. للعرض فقط.
+- Rule: over cap is display only — nothing is deducted or changed automatically; HR decides on the extra days (Art. 78: nothing is forfeited automatically).
+- HR 2.0 phase: Leave (balances report).
+- Migrate: none (worked out from the ledger and cap_reviews).
+
+## 2026-12-18 · COMMIT (attendance reports: head buttons)
+- EN: The Attendance reports page head keeps only "Upload fingerprint file" (HR / Admin) and Excel / PDF; the source choice stays under the title. Removed the Online check-in log, Task allowances and Overtime buttons — the menu shows them to the same roles (checked: online log menu = report roles + team managers; allowances / overtime menu = HR, Admin, Accounts, CEO, Chairman, as the buttons). Removed the "Monthly attendance report (PDF / Excel)" button; monthlyDialog() stays in att-report.js, unused. A person's monthly PDF is still in their sheet.
+- AR: أعلى صفحة تقارير الحضور فيه فقط «رفع ملف البصمة» وExcel / PDF، واختيار المصدر تحت العنوان. أُزيلت أزرار سجل الحضور الإلكتروني وعلاوات المهام الخارجية والعمل الإضافي (موجودة في القائمة للأدوار نفسها)، وزر «تقرير الحضور الشهري».
+- Rule: a page's head holds only its own actions and exports; other pages open from the menu.
+- HR 2.0 phase: Attendance (reports page layout).
+- Migrate: none.
+
 ## 2026-12-18 · 424cd43 (columns by content, facts never cut, merged status, row details)
 - EN: The shared table engine (public/js/table-line.js) now sorts every column into name / fact / free text. The name column has a fixed width (220px, gives way to 150px); facts (status badges, dates, times, durations, numbers, IDs) are never cut; only free text ends with "…" (tooltip). A mostly-empty column keeps a narrow header. Any row with something more opens its details under it (tr.lt-more): what was cut, plus the page's details (table.ltDetail) or a request's reason / attachments / history (tr data-req → req-detail.js); buttons, links and tick boxes don't open it. Approvals and the Requests log merge the Decision into Status («بانتظار القرار · منذ 3 أيام» → «موافق · الاسم · 18/12»); Approvals sizes its grid from its content. Staff, the day table, online log, attendance report, hospitality and document tables no longer cut facts. Requests log rows open in place (the name still links to the request).
 - AR: محرّك الجداول المشترك صار يصنّف كل عمود: اسم بعرض ثابت، حقائق (الحالة والتواريخ والأوقات والمدد والأرقام) لا تُختصر أبداً، ونص حر وحده يُختصر بـ«…». العمود الفارغ غالباً يبقى ضيقاً. الصف يفتح تفاصيله تحته (ما اختُصر، وسبب الطلب ومرفقاته وسجله). الموافقات وسجل الطلبات تجمع القرار في عمود الحالة. وطُبّق ذلك على جداول الموظفين واليوم والسجل الإلكتروني وتقرير الحضور والضيافة ومتابعة الوثائق.

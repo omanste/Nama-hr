@@ -236,10 +236,10 @@ export async function render(el, _p, { me, can, query }) {
   if (dept) dept.addEventListener("change", load);
 
   // HR / Admin and managers with people of their own (§7): the monthly PDF / Excel
-  const canMonthly = ["hr", "admin"].includes(me.user.role) || me.isApprover || me.hasTeam;
-  const lastMonth = (() => { const d = todayIso(); return d.slice(8) <= "05" ? period("last_month")[0].slice(0, 7) : d.slice(0, 7); })();
+  // the head: upload the fingerprint file (HR / Admin) and the Excel / PDF of the report as shown; the online check-in log,
+  // task allowances and overtime are in the menu (same roles), the source choice is under the title
   el.append(pageHead(t("nav_att_report"),
-    canMonthly ? h("button", { class: "btn primary", type: "button", onclick: () => monthlyDialog(lastMonth, source).catch((e) => toast(errText(e), "bad")) }, "📄 ", t("pdf_btn")) : null, h("a", { class: "btn", href: "#/attendance/online" }, "📍 ", t("nav_att_online")), ["hr", "admin", "accounts", "ceo", "chairman"].includes(me.user.role) ? h("a", { class: "btn", href: "#/attendance/allowances" }, "💰 ", t("nav_allowances")) : null, ["hr", "admin", "accounts", "ceo", "chairman"].includes(me.user.role) ? h("a", { class: "btn", href: "#/attendance/overtime" }, "⏱ ", t("nav_overtime")) : null, can.edit() ? h("a", { class: "btn", href: "#/attendance/upload" }, "⬆ ", t("nav_att_upload")) : null, xlsBtn, pdfBtn),
+    can.edit() ? h("a", { class: "btn", href: "#/attendance/upload" }, "⬆ ", t("nav_att_upload")) : null, xlsBtn, pdfBtn),
     srcTabs,
     h("section", { class: "card" }, h("div", { class: "fields" }, field(t("period"), quick), field(t("holiday_from"), from), field(t("holiday_to"), to), dept ? field(t("f_department"), dept) : null)),
     out, queue);

@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.73",
+ "version": "1.74",
  "updated": "2026-12-18",
- "hash": "b65a0d6613af6ba9",
+ "hash": "06155c8d90c83125",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "أرصدة الإجازات: فوق الحد؛ أزرار تقارير الحضور",
+   "en": "Leave balances: Over cap; attendance reports buttons"
+  },
   {
    "ar": "الأعمدة بحسب محتواها، الحقائق لا تُختصر، والصف يفتح تفاصيله",
    "en": "Columns by content, facts never cut, rows open their details"
@@ -31,10 +35,6 @@
   {
    "ar": "مسار اليوم: جدول بسطر لكل حدث مع أعمدة تفاصيل الموقع للموارد البشرية",
    "en": "Day timeline: one table per event, with the location check columns for HR"
-  },
-  {
-   "ar": "القوانين واللوائح: التنبيهات والأثر والإرسال للرئيس التنفيذي",
-   "en": "Laws & regulations: alerts, impact and sending to the CEO"
   }
  ],
  "intro": [
@@ -551,8 +551,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "القائمة › «أرصدة الإجازات»: لكل موظف المستحق هذا العام والمأخوذ وقيد الموافقة والرصيد والمتاح للطلب وما فوق الحد. اختر «الرصيد في» تاريخاً لاحقاً لترى الرصيد بما سيُستحق حتى ذلك اليوم، وصفِّ حسب القسم، ثم صدّر Excel أو PDF.",
-        "en": "Menu › “Leave balances”: for each person the leave accrued this year, taken, pending, the balance, available to request and over the cap. Pick a later “Balance as of” date to see the balance with what will be earned by then, filter by department, and export to Excel or PDF."
+        "ar": "القائمة › «أرصدة الإجازات»: لكل موظف المستحق هذا العام والمأخوذ وقيد الموافقة والرصيد والمتاح للطلب وما فوق الحد. اختر «الرصيد في» تاريخاً لاحقاً لترى الرصيد بما سيُستحق حتى ذلك اليوم، وصفِّ حسب القسم، ثم صدّر Excel أو PDF. «فوق الحد» = أيام الرصيد فوق الحد (60)، وبعد التحويل إلى الاستحقاق اليومي تُضاف إليها الأيام المستحقة المعلّقة بسبب الحد (الوقوف عليها يبيّن التقسيم: «46 في الرصيد + 3 معلّقة»). للعرض فقط: لا يُخصم أو يتغيّر شيء تلقائياً، والقرار في الأيام الزائدة للموارد البشرية. «فوق الحد فقط» يعرض أصحابها فقط.",
+        "en": "Menu › “Leave balances”: for each person the leave accrued this year, taken, pending, the balance, available to request and over the cap. Pick a later “Balance as of” date to see the balance with what will be earned by then, filter by department, and export to Excel or PDF. “Over cap” = the days in the balance above the cap (60); after the switch to daily accrual it adds the days earned but held back by the cap (point at it for the split: “46 in the balance + 3 held”). Display only: nothing is deducted or changed automatically, HR decides on the extra days. “Over cap only” shows just those people."
        }
       },
       {
@@ -1156,8 +1156,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "في «تقارير الحضور» على الكمبيوتر: سطر واحد لكل قسم ولكل موظف بعرض الشاشة، والاسم الطويل يُختصر بـ«…» ويظهر كاملاً عند الوقوف عليه (البطاقات على الهاتف فقط). «تصدير Excel» و«تصدير PDF» في أعلى الصفحة يصدّران الجدولين كما على الشاشة، بالأعمدة نفسها، للفترة والقسم والمصدر المختارة. أما «تقرير الحضور الشهري» فنافذته كما هي.",
-        "en": "In “Attendance reports” on a computer: one line per department and per person across the full screen; a long name ends with “…” and shows in full when you point at it (cards on a phone only). “Export Excel” and “Export PDF” at the top export the two tables as shown, with the same columns, for the period, department and source chosen. The “Monthly attendance” window stays as it is."
+        "ar": "في «تقارير الحضور» على الكمبيوتر: سطر واحد لكل قسم ولكل موظف بعرض الشاشة، والاسم الطويل يُختصر بـ«…» ويظهر كاملاً عند الوقوف عليه (البطاقات على الهاتف فقط). «تصدير Excel» و«تصدير PDF» في أعلى الصفحة يصدّران الجدولين كما على الشاشة، بالأعمدة نفسها، للفترة والقسم والمصدر المختارة. وبجانبهما «رفع ملف البصمة»، واختيار المصدر تحت العنوان. أما سجل الحضور الإلكتروني وعلاوات المهام الخارجية والعمل الإضافي فتُفتح من القائمة.",
+        "en": "In “Attendance reports” on a computer: one line per department and per person across the full screen; a long name ends with “…” and shows in full when you point at it (cards on a phone only). “Export Excel” and “Export PDF” at the top export the two tables as shown, with the same columns, for the period, department and source chosen. Next to them, “Upload fingerprint file”; the source choice is under the title. The online check-in log, task allowances and overtime open from the menu."
        },
        "small": true
       },

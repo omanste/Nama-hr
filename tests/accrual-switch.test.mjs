@@ -9,6 +9,8 @@ import path from "node:path";
 import { boot, adminClient, makePerson } from "./helpers.mjs";
 import { runLeaveAccrual, isDaily } from "../server/accrual.mjs";
 import { postLedger } from "../server/ledger.mjs";
+import { setSetting } from "../server/db.mjs";
+import { accrualSettings } from "../server/accrual.mjs";
 
 const DAY = 480;
 let t, admin, hr, mgr, acc, A, B, C, D;
@@ -123,4 +125,27 @@ test("leave balances report: HR, Admin, Accounts; a future date adds what will b
   near((a1.accrued - a0.accrued) / DAY, 71 * 30 / 365, 1e-3, "accrued this year includes the days to come");
   const d = now.items.find((x) => x.employee.id === D.emp.id);
   assert.ok(d.balance <= 60 * DAY + 1e-6, "never above the cap");
+});
+
+test("over cap (display only): the days in the balance above the cap, plus the days held back by the cap after the switch", async () => {
+  // daily: a balance above the cap (made-up opening adjustment) and days held back by the cap (pending accrual reviews)
+  postLedger(t.db, B.emp, { kind: "adjustment", minutes: 80 * DAY, date: t.app.ctx.fakeToday, note: "test: over the cap" });
+  const held = t.db.prepare("SELECT coalesce(sum(excess),0) n FROM cap_reviews WHERE employee_id=? AND status='pending' AND source='accrual'");
+  t.db.prepare("INSERT INTO cap_reviews(employee_id,year_start,excess,created_at,source) VALUES(?,?,?,?,'accrual')").run(B.emp.id, t.app.ctx.fakeToday, 3 * DAY, new Date().toISOString());
+  const before = bal(B.emp);
+  let b = (await hr.c.get("/api/leave-balances")).data.items.find((x) => x.employee.id === B.emp.id);
+  near(b.over_balance / DAY, Math.max(0, b.balance / DAY - 60), 1e-6, "balance − cap");
+  assert.ok(b.over_balance > 0);
+  near(b.over_held / DAY, held.get(B.emp.id).n / DAY, 1e-6, "held = pending cap reviews");
+  near(b.over, b.over_balance + b.over_held, 1e-6, "the total");
+  assert.equal(bal(B.emp), before, "nothing deducted");
+  // the yearly mode: only the days in the balance above the cap (106 − 60 = 46)
+  setSetting(t.db, "leave_accrual", { ...accrualSettings(t.db), mode: "yearly" });
+  postLedger(t.db, C.emp, { kind: "adjustment", minutes: 106 * DAY - bal(C.emp) * DAY, date: t.app.ctx.fakeToday, note: "test: 106 days" });
+  const r = (await hr.c.get("/api/leave-balances")).data;
+  const c = r.items.find((x) => x.employee.id === C.emp.id);
+  near(c.over / DAY, 46, 1e-6, "106 − 60"); assert.equal(c.over_held, 0);
+  b = r.items.find((x) => x.employee.id === B.emp.id);
+  near(b.over, b.over_balance, 1e-6, "no held days in the yearly mode");
+  assert.equal(bal(C.emp), 106, "nothing deducted");
 });

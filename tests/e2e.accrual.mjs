@@ -99,6 +99,14 @@ try {
   if (process.env.SHOTS) await h.screenshot({ path: `${process.env.SHOTS}/en-laptop-6-leave-balances.png` });
   await h.setViewportSize(vp);
   await shot(h, "en-ipad-6-leave-balances");
+  // "Over cap only": the filter keeps only rows with days over the cap (made-up data: nobody is over → the empty note);
+  // the column header is there in both the screen and the export
+  await h.waitForSelector(".lb-table th >> text=Over cap");
+  await h.check("input[name=over]");
+  await h.waitForFunction(() => location.hash.includes("over=1"));
+  assert.equal(await h.locator(".lb-table tbody tr").count(), 0, "nobody over the cap in this made-up data");
+  await h.uncheck("input[name=over]");
+  await h.waitForSelector(".lb-table tbody tr");
   const ha = await open("ar", phone, "e2", "Passw0rd!" + hr.emp.id);
   await ha.goto(`${t.base}/#/staff/${s.emp.id}`);
   await ha.waitForSelector(".profile-head");

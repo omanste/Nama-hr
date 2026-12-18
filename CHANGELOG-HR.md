@@ -22,6 +22,12 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-18
+- [Leave · Improvement] Leave balances: the "Over cap" column shows the days above the cap, with a filter | أرصدة الإجازات: عمود «فوق الحد» يعرض الأيام فوق الحد، مع فلتر
+  Over cap = the days in the balance above the cap (e.g. 106 − 60 = 46); after the switch to daily accrual it adds the days earned but held back by the cap, and pointing at it shows the split. Display only — nothing is deducted; HR decides. "Over cap only" filter, and the same figure in Excel and PDF | فوق الحد = أيام الرصيد فوق الحد (مثلاً 106 − 60 = 46)؛ وبعد التحويل إلى الاستحقاق اليومي تُضاف الأيام المستحقة المعلّقة بسبب الحد، والوقوف عليها يبيّن التقسيم. للعرض فقط — لا يُخصم شيء والقرار للموارد البشرية. فلتر «فوق الحد فقط»، والرقم نفسه في Excel وPDF
+  key: balances-over-cap
+- [Attendance · Improvement] Attendance reports: a cleaner top — upload and export only | تقارير الحضور: أعلى الصفحة أبسط — الرفع والتصدير فقط
+  The online check-in log, task allowances and overtime open from the menu (same people as before); the monthly report button is gone — the page itself is the report; Upload fingerprint file and Excel / PDF stay at the top, the source choice under the title | سجل الحضور الإلكتروني وعلاوات المهام الخارجية والعمل الإضافي تُفتح من القائمة (للأشخاص أنفسهم)؛ وأُزيل زر التقرير الشهري لأن الصفحة هي التقرير؛ ويبقى «رفع ملف البصمة» وExcel / PDF في الأعلى، واختيار المصدر تحت العنوان
+  key: att-report-head
 - [General · Improvement] Columns sized by their content; status, dates and numbers are never cut | الأعمدة بعرض محتواها؛ الحالة والتواريخ والأرقام لا تُختصر أبداً
   In every table the name column has a fixed width and the room goes to status, dates and details; status, dates, times, durations, numbers and IDs are never cut — only long free text ends with "…" | في كل جدول عمود الاسم بعرض ثابت والمساحة تذهب للحالة والتواريخ والتفاصيل؛ الحالة والتواريخ والأوقات والمدد والأرقام والأرقام الوظيفية لا تُختصر أبداً، والنص الحر الطويل وحده يُختصر بـ«…»
   key: columns-by-content
