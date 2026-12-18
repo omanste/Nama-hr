@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-19 · (pending) (org chart: earlier toolbar back, full screen kept)
+## 2026-12-19 · 31a0a3f (org chart: earlier toolbar back, full screen kept)
 - EN: The org chart page (public/js/pages/org-chart.js) is back to how it was before 3b9a29e: the earlier toolbar and buttons (search, full screen, undo, + department, + external / advisor, reset positions, PDF, change log, versions; zoom − / % / + / 1:1 / Fit in the chart's corner; Live / Draft). Removed: the icon toolbar and "?" help, the Edit menu, folding departments, focus on a person, detailed / compact, the colour edge per department, the minimap and the per-person view kept on the device (localStorage oc_view_<user>, now deleted when the page opens) and their texts. Kept from 3b9a29e: the chart area takes the page's full width and the rest of the screen height and opens fitted to the screen (each time the page opens; within the page the zoom and place stay until "Fit to screen"). Everything from e55cd59 stays (overlap fix, live chart Admin-only, drafts, versions with compare and restore, who applies in Settings). The other parts of 3b9a29e (tables, departments, settings, sticky page bar) are unchanged. Guides hr 1.81, manager 1.42, staff 1.52.
 - AR: عاد الهيكل التنظيمي إلى شريطه وأزراره السابقة، وأُزيل شريط الأيقونات وقائمة «تعديل» والطيّ والتركيز والعرض المفصّل/المختصر وألوان الأقسام والخريطة الصغيرة والعرض المحفوظ على الجهاز. بقي من التحديث السابق فقط: الهيكل بعرض الصفحة وباقي ارتفاع الشاشة ويفتح بملاءمة الشاشة. وبقيت كل ميزات المسودات والنسخ وصلاحية المسؤول.
 - Rule: the org chart opens fitted to the screen and fills the page width and the screen height; the tools are the earlier buttons; no view is saved on the device.
