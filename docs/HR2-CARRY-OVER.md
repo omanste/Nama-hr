@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-18 · COMMIT (Umrah leave like annual leave)
+## 2026-12-18 · 5e9e7e8 (Umrah leave like annual leave)
 - EN: Umrah leave no longer has the 7-day maximum or the once-a-year limit. It is still taken from the annual balance and follows exactly the annual-leave rules: enough balance, not before 6 months of service, the direct manager decides (no HR step), a deputy can be named, official holidays inside are not deducted, the same per-request bound (60 days). The visa or booking stays optional ("No document" shows when none). Reports, the request log and exports keep Umrah as its own type. On-screen note and guides: "Umrah leave: taken from your annual balance, no limit on how many times".
 - AR: لم يعد لإجازة العمرة حد ٧ أيام ولا حد مرة في السنة. تبقى تُخصم من رصيد الإجازة السنوية وتتبع شروطها تماماً: رصيد كافٍ، لا قبل 6 أشهر من الخدمة، يقررها المدير المباشر (بلا خطوة للموارد البشرية)، يمكن تعيين بديل، العطل الرسمية داخلها لا تُخصم، ونفس الحد للطلب الواحد (60 يوماً). إرفاق التأشيرة أو الحجز اختياري. التقارير وسجل الطلبات والتصدير تعرض العمرة نوعاً مستقلاً. الملاحظة على الشاشة والأدلة: «إجازة لأداء العمرة: تُخصم من رصيد إجازتك السنوية، بدون حد لعدد المرات».
 - Rule: Umrah = annual leave rules + its own type label; no count or length limit beyond the balance. Company policy (the law has Hajj only, Art. 84); taken from the annual balance, so no annual-leave right is reduced.
