@@ -311,7 +311,7 @@ export async function render() {
 function labelTables(root) {
   for (const table of root.querySelectorAll(".table-wrap:not(.keep-table) table")) {
     const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
-    for (const tr of table.querySelectorAll("tbody tr")) [...tr.children].forEach((td, i) => { if (heads[i] && !td.hasAttribute("data-label")) td.setAttribute("data-label", heads[i]); });
+    for (const tr of table.querySelectorAll("tbody tr:not(.lt-more)")) [...tr.children].forEach((td, i) => { if (heads[i] && !td.hasAttribute("data-label")) td.setAttribute("data-label", heads[i]); });
   }
 }
 // …and on a computer every list table keeps one line per record (the shared table rule in table-line.js)

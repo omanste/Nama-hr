@@ -60,6 +60,7 @@ try {
     await hp.goto(`${t.base}/#/staff`);
     const cell = hp.locator(".sl-table tr:has-text('DL2') td.sl-st");
     await cell.locator(".badge:has-text('خارج المكتب منذ 11:15')").waitFor();
+    await hp.clock.runFor(100); // the fake clock holds animation frames: let the list measure its columns (as a browser does at once)
     // one table rule: the status stays on one line inside its column (a longer one ends with "…"; the full text is the tooltip)
     assert.ok(await cell.evaluate((td) => td.scrollWidth <= td.clientWidth + 1 && td.querySelector(".badge").getBoundingClientRect().height < 30), "the status stays on one line in its column");
     assert.match(await cell.locator(".badge").getAttribute("title"), /خارج المكتب منذ 11:15/);

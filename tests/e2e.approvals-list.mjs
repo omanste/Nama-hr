@@ -19,7 +19,8 @@ const rows = (p) => p.locator(".apv-list .apv-row").count();
 // (the heading row's cells start where the row cells do)
 const columnsLineUp = (p) => p.evaluate(() => {
   const edge = (e) => Math.round(e.getBoundingClientRect().right); // Arabic: a column starts on its right
-  const cols = [["who", "emp"], ["type", "type"], ["when", "when"], ["st", "st"], ["dec", "dec"], ["actions", "act"]];
+  const cols = [["who", "emp"], ["type", "type"], ["when", "when"], ["st", "st"], ["actions", "act"]];
+  if (document.querySelector(".apv-th-dec, .apv-main > .apv-dec")) return false; // the decision is shown inside Status (no separate column)
   const fits = [...document.querySelectorAll(".apv-list .apv-actions")].every((e) => e.scrollWidth <= e.clientWidth + 1);
   return fits && cols.every(([cell, th]) => {
     const xs = new Set([...document.querySelectorAll(`.apv-list .apv-main > .apv-${cell}`)].map(edge));

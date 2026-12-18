@@ -32,8 +32,10 @@ try {
   await admin.put(`/api/departments/${dept.id}`, { approver_employee_id: mgr.emp.id });
   const ask = async (who, body) => { const r = await who.c.post("/api/requests", body); assert.equal(r.status, 201, JSON.stringify(r.data)); return r.data.request; };
   await ask(a, { type: "annual", start: "2027-01-17", end: "2027-01-19", reason: "سفر عائلي إلى صلالة لحضور مناسبة عائلية طويلة جداً" });
-  await ask(b, { type: "late", date: "2027-01-12", time: "10:00", reason: "موعد في المستشفى" });
+  const late = await ask(b, { type: "late", date: "2027-01-12", time: "10:00", reason: "موعد في المستشفى" });
+  await ask(b, { type: "early", date: "2027-01-13", time: "14:00", reason: "مراجعة دائرة حكومية" });
   await ask(b, { type: "sick", start: "2027-01-10", end: "2027-01-10", reason: "زكام" });
+  { const r = await mgr.c.post(`/api/requests/${late.id}/approve`, { comment: "تمت الموافقة" }); assert.equal(r.status, 200, JSON.stringify(r.data)); }
   const menu = (await a.c.get("/api/pantry/menu")).data;
   const tea = menu.items.find((x) => x.name_en === "Tea").id, coffee = (menu.items.find((x) => /coffee/i.test(x.name_en)) || menu.items[0]).id;
   const order = async (who, place) => { const r = await who.c.post("/api/pantry/orders", { items: [{ item_id: tea, qty: 2 }, { item_id: coffee, note: "بدون سكر مع حليب قليل وماء بارد" }], place }); assert.equal(r.status, 201, JSON.stringify(r.data)); return r.data.order; };
@@ -80,6 +82,12 @@ try {
     assert.equal(await p.locator(".sl-cards").count(), 0, "staff: a table on a computer, never the cards");
     assert.equal(await tallRows(p, ".sl-table tbody tr", 60), 0, "staff: one line per person");
     assert.ok(await p.$eval(".sl-table td.sl-nm a", (x) => !!x.title), "staff: the full name in the tooltip");
+    assert.ok(await p.$$eval(".sl-table td.sl-st .badge, .sl-table td.c", (cs) => cs.every((c) => c.scrollWidth <= c.clientWidth + 1)), "staff: status, ID and dates never cut");
+    assert.ok(await p.$eval(".sl-table col:nth-child(2)", (c) => c.getBoundingClientRect().width <= 222), "staff: the name a fixed width");
+    await p.click(".sl-table tbody tr:nth-child(3) td:nth-child(5)");
+    await p.waitForSelector(".sl-table tr.lt-more dl");
+    assert.ok((await p.textContent(".sl-table tr.lt-more")).includes("NAMA-88"), "staff: the row's details under it");
+    await p.click(".sl-table tbody tr.lt-open td:nth-child(5)");
     assert.ok(await p.locator(".page-head [data-act], .page-head button").count() >= 2);
     const [staffSheet] = await xlsxHead(p, `.page-head button:has-text("${lang === "ar" ? "Excel" : "Excel"}")`);
     const screenHead = await p.$$eval(".sl-table thead th", (ths) => ths.map((x) => x.textContent.replace(/[▲▼↕]/g, "").trim()).filter(Boolean));
@@ -123,7 +131,6 @@ try {
     const rects = await p.$$eval(".tabs .tab", (ts) => ts.map((x) => x.getBoundingClientRect()).map((r) => [r.left, r.right]).sort((a, b) => a[0] - b[0]));
     assert.ok(rects.every((r, i) => !i || r[0] >= rects[i - 1][1] + 2), "recruitment: the tabs don't touch");
     await shot(p, `${lang}-${width}-4-recruitment-tabs`);
-    await p.context().close();
 
     // --- Approvals (the manager)
     const m = await open(lang, { width, height: 900 }, mgr.user.username, "Passw0rd!" + mgr.emp.id);
@@ -136,8 +143,34 @@ try {
     assert.equal(await tallRows(m, ".apv-main", 64), 0, "approvals: one line per request");
     assert.ok(await m.$$eval(".apv-list .apv-actions", (as) => as.every((e) => e.scrollWidth <= e.clientWidth + 1 && new Set([...e.children].map((c) => Math.round(c.getBoundingClientRect().top))).size <= 1)), "approvals: buttons on one line");
     assert.ok(await m.$$eval(".apv-main .apv-type, .apv-main .apv-when", (cs) => cs.every((c) => !!c.title)), "approvals: full text in the tooltip");
+    // column widths by content: the name a fixed width, the facts (type, dates, status) never cut, no Decision column
+    assert.equal(await m.locator(".apv-th-dec, .apv-dec").count(), 0, "approvals: the decision is in the Status column");
+    assert.ok(await m.$$eval(".apv-main", (ms) => ms.every((x) => x.scrollWidth <= x.clientWidth + 1)), "approvals: every row fits " + await m.evaluate(() => { const tb = document.querySelector(".apv-table"); const r = document.querySelector(".apv-main"); return JSON.stringify([tb.clientWidth, r.clientWidth, r.scrollWidth, tb.style.getPropertyValue("--apv-cols"), [...r.children].map((c) => Math.round(c.getBoundingClientRect().width) + ":" + c.scrollWidth)]); }));
+    assert.ok(await m.$$eval(".apv-main .apv-when, .apv-main .apv-when > *, .apv-main .apv-st, .apv-main .apv-st .badge, .apv-main .apv-type .badge", (cs) => cs.every((c) => c.scrollWidth <= c.clientWidth + 1)), "approvals: facts never cut");
+    assert.ok(await m.$$eval(".apv-main .apv-who", (cs) => cs.every((c) => c.getBoundingClientRect().width <= 232)), "approvals: the name a fixed width");
     await shot(m, `${lang}-${width}-5-approvals`);
     await m.context().close();
+
+    // --- Requests log (HR), by status: one Status cell with the decision; a click on a row opens its details
+    await p.goto(`${t.base}/#/requests?status=all`);
+    await p.click(".rl-views button:nth-child(2)");
+    await p.waitForSelector(".rl-table tbody tr[data-req]");
+    await p.waitForTimeout(300);
+    assert.equal(await p.locator(".rl-table thead th").count(), 5, "requests log: Status and Decided by are one column");
+    const decided = await p.$eval(`.rl-table tr[data-req="${late.id}"] .rl-st`, (x) => x.textContent);
+    assert.match(decided, /Sample Manager|مديرة تجريبية/, "requests log: the decision in the Status cell");
+    assert.ok(await p.$$eval(".rl-table td .badge, .rl-table td.lt-fact", (cs) => cs.every((c) => c.scrollWidth <= c.clientWidth + 1 && !c.closest(".lt-cut"))), "requests log: status and dates never cut");
+    const url0 = p.url();
+    await p.click(`.rl-table tr[data-req="${late.id}"] td:nth-child(3)`);
+    await p.waitForSelector(".rl-table tr.lt-more .rq-detail");
+    assert.equal(p.url(), url0, "requests log: the row opens in place");
+    const det = await p.textContent(".rl-table tr.lt-more");
+    assert.ok(det.includes("موعد في المستشفى"), "requests log: the reason under the row");
+    assert.ok(await p.locator(".rl-table tr.lt-more .rq-hist li").count() >= 2, "requests log: the history under the row");
+    await shot(p, `${lang}-${width}-7-requests-open`);
+    await p.click(`.rl-table tr[data-req="${late.id}"] td:nth-child(3)`);
+    assert.equal(await p.locator(".rl-table tr.lt-more").count(), 0, "requests log: a second click closes it");
+    await p.context().close();
 
     // --- My orders (the person): a table
     const s = await open(lang, { width, height: 900 }, b.user.username, "Passw0rd!" + b.emp.id);

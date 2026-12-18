@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.37",
+ "version": "1.38",
  "updated": "2026-12-18",
- "hash": "7b82654793b14af4",
+ "hash": "3d72d9dea518e9c9",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "الموافقات: عمود حالة واحد يجمع القرار، والصف يفتح تفاصيله",
+   "en": "Approvals: one Status column with the decision; rows open their details"
+  },
   {
    "ar": "سجل الحضور الإلكتروني: جدول واحد للجميع ومسار اليوم سطراً سطراً",
    "en": "Online check-in log: one table for all staff and the day's path row by row"
@@ -31,10 +35,6 @@
   {
    "ar": "خيارات التعويض متوقفة مؤقتاً",
    "en": "Compensation choices on hold for now"
-  },
-  {
-   "ar": "الموافقات كجدول بعناوين",
-   "en": "Approvals as a table with headings"
   }
  ],
  "intro": [
@@ -125,8 +125,15 @@
       {
        "type": "p",
        "text": {
-        "ar": "تبويب «الموافقات» في الشريط السفلي (أو القائمة على الكمبيوتر) وعليه عدد الطلبات المنتظرة. كل طلب في صف واحد بأعمدة ثابتة تحت عناوينها: الموظف، النوع، التاريخ والوقت، الحالة، القرار (من بتّ ومتى)، إجراء. اضغط عنوان «الموظف» أو «التاريخ والوقت» أو «الحالة» للترتيب، ومرة ثانية لعكسه. على الهاتف يظهر كل طلب كبطاقة. اضغط الصف لفتح التفاصيل (السبب، الرصيد، المستندات، رصيد الاستئذان الشهري).",
-        "en": "The “Approvals” tab on the bottom bar (or the menu on a computer) shows how many requests are waiting. Each request is one row in fixed columns under their headings: employee, type, date and time, status, decision (who decided and when), action. Click the “Employee”, “Date and time” or “Status” heading to sort, and again to reverse. On a phone each request is a card. Click the row for the details (reason, balance, documents, the monthly permission allowance)."
+        "ar": "تبويب «الموافقات» في الشريط السفلي (أو القائمة على الكمبيوتر) وعليه عدد الطلبات المنتظرة. كل طلب في صف واحد بأعمدة ثابتة تحت عناوينها: الموظف، النوع، التاريخ والوقت، الحالة، إجراء. «الحالة» تجمع القرار: «بانتظار القرار · منذ 3 أيام»، وبعد القرار «موافق · الاسم · 18/12». الحالة والتواريخ لا تُختصر أبداً؛ الاسم الطويل وحده يُختصر بـ«…». اضغط عنوان «الموظف» أو «التاريخ والوقت» أو «الحالة» للترتيب، ومرة ثانية لعكسه. على الهاتف يظهر كل طلب كبطاقة. اضغط الصف لفتح التفاصيل (السبب، الرصيد، المستندات، رصيد الاستئذان الشهري).",
+        "en": "The “Approvals” tab on the bottom bar (or the menu on a computer) shows how many requests are waiting. Each request is one row in fixed columns under their headings: employee, type, date and time, status, action. “Status” holds the decision: “Pending · Waiting 3 days”, after the decision “Approved · name · 18/12”. Status and dates are never cut; only a long name ends with “…”. Click the “Employee”, “Date and time” or “Status” heading to sort, and again to reverse. On a phone each request is a card. Click the row for the details (reason, balance, documents, the monthly permission allowance)."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في كل الجداول: الأعمدة بعرض محتواها، والاسم بعرض ثابت. الحالة والتواريخ والأوقات والمدد والأرقام لا تُختصر أبداً، والنص الطويل وحده (اسم طويل جداً، ملاحظة، سبب، مكان) يُختصر بـ«…» ويظهر كاملاً عند الوقوف عليه. اضغط أي صف عليه ▾ لتظهر تفاصيله تحته (السبب والمرفقات والسجل، وما اختُصر من الصف)؛ الضغط على زر أو مربع اختيار لا يفتحه. في «سجل الطلبات» يفتح الصف تحته بدل الانتقال إلى صفحة الطلب، ومنه «فتح الطلب».",
+        "en": "In every table: columns take their content's width and the name a fixed width. Status, dates, times, durations and numbers are never cut; only long text (a very long name, a note, a reason, a place) ends with “…” and shows in full when you hover it. Click any row with ▾ to see its details under it (reason, attachments, history, and anything cut from the row); clicking a button or tick box doesn't open it. In the “Requests log” a row opens under itself instead of going to the request page; “Open” is there."
        }
       },
       {

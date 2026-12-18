@@ -17,7 +17,7 @@ async function payCard(month) {
     h("p", { class: "sub" }, t("comp_pay_hint")),
     r.rows.length ? h("div", { class: "table-wrap" }, h("table", null,
       h("thead", null, h("tr", null, [t("employee"), t("date"), t("rl_col_type"), t("comp_pay")].map((x, i) => h("th", { class: i === 3 ? "num" : null }, x)))),
-      h("tbody", null, r.rows.map((x) => h("tr", null, h("td", null, nm(x.employee), h("div", { class: "muted" }, x.employee.emp_no)),
+      h("tbody", null, r.rows.map((x) => h("tr", { "data-req": x.id }, h("td", null, nm(x.employee), h("div", { class: "muted" }, x.employee.emp_no)),
         h("td", null, h("a", { href: `#/leave/${x.id}` }, x.start_date === x.end_date ? dmy(x.start_date) : `${dmy(x.start_date)} – ${dmy(x.end_date)}`)),
         h("td", null, t("lt_" + x.type)), h("td", { class: "num" }, h("b", null, omr(x.amount)))))),
       h("tfoot", null, h("tr", null, h("th", { colspan: 3 }, t("allow_total")), h("th", { class: "num" }, omr(r.total)))))) : empty(t("comp_pay_none")));
@@ -67,7 +67,7 @@ export async function render(el, _p, { me, query }) {
       h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("allow_tasks_list")),
         r.rows.length ? h("div", { class: "table-wrap" }, h("table", null,
           h("thead", null, h("tr", null, [t("employee"), t("date"), t("mission_place"), t("allow_days_out"), t("allow_nights"), t("allow_amount")].map((x, i) => h("th", { class: i > 2 ? "num" : null }, x)))),
-          h("tbody", null, r.rows.map((x) => h("tr", null,
+          h("tbody", null, r.rows.map((x) => h("tr", { "data-req": x.id },
             h("td", null, nm(x.employee), h("div", { class: "muted" }, x.employee.emp_no)),
             h("td", null, h("a", { href: `#/leave/${x.id}` }, x.start_date === x.end_date ? dmy(x.start_date) : `${dmy(x.start_date)} – ${dmy(x.end_date)}`), h("div", { class: "muted" }, `${x.type === "trip" ? `✈️ ${t("lt_trip")}` : `${x.time}–${x.end_time}`} · ${t("allow_n_days", { n: num(x.days) })}`)),
             h("td", null, x.place, x.type === "trip" ? h("div", { class: "muted" }, t(x.outside_oman ? "trip_outside" : "trip_inside")) : x.outside_muscat ? null : h("div", { class: "muted" }, t("allow_in_muscat"))),

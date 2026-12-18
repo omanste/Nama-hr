@@ -107,7 +107,8 @@ try {
   await h.goto(`${t.base}/#/family-visas`);
   await h.waitForSelector(".fam-table tbody tr");
   // the whole list fits the page: no sideways scroll on an iPad (English) or a laptop (Arabic)
-  const fits = async (p) => p.$eval(".fam-table", (el) => el.scrollWidth <= el.clientWidth + 1);
+  // (the shared table engine fits the columns a frame after the rows are drawn)
+  const fits = async (p) => { await p.waitForTimeout(300); return p.$eval(".fam-table", (el) => el.scrollWidth <= el.clientWidth + 1); };
   assert.ok(await fits(h), "iPad: the list fits without scrolling sideways");
   const ha = await open("ar", { width: 1366, height: 900 }, "e2", "Passw0rd!" + hr.emp.id);
   await ha.goto(`${t.base}/#/family-visas`);

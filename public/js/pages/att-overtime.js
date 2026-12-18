@@ -51,7 +51,7 @@ export async function render(el, _p, { me, query }) {
       h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("ot_list")), h("p", { class: "sub" }, t("ot_note")),
         r.rows.length ? h("div", { class: "table-wrap" }, h("table", null,
           h("thead", null, h("tr", null, [t("employee"), t("date"), t("ot_day_hours"), t("ot_night_hours"), t("ot_paid")].map((x, i) => h("th", { class: i > 1 ? "num" : null }, x)))),
-          h("tbody", null, r.rows.map((x) => h("tr", null,
+          h("tbody", null, r.rows.map((x) => h("tr", { "data-req": x.id },
             h("td", null, nm(x.employee), h("div", { class: "muted" }, x.employee.emp_no)),
             h("td", null, h("a", { href: `#/leave/${x.id}` }, dmy(x.date)), h("div", { class: "muted" }, `${x.from}–${x.to}`), x.off_day ? h("div", { class: "muted" }, t("ot_off_day")) : null,
               x.unused_comp ? h("div", { class: "badge b-pending" }, t("ot_unused_comp")) : null,

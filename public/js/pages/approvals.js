@@ -2,7 +2,7 @@ import { api } from "../api.js";
 import { alertRows } from "../law-settings.js";
 import { usageBox } from "../perm-allowance.js";
 import { t, nm, getLang } from "../i18n.js";
-import { h, when, amountText, daysText, pageHead, empty, select, field, dmy, toast, errText, todayIso, confirm, viewFile, avatar, balText, showFieldError } from "../ui.js";
+import { onResize, h, when, amountText, daysText, pageHead, empty, select, field, dmy, toast, errText, todayIso, confirm, viewFile, avatar, balText, showFieldError } from "../ui.js";
 import { countryOptions, countryName } from "../countries.js";
 import { segField } from "./trip-new.js";
 import { compOf, prefText } from "../comp-ui.js";
@@ -100,6 +100,32 @@ function rowAmount(x) {
   return amountText(x.r);
 }
 
+/** Columns sized by their content (one table rule): each column as wide as its widest cell on the screen — the name a
+ *  fixed width (it gives way first, down to 120px) — so the status, the dates and the buttons are never cut. When even
+ *  that is too wide, the list scrolls sideways inside its box. Phones and narrow boxes use the card layout (CSS). */
+const NAME_W = 220, NAME_MIN = 120;
+function fitCols(table) {
+  if (!table.isConnected || table.clientWidth < 880) { table.style.removeProperty("--apv-cols"); return; }
+  const mains = [...table.querySelectorAll(".apv-main")];
+  if (!mains.length) return;
+  table.classList.add("apv-measure"); // every track max-content for a moment, to read each cell's own width
+  const cls = [".apv-who", ".apv-type", ".apv-when", ".apv-st", ".apv-actions"];
+  const w = cls.map((c) => Math.ceil(Math.max(0, ...mains.map((m) => { const e = m.querySelector(`:scope > ${c}`); return e ? e.scrollWidth : 0; }))));
+  const head = [...table.querySelectorAll(".apv-thead > .apv-th")].map((e) => Math.ceil(e.scrollWidth));
+  table.classList.remove("apv-measure");
+  const cols = w.map((x, i) => Math.max(x, Math.min(head[i] || 0, 160)));
+  cols[0] = Math.min(cols[0], NAME_W);
+  const gap = 10, fixed = 22 + 14 + gap * 6 + 26; // the tick, the ▾, the gaps, the padding
+  const room = table.clientWidth - fixed;
+  let sum = cols.reduce((a, b) => a + b, 0);
+  if (sum > room) { const give = Math.min(sum - room, cols[0] - NAME_MIN); if (give > 0) { cols[0] -= give; sum -= give; } }
+  // the room left goes to the status and the dates (the name keeps its width): each at least its content, then a share
+  table.style.setProperty("--apv-cols", `22px ${cols[0]}px ${cols[1]}px minmax(${cols[2]}px, 3fr) minmax(${cols[3]}px, 5fr) ${cols[4]}px 14px`);
+}
+
+/** 18/12 this year, 18/12/2025 another year. */
+const shortDay = (d) => (d && d.slice(0, 4) === todayIso().slice(0, 4) ? dmy(d).replace(/[/.-]\d{4}$/, "") : dmy(d));
+
 /** The details under a row (opened by clicking it). */
 function rowDetails(x, me, days) {
   if (x.src === "ci") {
@@ -122,6 +148,7 @@ function rowDetails(x, me, days) {
       r.reason ? h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("reason")), h("dd", { dir: "auto" }, r.reason)) : null,
       // where the request is now, only when it moved on after my decision (e.g. I approved, it waits for HR)
       !x.pending && r.status !== x.status ? h("div", null, h("dt", null, t("apv_now_status")), h("dd", null, h("span", { class: `badge ${STATUS_BADGE[r.status] || "b-muted"}` }, t("rs_" + r.status)))) : null,
+      !x.pending && x.decidedAt ? h("div", null, h("dt", null, t("apv_decided_on")), h("dd", { class: "num" }, `${dmy(x.decidedAt.slice(0, 10))} ${x.decidedAt.slice(11, 16)}`.trim())) : null,
       !x.pending && r.my_comment ? h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("apv_my_note")), h("dd", { dir: "auto" }, r.my_comment)) : null),
     x.pending && r.usage ? usageBox(r.usage, r.minutes, { pending: false }) : null, // the person's monthly permission allowance
     x.pending && x.sick ? h("p", { class: "sub" }, "🩺 ", t("sick_to_verify_hint")) : null);
@@ -283,7 +310,7 @@ export async function render(el, _p, { me, query }) {
     return h("button", { type: "button", class: `apv-th apv-th-${k} apv-sort`, "data-sort": k,
       onclick: () => { st.sort = st.sort === sk ? sk + "_desc" : sk; draw(); } }, label, h("span", { class: "apv-arrow", "aria-hidden": "true" }));
   };
-  const thead = h("div", { class: "apv-thead", role: "presentation" }, h("span"), ...["emp", "type", "when", "st", "dec", "act"].map(colHead), h("span"));
+  const thead = h("div", { class: "apv-thead", role: "presentation" }, h("span"), ...["emp", "type", "when", "st", "act"].map(colHead), h("span"));
   const table = h("div", { class: "apv-table", "data-lt-wide": "" }, thead, list); // the full page width (one table rule)
   const count = h("p", { class: "muted apv-count" });
 
@@ -320,7 +347,9 @@ export async function render(el, _p, { me, query }) {
     const toggle = () => { isOpen ? open.delete(x.key) : open.add(x.key); draw(); };
     const tick = x.pending ? h("input", { type: "checkbox", "data-ap": "pick", disabled: !x.bulk, checked: picked.has(x.key), title: x.bulk ? t("apv_select") : t("apv_bulk_no"), "aria-label": t("apv_select"),
       onclick: (e) => e.stopPropagation(), onchange: (e) => { e.target.checked ? picked.add(x.key) : picked.delete(x.key); draw(); } }) : h("span");
-    const statusText = x.pending ? (age > 0 ? t("apv_waiting_days", { n: age }) : t("apv_today")) : "";
+    // one Status column: «Pending · waiting 3 days», after the decision «Approved · name · 18/12» (the decision merged in)
+    const statusText = x.pending ? (age > 0 ? t("apv_waiting_days", { n: age }) : t("apv_today"))
+      : x.decidedAt ? [h("span", { class: "apv-dn" }, myName), h("span", { class: "apv-nw" }, " · ", ltr(shortDay(x.decidedAt.slice(0, 10))))] : "";
     const tags = [
       x.src === "req" && x.pending && PROOF.has(x.r.type) && !x.r.file_count ? h("span", { class: x.r.type === "sick" ? "badge b-rejected" : "badge b-muted" }, t("proof_missing")) : null,
       x.src === "req" && x.pending && x.r.first_approved_by ? h("span", { class: "badge b-approved" }, "✓ ", t("first_approved")) : null,
@@ -332,11 +361,8 @@ export async function render(el, _p, { me, query }) {
           h("div", { class: "grow", title: [nm(x.emp), x.emp.emp_no].filter(Boolean).join(" · ") }, h("div", { class: "title" }, nm(x.emp)), h("div", { class: "meta" }, ltr(x.emp.emp_no || "")))),
         h("div", { class: "apv-type", title: [typeLabel(x.type), ...tags.filter(Boolean).map((b) => b.textContent)].join(" · ") }, h("span", { class: `badge apv-t apv-t-${x.src}` }, typeLabel(x.type)), ...tags.filter(Boolean)),
         h("div", { class: "apv-when", title: [rowWhen(x), rowAmount(x)].filter(Boolean).join(" · ") }, ...String(rowWhen(x) || "").split(" · ").map((p) => h("div", { class: "apv-nw" }, ltr(p))), h("div", { class: "meta" }, ltr(rowAmount(x)))),
-        h("div", { class: "apv-st", title: [t("apv_st_" + x.status), statusText].filter(Boolean).join(" · ") }, h("span", { class: `badge ${STATUS_BADGE[x.status] || "b-muted"}` }, t("apv_st_" + x.status)),
-          statusText ? h("div", { class: `meta${x.pending && age > LATE_DAYS ? " apv-late" : ""}` }, statusText) : null),
-        h("div", { class: `apv-dec${x.decidedAt ? "" : " none"}` }, x.decidedAt
-          ? [h("div", null, myName), h("div", { class: "meta apv-nw" }, ltr(`${dmy(x.decidedAt.slice(0, 10))} ${x.decidedAt.slice(11, 16)}`.trim()))]
-          : h("span", { class: "meta" }, "—")),
+        h("div", { class: "apv-st", title: [t("apv_st_" + x.status), x.pending ? statusText : x.decidedAt ? `${myName} · ${dmy(x.decidedAt.slice(0, 10))} ${x.decidedAt.slice(11, 16)}` : ""].filter(Boolean).join(" · ") }, h("span", { class: `badge ${STATUS_BADGE[x.status] || "b-muted"}` }, t("apv_st_" + x.status)),
+          statusText ? h("div", { class: `meta apv-stm${x.pending && age > LATE_DAYS ? " apv-late" : ""}`, title: x.decidedAt ? `${myName} · ${dmy(x.decidedAt.slice(0, 10))} ${x.decidedAt.slice(11, 16)}`.trim() : null }, statusText) : null),
         rowActions(x),
         h("span", { class: "apv-chev", "aria-hidden": "true" }, "▾")),
       isOpen ? rowDetails(x, me, ciDays) : null);
@@ -371,7 +397,9 @@ export async function render(el, _p, { me, query }) {
     }
     thead.hidden = !vis.length;
     list.replaceChildren(...(vis.length ? vis.map(rowEl) : [empty(st.tab === "pending" && !st.q && !st.type && !st.late ? t("no_approvals") : t("apv_none_match"))]));
+    fitCols(table);
   };
+  onResize(table, () => fitCols(table));
 
   // laws & regulations alerts waiting for me (legal advisor → HR → CEO; Admin for a system update)
   const law = me && me.law && me.law.mine ? await api.get("/api/law/alerts?mine=1").catch(() => null) : null;

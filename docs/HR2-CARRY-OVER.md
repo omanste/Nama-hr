@@ -29,6 +29,13 @@ Entry template:
 
 ## Entries (newest first)
 
+## 2026-12-18 · COMMIT (columns by content, facts never cut, merged status, row details)
+- EN: The shared table engine (public/js/table-line.js) now sorts every column into name / fact / free text. The name column has a fixed width (220px, gives way to 150px); facts (status badges, dates, times, durations, numbers, IDs) are never cut; only free text ends with "…" (tooltip). A mostly-empty column keeps a narrow header. Any row with something more opens its details under it (tr.lt-more): what was cut, plus the page's details (table.ltDetail) or a request's reason / attachments / history (tr data-req → req-detail.js); buttons, links and tick boxes don't open it. Approvals and the Requests log merge the Decision into Status («بانتظار القرار · منذ 3 أيام» → «موافق · الاسم · 18/12»); Approvals sizes its grid from its content. Staff, the day table, online log, attendance report, hospitality and document tables no longer cut facts. Requests log rows open in place (the name still links to the request).
+- AR: محرّك الجداول المشترك صار يصنّف كل عمود: اسم بعرض ثابت، حقائق (الحالة والتواريخ والأوقات والمدد والأرقام) لا تُختصر أبداً، ونص حر وحده يُختصر بـ«…». العمود الفارغ غالباً يبقى ضيقاً. الصف يفتح تفاصيله تحته (ما اختُصر، وسبب الطلب ومرفقاته وسجله). الموافقات وسجل الطلبات تجمع القرار في عمود الحالة. وطُبّق ذلك على جداول الموظفين واليوم والسجل الإلكتروني وتقرير الحضور والضيافة ومتابعة الوثائق.
+- Rule: every table — the name a fixed width; status, dates, times, durations, numbers and IDs never cut; a row opens its full details under it; the decision lives in the Status column.
+- HR 2.0 phase: 1 (platform: the shared table component — column kinds, row details, status+decision cell).
+- Migrate: none (display only). The Requests log Excel/PDF keep Status and Decided by as two columns.
+
 ## 2026-12-18 · 4efed5f (Excel / PDF on the set-up tables)
 - EN: Every set-up table now has Excel and PDF at the top of its card: departments, job titles, user accounts (page head), staff voice, official holidays, trip settings, message channels, the accrual-switch and permission-recalc previews, contract template versions, off-site backup runs, the restore check, the import map and check. The export reads the table on screen; a field's value (typed name, option chosen, ✓/✗) is exported, button columns are left out. Fixed a stray "null" on the Job titles card.
 - AR: صار لكل جدول إعداد زرا Excel وPDF أعلى بطاقته (الأقسام، المسميات، حسابات المستخدمين، صوت الموظف، العطل، المهمات، قنوات الرسائل، معاينات إعادة الاحتساب، نسخ قالب العقد، سجل النسخ الخارجية، فحص الاسترجاع، فحص الاستيراد). التصدير يقرأ الجدول المعروض بقيمه المختارة ويترك أعمدة الأزرار. وأُصلحت كلمة "null" في بطاقة المسميات.

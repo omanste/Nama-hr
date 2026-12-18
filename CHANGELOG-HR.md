@@ -22,6 +22,15 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-18
+- [General · Improvement] Columns sized by their content; status, dates and numbers are never cut | الأعمدة بعرض محتواها؛ الحالة والتواريخ والأرقام لا تُختصر أبداً
+  In every table the name column has a fixed width and the room goes to status, dates and details; status, dates, times, durations, numbers and IDs are never cut — only long free text ends with "…" | في كل جدول عمود الاسم بعرض ثابت والمساحة تذهب للحالة والتواريخ والتفاصيل؛ الحالة والتواريخ والأوقات والمدد والأرقام والأرقام الوظيفية لا تُختصر أبداً، والنص الحر الطويل وحده يُختصر بـ«…»
+  key: columns-by-content
+- [General · Improvement] Click a row to see its full details under it | اضغط الصف لترى تفاصيله كاملة تحته
+  A row with ▾ opens under itself: the reason, attachments and history of a request, and anything cut from the row; buttons and tick boxes don't open it. The Requests log opens rows in place instead of leaving the page | الصف الذي عليه ▾ يفتح تحته: سبب الطلب ومرفقاته وسجله، وما اختُصر من الصف؛ الأزرار ومربعات الاختيار لا تفتحه. سجل الطلبات يفتح الصف في مكانه بدل مغادرة الصفحة
+  key: row-details
+- [Approvals · Improvement] One Status column with the decision | عمود «الحالة» واحد يجمع القرار
+  Approvals and the Requests log show "Pending · waiting 3 days", then "Approved · name · 18/12" in one Status column instead of a mostly-empty Decision column | الموافقات وسجل الطلبات تعرض «بانتظار القرار · منذ 3 أيام» ثم «موافق · الاسم · 18/12» في عمود حالة واحد بدل عمود قرار فارغ في الغالب
+  key: status-with-decision
 - [General · Improvement] Excel and PDF on the set-up tables too | Excel وPDF في جداول الإعداد أيضاً
   Departments, job titles, user accounts, staff voice, official holidays, business-trip settings, message channels, the leave and permission recalculation previews, the contract template versions, off-site backup runs, the restore check and the import check now have Excel and PDF at the top of their card, with the table's columns and the values set in it | الأقسام والمسميات الوظيفية وحسابات المستخدمين وصوت الموظف والعطل الرسمية وإعدادات المهمات الرسمية وقنوات الرسائل ومعاينات إعادة احتساب الإجازات والاستئذانات ونسخ قالب العقد وسجل النسخ الخارجية وفحص الاسترجاع وفحص الاستيراد صار لها Excel وPDF أعلى البطاقة بأعمدة الجدول والقيم المختارة فيه
   key: setup-exports

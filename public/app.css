@@ -658,9 +658,12 @@ dialog.push-ask .row.end{justify-content:center}
 .sl-table{table-layout:fixed;width:100%}
 .sl-table th,.sl-table td{vertical-align:middle;height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-block:6px}
 .sl-table thead th{white-space:normal;height:auto;line-height:1.25;overflow:visible}.sl-table thead .th-sort{white-space:normal;text-align:inherit}
-.sl-table td .btn.small{padding:4px 10px}.sl-table td .badge{max-width:100%}
-/* the live status on one line; a longer one ends with "…" (the full text is in its tooltip) */
-.sl-table td.sl-st .badge{display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;max-width:100%;vertical-align:middle}
+.sl-table td .btn.small{padding:4px 10px}
+/* the live status on one line and never cut: its column is as wide as the widest status (staff.js fit) */
+.sl-table td.sl-st{overflow:visible;text-overflow:clip}
+.sl-table td.sl-st .badge{display:inline-block;white-space:nowrap;font-size:12px;max-width:none;vertical-align:middle}
+/* facts never cut: the staff number, the dates, the days left */
+.sl-table td.c{overflow:visible;text-overflow:clip}
 .sl-cards .badge{white-space:normal;font-size:12px;overflow-wrap:anywhere;text-align:center;line-height:1.3;max-width:100%}
 .sl-cards .badge{text-align:start}
 .sl-table th.c,.sl-table td.c{text-align:center}.sl-table th.c .th-sort{justify-content:center;width:100%}
@@ -1577,7 +1580,8 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 .apv-row.open{border-color:var(--brand)}
 /* one set of columns for the heading row and every request row, so dates and statuses sit under each other;
    the action column keeps its width even when a row has no button */
-.apv-table{container:apv / inline-size;--apv-cols:22px minmax(150px,1fr) 112px 140px 128px 128px 262px 14px}
+.apv-table{container:apv / inline-size;--apv-cols:22px minmax(150px,1fr) 112px 140px 160px 262px 14px;overflow-x:auto}
+.apv-table.apv-measure .apv-thead,.apv-table.apv-measure .apv-main{grid-template-columns:22px repeat(5,max-content) 14px}
 .apv-thead,.apv-main{display:grid;grid-template-columns:var(--apv-cols);gap:10px;align-items:center;padding:10px 12px;min-width:0}
 .apv-thead{position:sticky;top:0;z-index:3;background:var(--surface);border:1px solid transparent;border-bottom-color:var(--line);padding-block:8px;margin-bottom:8px;color:var(--muted);font-size:12px;font-weight:600}
 .apv-thead[hidden]{display:none}
@@ -1594,7 +1598,7 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 .apv-type{display:flex;flex-wrap:wrap;gap:4px}
 .apv-type .badge{white-space:normal}
 .apv-t{background:var(--surface-2);color:var(--fg)} .apv-t-comp{background:var(--gold-soft,var(--surface-2))} .apv-t-ci{background:var(--warn-soft);color:var(--warn)}
-.apv-when,.apv-dec{font-size:13px}
+.apv-when{font-size:13px}
 .apv-nw{white-space:nowrap}
 .apv-when .apv-nw{white-space:normal;overflow-wrap:anywhere} /* a date range breaks after its dash, never inside a date */
 .apv-st{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
@@ -1605,35 +1609,31 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 .apv-details{padding:12px 14px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .apv-details .ci-entry{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
 @container apv (max-width:999px){
-  .apv-thead,.apv-main{--apv-cols:22px minmax(120px,1fr) 100px 118px 104px 104px 262px 14px;gap:8px} /* the buttons stay whole on one line */
   .apv-who .avatar{display:none} /* more room for the name */
 }
 /* one table rule (a computer): every request on one line — the name with its number under it is the only second line; a
    long text ends with "…" (full text in the cell's tooltip); the action buttons on one line, always in the same order */
-@container apv (min-width:1200px){
-  .apv-thead,.apv-main{--apv-cols:22px minmax(200px,1fr) 150px 230px 160px 150px 300px 14px}
-}
 @container apv (min-width:880px){
   .apv-who .title,.apv-who .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .apv-who .grow{min-width:0}
   .apv-type{flex-wrap:nowrap;overflow:hidden}
   .apv-type .badge{white-space:nowrap;flex:none}
-  .apv-type .badge:not(:first-child){flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .apv-when{display:flex;flex-wrap:nowrap;gap:6px;align-items:baseline;overflow:hidden;white-space:nowrap}
-  .apv-when > *,.apv-when .apv-nw{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .apv-st,.apv-dec{flex-direction:row;display:flex;flex-wrap:nowrap;gap:6px;align-items:center;overflow:hidden;white-space:nowrap}
-  .apv-st > *,.apv-dec > *{flex:none;white-space:nowrap}
-  .apv-st > .meta,.apv-dec > :first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  /* facts are never cut: the type and its tags, the dates, the status with its wait or decision */
+  .apv-when{display:flex;flex-wrap:nowrap;gap:6px;align-items:baseline;white-space:nowrap}
+  .apv-when > *,.apv-when .apv-nw{flex:none;white-space:nowrap}
+  .apv-st{flex-direction:row;display:flex;flex-wrap:nowrap;gap:6px;align-items:center;white-space:nowrap}
+  .apv-st > *{flex:none;white-space:nowrap}
+  .apv-st > .apv-stm{display:flex;min-width:0;flex:0 1 auto}
+  .apv-stm .apv-dn{min-width:0;overflow:hidden;text-overflow:ellipsis} /* only the approver's name may be cut */
   .apv-actions{flex-wrap:nowrap;overflow:hidden}
   .apv-actions .btn{white-space:nowrap;flex:none}
 }
 /* narrow (phone, or a narrow window): the request cards, fields in the same order */
 @container apv (max-width:879px){
   .apv-thead{display:none}
-  .apv-main{grid-template-columns:22px minmax(0,1fr) auto;grid-template-areas:"tick type st" "tick who st" "tick when when" "tick dec dec" "act act act";gap:6px 10px;padding:10px}
+  .apv-main{grid-template-columns:22px minmax(0,1fr) auto;grid-template-areas:"tick type st" "tick who st" "tick when when" "act act act";gap:6px 10px;padding:10px}
   .apv-main > :first-child{grid-area:tick;align-self:start;margin-top:8px}
   .apv-type{grid-area:type} .apv-who{grid-area:who;align-items:flex-start} .apv-when{grid-area:when;display:flex;gap:8px;flex-wrap:wrap}
-  .apv-dec{grid-area:dec;display:flex;gap:8px;flex-wrap:wrap} .apv-dec.none{display:none}
   .apv-st{grid-area:st;align-items:flex-end} .apv-actions{grid-area:act;justify-content:flex-start;flex-wrap:wrap}
   .apv-actions:empty{display:none}
   .apv-chev{display:none}
@@ -1734,13 +1734,33 @@ dialog.dialog.tl-dialog{max-width:min(1200px,calc(100vw - 24px));width:min(1200p
 @media (min-width:641px){
   .table-wrap.lt table{width:100%}
   .table-wrap.lt th,.table-wrap.lt td{white-space:nowrap;vertical-align:middle}
-  .table-wrap.lt th .th-sort{white-space:nowrap}
+  /* a heading may take two lines (between words) so a fact under it never has to be cut; then "…" */
+  .table-wrap.lt th{white-space:normal}
+  .table-wrap.lt th .th-sort{white-space:normal;text-align:inherit}
+  .table-wrap.lt th > .lt-cut{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:normal;word-break:normal}
   .table-wrap.lt .lt-cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .table-wrap.lt .lt-cut > *{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .table-wrap.lt td .row,.table-wrap.lt td .actions,.table-wrap.lt td .lt-actions{flex-wrap:nowrap}
   .table-wrap.lt td .btn{white-space:nowrap}
   .table-wrap.lt td .badge{white-space:nowrap}
+  /* facts (status, dates, times, numbers, IDs) are never cut */
+  .table-wrap.lt td.lt-fact,.table-wrap.lt td.lt-fact *{overflow:visible;text-overflow:clip}
 }
+/* a row with more to show opens under itself (table-line.js): the whole row is the button, ▾ at its far end */
+tr.lt-x{cursor:pointer}
+tr.lt-x:hover > td{background:color-mix(in srgb,var(--surface-2) 60%,transparent)}
+tr.lt-x:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+tr.lt-x > td:last-child{position:relative;padding-inline-end:22px}
+tr.lt-x > td:last-child::after{content:"▾";position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted);transition:transform .15s}
+tr.lt-x.lt-open > td:last-child::after{transform:translateY(-50%) rotate(180deg)}
+tr.lt-open > td{border-bottom-color:transparent}
+tr.lt-more > td{height:auto!important;overflow:visible!important;text-overflow:clip!important;white-space:normal!important;background:color-mix(in srgb,var(--surface-2) 45%,var(--surface));padding:10px 14px 14px;cursor:default}
+.lt-detail{display:grid;gap:10px;max-width:100%}
+.lt-detail .facts{margin:0}
+.lt-detail dd{overflow-wrap:anywhere;white-space:normal}
+.lt-detail .rq-hist{margin:0;padding-inline-start:18px;display:grid;gap:4px;font-size:13px}
+.lt-detail .rq-files{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:640px){tr.lt-x > td:last-child::after{top:14px;transform:none}tr.lt-x.lt-open > td:last-child::after{transform:rotate(180deg)}}
 /* the action buttons of a list: always in the same order and place, the same button the same width on every row */
 .lt-actions{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
 .lt-actions > .btn,.lt-actions > .lt-gap{flex:none;justify-content:center;text-align:center}
@@ -1758,3 +1778,15 @@ dialog.dialog.tl-dialog{max-width:min(1200px,calc(100vw - 24px));width:min(1200p
 .card-exp{float:inline-end;display:flex;gap:6px;margin-inline-start:10px;position:relative;z-index:1}
 .card-exp .btn.small{min-height:30px;padding:4px 10px}
 @media print{.card-exp{display:none}}
+/* Requests log: one Status cell (the decision merged in) — the status and the date never cut, only a long approver name */
+.rl-st{white-space:nowrap}
+.rl-stm{color:var(--muted);font-size:12.5px}
+.rl-stm .rl-dn{display:inline-block;max-width:170px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;white-space:nowrap}
+.rl-nw{white-space:nowrap}
+/* the one table rule in the lists that keep their own layout: facts (status, dates, times, durations, numbers, IDs) are
+   never cut — only free text (names, departments, notes, places, orders) ends with "…" (its full text in the tooltip) */
+.dd td:not(:last-child){overflow:visible;text-overflow:clip}
+.ol-one td.dt,.ol-one td.c,.ol-one td.c *{overflow:visible;text-overflow:clip}
+.att-one td.num,.att-one td.num *{overflow:visible;text-overflow:clip}
+.pl-table td.pl-t1,.pl-table td.pl-t2,.pl-table td.pl-d,.pl-table td.pl-st,.pl-table td.pl-st *{overflow:visible;text-overflow:clip}
+.dt-fixed td.num,.dt-fixed td.dt-st,.dt-fixed td.dt-st *,.dt-fixed td.fam-date{overflow:visible;text-overflow:clip}

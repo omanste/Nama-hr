@@ -25,7 +25,7 @@ const text = (c) => (c.querySelector("input,select,textarea,button") ? val(c) : 
  *  (a row's own label); a heading-less column of buttons or tick boxes is left out. */
 export function tableData(table) {
   const ths = [...table.querySelectorAll("thead th")];
-  const trs = [...table.querySelectorAll("tbody tr")];
+  const trs = [...table.querySelectorAll("tbody tr")].filter((tr) => !tr.classList.contains("lt-more"));
   const keep = ths.map((th, i) => (text(th) || trs.some((tr) => tr.cells[i] && !tr.cells[i].querySelector("input[type=checkbox]") && text(tr.cells[i])) ? i : -1)).filter((i) => i >= 0);
   return { head: keep.map((i) => text(ths[i])), rows: trs.map((tr) => keep.map((i) => (tr.cells[i] ? text(tr.cells[i]) : ""))) };
 }

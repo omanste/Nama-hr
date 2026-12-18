@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.72",
+ "version": "1.73",
  "updated": "2026-12-18",
- "hash": "6aac01aa6a8c3504",
+ "hash": "b65a0d6613af6ba9",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الأعمدة بحسب محتواها، الحقائق لا تُختصر، والصف يفتح تفاصيله",
+   "en": "Columns by content, facts never cut, rows open their details"
+  },
   {
    "ar": "Excel وPDF في كل جداول الإعداد",
    "en": "Excel and PDF on every set-up table"
@@ -31,10 +35,6 @@
   {
    "ar": "القوانين واللوائح: التنبيهات والأثر والإرسال للرئيس التنفيذي",
    "en": "Laws & regulations: alerts, impact and sending to the CEO"
-  },
-  {
-   "ar": "قائمة الموظفين: أين كل شخص وتحديث كل دقيقة؛ مسار اليوم",
-   "en": "Staff list: where each person is, refreshed every minute; day timeline"
   }
  ],
  "intro": [
@@ -1802,6 +1802,13 @@
        "text": {
         "ar": "لكل جدول إعداد (الأقسام، المسميات الوظيفية، الحسابات، العطل، المهمات، قنوات الرسائل، النسخ الاحتياطي، الاستيراد) زرا «تصدير Excel» و«تصدير PDF» أعلى بطاقته أو أعلى الصفحة؛ يخرج الجدول كما هو معروض مع القيم المختارة فيه.",
         "en": "Every set-up table (departments, job titles, accounts, holidays, trips, message channels, backup, import) has Export Excel and Export PDF at the top of its card or page; the table comes out as shown, with the values set in it."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في كل الجداول: الأعمدة بعرض محتواها، والاسم بعرض ثابت. الحالة والتواريخ والأوقات والمدد والأرقام لا تُختصر أبداً، والنص الطويل وحده (اسم طويل جداً، ملاحظة، سبب، مكان) يُختصر بـ«…» ويظهر كاملاً عند الوقوف عليه. اضغط أي صف عليه ▾ لتظهر تفاصيله تحته (السبب والمرفقات والسجل، وما اختُصر من الصف)؛ الضغط على زر أو مربع اختيار لا يفتحه. في «سجل الطلبات» تجمع «الحالة» القرار («موافق · الاسم · 18/12»)، ويفتح الصف تحته بدل الانتقال إلى صفحة الطلب، ومنه «فتح الطلب».",
+        "en": "In every table: columns take their content's width and the name a fixed width. Status, dates, times, durations and numbers are never cut; only long text (a very long name, a note, a reason, a place) ends with “…” and shows in full when you hover it. Click any row with ▾ to see its details under it (reason, attachments, history, and anything cut from the row); clicking a button or tick box doesn't open it. In the “Requests log” the “Status” column holds the decision (“Approved · name · 18/12”), and a row opens under itself instead of going to the request page; “Open” is there."
        }
       }
      ]

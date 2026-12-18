@@ -27,6 +27,17 @@ const decidedBy = (r) => {
   const who = r.type === "sick" && r.first_approved_by && r.first_approved_by !== r.decided_by ? "hr" : "manager";
   return `${t(`rl_${r.status}_by_${who}`)} · ${name}${r.decided_at ? ` · ${dateTime(r.decided_at)}` : ""}`;
 };
+/** The one Status cell (the decision merged in): «Pending · 2 d 3 h», after the decision «Approved · name · 18/12».
+ *  The status and the date are never cut; only the name may be (full text in the tooltip). */
+const shortDay = (iso) => { const d = String(iso).slice(0, 10); return d.slice(0, 4) === new Date().toISOString().slice(0, 4) ? dmy(d).replace(/\/\d{4}$/, "") : dmy(d); };
+function statusCell(r) {
+  const b = h("span", { class: `badge b-${r.status}` }, t("rs_" + r.status));
+  const name = decidedName(r);
+  const tip = r.status === "pending" ? "" : decidedBy(r);
+  const meta = r.status === "pending" ? (r.waiting_since || r.created_at ? [h("span", { class: "rl-nw" }, waitedText(r.waiting_since || r.created_at))] : [])
+    : [name ? h("span", { class: "rl-dn" }, name) : null, r.decided_at ? h("span", { class: "rl-nw" }, name ? " · " : "", h("span", { dir: "ltr" }, shortDay(r.decided_at))) : null].filter(Boolean);
+  return h("span", { class: "rl-st", title: tip || null }, b, meta.length ? h("span", { class: "rl-stm" }, " · ", ...meta) : null);
+}
 /** How long a request has been waiting: "5 h", "2 d 3 h" — orange after 24 h, red after 48 h. */
 const waitedText = (since, now = Date.now()) => waited(since, now).textContent.replace(/^⏱\s*/, ""); // the same text in Excel / PDF
 function waited(since, now = Date.now()) {
@@ -96,7 +107,7 @@ export async function render(el, _p, { me, can, opts, query }) {
   const who = (r) => h("span", { class: "rl-who" }, h("b", null, nm(r) || "—"), h("small", null, r.emp_no));
   function awaitingBox(full) {
     const items = full ? awaiting.items : awaiting.items.slice(0, 5);
-    const rows = items.map((r) => h("tr", null,
+    const rows = items.map((r) => h("tr", { "data-req": r.id },
       h("td", { "data-label": t("employee") }, reqLink(r, who(r))),
       h("td", { "data-label": t("rl_col_type") }, t("lt_" + r.type)),
       h("td", { "data-label": t("rl_when") }, when(r)),
@@ -123,15 +134,14 @@ export async function render(el, _p, { me, can, opts, query }) {
       h("button", { class: "btn small", type: "button", disabled: page <= 1, onclick: () => { page--; load(); } }, getLang() === "ar" ? "›" : "‹"),
       h("span", null, t("rl_page", { p: num(page), n: num(pages) })),
       h("button", { class: "btn small", type: "button", disabled: page >= pages, onclick: () => { page++; load(); } }, getLang() === "ar" ? "‹" : "›")) : null;
-    return [tabs, filterBar, L.items.length ? h("div", { class: "table-wrap" }, h("table", { class: "rl-table rl-click" },
-      h("thead", null, h("tr", null, [t("employee"), t("rl_col_type"), t("rl_when"), t("rl_submitted"), t("status"), t("rl_decided_by")].map((x) => h("th", null, x)))),
-      h("tbody", null, L.items.map((r) => h("tr", { onclick: (e) => { if (!e.target.closest("a")) location.hash = `#/leave/${r.id}`; } },
+    return [tabs, filterBar, L.items.length ? h("div", { class: "table-wrap" }, h("table", { class: "rl-table" },
+      h("thead", null, h("tr", null, [t("employee"), t("rl_col_type"), t("rl_when"), t("rl_submitted"), t("status")].map((x) => h("th", null, x)))),
+      h("tbody", null, L.items.map((r) => h("tr", { "data-req": r.id },
         h("td", { "data-label": t("employee") }, reqLink(r, who(r))),
         h("td", { "data-label": t("rl_col_type") }, t("lt_" + r.type)),
         h("td", { "data-label": t("rl_when") }, when(r)),
         h("td", { "data-label": t("rl_submitted") }, dmy(r.created_at)),
-        h("td", { "data-label": t("status") }, h("span", { class: `badge b-${r.status}` }, t("rs_" + r.status))),
-        h("td", { "data-label": t("rl_decided_by") }, decidedBy(r) || "—")))))) : empty(), pager];
+        h("td", { "data-label": t("status") }, statusCell(r))))))) : empty(), pager];
   }
 
   // ---------------------------------------------------------------- by employee
@@ -139,7 +149,7 @@ export async function render(el, _p, { me, can, opts, query }) {
     const open = (r) => (me.employee && me.employee.id === r.employee_id ? "#/me?tab=requests" : `#/staff/${r.employee_id}?tab=requests`);
     return [filterBar, rows.length ? h("div", { class: "table-wrap" }, h("table", { class: "rl-table rl-click" },
       h("thead", null, h("tr", null, [t("employee"), t("f_department"), t("rl_total"), t("rs_pending"), t("rs_approved"), t("rs_rejected"), t("rs_returned")].map((x, i) => h("th", { class: i >= 2 ? "num" : null }, x)))),
-      h("tbody", null, rows.map((r) => h("tr", { onclick: () => { location.hash = open(r); } },
+      h("tbody", null, rows.map((r) => h("tr", { "data-lt-click": "", onclick: () => { location.hash = open(r); } },
         h("td", { "data-label": t("employee") }, h("a", { href: open(r) }, who(r))),
         h("td", { "data-label": t("f_department") }, deptOf(r)),
         ...["total", "pending", "approved", "rejected", "returned"].map((k) => h("td", { class: "num", "data-label": t(k === "total" ? "rl_total" : "rs_" + k) }, r[k] ? h("b", { class: k === "pending" ? "warn-text" : null }, num(r[k])) : "0"))))))) : empty()];
