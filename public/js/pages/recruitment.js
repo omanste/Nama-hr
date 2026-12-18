@@ -8,6 +8,7 @@ import { h, select, field, num, toast, errText, empty, pageHead, dmy } from "../
 import { keepQuery, keepFilters, qget } from "../nav.js";
 import { saveXlsx } from "../xlsx-out.js";
 import { pdfPreview } from "../pdf-preview.js";
+import { exportButtons } from "../table-export.js";
 import { letterPage, logoData, makePdf } from "../att-pdf.js";
 import { render as redraw } from "../app.js";
 import { STATUSES, SOURCES, HAND_SOURCES, candName, posName, deptName, statusBadge, contractState, contractNo, whenText, recDialog, resultsView, rfield, emptyList, withNote, vacName } from "../rec-common.js";
@@ -30,8 +31,8 @@ export async function render(el, params, { me, query }) {
   await waiting(body, R);
   if (tab === "vacancies") return vacanciesTab(body);
   if (tab === "candidates") return candidatesTab(body, me, query, exportSlot);
-  if (tab === "interviews") return interviewsTab(body);
-  if (tab === "contracts") return contractsTab(body);
+  if (tab === "interviews") return interviewsTab(body, me, exportSlot);
+  if (tab === "contracts") return contractsTab(body, me, exportSlot);
   // Settings › Recruitment for HR too (the template upload waits for Admin's approval; Settings itself is Admin-only)
   if (tab === "settings") body.append(recruitmentTab());
 }
@@ -170,11 +171,11 @@ async function candidatesTab(body, me, query, exportSlot) {
   // Excel and PDF of what is shown, in Arabic or English
   const langSel = () => select("lang", [["ar", "العربية"], ["en", "English"]], getLang());
   const exportRows = () => ({
-    head: ["rc_c_candidate", "rc_c_position", "rc_department", "rc_mobile", "rc_email", "rc_source", "rc_c_status", "rc_c_added"].map((k) => t(k)),
-    rows: filtered().map((c) => [candName(c), posName(c), deptName(c), c.mobile || "", c.email || "", t("rc_src_" + c.source),
+    head: ["rc_c_candidate", "rc_c_position", "rc_vacancy", "rc_department", "rc_mobile", "rc_source", "rc_c_status", "rc_c_added"].map((k) => t(k)),
+    rows: filtered().map((c) => [candName(c), posName(c), c.vacancy_id ? c.ref_no || "📌" : "", deptName(c), c.mobile || "", t("rc_src_" + c.source),
       t("rc_st_" + c.status) + (c.status === "hired" && c.emp_no ? ` → ${c.emp_no}` : "") + (c.status_reason ? ` (${c.status_reason})` : ""), dmy(c.created_at)]),
   });
-  const subtitle = () => [box ? t("rc_st_" + box) : t("rc_all_status"), ...[stSel, srcSel, posSel, vacSel].filter((s) => s.value).map((s) => s.selectedOptions[0].textContent),
+  const subtitle = () => [box === "open" ? t("rc_open_only") : box ? t("rc_st_" + box) : t("rc_all_status"), ...[stSel, srcSel, posSel, vacSel].filter((s) => s.value).map((s) => s.selectedOptions[0].textContent),
     q.value.trim() ? `“${q.value.trim()}”` : null].filter(Boolean).join(" · ");
   const fileName = (ext, L) => `${withLang(L, () => t("rc_candidates"))}-${new Date().toISOString().slice(0, 10)}.${ext}`;
   const exportXlsx = () => {
@@ -216,17 +217,21 @@ async function candidatesTab(body, me, query, exportSlot) {
 }
 
 // ---------- HR: interviews ----------
-async function interviewsTab(body) {
+async function interviewsTab(body, me, exportSlot) {
   const data = await api.get("/api/interviews");
   const today = new Date().toISOString().slice(0, 10);
   const next = data.items.filter((i) => i.status !== "cancelled" && String(i.at).slice(0, 10) >= today).reverse();
   const past = data.items.filter((i) => !next.includes(i));
-  body.append(h("section", { class: "card" }, h("h2", null, t("rc_iv_upcoming")), next.length ? interviewList(next, false) : empty(t("rc_none"))),
-    h("section", { class: "card" }, h("h2", null, t("rc_iv_past")), past.length ? interviewList(past, false) : empty(t("rc_none"))));
+  const up = next.length ? interviewList(next, false) : empty(t("rc_none")), old = past.length ? interviewList(past, false) : empty(t("rc_none"));
+  body.append(h("section", { class: "card" }, h("h2", null, t("rc_iv_upcoming")), up),
+    h("section", { class: "card" }, h("h2", null, t("rc_iv_past")), old));
+  // Excel / PDF at the top: the two tables as shown
+  exportButtons(exportSlot, { title: t("rc_tab_interviews"), file: "nama-interviews", me,
+    parts: () => [{ title: t("rc_iv_upcoming"), table: up.querySelector("table") }, { title: t("rc_iv_past"), table: old.querySelector("table") }] });
 }
 
 // ---------- HR: contracts in progress ----------
-async function contractsTab(body) {
+async function contractsTab(body, me, exportSlot) {
   let data;
   try { data = await api.get("/api/contracts"); } catch (e) { body.append(h("div", { class: "note bad" }, errText(e))); return; }
   const stSel = select("status", [["", t("rc_all_status")], ...["draft", "returned", "signing", "locked", "replaced", "void"].map((s) => [s, t("rc_cst_" + s)])], "");
@@ -248,6 +253,10 @@ async function contractsTab(body) {
         h("td", null, c.mol_pending ? h("span", { class: "badge b-pending", "data-mol": "pending" }, t("rc_mol_pending")) : c.mol_file_id ? h("span", { class: "badge b-approved" }, t("rc_mol_linked")) : "—")))))));
   };
   stSel.addEventListener("change", draw); molOnly.addEventListener("change", draw);
+  // Excel / PDF at the top: the table as shown (its status filter and «labour ministry pending» applied)
+  exportButtons(exportSlot, { title: t("rc_tab_contracts"), file: "nama-contracts", me,
+    subtitle: () => [stSel.value ? stSel.selectedOptions[0].textContent : t("rc_all_status"), molOnly.checked ? t("rc_mol_pending") : null].filter(Boolean).join(" · "),
+    parts: () => [{ title: t("rc_tab_contracts"), table: list.querySelector("table") }] });
   body.append(h("div", { class: "grid tiles" },
     h("div", { class: "card tile" }, h("div", { class: "n" }, num(progress)), h("div", { class: "l" }, t("rc_in_progress"))),
     h("div", { class: `card tile ${molN ? "warn" : "good"}`, "data-box": "mol" }, h("div", { class: "n" }, num(molN)), h("div", { class: "l" }, t("rc_mol_pending")))),

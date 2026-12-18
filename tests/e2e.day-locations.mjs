@@ -51,7 +51,7 @@ try {
   if (process.env.SHOTS) await p.locator(".checkin-card").screenshot({ path: `${process.env.SHOTS}/adl-card-outside-ar.png` });
   assert.equal(await sideways(p), false, "no sideways scroll on a phone");
 
-  // ---- HR on a desktop: the staff list says where the person is (never clipped) and refreshes every minute
+  // ---- HR on a desktop: the staff list says where the person is (one line, the full text in the tooltip) and refreshes every minute
   {
     const hc = await browser.newContext({ viewport: { width: 1366, height: 900 } });
     const hp = await hc.newPage(); hp.on("pageerror", (e) => pageErrors.push(e.message));
@@ -60,7 +60,8 @@ try {
     await hp.goto(`${t.base}/#/staff`);
     const cell = hp.locator(".sl-table tr:has-text('DL2') td.sl-st");
     await cell.locator(".badge:has-text('خارج المكتب منذ 11:15')").waitFor();
-    assert.ok(await cell.evaluate((td) => td.scrollWidth <= td.clientWidth + 1 && td.querySelector(".badge").scrollWidth <= td.clientWidth + 1), "the status is not clipped");
+    // one table rule: the status stays on one line inside its column (a longer one ends with "…"; the full text is the tooltip)
+    assert.ok(await cell.evaluate((td) => td.scrollWidth <= td.clientWidth + 1 && td.querySelector(".badge").getBoundingClientRect().height < 30), "the status stays on one line in its column");
     assert.match(await cell.locator(".badge").getAttribute("title"), /خارج المكتب منذ 11:15/);
     // back at the office: the list shows it on the next minute, without reloading the page
     t.app.ctx.fakeClock = "11:40";

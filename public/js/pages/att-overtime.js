@@ -4,6 +4,7 @@
 import { keepQuery, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
+import { exportButtons } from "../table-export.js";
 import { h, clear, field, pageHead, empty, num, dmy, todayIso, toast, errText } from "../ui.js";
 
 const hrs = (m) => `${(Number(m || 0) / 60).toFixed(2)} ${t("ot_h")}`;
@@ -13,7 +14,8 @@ export async function render(el, _p, { me, query }) {
   const mayRates = ["hr", "admin"].includes(me.user.role);
   const settings = await api.get("/api/settings");
   const month = h("input", { type: "month", value: /^\d{4}-\d{2}$/.test(query.get("m") || "") ? query.get("m") : todayIso().slice(0, 7) });
-  const csv = h("a", { class: "btn", href: "#" }, "⬇ ", t("download_excel"));
+  // Excel / PDF at the top: the tables on screen (by person, the list…) for the month shown, with their columns
+  const csv = h("div", { class: "row" });
   const out = h("div");
 
   const day = h("input", { type: "number", min: "1.25", max: "5", step: "0.05", inputmode: "decimal", value: settings.overtime_rate_day ?? 1.25 });
@@ -28,8 +30,9 @@ export async function render(el, _p, { me, query }) {
           } }, t("save"))))
       : h("p", null, t("ot_day_rate"), ": ", h("b", null, `×${settings.overtime_rate_day}`), " · ", t("ot_night_rate"), ": ", h("b", null, `×${settings.overtime_rate_night}`), " · ", t("ot_night_start"), ": ", h("b", null, settings.overtime_night_start)));
 
+  exportButtons(csv, { title: t("nav_overtime"), file: "nama-overtime", me, subtitle: () => month.value,
+    parts: () => [...out.querySelectorAll("section")].filter((x) => x.querySelector("table")).map((x) => ({ title: (x.querySelector("h2") || {}).textContent || t("nav_overtime"), table: x.querySelector("table") })) });
   async function load() {
-    csv.href = `/api/reports/overtime?month=${month.value}&format=csv`;
     let r;
     try { r = await api.get(`/api/reports/overtime?month=${month.value}`); } catch (e) { clear(out).append(empty(errText(e))); return; }
     const per = new Map();

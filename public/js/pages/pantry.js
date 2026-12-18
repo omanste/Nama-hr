@@ -3,9 +3,10 @@
 // A new order rings (once he has tapped "Turn on sound": phones only play sound after a tap) and vibrates; it also arrives as
 // a notification. The first to accept takes it; the others see who did. HR and Admin: the live board (view only). Everyone else: their own orders, live.
 import { api } from "../api.js";
-import { t, nm } from "../i18n.js";
-import { h, toast, errText, confirm, num, pageHead, empty } from "../ui.js";
+import { t, nm, getLang } from "../i18n.js";
+import { h, toast, errText, confirm, num, pageHead, empty, todayIso } from "../ui.js";
 import { myOrders, openOrder, lineText, statusBadge, steps, timeOf, placeText } from "../pantry.js";
+import { duration, minText, fullName, takerName, listXlsx, listPdf } from "../pantry-list.js";
 
 let audio = null;
 function ring() {
@@ -39,11 +40,38 @@ function card(o, now, { mine = false, readOnly = false, step = null } = {}) {
 }
 
 // HR and Admin: the live board (view only) — the office boys, open orders oldest first, done today, set-up notes
-async function liveBoard(el) {
+// the board's two lists as tables (one line per order; phones: the table's cards), the same columns as the reports' order
+// list and as its Excel / PDF: ordered at · delivered at · duration (live while open) · who (number · department under
+// the name) · order · place · taken by · status
+function boardTable(list, now) {
+  const head = [t("pt_ordered_at"), t("pt_delivered_at"), t("pt_duration"), t("pt_who"), t("pt_order_col"), t("pt_place"), t("pt_by"), t("pt_status")];
+  return h("div", { class: "table-wrap pt-board" }, h("table", null,
+    h("thead", null, h("tr", null, head.map((x) => h("th", null, x)))),
+    h("tbody", null, list.map((o) => {
+      const m = duration(o, new Date(now).toISOString()), late = o.status === "new" && m !== null && m >= 10;
+      const sub = [o.emp_no, (o.dept_ar || o.dept_en) ? nm({ name_ar: o.dept_ar, name_en: o.dept_en }) : null].filter(Boolean).join(" · ");
+      return h("tr", { class: late ? "late" : null },
+        h("td", null, timeOf(o.created_at)),
+        h("td", null, o.delivered_at ? timeOf(o.delivered_at) : "—"),
+        h("td", null, h("span", { class: `pl-dur${late ? " bad" : ""}${!o.delivered_at && m !== null ? " live" : ""}` }, minText(m))),
+        h("td", { title: [fullName(o), sub].filter(Boolean).join(" · ") }, h("div", { class: "pt-bn" }, fullName(o)), sub ? h("div", { class: "pt-bs" }, sub) : null),
+        h("td", { title: o.items.map(lineText).join("\n") }, o.items.map(lineText).join(getLang() === "ar" ? "، " : ", ")),
+        h("td", null, [placeText(o), o.for_meeting ? `👥 ${t("pt_guests", { n: num(o.guests || 0) })}` : null].filter(Boolean).join(" · ") || "—"),
+        h("td", null, o.status === "new" ? "—" : takerName(o)),
+        h("td", null, statusBadge(o.status)));
+    }))));
+}
+
+async function liveBoard(el, me) {
   const boysBox = h("div", { class: "pt-boys" }), notesBox = h("div"), openBox = h("div", { class: "pt-queue" }), doneBox = h("div", { class: "pt-done" });
+  // Excel / PDF of today's orders (open and done), the board's columns, at the top
+  const today = () => todayIso();
+  const exp = (fn) => async () => { try { const L = await api.get(`/api/pantry/orders?from=${today()}&to=${today()}`); fn(L); } catch (e) { toast(errText(e), "bad"); } };
   el.append(pageHead(t("pt_nav_queue"),
       h("button", { class: "btn primary", type: "button", onclick: () => openOrder() }, "☕ ", t("pt_order")),
-      h("a", { class: "btn", href: "#/pantry/reports" }, t("pt_reports")), h("a", { class: "btn", href: "#/pantry/menu" }, "🍵 ", t("pt_menu_edit"))),
+      h("a", { class: "btn", href: "#/pantry/reports" }, t("pt_reports")), h("a", { class: "btn", href: "#/pantry/menu" }, "🍵 ", t("pt_menu_edit")),
+      h("button", { class: "btn", type: "button", "data-act": "xlsx", onclick: exp((L) => listXlsx(L, t("pt_nav_queue"), today(), today())) }, "⬇ ", t("ol_export_xlsx")),
+      h("button", { class: "btn", type: "button", "data-act": "pdf", onclick: exp((L) => listPdf(L, t("pt_nav_queue"), today(), today(), me)) }, "📄 ", t("ol_export_pdf"))),
     notesBox, h("h2", null, t("pt_boys")), boysBox, h("h2", { style: { marginTop: "20px" } }, t("pt_open")), openBox, h("h2", { style: { marginTop: "20px" } }, t("pt_done_today")), doneBox);
   let timer = null;
   async function load() {
@@ -53,8 +81,8 @@ async function liveBoard(el) {
       notesBox.replaceChildren(...(L.report && L.report.length ? [h("div", { class: "card pt-notes" }, h("b", null, "⚠️ ", t("pt_notes")), h("ul", null, L.report.map((n) => h("li", null, t("pt_note_" + n.code, { emp: n.emp_no || "", role: n.role ? t("role_" + n.role) : "" })))))] : []));
       boysBox.replaceChildren(...(L.boys.length ? L.boys.map((b) => h("div", { class: "card pt-boy" }, h("b", null, nm(b) || b.username), h("span", { class: "sub" }, b.emp_no || b.username),
         h("span", { class: `badge ${b.holding ? "b-pending" : "b-approved"}` }, b.holding ? t("pt_holding", { n: num(b.holding) }) : t("pt_free")), h("span", { class: "sub" }, t("pt_delivered_n", { n: num(b.delivered) })))) : [empty(t("pt_no_boys"))]));
-      openBox.replaceChildren(...(L.open.length ? L.open.map((o) => card(o, now, { readOnly: true })) : [empty(t("pt_queue_empty"))]));
-      doneBox.replaceChildren(...(L.done.length ? L.done.map(doneLine) : [h("p", { class: "muted" }, "—")]));
+      openBox.replaceChildren(...(L.open.length ? [boardTable(L.open, now)] : [empty(t("pt_queue_empty"))]));
+      doneBox.replaceChildren(...(L.done.length ? [boardTable(L.done, now)] : [h("p", { class: "muted" }, "—")]));
     } catch (e) { openBox.replaceChildren(empty(errText(e))); }
   }
   await load();
@@ -62,9 +90,9 @@ async function liveBoard(el) {
 }
 
 export async function render(el, _p, { me }) {
-  if (["hr", "admin"].includes(me.user.role)) return liveBoard(el);
+  if (["hr", "admin"].includes(me.user.role)) return liveBoard(el, me);
   if (me.user.role !== "pantry") {
-    const mine = myOrders();
+    const mine = myOrders({ table: true });
     el.append(pageHead(t("pt_my_orders"), h("button", { class: "btn primary", type: "button", onclick: () => openOrder().then(() => setTimeout(mine.refresh, 500)) }, "☕ ", t("pt_order"))), mine.el);
     return;
   }

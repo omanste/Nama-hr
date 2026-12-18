@@ -284,7 +284,7 @@ export async function render(el, _p, { me, query }) {
       onclick: () => { st.sort = st.sort === sk ? sk + "_desc" : sk; draw(); } }, label, h("span", { class: "apv-arrow", "aria-hidden": "true" }));
   };
   const thead = h("div", { class: "apv-thead", role: "presentation" }, h("span"), ...["emp", "type", "when", "st", "dec", "act"].map(colHead), h("span"));
-  const table = h("div", { class: "apv-table" }, thead, list);
+  const table = h("div", { class: "apv-table", "data-lt-wide": "" }, thead, list); // the full page width (one table rule)
   const count = h("p", { class: "muted apv-count" });
 
   const matches = (x, skipStatus) => {
@@ -329,10 +329,10 @@ export async function render(el, _p, { me, query }) {
       h("div", { class: "apv-main", tabindex: 0, "aria-expanded": String(isOpen), onclick: toggle, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } } },
         tick,
         h("div", { class: "apv-who" }, avatar({ ...x.emp, photo_file_id: x.emp.emp_photo || x.emp.photo_file_id }, 28),
-          h("div", { class: "grow" }, h("div", { class: "title" }, nm(x.emp)), h("div", { class: "meta" }, ltr(x.emp.emp_no || "")))),
-        h("div", { class: "apv-type" }, h("span", { class: `badge apv-t apv-t-${x.src}` }, typeLabel(x.type)), ...tags.filter(Boolean)),
-        h("div", { class: "apv-when" }, ...String(rowWhen(x) || "").split(" · ").map((p) => h("div", { class: "apv-nw" }, ltr(p))), h("div", { class: "meta" }, ltr(rowAmount(x)))),
-        h("div", { class: "apv-st" }, h("span", { class: `badge ${STATUS_BADGE[x.status] || "b-muted"}` }, t("apv_st_" + x.status)),
+          h("div", { class: "grow", title: [nm(x.emp), x.emp.emp_no].filter(Boolean).join(" · ") }, h("div", { class: "title" }, nm(x.emp)), h("div", { class: "meta" }, ltr(x.emp.emp_no || "")))),
+        h("div", { class: "apv-type", title: [typeLabel(x.type), ...tags.filter(Boolean).map((b) => b.textContent)].join(" · ") }, h("span", { class: `badge apv-t apv-t-${x.src}` }, typeLabel(x.type)), ...tags.filter(Boolean)),
+        h("div", { class: "apv-when", title: [rowWhen(x), rowAmount(x)].filter(Boolean).join(" · ") }, ...String(rowWhen(x) || "").split(" · ").map((p) => h("div", { class: "apv-nw" }, ltr(p))), h("div", { class: "meta" }, ltr(rowAmount(x)))),
+        h("div", { class: "apv-st", title: [t("apv_st_" + x.status), statusText].filter(Boolean).join(" · ") }, h("span", { class: `badge ${STATUS_BADGE[x.status] || "b-muted"}` }, t("apv_st_" + x.status)),
           statusText ? h("div", { class: `meta${x.pending && age > LATE_DAYS ? " apv-late" : ""}` }, statusText) : null),
         h("div", { class: `apv-dec${x.decidedAt ? "" : " none"}` }, x.decidedAt
           ? [h("div", null, myName), h("div", { class: "meta apv-nw" }, ltr(`${dmy(x.decidedAt.slice(0, 10))} ${x.decidedAt.slice(11, 16)}`.trim()))]

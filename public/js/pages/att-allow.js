@@ -3,6 +3,7 @@
 import { keepQuery, keepFilters, qget } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
+import { exportButtons } from "../table-export.js";
 import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, toast, errText } from "../ui.js";
 
 const omr = (n) => `${Number(n || 0).toFixed(3)} ${t("omr")}`;
@@ -12,8 +13,7 @@ const omr = (n) => `${Number(n || 0).toFixed(3)} ${t("omr")}`;
 async function payCard(month) {
   let r;
   try { r = await api.get(`/api/reports/compensation?month=${month}`); } catch (e) { return h("div", { class: "note bad" }, errText(e)); }
-  return h("section", { class: "card", style: { marginTop: "16px" } }, h("div", { class: "card-head" }, h("h2", null, t("comp_pay_title")),
-      h("a", { class: "btn small", href: `/api/reports/compensation?month=${month}&format=csv` }, "⬇ ", t("download_excel"))),
+  return h("section", { class: "card", style: { marginTop: "16px" } }, h("div", { class: "card-head" }, h("h2", null, t("comp_pay_title"))), // its Excel / PDF: with the page's, at the top
     h("p", { class: "sub" }, t("comp_pay_hint")),
     r.rows.length ? h("div", { class: "table-wrap" }, h("table", null,
       h("thead", null, h("tr", null, [t("employee"), t("date"), t("rl_col_type"), t("comp_pay")].map((x, i) => h("th", { class: i === 3 ? "num" : null }, x)))),
@@ -28,7 +28,8 @@ export async function render(el, _p, { me, query }) {
   const mayRates = ["hr", "admin"].includes(me.user.role);
   const settings = await api.get("/api/settings");
   const month = h("input", { type: "month", value: /^\d{4}-\d{2}$/.test(query.get("m") || "") ? query.get("m") : todayIso().slice(0, 7) });
-  const csv = h("a", { class: "btn", href: "#" }, "⬇ ", t("download_excel"));
+  // Excel / PDF at the top: the tables on screen (by person, the list…) for the month shown, with their columns
+  const csv = h("div", { class: "row" });
   const out = h("div");
 
   // the rates (HR / Admin)
@@ -43,8 +44,9 @@ export async function render(el, _p, { me, query }) {
           } }, t("save"))))
       : h("p", null, t("allow_day_rate"), ": ", h("b", null, omr(settings.mission_day_allowance)), " · ", t("allow_night_rate"), ": ", h("b", null, omr(settings.mission_night_allowance))));
 
+  exportButtons(csv, { title: t("nav_allowances"), file: "nama-allowances", me, subtitle: () => month.value,
+    parts: () => [...out.querySelectorAll("section")].filter((x) => x.querySelector("table")).map((x) => ({ title: (x.querySelector("h2") || {}).textContent || t("nav_allowances"), table: x.querySelector("table") })) });
   async function load() {
-    csv.href = `/api/reports/mission-allowances?month=${month.value}&format=csv`;
     let r;
     try { r = await api.get(`/api/reports/mission-allowances?month=${month.value}`); } catch (e) { clear(out).append(empty(errText(e))); return; }
     // totals per person

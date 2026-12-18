@@ -84,7 +84,7 @@ try {
   const a = await open("en");
   await signIn(a, "admin", "NewAdmin#2026");
   await a.goto(`${t.base}/#/pantry`);
-  await a.waitForSelector(".pt-qcard", { timeout: 3000 });
+  await a.waitForSelector(".pt-board tbody tr", { timeout: 3000 });
 
   // Hospitality reports › the order list: one line per order, a day header (count · average), details with each step
   await a.goto(`${t.base}/#/pantry/reports`);

@@ -10,9 +10,9 @@ const STATUSES = ["active", "on_leave", "resigned", "terminated", "disabled"];
 // the columns, in this order everywhere (screen, Excel, PDF) — Status always last: [key, label]
 const COLS = [["emp_no", "f_emp_no"], ["name", "sl_name"], ["dept", "f_department"], ["job", "f_job_title"], ["join", "sl_join"], ["remaining", "sl_remaining"], ["status", "f_status"]];
 const CENTER = new Set(["emp_no", "join", "remaining", "status"]);
-const STATUS_W = 196; // the live status may take two lines here (never cut): "في الدوام 09:25 · خارج المكتب منذ 10:40"
-// the Excel export also has who each person reports to, and their department's head and manager
-const XCOLS = [...COLS.slice(0, 3), ["reports", "sl_reports_to"], ["head", "dept_head"], ["mgr", "dept_manager"], ...COLS.slice(3)];
+const STATUS_W = 196; // the live status on one line; a longer one ends with "…" (the full text in its tooltip)
+// the Excel export: the screen's columns, with "reports to" (the small line under Department) as its own column next to it
+const XCOLS = [...COLS.slice(0, 3), ["reports", "sl_reports_to"], ...COLS.slice(3)];
 const SORT_KEY = "nama.staffSort";
 const loadSort = () => { try { const v = JSON.parse(localStorage.getItem(SORT_KEY)); if (v && COLS.some(([k]) => k === v.key)) return v; } catch {} return { key: "emp_no", dir: 1 }; };
 const saveSort = (v) => { try { localStorage.setItem(SORT_KEY, JSON.stringify(v)); } catch {} };
@@ -53,9 +53,9 @@ export async function render(el, _p, { can, query }) {
   const q = h("input", { type: "search", placeholder: t("sl_search"), "aria-label": t("sl_search"), value: query.get("q") || "" });
   // the sort: from the address first (Back returns to it), else the one this device used last
   const qSort = /^-?[a-z_]+$/.test(query.get("sort") || "") && COLS.some(([k]) => k === query.get("sort").replace(/^-/, "")) ? { key: query.get("sort").replace(/^-/, ""), dir: query.get("sort").startsWith("-") ? -1 : 1 } : null;
-  let sort = qSort || loadSort(), narrow = false, nowF = query.get("now") || "";
+  let sort = qSort || loadSort(), nowF = query.get("now") || "";
   const out = h("div", { class: "sl-out" });
-  onResize(out, () => { if (!narrow) fit(); }); // measured when the list shows on screen or changes size, not only once
+  onResize(out, () => fit()); // measured when the list shows on screen or changes size, not only once
   const fold = (v) => String(v || "").toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
   function shown() {
     const s = fold(q.value.trim());
@@ -103,7 +103,7 @@ export async function render(el, _p, { can, query }) {
       Object.keys(NOW_CLASS).filter((k) => nowCounts[k]).map((k) => h("button", { type: "button", class: `badge ${NOW_CLASS[k]}${nowF === k ? " on" : ""}`, onclick: () => { nowF = nowF === k ? "" : k; keepQuery({ now: nowF }); draw(); } }, `${t("now_" + k)} · ${num(nowCounts[k])}`))) : null;
     const summary = h("div", null, h("p", { class: "sub sl-count" }, t("sl_total", { n: num(list.length) }), " · ", STATUSES.filter((s) => counts[s]).map((s) => `${t("st_" + s)} ${num(counts[s])}`).join(" · ")), nowLine);
     if (!list.length) return clear(out).append(summary, empty());
-    if (narrow || !matchMedia("(min-width: 700px)").matches) {
+    if (matchMedia("(max-width: 640px)").matches) { // cards only on a phone
       clear(out).append(summary, h("div", { class: "list sl-cards" }, list.map((e) => h("a", { class: "item", href: `#/staff/${e.id}` }, // no photo here: the whole width for the name
         h("div", { class: "grow" }, h("div", { class: "title sl-nm" }, h("span", null, nameOf(e).text || "—"), nameOf(e).tag ? h("small", { class: "sl-tag" }, nameOf(e).tag) : null),
           h("div", { class: "meta" }, [e.emp_no, deptOf(e), jobOf(e)].filter(Boolean).join(" · ")),
@@ -121,14 +121,14 @@ export async function render(el, _p, { can, query }) {
       h("thead", null, h("tr", null, COLS.map(th), h("th", null, ""))),
       h("tbody", null, list.map((e) => h("tr", null,
         h("td", { class: "c mono" }, e.emp_no || "—"),
-        h("td", { class: "sl-nm" }, h("a", { href: `#/staff/${e.id}` }, avatar(e, 28), h("span", null, nameOf(e).text || "—"), nameOf(e).tag ? h("small", { class: "sl-tag" }, nameOf(e).tag) : null)),
+        h("td", { class: "sl-nm" }, h("a", { href: `#/staff/${e.id}`, title: [nameOf(e).text, nameOf(e).tag].filter(Boolean).join(" ") }, avatar(e, 28), h("span", { class: "sl-nmt" }, nameOf(e).text || "—"), nameOf(e).tag ? h("small", { class: "sl-tag" }, nameOf(e).tag) : null)),
         h("td", { class: "cut", title: [deptOf(e), repOf(e) && `${t("sl_reports_to")}: ${repOf(e)}`].filter(Boolean).join("\n") }, deptOf(e) || "—", repOf(e) ? h("small", { class: "sl-rep" }, "↳ ", repOf(e)) : null), h("td", { class: "cut", title: jobOf(e) }, jobOf(e) || "—"),
-        h("td", { class: "c" }, dmy(e.join_date)), h("td", { class: "c" }, cellText(e, "remaining")), h("td", { class: "c sl-st" }, statusBadge(e)),
+        h("td", { class: "c" }, dmy(e.join_date)), h("td", { class: "c" }, cellText(e, "remaining")), h("td", { class: "c sl-st", title: live(e) ? tipOf(e, live(e)) : statusText(e) }, statusBadge(e)),
         h("td", { class: "c" }, h("a", { class: "btn small", href: `#/staff/${e.id}/edit`, title: t("edit"), "aria-label": t("edit") }, "✎"))))))));
     requestAnimationFrame(fit);
   }
   // the portal font arrives after the first drawing (and is wider): measure again then
-  if (document.fonts) document.fonts.addEventListener("loadingdone", () => { if (out.isConnected && !narrow) requestAnimationFrame(fit); });
+  if (document.fonts) document.fonts.addEventListener("loadingdone", () => { if (out.isConnected) requestAnimationFrame(fit); });
   // the Name column as wide as the widest name as drawn (avatar and tag included); if that leaves Department and Job title
   // too little room on this screen, the names get a slightly smaller font — never a second line, never cut
   function fit() {
@@ -143,9 +143,9 @@ export async function render(el, _p, { can, query }) {
       if (need <= room || px <= 11) break;
       px -= 0.5;
     }
-    // still too wide for this screen even with the smaller font (a small laptop with the menu open): the card list instead
-    if (need > room + 2 * 60) { narrow = true; draw(); return; }
-    col.style.width = `${Math.max(160, need)}px`;
+    // still too wide for this screen even with the smaller font: the name column takes the room there is and a long name
+    // ends with "…" (the full name in its tooltip) — still one line, never the card list on a computer
+    col.style.width = `${Math.max(160, Math.min(need, room))}px`;
   }
   // a family member's code typed in the search (NAMA-105-F1, or part of it such as 105-F1): family members are not on
   // this list, so the match is shown above it with a link to the family member
@@ -171,7 +171,7 @@ export async function render(el, _p, { can, query }) {
   // the filters and search in the address, so Back (from a profile) returns to the same list
   status.addEventListener("change", () => keepQuery({ status: status.value === "current" ? null : status.value || "all" }));
   keepFilters([[dept, "dept"], [job, "job"], [q, "q"]]);
-  addEventListener("resize", () => { if (out.isConnected) { clearTimeout(timer); timer = setTimeout(() => { narrow = false; draw(); }, 150); } });
+  addEventListener("resize", () => { if (out.isConnected) { clearTimeout(timer); timer = setTimeout(draw, 150); } });
   const stamp = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); // Muscat date
   const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (x) { toast(x.message || String(x), "error"); } finally { btn.disabled = false; } };
   const xlsBtn = h("button", { class: "btn", type: "button" }, t("sl_export_xlsx"));

@@ -64,9 +64,12 @@ export function fitTable(wrap) {
 /** Every qualifying table in root: set it up once (it refits whenever its width changes), and widen the page. */
 export function lineTables(root, pageName) {
   const main = document.getElementById("main");
+  const widen = (x) => { if (main && main.contains(x) && !x.closest("dialog") && !NARROW.has(pageName)) main.classList.add("page-wide"); };
+  // a list that draws its own one-line layout (SELF, or a grid marked data-lt-wide such as Approvals) still takes the full width
+  for (const x of root.querySelectorAll(`${SELF}, [data-lt-wide]`)) if (x.matches(".table-wrap, [data-lt-wide]")) widen(x);
   for (const wrap of root.querySelectorAll(".table-wrap")) {
     if (!qualifies(wrap)) continue;
-    if (main && main.contains(wrap) && !wrap.closest("dialog") && !NARROW.has(pageName)) main.classList.add("page-wide");
+    widen(wrap);
     if (wrap.dataset.ltOn) { if (wrap.querySelector("tbody td:not([data-lt]):not([colspan])")) fitTable(wrap); continue; } // new rows in a table already set up
     wrap.dataset.ltOn = "1";
     onResize(wrap, () => fitTable(wrap));

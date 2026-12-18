@@ -102,7 +102,8 @@ export async function render(el, params, { me, can, query }) {
     return { head, rows };
   };
   const subtitle = () => [st.value ? t("fam_vs_" + st.value) : null, within.value ? (within.value === "expired" ? t("fam_vs_expired") : t("fam_within", { n: within.value })) : null,
-    dept.value ? dept.selectedOptions[0].textContent : null, nat.value ? nat.selectedOptions[0].textContent : null, relSel.value ? relSel.selectedOptions[0].textContent : null].filter(Boolean).join(" · ") || t("fam_all_status");
+    dept.value ? dept.selectedOptions[0].textContent : null, nat.value ? nat.selectedOptions[0].textContent : null, relSel.value ? relSel.selectedOptions[0].textContent : null,
+    showOff.checked ? t("fam_show_off") : null, q.value.trim() ? `🔍 ${q.value.trim()}` : null].filter(Boolean).join(" · ") || t("fam_all_status");
   const fileName = (ext) => `nama-family-visas-${todayIso()}.${ext}`;
   async function exportXlsx() {
     try { const X = exportRows(); await saveXlsx([{ name: t("fam_list_title").slice(0, 30), rows: [X.head, ...X.rows] }], fileName("xlsx")); } catch (er) { toast(errText(er), "bad"); }

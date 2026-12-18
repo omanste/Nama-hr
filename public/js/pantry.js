@@ -33,14 +33,14 @@ export function steps(o) {
 }
 
 /** My orders, newest first, refreshing on their own while shown. Returns { el, refresh, stop }. */
-export function myOrders() {
+export function myOrders({ table = false } = {}) {
   const el = h("div", { class: "pt-mine" });
   let timer = null;
   async function refresh() {
     if (!el.isConnected && timer) { stop(); return; }
     try {
       const { items } = await api.get("/api/pantry/my");
-      el.replaceChildren(...(items.length ? items.map(card) : [h("p", { class: "muted" }, t("pt_no_orders"))]));
+      el.replaceChildren(...(!items.length ? [h("p", { class: "muted" }, t("pt_no_orders"))] : table ? [mineTable(items)] : items.map(card)));
     } catch { /* the next refresh tries again */ }
   }
   function card(o) {
@@ -58,6 +58,27 @@ export function myOrders() {
           try { await api.post(`/api/pantry/orders/${o.id}/cancel`); refresh(); } catch (e) { toast(errText(e), "bad"); refresh(); }
         } }, t("pt_cancel")) : null,
         o.status === "delivered" ? stars(o) : null));
+  }
+  // the #/pantry page on a computer: one line per order (phones: the table's cards); the steps and any reason in the row's tooltip
+  function mineTable(items) {
+    const stepText = (o) => [["new", o.created_at], ["accepted", o.accepted_at], ["on_way", o.on_way_at], ["delivered", o.delivered_at], ["cancelled", o.cancelled_at], ["unavailable", o.unavailable_at]]
+      .filter(([, at]) => at).map(([k, at]) => `${t("ps_" + k)} ${clock(at)}`).join(" → ");
+    return h("div", { class: "table-wrap pt-mine-table" }, h("table", null,
+      h("thead", null, h("tr", null, [t("pt_ordered_at"), t("pt_order_col"), t("pt_place"), t("pt_by"), t("pt_status"), t("ct_actions")].map((x) => h("th", null, x)))),
+      h("tbody", null, items.map((o) => {
+        const taker = nm({ name_ar: o.taker_ar, name_en: o.taker_en }) || o.taker_username;
+        return h("tr", { title: [stepText(o), o.status === "unavailable" ? o.unavailable_reason : null].filter(Boolean).join("\n") },
+          h("td", null, clock(o.created_at)),
+          h("td", { title: o.items.map(lineText).join("\n") }, o.items.map(lineText).join(getLang() === "ar" ? "، " : ", ")),
+          h("td", null, [placeText(o), o.for_meeting ? `👥 ${num(o.guests || 0)}` : null].filter(Boolean).join(" · ") || "—"),
+          h("td", null, (o.status !== "new" && taker) || "—"),
+          h("td", null, statusBadge(o.status)),
+          h("td", null, h("div", { class: "lt-actions" },
+            o.status === "new" ? h("button", { class: "btn small danger", type: "button", onclick: async () => {
+              if (!(await confirm(t("pt_cancel_q"), { danger: true, okText: t("pt_cancel") }))) return;
+              try { await api.post(`/api/pantry/orders/${o.id}/cancel`); refresh(); } catch (e) { toast(errText(e), "bad"); refresh(); }
+            } }, t("pt_cancel")) : o.status === "delivered" ? stars(o) : h("span", { class: "muted" }, "—"))));
+      }))));
   }
   function stars(o) {
     if (o.rating) return h("span", { class: "pt-stars", title: t("pt_rating") }, "★".repeat(o.rating) + "☆".repeat(5 - o.rating));

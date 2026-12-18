@@ -67,14 +67,14 @@ export async function render(el, _p, { me, can, query }) {
       make: (onStep) => { const q = qs(); if (pf.value) q.set("from", pf.value); if (pt.value) q.set("to", pt.value); return permissionsPdf(q, { details: det.value === "1", onStep }); } });
   };
   const xlsBtn = h("button", { class: "btn", type: "button" }, "⬇ ", bothLabel(t("perm_export_xlsx")));
-  xlsBtn.onclick = run(xlsBtn, () => permissionsXlsx(qs()));
+  xlsBtn.onclick = run(xlsBtn, () => permissionsXlsx(qs(), { details: withDetails.checked }));
   quick.addEventListener("change", () => { if (quick.value !== "custom") { [from.value, to.value] = period(quick.value); load(); } });
   for (const i of [from, to]) i.addEventListener("change", () => { quick.value = "custom"; if (from.value && to.value && from.value <= to.value) load(); else toast(t("err_end_before_start"), "bad"); });
   if (dept) dept.addEventListener("change", load);
   onlyUsed.addEventListener("change", load);
   keepFilters([[quick, "p", "this_month"], [from, "from", f0], [to, "to", t0], [dept, "dept"], [onlyUsed, "used", "1"]]);
 
-  el.append(pageHead(`${t("report_permissions")} · ${getLang() === "ar" ? "Permissions report" : "تقرير الاستئذانات"}`, pdfBtn, xlsBtn),
+  el.append(pageHead(`${t("report_permissions")} · ${getLang() === "ar" ? "Permissions report" : "تقرير الاستئذانات"}`, xlsBtn, pdfBtn),
     h("section", { class: "card" }, h("div", { class: "fields" },
       field(t("period"), quick), field(t("holiday_from"), from), field(t("holiday_to"), to), dept ? field(t("f_department"), dept) : null,
       h("label", { class: "row", style: { alignSelf: "end", minHeight: "44px" } }, onlyUsed, t("only_used")),

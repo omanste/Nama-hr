@@ -147,6 +147,8 @@ export function speedPdf(R) {
     [css, h("h2", null, W("حسب اليوم", "By day")), legend(COLORS.pdf, T), chart(R.days.map((d) => ({ ...d, label: dayLabel(d.day) })), { kind: "line", targets: T, colors: COLORS.pdf, label: "" }),
       h("h2", null, W("حسب ساعة اليوم", "By hour of the day")), chart(R.hours.map((x) => ({ ...x, label: hourLabel(x.hour) })), { kind: "bar", targets: T, colors: COLORS.pdf, label: "" }),
       tbl([S[4][0], S[4][1].slice(0, 25)])],
+    // every late order, as on screen: the rest on further pages
+    ...Array.from({ length: Math.ceil(Math.max(0, S[4][1].length - 25) / 35) }, (_, i) => [css, tbl([S[4][0], [S[4][1][0], ...S[4][1].slice(25 + i * 35, 25 + (i + 1) * 35)]])]),
   ];
 }
 export async function loadSpeed(from, to) { return api.get(`/api/pantry/speed?from=${from}&to=${to}`); }

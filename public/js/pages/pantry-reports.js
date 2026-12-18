@@ -72,12 +72,12 @@ export async function render(el, _p, { me, query }) {
   }
 
   // exports: the same tables
-  const sheets = () => [
-    [t("pt_reports"), [[t("pt_k_orders"), R.total.orders], [t("pt_k_items"), R.total.items], [t("pt_k_delivered"), R.total.delivered], [t("pt_k_meeting"), R.total.meeting], [t("pt_people"), R.total.guests], [t("pt_k_cancel"), R.total.cancelled], [t("pt_k_unavail"), R.total.unavailable], [t("pt_k_rating"), R.total.rating ?? "—"]]],
+  const sheets = () => [ // in the screen's order, with the screen's columns
+    [t("pt_reports"), [[t("pt_k_orders"), R.total.orders], [t("pt_k_items"), R.total.items], [t("pt_k_delivered"), R.total.delivered], [t("pt_k_meeting"), `${R.total.meeting} · 👥 ${R.total.guests}`], [t("pt_k_cancel"), R.total.cancelled], [t("pt_k_unavail"), R.total.unavailable], [t("pt_k_rating"), R.total.rating ?? "—"]]],
+    [t("pt_by_boy"), [[t("role_pantry"), t("pt_handled"), t("pt_avg_accept"), t("pt_avg_deliver"), t("pt_rating")], ...R.boys.map((b) => [nm(b) || b.username, b.handled, b.avgAccept ?? "—", b.avgDeliver ?? "—", b.rating ?? "—"])]],
     [t("pt_by_dept"), [[t("f_department"), t("pt_k_orders")], ...R.departments.map((d) => [nm(d) || "—", d.orders])]],
     [t("pt_top_staff"), [[t("emp_no_short"), t("pt_who"), t("pt_k_orders")], ...R.staff.map((s) => [s.emp_no, nm(s), s.orders])]],
     [t("pt_by_item"), [[t("pt_items"), t("pt_qty"), t("pt_k_orders")], ...R.items.map((i) => [nm(i), i.qty, i.orders])]],
-    [t("pt_by_boy"), [[t("role_pantry"), t("pt_handled"), t("pt_k_delivered"), t("pt_avg_accept"), t("pt_avg_deliver"), t("pt_rating")], ...R.boys.map((b) => [nm(b) || b.username, b.handled, b.delivered, b.avgAccept ?? "", b.avgDeliver ?? "", b.rating ?? ""])]],
     [t("pt_by_hour"), [[t("pt_when"), t("pt_k_orders")], ...R.hours.map((x) => [`${String(x.hour).padStart(2, "0")}:00`, x.orders])]],
     [t("pt_by_day"), [[t("date"), t("pt_k_orders")], ...R.weekdays.map((x) => [WD(x.weekday), x.orders])]],
   ];

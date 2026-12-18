@@ -4,7 +4,8 @@ import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { keepQuery } from "../nav.js";
 import { h, clear, select, field, pageHead, empty, num, dmy, todayIso, toast, errText, durText, when, amountText, onResize, confirm } from "../ui.js";
-import { monthlyData, monthlyPdf, downloadXlsx } from "../att-pdf.js";
+import { monthlyData, monthlyPdf, downloadXlsx, srcLabel, letterPage, logoData, makePdf } from "../att-pdf.js";
+import { saveXlsx } from "../xlsx-out.js";
 import { pdfPreview } from "../pdf-preview.js";
 import { currentSource, rememberSource, sourceTabs, sourceSelect, sourceNote } from "../att-source.js";
 
@@ -78,7 +79,40 @@ export async function render(el, _p, { me, can, query }) {
   const out = h("div"), queue = h("div");
   // HR / Admin: older check-ins whose source couldn't be told (they count nowhere until sorted out)
   const unclear = can.edit() ? await api.get("/api/attendance/punch-sources").catch(() => null) : null;
-  const csv = h("a", { class: "btn", href: "#" }, "⬇ ", t("download_excel"));
+  // Excel and PDF of the report on screen: the same two tables (by department, by person) with the same columns, for the
+  // same period, department and source
+  const plain = (v) => (v === null || v === undefined ? "" : typeof v === "object" ? v.textContent.trim() : String(v));
+  const heads = () => COLS.map(([k]) => t(k).replace(/\n/g, " ").replace(/- /g, ""));
+  const exportData = () => {
+    const r = shown; if (!r) return null;
+    return { r,
+      dept: { head: [t("f_department"), t("att_staff_col"), ...heads()], rows: r.departments.map((d) => [nm(d) || t("no_department"), d.staff, ...COLS.map(([, f]) => plain(f(d)))]) },
+      people: { head: [t("emp_no_short"), t("employee"), ...heads()], rows: r.people.map((p) => [p.employee.emp_no, nm(p.employee), ...COLS.map(([, f]) => plain(f(p)))]) } };
+  };
+  const subtitle = (r) => [`${dmy(r.from)} – ${dmy(r.to)}`, dept && dept.value ? dept.selectedOptions[0].textContent : null, srcLabel(source)].filter(Boolean).join(" · ");
+  const fileBase = (r) => `nama-attendance-report-${r.from}_${r.to}`;
+  const xlsBtn = h("button", { class: "btn", type: "button", "data-act": "xlsx" }, "⬇ ", t("ol_export_xlsx"));
+  const pdfBtn = h("button", { class: "btn", type: "button", "data-act": "pdf" }, "📄 ", t("ol_export_pdf"));
+  xlsBtn.onclick = async () => {
+    const X = exportData(); if (!X) return;
+    xlsBtn.disabled = true;
+    try { await saveXlsx([{ name: t("att_by_department"), rows: [X.dept.head, ...X.dept.rows] }, ...(X.people.rows.length ? [{ name: t("att_by_person"), rows: [X.people.head, ...X.people.rows] }] : [])], `${fileBase(X.r)}.xlsx`); }
+    catch (e) { toast(errText(e), "bad"); } finally { xlsBtn.disabled = false; }
+  };
+  pdfBtn.onclick = () => {
+    if (!shown) return;
+    pdfPreview({ title: t("nav_att_report"), make: async (onStep) => {
+      const X = exportData(), logo = await logoData(), pages = [], PER = 20;
+      const head = { title: t("nav_att_report"), period: subtitle(X.r), range: "", generated: new Date().toISOString(), by: nm(me.employee) || me.user.username, note: t("pdf_confidential") };
+      const css = ".rl{width:100%;border-collapse:collapse;table-layout:auto}.rl td,.rl th{font-size:7.5px;padding:3px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:20px;text-align:center}.rl th{white-space:normal;line-height:1.15;background:#eef3f2;color:#154540}.rl td.s{text-align:start;max-width:150px}.rl tr:nth-child(even) td{background:#f7f9f8}h2{font-size:12px;margin:6px 0}";
+      const part = (title, T, nameAt) => { for (let i = 0; i < Math.max(1, T.rows.length); i += PER) pages.push(letterPage(head, logo, [h("style", null, css), h("h2", null, title),
+        h("table", { class: "rl" }, h("thead", null, h("tr", null, T.head.map((x) => h("th", null, x)))),
+          h("tbody", null, T.rows.slice(i, i + PER).map((row) => h("tr", null, row.map((c, j) => h("td", { class: j === nameAt ? "s" : null }, typeof c === "number" ? num(c) : String(c ?? ""))))))) ])); };
+      part(t("att_by_department"), X.dept, 0);
+      if (X.people.rows.length) part(t("att_by_person"), X.people, 1);
+      return makePdf(pages, `${fileBase(X.r)}.pdf`, onStep);
+    } });
+  };
 
   // short two-line headers and compact cells, so every column fits in the card without scrolling (phones: one card per person)
   let shown = null; // the report on screen (its period): a person's % opens «Why…?» for this same period, so the figures match
@@ -125,8 +159,9 @@ export async function render(el, _p, { me, can, query }) {
       const room = tb.parentElement.clientWidth - widths.reduce((a, b) => a + b, 0) - no;
       let px = 13.5, need = 0;
       for (;;) { tb.style.setProperty("--att-name", `${px}px`); need = Math.ceil(Math.max(...cells.map((td) => td.firstChild.scrollWidth)) + 14); if (need <= room || px <= 10.5) break; px -= 0.5; }
-      // a very long name: it goes onto a second line inside its column (the table stays); cards only when even that can't fit
-      if (need > room) { if (room < 130) { sec.classList.add("att-narrow"); continue; } tb.classList.add("att-wrapnames"); tb.style.setProperty("--att-name", "13px"); need = room; }
+      // a very long name on a small screen: the name column takes the room there is and the name ends with "…" (the full
+      // name in its tooltip) — one line per row, the table stays (cards only on a phone)
+      if (need > room) need = Math.max(110, room);
       tb.querySelector("col.nm-col").style.width = `${need}px`;
     }
   }
@@ -142,7 +177,6 @@ export async function render(el, _p, { me, can, query }) {
     const qs = new URLSearchParams({ from: from.value, to: to.value });
     if (dept && dept.value) qs.set("department_id", dept.value);
     qs.set("source", source);
-    csv.href = `/api/attendance/report?${qs}&format=csv`;
     let r;
     try { r = await api.get(`/api/attendance/report?${qs}`); shown = r; } catch (e) { clear(out).append(empty(errText(e))); return; }
     const T = r.total;
@@ -162,7 +196,7 @@ export async function render(el, _p, { me, can, query }) {
         h("div", { class: "card tile" }, h("div", { class: "n" }, num(r.openRequests)), h("div", { class: "l" }, t("att_open_requests"))),
         h("div", { class: "card tile" }, h("div", { class: "n" }, r.correctionHours === null ? "—" : t("hours", { n: num(r.correctionHours) })), h("div", { class: "l" }, t("att_corr_time")))),
       h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("att_by_department")),
-        r.departments.length ? [grid(t("f_department"), r.departments.map((d) => h("tr", null, h("td", { class: "name-col" }, h("span", null, h("b", null, nm(d) || t("no_department")), h("span", { class: "muted" }, ` · ${num(d.staff)}${d.exemptStaff ? ` · ${t("ar_exempt_n", { n: num(d.exemptStaff) })}` : ""}`))), cells(d)))),
+        r.departments.length ? [grid(t("f_department"), r.departments.map((d) => h("tr", null, h("td", { class: "name-col", title: `${nm(d) || t("no_department")} · ${t("att_n_staff", { n: num(d.staff) })}` }, h("span", null, h("b", null, nm(d) || t("no_department")), h("span", { class: "muted" }, ` · ${num(d.staff)}${d.exemptStaff ? ` · ${t("ar_exempt_n", { n: num(d.exemptStaff) })}` : ""}`))), cells(d)))),
           h("div", { class: "att-cards" }, r.departments.map((d) => cardOf(h("b", null, nm(d) || t("no_department")), t("att_n_staff", { n: num(d.staff) }), d)))] : empty(t("att_no_data"))),
       r.people.length ? h("section", { class: "card", style: { marginTop: "16px" } }, h("h2", null, t("att_by_person")), h("p", { class: "sub" }, t("att_by_person_note")),
         grid(t("employee"), r.people.map((p) => h("tr", { class: p.missing >= 3 ? "att-rep-miss" : null }, h("td", { class: "num mono" }, p.employee.emp_no), h("td", { class: "name-col", title: `${nm(p.employee)}${personSub(p) ? ` · ${personSub(p)}` : ""}` }, personLink(p)), cells(p))), true),
@@ -205,7 +239,7 @@ export async function render(el, _p, { me, can, query }) {
   const canMonthly = ["hr", "admin"].includes(me.user.role) || me.isApprover || me.hasTeam;
   const lastMonth = (() => { const d = todayIso(); return d.slice(8) <= "05" ? period("last_month")[0].slice(0, 7) : d.slice(0, 7); })();
   el.append(pageHead(t("nav_att_report"),
-    canMonthly ? h("button", { class: "btn primary", type: "button", onclick: () => monthlyDialog(lastMonth, source).catch((e) => toast(errText(e), "bad")) }, "📄 ", t("pdf_btn")) : null, h("a", { class: "btn", href: "#/attendance/online" }, "📍 ", t("nav_att_online")), ["hr", "admin", "accounts", "ceo", "chairman"].includes(me.user.role) ? h("a", { class: "btn", href: "#/attendance/allowances" }, "💰 ", t("nav_allowances")) : null, ["hr", "admin", "accounts", "ceo", "chairman"].includes(me.user.role) ? h("a", { class: "btn", href: "#/attendance/overtime" }, "⏱ ", t("nav_overtime")) : null, can.edit() ? h("a", { class: "btn", href: "#/attendance/upload" }, "⬆ ", t("nav_att_upload")) : null, csv),
+    canMonthly ? h("button", { class: "btn primary", type: "button", onclick: () => monthlyDialog(lastMonth, source).catch((e) => toast(errText(e), "bad")) }, "📄 ", t("pdf_btn")) : null, h("a", { class: "btn", href: "#/attendance/online" }, "📍 ", t("nav_att_online")), ["hr", "admin", "accounts", "ceo", "chairman"].includes(me.user.role) ? h("a", { class: "btn", href: "#/attendance/allowances" }, "💰 ", t("nav_allowances")) : null, ["hr", "admin", "accounts", "ceo", "chairman"].includes(me.user.role) ? h("a", { class: "btn", href: "#/attendance/overtime" }, "⏱ ", t("nav_overtime")) : null, can.edit() ? h("a", { class: "btn", href: "#/attendance/upload" }, "⬆ ", t("nav_att_upload")) : null, xlsBtn, pdfBtn),
     srcTabs,
     h("section", { class: "card" }, h("div", { class: "fields" }, field(t("period"), quick), field(t("holiday_from"), from), field(t("holiday_to"), to), dept ? field(t("f_department"), dept) : null)),
     out, queue);

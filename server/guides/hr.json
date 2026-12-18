@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.70",
+ "version": "1.71",
  "updated": "2026-12-18",
- "hash": "eaab938e2ed1e8c0",
+ "hash": "0d78df92c9cc9d86",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الموظفون وتقارير الحضور ولوحة الضيافة: سطر لكل سجل، وExcel وPDF في الأعلى",
+   "en": "Staff, attendance report and hospitality board: one line per row, Excel/PDF at the top"
+  },
   {
    "ar": "متابعة الوثائق: نفس السطر في كل عرض والأزرار في مكان ثابت",
    "en": "Document tracker: one row in every view, buttons in a fixed place"
@@ -31,10 +35,6 @@
   {
    "ar": "خيارات التعويض متوقفة مؤقتاً",
    "en": "Compensation choices on hold for now"
-  },
-  {
-   "ar": "صفوف الموافقات؛ الدخول كما كان",
-   "en": "Approvals rows; sign-in as before"
   }
  ],
  "intro": [
@@ -363,6 +363,14 @@
         "ar": "ابحث بالرمز (NAMA-105-F1 أو جزء منه مثل 105-F1) أو الاسم أو رقم التأشيرة أو رقم الجواز. وكتابة رمز فرد عائلة في بحث «الموظفون» تعرض رابطاً إليه، لأن أفراد العائلة ليسوا في قائمة الموظفين. اضغط عنوان العمود للترتيب. في الرئيسية مربعان: «تأشيرات عائلات لم تُستخدم» و«تأشيرات / إقامات عائلات تنتهي خلال 30 يوماً».",
         "en": "Search by code (NAMA-105-F1, or part of it such as 105-F1), name, visa number or passport number. Typing a family member's code in the “Staff” search shows a link to them, as family members are not on the staff list. Tap a column title to sort. Home has two boxes: “Family visas not used yet” and “Family visas / residences expiring in 30 days”."
        }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "قائمة «الموظفون» على الكمبيوتر جدول دائماً: سطر لكل موظف بعرض الشاشة، والاسم أو الحالة الطويلة تُختصر بـ«…» وتظهر كاملة عند الوقوف عليها؛ البطاقات على الهاتف فقط. ملف Excel فيه أعمدة الشاشة نفسها، ويُضاف «يتبع» بجانب القسم.",
+        "en": "The “Staff” list is always a table on a computer: one line per person across the full screen; a long name or status ends with “…” and shows in full when you point at it; cards on a phone only. The Excel file has the screen's columns, with “Reports to” added next to Department."
+       },
+       "small": true
       },
       {
        "type": "p",
@@ -938,8 +946,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "الطلب الجديد يصل كل موظفو الضيافة؛ أول من يضغط «استلمت» يأخذه ويرى الباقون «استلمه …». الطلبات الأقدم أولاً، ومدة الانتظار تصبح حمراء بعد 10 دقائق. «غير متوفر» يحتاج سبباً ويصل للموظف. وفي ملفه بطاقة «عمل الضيافة هذا الشهر»: الطلبات ومتوسط دقائق الاستلام والتوصيل والتقييم. وللموارد البشرية والمسؤول تبويب «طلبات الضيافة» يعرض مباشرة الطلبات المفتوحة ومن استلم كل طلب، وموظفو الضيافة (معه طلب أو متاح، وكم وصّل اليوم)، وما أُنجز اليوم، وأي ملاحظة إعداد مثل عامل بلا حساب — للعرض فقط. موظفو الضيافة في قسم «الضيافة» تحت مدير الموارد البشرية، وهو مديرهم المباشر.",
-        "en": "A new order reaches every hospitality staff; the first to tap “Accept” takes it and the others see “Taken by …”. Oldest orders come first, and the waiting time turns red after 10 minutes. “Not available” needs a reason, which is sent to the person. His profile has a “Hospitality work this month” card: orders, average minutes to accept and to deliver, and his rating. HR and Admin have a “Hospitality orders” tab showing, live, the open orders and who took each, the hospitality staff (holding an order or free, and how many delivered today), what was done today, and any set-up note such as a hospitality staff member with no account — view only. The hospitality staff are in the “Hospitality” department under the HR Manager, who is their direct manager."
+        "ar": "الطلب الجديد يصل كل موظفو الضيافة؛ أول من يضغط «استلمت» يأخذه ويرى الباقون «استلمه …». الطلبات الأقدم أولاً، ومدة الانتظار تصبح حمراء بعد 10 دقائق. «غير متوفر» يحتاج سبباً ويصل للموظف. وفي ملفه بطاقة «عمل الضيافة هذا الشهر»: الطلبات ومتوسط دقائق الاستلام والتوصيل والتقييم. وللموارد البشرية والمسؤول تبويب «طلبات الضيافة» يعرض مباشرة الطلبات المفتوحة ومن استلم كل طلب، وموظفو الضيافة (معه طلب أو متاح، وكم وصّل اليوم)، وما أُنجز اليوم — على الكمبيوتر كجدول، سطر لكل طلب (وقت الطلب، وقت التوصيل، المدة، الموظف ورقمه وقسمه تحت اسمه، الطلب، المكان، بواسطة، الحالة)، مع «تصدير Excel» و«تصدير PDF» لطلبات اليوم في أعلى الصفحة — وأي ملاحظة إعداد مثل عامل بلا حساب — للعرض فقط. موظفو الضيافة في قسم «الضيافة» تحت مدير الموارد البشرية، وهو مديرهم المباشر.",
+        "en": "A new order reaches every hospitality staff; the first to tap “Accept” takes it and the others see “Taken by …”. Oldest orders come first, and the waiting time turns red after 10 minutes. “Not available” needs a reason, which is sent to the person. His profile has a “Hospitality work this month” card: orders, average minutes to accept and to deliver, and his rating. HR and Admin have a “Hospitality orders” tab showing, live, the open orders and who took each, the hospitality staff (holding an order or free, and how many delivered today), what was done today — on a computer each as a table, one line per order (time, delivered at, duration, the person with their number and department under the name, the order, the place, taken by, status), with “Export Excel” / “Export PDF” of today's orders at the top — and any set-up note such as a hospitality staff member with no account — view only. The hospitality staff are in the “Hospitality” department under the HR Manager, who is their direct manager."
        },
        "small": true
       }
@@ -1144,6 +1152,14 @@
         "ar": "ارفع ملف جهاز البصمة من «رفع ملف البصمة». كل بصمة تحفظ مصدرها: البصمة أو الإلكتروني. في «تقارير الحضور» وكشف الموظف والملف الشهري اختر المصدر: الإلكتروني فقط، البصمة فقط، أو مدمج.",
         "en": "Upload the fingerprint machine's file from “Upload fingerprint file”. Every punch keeps its source: fingerprint or online. In “Attendance reports”, a person's month and the monthly file, choose the source: Online only, Fingerprint only, or Combined."
        }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في «تقارير الحضور» على الكمبيوتر: سطر واحد لكل قسم ولكل موظف بعرض الشاشة، والاسم الطويل يُختصر بـ«…» ويظهر كاملاً عند الوقوف عليه (البطاقات على الهاتف فقط). «تصدير Excel» و«تصدير PDF» في أعلى الصفحة يصدّران الجدولين كما على الشاشة، بالأعمدة نفسها، للفترة والقسم والمصدر المختارة. أما «تقرير الحضور الشهري» فنافذته كما هي.",
+        "en": "In “Attendance reports” on a computer: one line per department and per person across the full screen; a long name ends with “…” and shows in full when you point at it (cards on a phone only). “Export Excel” and “Export PDF” at the top export the two tables as shown, with the same columns, for the period, department and source chosen. The “Monthly attendance” window stays as it is."
+       },
+       "small": true
       },
       {
        "type": "p",

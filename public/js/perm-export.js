@@ -72,7 +72,7 @@ export async function permissionsPdf(qs, { details = false, onStep } = {}) {
     const chunk = R.items.slice(i, i + PER), last = i + PER >= R.items.length;
     pages.push(letterPage(head, logo, [
       h("h2", null, t("perm_pdf_summary"), R.items.length > PER ? h("small", null, `${num(i + 1)}–${num(Math.min(i + PER, R.items.length))} / ${num(R.items.length)}`) : null),
-      h("p", { class: "rules" }, t("approved_only"), " · ", t("perm_rule_policy")),
+      h("p", { class: "rules" }, t("approved_only"), " · ", t(R.allowance ? "pa_rule_policy" : "perm_rule_policy")), // the same rule line as the screen
       h("table", null, colgroup(),
         h("thead", null, h("tr", null, h("th", { style: "text-align:start;padding-inline:6px" }, t("employee")), cols.map(([k]) => h("th", null, t(k).replace(/ /, "\n"))))),
         h("tbody", null, chunk.map((r) => h("tr", null, h("td", { class: "nm" }, nameOf(r.employee), h("small", null, r.employee.emp_no)), cols.map(([, f]) => h("td", null, f(r))))),
@@ -106,22 +106,22 @@ export async function permissionsPdf(qs, { details = false, onStep } = {}) {
 }
 
 /** The Excel workbook: Summary (empNo, name, counts and hours, totals) and Details (one row per permission). */
-export async function permissionsXlsx(qs) {
-  const R = await load(qs, true);
+export async function permissionsXlsx(qs, { details = true } = {}) {
+  const R = await load(qs, details);
   await loadScript("/vendor/xlsx.full.min.js", () => !!window.XLSX);
   await loadScript("/vendor/jszip.min.js", () => !!window.JSZip);
   const X = window.XLSX, wb = X.utils.book_new(), H = HOURS;
   const cls = [...R.classes, "unclassified"], label = (c) => t(c === "unclassified" ? "att_awaiting_hr" : `pc_${c}`);
-  const head = [t("emp_no_short"), t("employee"), t("f_department"),
+  const head = [t("emp_no_short"), t("employee"),
     ...[...R.types, "total"].flatMap((k) => [`${t(k === "total" ? "total" : `lt_${k}`)} (${t("pdf_times")})`, `${t(k === "total" ? "total" : `lt_${k}`)} (${t("pdf_hours_unit")})`]),
     `${t("pa_c_within")} (${t("pdf_hours_unit")})`, `${t("pa_c_over")} (${t("pdf_hours_unit")})`, ...(R.allowance ? [`${t("pa_c_remaining")} (${t("pdf_hours_unit")})`] : []),
     ...cls.flatMap((c) => [`${label(c)} (${t("pdf_times")})`, `${label(c)} (${t("pdf_hours_unit")})`])];
   const line = (r) => [...[...R.types, "total"].flatMap((k) => [r[k].count, H(r[k].minutes)]), H(r.within), H(r.over), ...(R.allowance ? [r.remaining === null ? "" : H(r.remaining)] : []), ...cls.flatMap((c) => [(r.classCounts && r.classCounts[c]) || 0, H(r.classes[c])])];
   const T = totals(R.items, R.types, R.classes);
-  const sum = [head, ...R.items.map((r) => [r.employee.emp_no, nameOf(r.employee), (getLang() === "en" ? r.employee.dept_en || r.employee.dept_ar : r.employee.dept_ar || r.employee.dept_en) || "", ...line(r)]),
-    ["", t("pdf_totals"), "", ...line(T)]];
+  const sum = [head, ...R.items.map((r) => [r.employee.emp_no, nameOf(r.employee), ...line(r)]),
+    ["", t("pdf_totals"), ...line(T)]];
   const ws1 = X.utils.aoa_to_sheet(sum);
-  ws1["!cols"] = [{ wch: 11 }, { wch: Math.max(24, ...R.items.map((r) => nameOf(r.employee).length + 2)) }, { wch: 16 }, ...head.slice(3).map((x) => ({ wch: Math.max(10, Math.min(28, x.length + 2)) }))];
+  ws1["!cols"] = [{ wch: 11 }, { wch: Math.max(24, ...R.items.map((r) => nameOf(r.employee).length + 2)) }, ...head.slice(2).map((x) => ({ wch: Math.max(10, Math.min(28, x.length + 2)) }))];
   ws1["!autofilter"] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(1, sum.length - 2), c: head.length - 1 } }) };
   const dh = [t("emp_no_short"), t("employee"), t("date"), t("permission_type"), t("perm_from"), t("perm_to"), `${t("pdf_hours")}`, t("perm_paid"), t("status"), t("perm_approved_by"), t("comment")];
   const rows = (R.details || []).map((d) => [d.employee.emp_no, nameOf(d.employee), d.date, t("lt_" + d.type), d.taken ? d.taken.from : d.early ? d.early.planned || "" : d.from || "", d.taken ? d.taken.to || "" : d.early ? d.early.actual || "" : d.to || "", H(d.minutes),
@@ -130,7 +130,7 @@ export async function permissionsXlsx(qs) {
   ws2["!cols"] = [{ wch: 11 }, { wch: Math.max(24, ...rows.map((r) => String(r[1]).length + 2)) }, { wch: 11 }, { wch: 16 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 18 }, { wch: 12 }, { wch: 24 }, { wch: 40 }];
   ws2["!autofilter"] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(1, rows.length), c: dh.length - 1 } }) };
   X.utils.book_append_sheet(wb, ws1, t("pdf_sheet_summary").slice(0, 31));
-  X.utils.book_append_sheet(wb, ws2, t("perm_sheet_details").slice(0, 31));
+  if (details) X.utils.book_append_sheet(wb, ws2, t("perm_sheet_details").slice(0, 31)); // only when «each permission» is ticked
   if (getLang() === "ar") wb.Workbook = { Views: [{ RTL: true }] };
   const raw = X.write(wb, { bookType: "xlsx", type: "array" });
   // the header row stays in view while scrolling: a frozen pane in each sheet (the library doesn't write one itself)

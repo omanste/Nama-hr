@@ -609,7 +609,7 @@ dialog.push-ask .row.end{justify-content:center}
 .pair{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15}
 .pair small{font-size:10.5px;color:var(--muted)}
 .att-cards{display:none}
-@media (max-width:699px){
+@media (max-width:640px){
   .att-grid{display:none}
   .att-cards{display:grid;gap:10px}
   .att-pcard{padding:12px 14px;margin:0}
@@ -659,9 +659,9 @@ dialog.push-ask .row.end{justify-content:center}
 .sl-table th,.sl-table td{vertical-align:middle;height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-block:6px}
 .sl-table thead th{white-space:normal;height:auto;line-height:1.25;overflow:visible}.sl-table thead .th-sort{white-space:normal;text-align:inherit}
 .sl-table td .btn.small{padding:4px 10px}.sl-table td .badge{max-width:100%}
-/* the live status may take two lines inside its column — never cut (the full text is also in its tooltip) */
-.sl-table td.sl-st{white-space:normal;overflow:visible;text-overflow:clip}
-.sl-table td.sl-st .badge,.sl-cards .badge{white-space:normal;font-size:12px;overflow-wrap:anywhere;text-align:center;line-height:1.3;max-width:100%}
+/* the live status on one line; a longer one ends with "…" (the full text is in its tooltip) */
+.sl-table td.sl-st .badge{display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;max-width:100%;vertical-align:middle}
+.sl-cards .badge{white-space:normal;font-size:12px;overflow-wrap:anywhere;text-align:center;line-height:1.3;max-width:100%}
 .sl-cards .badge{text-align:start}
 .sl-table th.c,.sl-table td.c{text-align:center}.sl-table th.c .th-sort{justify-content:center;width:100%}
 .sl-table td.sl-nm{overflow:visible;text-overflow:clip;font-size:var(--sl-name,14px)}
@@ -826,6 +826,7 @@ input:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed
 .att-one td.name-col > *{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .sl-table td.sl-nm{overflow:hidden}
 .sl-table td.sl-nm a{max-width:100%;overflow:hidden}
+.sl-table td.sl-nm a>.sl-nmt{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .att-one.att-wrapnames td.name-col{white-space:normal;line-height:1.35;height:auto}.att-one.att-wrapnames td.name-col > *{white-space:normal;display:inline}
 /* the report's cards, used on phones and whenever a table can't fit (a laptop with the menu open): styled at any width */
 .att-narrow .att-pcard{padding:12px 14px;margin:0}
@@ -1286,6 +1287,11 @@ a.aw-pct{font-weight:700;text-decoration:underline dotted;text-underline-offset:
   .dept-table td.dept-act{display:flex!important;justify-content:flex-end;padding-top:10px}
 }
 
+/* page tabs (recruitment, onboarding…): separate pills, the active one filled */
+.tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.tabs .tab{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-weight:600;color:var(--fg);text-decoration:none;cursor:pointer;font:inherit;font-weight:600}
+.tabs .tab:hover{border-color:var(--brand)}
+.tabs .tab.active,.tabs .tab.on{background:var(--brand);color:var(--brand-fg);border-color:var(--brand)}
 /* the document tracker (PRO): boxes that filter, a table on wide screens, cards on phones */
 .dt-tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
 .dt-tabs .tab{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-weight:600;color:var(--fg);text-decoration:none}
@@ -1599,8 +1605,27 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 .apv-details{padding:12px 14px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .apv-details .ci-entry{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
 @container apv (max-width:999px){
-  .apv-thead,.apv-main{--apv-cols:22px minmax(130px,1fr) 100px 124px 112px 112px 190px 14px;gap:8px}
+  .apv-thead,.apv-main{--apv-cols:22px minmax(120px,1fr) 100px 118px 104px 104px 262px 14px;gap:8px} /* the buttons stay whole on one line */
   .apv-who .avatar{display:none} /* more room for the name */
+}
+/* one table rule (a computer): every request on one line — the name with its number under it is the only second line; a
+   long text ends with "…" (full text in the cell's tooltip); the action buttons on one line, always in the same order */
+@container apv (min-width:1200px){
+  .apv-thead,.apv-main{--apv-cols:22px minmax(200px,1fr) 150px 230px 160px 150px 300px 14px}
+}
+@container apv (min-width:880px){
+  .apv-who .title,.apv-who .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .apv-who .grow{min-width:0}
+  .apv-type{flex-wrap:nowrap;overflow:hidden}
+  .apv-type .badge{white-space:nowrap;flex:none}
+  .apv-type .badge:not(:first-child){flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .apv-when{display:flex;flex-wrap:nowrap;gap:6px;align-items:baseline;overflow:hidden;white-space:nowrap}
+  .apv-when > *,.apv-when .apv-nw{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .apv-st,.apv-dec{flex-direction:row;display:flex;flex-wrap:nowrap;gap:6px;align-items:center;overflow:hidden;white-space:nowrap}
+  .apv-st > *,.apv-dec > *{flex:none;white-space:nowrap}
+  .apv-st > .meta,.apv-dec > :first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .apv-actions{flex-wrap:nowrap;overflow:hidden}
+  .apv-actions .btn{white-space:nowrap;flex:none}
 }
 /* narrow (phone, or a narrow window): the request cards, fields in the same order */
 @container apv (max-width:879px){
@@ -1724,3 +1749,8 @@ dialog.dialog.tl-dialog{max-width:min(1200px,calc(100vw - 24px));width:min(1200p
 .lt-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:14px 0 8px}
 .lt-head h2{margin:0;font-size:17px}
 .lt-count{color:var(--muted);font-size:14px;white-space:nowrap}
+/* Hospitality orders (HR/Admin board, my orders): one line per order; the number · department small under the name */
+.pt-board .pt-bn{font-weight:600}
+.pt-board .pt-bs{color:var(--muted);font-size:12px}
+.pt-board tr.late td{background:color-mix(in srgb,var(--bad-soft) 45%,transparent)}
+.pt-board,.pt-mine-table{margin-bottom:8px}

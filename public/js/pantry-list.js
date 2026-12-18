@@ -23,7 +23,7 @@ export const duration = (o, now) => (o.delivered_at ? minsBetween(o.created_at, 
 export const minText = (m) => (m === null || m === undefined ? "—" : `${m < 1 ? "<1" : num(Math.round(m))} ${W("د", "min")}`);
 /** green up to the delivery target, orange up to "very late", red above */
 export const tone = (m, T) => { if (m === null || m === undefined) return ""; const r = Math.round(m); return r <= T.delivery ? "ok" : r <= T.late ? "warn" : "bad"; }; // by the minutes shown
-const fullName = (o) => nm(o) || "—";
+export const fullName = (o) => nm(o) || "—";
 /** "نبراس بن هلال بن عبدالله الحوقاني" → "نبراس الحوقاني" (a family name written "Al Hosni" / "آل ..." stays whole) */
 export function shortName(o) {
   const w = fullName(o).trim().split(/\s+/);
@@ -31,7 +31,7 @@ export function shortName(o) {
   const last = /^(al|el|آل|ال)$/i.test(w[w.length - 2]) ? `${w[w.length - 2]} ${w[w.length - 1]}` : w[w.length - 1];
   return `${w[0]} ${last}`;
 }
-const takerName = (o) => nm({ name_ar: o.taker_ar, name_en: o.taker_en }) || o.taker_username || "—";
+export const takerName = (o) => nm({ name_ar: o.taker_ar, name_en: o.taker_en }) || o.taker_username || "—";
 const KIND_ICON = { food: "🍽️", task: "📝" };
 /** "عصير برتقال ×2", "ماء بارد"; a type that already names the item stays alone ("قهوة تركية", "Black tea") */
 function chipText(i) {
@@ -125,7 +125,7 @@ export function details(o, T, now = () => new Date().toISOString()) {
 }
 
 /** The same columns for Excel and PDF: a day line before each day; the items in full. */
-export function listRows(L) {
+export function listRows(L, head0 = null) {
   const head = [W("وقت الطلب", "Ordered at"), W("وقت التوصيل", "Delivered at"), W("المدة (د)", "Duration (min)"), t("pt_who"), W("الطلب", "Order"), t("pt_place"), t("pt_by"), t("pt_status")];
   const out = [head];
   for (const d of byDay(L.items)) {

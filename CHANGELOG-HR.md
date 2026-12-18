@@ -22,6 +22,24 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-18
+- [General · Improvement] Every list's Excel and PDF match the screen | ملفات Excel وPDF لكل قائمة تطابق الشاشة
+  Each list's Excel and PDF now have the screen's columns in the screen's order and follow the tab and filters shown (requests log, family visas, candidates, permissions report, hospitality reports, staff); recruitment interviews and contracts, overtime and task allowances now have Excel and PDF at the top | صار لكل قائمة ملف Excel وPDF بأعمدة الشاشة وترتيبها، ويتبعان التبويب والفلاتر المعروضة (سجل الطلبات، تأشيرات العائلات، المرشحون، تقرير الاستئذانات، تقارير الضيافة، الموظفون)؛ وصار للمقابلات والعقود في التوظيف وللعمل الإضافي وعلاوات المهام زرا Excel وPDF في أعلى الصفحة
+  key: export-audit
+- [General · Fix] Recruitment tabs show as separate buttons | تبويبات التوظيف تظهر أزراراً منفصلة
+  The recruitment and new-employee tabs no longer run together as one line of text | لم تعد تبويبات التوظيف والموظفين الجدد تظهر نصاً ملتصقاً
+  key: tabs-style
+- [Profiles · Improvement] Staff list: one line per person, always a table on a computer | قائمة الموظفين: سطر لكل موظف وجدول دائماً على الكمبيوتر
+  The list uses the full screen; a long name or status ends with "…" and shows in full on hover; cards only on a phone | القائمة بعرض الشاشة، والاسم أو الحالة الطويلة تُختصر بـ«…» وتظهر كاملة عند الوقوف عليها، والبطاقات على الهاتف فقط
+  key: staff-one-line
+- [Attendance · Improvement] Attendance reports: one line per row, Excel and PDF of the screen at the top | تقارير الحضور: سطر لكل صف، وExcel وPDF للشاشة في الأعلى
+  Full screen width, long names cut with the full name on hover, no switch to cards on a computer; the export has the two tables with the screen's columns | بعرض الشاشة، والاسم الطويل يُختصر ويظهر كاملاً عند الوقوف عليه، ولا تتحول إلى بطاقات على الكمبيوتر؛ والتصدير فيه الجدولان بأعمدة الشاشة
+  key: att-report-one-line
+- [General · Improvement] Approvals: one line per request | الموافقات: سطر لكل طلب
+  On a computer each request is one line across the full screen, long text cut with the full text on hover, the buttons on one line; expandable rows and bulk approval stay | على الكمبيوتر كل طلب في سطر بعرض الشاشة، والنص الطويل يُختصر ويظهر كاملاً عند الوقوف عليه، والأزرار في سطر واحد؛ وتبقى الصفوف القابلة للفتح والموافقة الجماعية
+  key: approvals-one-line
+- [General · Improvement] Hospitality orders as tables | طلبات الضيافة كجداول
+  HR/Admin see open and done-today orders as one-line tables with Excel and PDF of today's orders at the top; staff see "My orders" as a table; phones keep cards | ترى الموارد البشرية والمسؤول الطلبات المفتوحة وما أُنجز اليوم كجداول بسطر لكل طلب مع Excel وPDF لطلبات اليوم في الأعلى؛ ويرى الموظف «طلباتي» جدولاً؛ والهاتف يبقى بطاقات
+  key: hospitality-tables
 - [General · Improvement] One table rule for the whole portal: one line per record, full width | قاعدة جداول واحدة للنظام كله: سطر لكل سجل وبعرض الشاشة
   On a computer every list and report table keeps each record on one line and the page uses the full screen width; a long name or text ends with "…" and shows in full when you point at it; action buttons stay on one line in their column; Excel and PDF are at the top beside the page title. Phones still show one card per row. New pages follow the same rule by themselves | على الكمبيوتر كل جدول قائمة أو تقرير يعرض كل سجل في سطر واحد والصفحة بعرض الشاشة كاملاً؛ والاسم أو النص الطويل يُختصر بـ«…» ويظهر كاملاً عند الوقوف عليه؛ وأزرار الإجراءات في سطر واحد في عمودها؛ وتصدير Excel وPDF أعلى الصفحة بجانب العنوان. الهاتف يبقى ببطاقة لكل سطر. والصفحات الجديدة تتبع القاعدة نفسها تلقائياً
   key: one-table-rule

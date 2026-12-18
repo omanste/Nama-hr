@@ -28,6 +28,7 @@ const decidedBy = (r) => {
   return `${t(`rl_${r.status}_by_${who}`)} · ${name}${r.decided_at ? ` · ${dateTime(r.decided_at)}` : ""}`;
 };
 /** How long a request has been waiting: "5 h", "2 d 3 h" — orange after 24 h, red after 48 h. */
+const waitedText = (since, now = Date.now()) => waited(since, now).textContent.replace(/^⏱\s*/, ""); // the same text in Excel / PDF
 function waited(since, now = Date.now()) {
   const hrs = Math.max(0, Math.floor((now - Date.parse(since)) / 36e5));
   const text = hrs < 24 ? t("rl_h", { n: num(hrs) }) : t("rl_dh", { d: num(Math.floor(hrs / 24)), h: num(hrs % 24) });
@@ -173,18 +174,20 @@ export async function render(el, _p, { me, can, opts, query }) {
 
   // ---------------------------------------------------------------- exports (the view on screen, every row)
   async function rowsForExport() {
-    if (view === "awaiting") return { head: [t("emp_no_short"), t("employee"), t("rl_col_type"), t("rl_when"), t("rl_submitted"), t("rl_waiting_h")], rows: awaiting.items.map((r) => [r.emp_no, nm(r), t("lt_" + r.type), when(r), dmy(r.created_at), Math.floor((Date.now() - Date.parse(r.waiting_since)) / 36e5)]) };
+    if (view === "awaiting") return { head: [t("emp_no_short"), t("employee"), t("rl_col_type"), t("rl_when"), t("rl_submitted"), t("rl_waiting")], rows: awaiting.items.map((r) => [r.emp_no, nm(r), t("lt_" + r.type), when(r), dmy(r.created_at), waitedText(r.waiting_since)]) };
     if (view === "status") {
       const L = await api.get(`/api/requests/log?${qs({ status: tab === "all" ? "" : tab, per: "all" })}`);
-      return { head: [t("emp_no_short"), t("employee"), t("f_department"), t("rl_col_type"), t("rl_when"), t("rl_submitted"), t("status"), t("rl_decided_by"), t("reason")],
-        rows: L.items.map((r) => [r.emp_no, nm(r), deptOf(r), t("lt_" + r.type), when(r), dmy(r.created_at), t("rs_" + r.status), decidedBy(r), r.reason || ""]) };
+      return { head: [t("emp_no_short"), t("employee"), t("rl_col_type"), t("rl_when"), t("rl_submitted"), t("status"), t("rl_decided_by")],
+        rows: L.items.map((r) => [r.emp_no, nm(r), t("lt_" + r.type), when(r), dmy(r.created_at), t("rs_" + r.status), decidedBy(r) || "—"]) };
     }
     const E = await api.get(`/api/requests/by-employee?${qs()}`);
     return { head: [t("emp_no_short"), t("employee"), t("f_department"), t("rl_total"), t("rs_pending"), t("rs_approved"), t("rs_rejected"), t("rs_returned")],
       rows: E.items.map((r) => [r.emp_no, nm(r), deptOf(r), r.total, r.pending, r.approved, r.rejected, r.returned]) };
   }
   const subtitle = () => [t("rl_view_" + view), view === "status" ? t(tab === "all" ? "all" : "rs_" + tab) : null, typeSel.value ? t("rg_" + typeSel.value) : null,
-    perSel.value ? (perSel.value === "custom" ? `${dmy(from.value)} – ${dmy(to.value)}` : t("per_" + perSel.value)) : null].filter(Boolean).join(" · ");
+    perSel.value ? (perSel.value === "custom" ? `${dmy(from.value)} – ${dmy(to.value)}` : t("per_" + perSel.value)) : null,
+    deptSel.value ? deptSel.selectedOptions[0].textContent : null, empSel.value ? empSel.selectedOptions[0].textContent : null,
+    search.value.trim() ? `🔍 ${search.value.trim()}` : null].filter(Boolean).join(" · ");
   const fileName = (ext) => `nama-requests-${view}-${todayIso()}.${ext}`;
   async function exportXlsx() {
     try { const X = await rowsForExport(); await saveXlsx([{ name: t("rl_view_" + view).slice(0, 30), rows: [X.head, ...X.rows] }], fileName("xlsx")); }
