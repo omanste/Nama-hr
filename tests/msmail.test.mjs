@@ -113,7 +113,7 @@ test("Microsoft refuses the saved sign-in: “Sign in again”, the message is l
 
 test("the channel per message type: WhatsApp, E-mail or Both (default Both), checked", async () => {
   let r = (await admin.get("/api/settings/messages")).data;
-  assert.deepEqual(r.types.map((x) => x.type), ["onboarding", "contract", "otp", "interview_invite", "interview_reminder", "interview_cancelled", "application_update", "general"]);
+  assert.deepEqual(r.types.map((x) => x.type), ["onboarding", "contract", "otp", "login_otp", "interview_invite", "interview_reminder", "interview_cancelled", "application_update", "general"]);
   assert.ok(r.types.every((x) => x.mode === "both"));
   assert.deepEqual(r.types.find((x) => x.type === "interview_cancelled").template, { ar: { name: "nama_interview_cancelled", lang: "ar" }, en: { name: "nama_interview_cancelled_en", lang: "en" } });
   assert.equal((await admin.put("/api/settings/messages", { channels: { otp: "fax" } })).status, 400);

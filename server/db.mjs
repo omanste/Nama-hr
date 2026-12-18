@@ -585,6 +585,14 @@ const MIGRATIONS = [
    CREATE INDEX IF NOT EXISTS audit_actor ON audit_log(actor_user_id);
    CREATE TABLE health_hourly(hour TEXT NOT NULL, route TEXT NOT NULL, n INTEGER NOT NULL, total_ms REAL NOT NULL, max_ms REAL NOT NULL,
      slow INTEGER NOT NULL DEFAULT 0, errors INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(hour, route));`,
+  // sign-in verification (server/login-otp.mjs): a sign-in waiting for its code (only hashes), the devices a person chose
+  // to trust, and how each sign-in was made
+  `CREATE TABLE login_otp(id_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL,
+     created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, sent_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, resends INTEGER NOT NULL DEFAULT 0, ip TEXT);
+   CREATE TABLE trusted_devices(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     created_at TEXT NOT NULL, expires_at INTEGER NOT NULL, user_agent TEXT);
+   CREATE INDEX trusted_devices_user ON trusted_devices(user_id);
+   ALTER TABLE login_log ADD COLUMN method TEXT;`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

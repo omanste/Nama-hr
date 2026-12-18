@@ -4,6 +4,7 @@ import { h, field, select, toast, errText, pageHead, confirm } from "../ui.js";
 import { aiTab } from "../ai-settings.js";
 import { waTab } from "../wa-settings.js";
 import { emailCard, channelsCard, messageLogCard } from "../msg-settings.js";
+import { loginOtpCard } from "../login-otp-settings.js";
 import { departmentsList, departmentEdit } from "../departments.js";
 import { render as rerender } from "../app.js";
 import { holidayEditor } from "../holidays.js";
@@ -97,11 +98,11 @@ export async function render(el, p, { can, me, query }) {
     ai: () => [aiTab()],
     law: () => [lawTab()],
     // WhatsApp & E-mail: the HR mailbox (Microsoft), the channel per message type, WhatsApp, and one log for both
-    whatsapp: () => [emailCard(), channelsCard(), waTab(), messageLogCard()],
+    whatsapp: () => [emailCard(), channelsCard(), loginOtpCard(), waTab(), messageLogCard()],
     backup: () => [...offsiteCards({ query }), backupCard(), restoreCard()],
   };
   // old links to a card (#/settings with a card id) and the tab in the address: #/settings/<tab>
-  const CARD_TAB = { offsite: "backup", "org-chart": "org", "leave-accrual": "leave", "accrual-switch": "leave", "leave-remind": "org", pantry: "pantry", verify: "attendance", "perm-allowance": "attendance", "perm-recalc": "attendance", shifts: "attendance", relations: "lists", "family-relations": "lists", "family-alerts": "lists", email: "whatsapp", channels: "whatsapp", "message-log": "whatsapp", "law-sources": "law", "law-alerts": "law", "law-advisor": "law" };
+  const CARD_TAB = { offsite: "backup", "org-chart": "org", "leave-accrual": "leave", "accrual-switch": "leave", "leave-remind": "org", pantry: "pantry", verify: "attendance", "perm-allowance": "attendance", "perm-recalc": "attendance", shifts: "attendance", relations: "lists", "family-relations": "lists", "family-alerts": "lists", email: "whatsapp", channels: "whatsapp", "message-log": "whatsapp", "login-otp": "whatsapp", "law-sources": "law", "law-alerts": "law", "law-advisor": "law" };
   if (!p.tab && query && query.get("tab")) p = { ...p, tab: query.get("tab") }; // an old link: #/settings?tab=…
   const tab = TABS[p.tab] ? p.tab : CARD_TAB[p.tab] || "org";
   const cards = TABS[tab]();

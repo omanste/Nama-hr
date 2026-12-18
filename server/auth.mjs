@@ -10,6 +10,7 @@ import { send, fail, readJson, HttpError } from "./http.mjs";
 import { audit } from "./audit.mjs";
 import { isApprover, approvedDepartments, isPro, docAccess } from "./perm.mjs";
 import { orgAccess } from "./orgchart.mjs";
+import { afterPassword, registerLoginOtp, forgetDevices } from "./login-otp.mjs";
 
 const ITER = 150000;
 export function hashPassword(pw) {
@@ -30,6 +31,7 @@ export function tempPassword() {
 export function setPassword(db, userId, pw, mustChange) {
   const h = hashPassword(pw);
   db.prepare("UPDATE users SET pw_hash=?,pw_salt=?,pw_iter=?,must_change=? WHERE id=?").run(h.hash, h.salt, h.iter, mustChange ? 1 : 0, userId);
+  forgetDevices(db, userId); // a new password: every "trusted device" (sign-in verification) has to verify again
 }
 
 const usable = (db, u) => {
@@ -90,7 +92,7 @@ function cookie(req, token, maxAgeSec) {
 
 export const publicUser = (u) => ({ id: u.id, username: u.username, role: u.role, lang: u.lang, mustChange: !!u.must_change, employeeId: u.employee_id });
 
-const PUBLIC = new Set(["/api/health", "/api/login", "/api/login-options", "/api/activate", "/api/activate/check", "/api/ms/callback", "/api/careers", "/api/careers/logo"]);
+const PUBLIC = new Set(["/api/health", "/api/login", "/api/login-options", "/api/activate", "/api/activate/check", "/api/ms/callback", "/api/careers", "/api/careers/logo", "/api/login/otp", "/api/login/otp/resend"]);
 
 /** The password rule (choosing one: the activation link, changing it): 8 characters or more. */
 export function checkNewPassword(next) {
@@ -99,15 +101,17 @@ export function checkNewPassword(next) {
 }
 // behind Dokploy/Traefik the proxy appends the real client address last; earlier entries can be forged
 export const ipOf = (req) => String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",").pop().trim();
-/** Sign this person in (a new session, the cookie, the sign-in log) — /api/login and the activation link. */
-export function startSession(ctx, req, res, user) {
+/** Sign this person in (a new session, the cookie, the sign-in log) — /api/login and the activation link.
+ * method (the sign-in log): password · otp (the WhatsApp / e-mail code) · trusted_device · no_contact (code needed, no
+ * mobile or e-mail on file) · activation. */
+export function startSession(ctx, req, res, user, method = "password") {
   const { db } = ctx;
   const token = crypto.randomBytes(32).toString("base64url");
   db.prepare("INSERT INTO sessions(token,user_id,created_at,last_seen_at,ip,ua) VALUES(?,?,?,?,?,?)")
     .run(token, user.id, Date.now(), Date.now(), ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200));
   db.prepare("UPDATE users SET last_login_at=? WHERE id=?").run(nowIso(), user.id);
   // every sign-in is logged (time, network address, device); the browser adds its location right after (/api/me/login-location)
-  db.prepare("INSERT INTO login_log(user_id,employee_id,at,ip,user_agent) VALUES(?,?,?,?,?)").run(user.id, user.employee_id || null, nowIso(), ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200));
+  db.prepare("INSERT INTO login_log(user_id,employee_id,at,ip,user_agent,method) VALUES(?,?,?,?,?,?)").run(user.id, user.employee_id || null, nowIso(), ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200), method);
   db.prepare("DELETE FROM sessions WHERE last_seen_at<?").run(Date.now() - ctx.sessionMs);
   res.setHeader("Set-Cookie", cookie(req, token, Math.round(ctx.sessionMs / 1000)));
 }
@@ -174,7 +178,10 @@ export function registerAuth(api, ctx) {
       return fail(req, res, 401, "bad_credentials", "Wrong username or password");
     }
     fails.delete(key);
-    startSession(ctx, req, res, user);
+    // sign-in verification (server/login-otp.mjs): a code by WhatsApp / e-mail before the session opens, when it applies
+    const step = await afterPassword(ctx, req, user);
+    if (step.otp) return send(req, res, 200, step);
+    startSession(ctx, req, res, user, step.method);
     send(req, res, 200, { user: publicUser(user), mustChange: !!user.must_change });
   });
 
@@ -190,9 +197,11 @@ export function registerAuth(api, ctx) {
   // a person's recent sign-ins (time, device, network address, location) — HR and Admin
   api.get("/api/employees/:id/logins", (req, res) => {
     if (!["hr", "admin"].includes(req.sess.user.role)) throw new HttpError(403, "forbidden", "You do not have permission for this");
-    const items = db.prepare("SELECT at, ip, user_agent, lat, lng, accuracy_m FROM login_log WHERE employee_id=? ORDER BY id DESC LIMIT 30").all(Number(req.params.id));
+    const items = db.prepare("SELECT at, ip, user_agent, lat, lng, accuracy_m, method FROM login_log WHERE employee_id=? ORDER BY id DESC LIMIT 30").all(Number(req.params.id));
     send(req, res, 200, { items });
   });
+
+  registerLoginOtp(api, ctx, { startSession, publicUser, usableUser: (u) => usable(db, u) });
 
   api.post("/api/logout", (req, res) => {
     db.prepare("DELETE FROM sessions WHERE token=?").run(req.sess.token);

@@ -10,7 +10,7 @@ import { sendRaw, send, readBody, HttpError } from "./http.mjs";
 import { can } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 
-const SKIP = new Set(["schema_migrations", "sessions", "backup_files", "sqlite_sequence", "offsite_runs"]); // offsite_runs: this server's own history stays
+const SKIP = new Set(["schema_migrations", "sessions", "login_otp", "trusted_devices", "backup_files", "sqlite_sequence", "offsite_runs"]); // offsite_runs: this server's own history stays
 
 /** Write a full backup (database + uploads) to a file and return its path. */
 export function fullBackup(ctx, name) {

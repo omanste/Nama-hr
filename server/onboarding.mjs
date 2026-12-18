@@ -221,7 +221,7 @@ export function registerOnboarding(api, ctx) {
       audit(db, tok.user_id, "user.activate", "employee", tok.employee_id, null, { token_id: tok.id }); // never the token or the password
       return db.prepare("SELECT * FROM users WHERE id=?").get(tok.user_id);
     });
-    startSession(ctx, req, res, user);
+    startSession(ctx, req, res, user, "activation"); // the link itself went to their mobile / e-mail: no sign-in code
     send(req, res, 200, { user: publicUser(user) });
   });
 

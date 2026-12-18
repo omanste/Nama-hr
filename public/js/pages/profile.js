@@ -437,7 +437,7 @@ function signIns(e) {
       const { items } = await api.get(`/api/employees/${e.id}/logins`);
       const device = (ua) => (/iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "Mac" : "—");
       list.replaceChildren(...(items.length ? items.map((x) => h("div", { class: "item" }, h("div", { class: "grow" },
-        h("div", { class: "title" }, dateTime(x.at)), h("div", { class: "meta" }, device(x.user_agent || ""), " · ", h("span", { dir: "ltr" }, x.ip || "—"))),
+        h("div", { class: "title" }, dateTime(x.at)), h("div", { class: "meta" }, device(x.user_agent || ""), " · ", h("span", { dir: "ltr" }, x.ip || "—"), x.method ? [" · ", h("span", { "data-method": x.method }, t("signin_m_" + x.method))] : null)),
         x.lat !== null ? h("a", { class: "btn small", href: `https://maps.google.com/?q=${x.lat},${x.lng}`, target: "_blank", rel: "noopener", title: x.accuracy_m ? `±${x.accuracy_m} m` : "" }, "🗺 ", t("ci_map"))
           : h("span", { class: "muted" }, t("signins_no_loc")))) : [h("p", { class: "sub" }, t("signins_none"))]));
     } catch (er) { list.replaceChildren(h("p", { class: "sub" }, errText(er))); }

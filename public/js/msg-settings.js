@@ -6,7 +6,7 @@ import { t } from "./i18n.js";
 import { h, toast, errText, confirm, dateTime, field, select } from "./ui.js";
 import { chanTicks, chanIcon } from "./chan-ticks.js";
 
-const TYPES = ["onboarding", "contract", "otp", "interview_invite", "interview_reminder", "interview_cancelled", "application_update", "general"];
+const TYPES = ["onboarding", "contract", "otp", "login_otp", "interview_invite", "interview_reminder", "interview_cancelled", "application_update", "general"];
 
 /** The HR mailbox (Microsoft). */
 export function emailCard() {

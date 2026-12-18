@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.50",
+ "version": "1.51",
  "updated": "2026-12-19",
- "hash": "9084a9ef167925fc",
+ "hash": "3387c168a6c36406",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "تسجيل الدخول: رمز التحقق عبر واتساب أو البريد",
+   "en": "Sign-in: the verification code by WhatsApp or e-mail"
+  },
   {
    "ar": "الهيكل التنظيمي: اضغط الصندوق للتركيز، التفاصيل، الطيّ، العرض المختصر",
    "en": "Org chart: tap a box to focus, Details, fold, compact view"
@@ -31,10 +35,6 @@
   {
    "ar": "إجازة العمرة: بدون حد لعدد المرات",
    "en": "Umrah leave: no limit on how many times"
-  },
-  {
-   "ar": "طلب الإجازة من «إجازاتي»",
-   "en": "Leave request from My leave"
   }
  ],
  "intro": [],
@@ -125,6 +125,32 @@
         "en": [
          "Sign in"
         ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "إن طلبت الشركة رمز التحقق عند الدخول: بعد كلمة المرور يصلك رمز من 6 أرقام عبر واتساب (أو البريد الإلكتروني). اكتبه ثم اضغط:",
+        "en": "If the company asks for a verification code at sign-in: after the password a 6-digit code comes to you by WhatsApp (or e-mail). Type it, then press:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "تحقق ودخول"
+        ],
+        "en": [
+         "Verify and sign in"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "الرمز صالح 5 دقائق و5 محاولات. لم يصلك؟ «إعادة إرسال الرمز» بعد دقيقة. على جهازك الشخصي يمكنك اختيار «الوثوق بهذا الجهاز» فلا يُطلب الرمز عليه مدة الوثوق — لا تختره على جهاز مشترك. لا تشارك الرمز مع أحد: الموارد البشرية لن تطلبه منك أبداً.",
+        "en": "The code is valid for 5 minutes and 5 tries. Didn't get it? “Send a new code” after a minute. On your own device you can tick “Trust this device” so it isn't asked there for that time — don't tick it on a shared device. Never share the code: HR will never ask you for it."
        }
       }
      ]

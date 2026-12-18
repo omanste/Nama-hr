@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.78",
+ "version": "1.79",
  "updated": "2026-12-19",
- "hash": "97c4a83e031bb638",
+ "hash": "86a103c4b18743e7",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "التحقق عند الدخول: رمز بالواتساب بعد كلمة المرور (المسؤول)",
+   "en": "Sign-in verification: a code by WhatsApp after the password (Admin)"
+  },
   {
    "ar": "الأقسام: قائمة للقراءة وصفحة تعديل ونقل الموظفين؛ العطل تُحفظ فوراً؛ شريط الهيكل والطيّ والتركيز والعرض",
    "en": "Departments: read-only list, edit page, move staff; holidays saved at once; org chart toolbar, fold, focus, views"
@@ -31,10 +35,6 @@
   {
    "ar": "أرصدة الإجازات: فوق الحد؛ أزرار تقارير الحضور",
    "en": "Leave balances: Over cap; attendance reports buttons"
-  },
-  {
-   "ar": "الأعمدة بحسب محتواها، الحقائق لا تُختصر، والصف يفتح تفاصيله",
-   "en": "Columns by content, facts never cut, rows open their details"
   }
  ],
  "intro": [
@@ -1815,6 +1815,66 @@
        "text": {
         "ar": "🔔 «إشعارات البوابة»: الإشعارات مقسّمة إلى مجموعات — تنبيهات تسجيل الحضور، الطلبات والموافقات، تذكيرات الحضور، الملف والمستندات، التوظيف والتهيئة، أخرى — ولكل مجموعة ثلاثة شعارات متجاورة بعلامات (مرّر المؤشر لترى الاسم): «البوابة» مفعّلة دائماً (الجرس والتنبيه على الجهاز)، وضع علامة على واتساب أو البريد أو كليهما ليصل أيضاً بالرسائل، أو أزلهما لتبقى في البوابة فقط. تنبيه التسجيل خارج مواقع العمل أو غير الموثق يصل بالرسائل للمدير المباشر فقط، والموارد البشرية تراه في البوابة («التسجيلات المعلَّمة» والإشعارات). ويستطيع كل موظف إيقاف الواتساب لنفسه في أي مجموعة من «ملفي» ← «إشعاراتي». وهذا هو الاختيار الافتراضي للشركة: يستطيع كل شخص تشغيل الواتساب أو البريد أو إيقافهما لنفسه لكل مجموعة من «ملفي» ← «إشعاراتي» (ويبقى الواتساب لمن حددتهم في «من يستلم»).",
         "en": "🔔 “Portal notifications”: notifications come in groups — check-in alerts, requests and approvals, attendance reminders, profile and documents, recruitment and onboarding, other — and each group shows three icons side by side with tick boxes (hover to see the name): “Portal” is always on (the bell and the pop-up on the device); tick WhatsApp, E-mail or both for it to come by message as well, or untick both to keep it in the portal only. A check-in outside work sites or unverified goes by message to the direct manager only; HR sees it in the portal (Flagged check-ins and notifications). Each person can also turn WhatsApp off for themselves for any group in “My profile” › “My notifications”. This is the company default: each person can turn WhatsApp or e-mail on or off for themselves for each group in “My profile” › “My notifications” (WhatsApp still only for those in “Who receives them”)."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "التحقق عند تسجيل الدخول — رمز بالواتساب (لمسؤول النظام)",
+      "en": "Sign-in verification — a code by WhatsApp (system admin)"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد كلمة المرور الصحيحة يُرسل رمز من 6 أرقام إلى جوال الموظف عبر واتساب أو إلى بريده، ولا يُفتح الحساب إلا بعد إدخاله:",
+        "en": "After the right password a 6-digit code goes to the person's mobile by WhatsApp or to their e-mail, and the account opens only after it is entered:"
+       }
+      },
+      {
+       "type": "chips",
+       "arrow": true,
+       "items": {
+        "ar": [
+         "الإعدادات",
+         "💬 واتساب والبريد",
+         "التحقق عند تسجيل الدخول",
+         "من يُطلب منه الرمز",
+         "الوثوق بالجهاز",
+         "حفظ"
+        ],
+        "en": [
+         "Settings",
+         "💬 WhatsApp & E-mail",
+         "Sign-in verification",
+         "Who is asked for a code",
+         "Trusted device",
+         "Save"
+        ]
+       }
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "من يُطلب منه الرمز: متوقف، أو المدراء والموارد البشرية والإدارة فقط (ومن يعتمد الطلبات)، أو جميع الموظفين. لا يمكن تشغيله قبل إعداد واتساب أو ربط بريد الموارد البشرية.",
+         "القالب: قالب المصادقة نفسه لرمز توقيع العقد (🔐 رمز التوقيع: nama_signing_otp / nama_signing_otp_en، فئة Authentication وزر نسخ الرمز). القناة: سطر «رمز الدخول» في جدول القناة لكل رسالة (واتساب، أو البريد، أو كلاهما).",
+         "الرمز صالح 5 دقائق و5 محاولات، ورمز جديد بعد 60 ثانية (3 مرات لكل دخول). يُحفظ أثر الرمز فقط لا الرمز نفسه.",
+         "الوثوق بالجهاز: 7 أو 30 يوماً أو اطلب الرمز في كل دخول. تغيير كلمة المرور أو إعادة تعيينها يُلغي الأجهزة الموثوقة.",
+         "من ليس في ملفه جوال ولا بريد يدخل بكلمة المرور فقط ولا يُقفل حسابه؛ تعرض البطاقة أسماء حساباتهم، ويظهر «⚠️ بلا رمز» في سجل دخولهم. أضف لهم رقماً أو بريداً.",
+         "سجل الدخول في ملف الموظف يذكر طريقة كل دخول: كلمة المرور، أو كلمة المرور + رمز، أو جهاز موثوق، أو رابط التفعيل.",
+         "للطوارئ (تعطّل واتساب والبريد معاً): متغيّر الخادم LOGIN_OTP_OFF=1 في Dokploy يوقفه مهما كان الإعداد."
+        ],
+        "en": [
+         "Who is asked for a code: Off, Managers, HR and Admin only (and anyone who approves requests), or Everyone. It can't be switched on before WhatsApp is set up or the HR mailbox is connected.",
+         "The template: the same Authentication template as the contract signing code (🔐 Signing code: nama_signing_otp / nama_signing_otp_en, Authentication category with a copy-code button). The channel: the «Sign-in code» row in the channel-per-message table (WhatsApp, e-mail or both).",
+         "The code is valid for 5 minutes and 5 tries; a new code after 60 seconds (3 times per sign-in). Only a hash of the code is kept, never the code.",
+         "Trusted device: 7 or 30 days, or ask at every sign-in. Changing or resetting a password ends the trusted devices.",
+         "Someone with no mobile and no e-mail on file signs in with the password only and is never locked out; the card lists those accounts and their sign-ins show “⚠️ No code”. Add a number or an e-mail for them.",
+         "The sign-ins on an employee's profile show how each sign-in was made: password, password + code, trusted device, or activation link.",
+         "In an emergency (WhatsApp and e-mail both down): the server variable LOGIN_OTP_OFF=1 in Dokploy switches it off whatever the setting says."
+        ]
        }
       }
      ]
