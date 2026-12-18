@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-19
+- [General · Improvement] Organization chart: back to the earlier toolbar, the chart still fills the screen | الهيكل التنظيمي: عودة إلى الشريط السابق مع بقاء الهيكل بملء الشاشة
+  The organization chart has its earlier buttons again (search, full screen, undo, department, external / advisor, reset positions, PDF, change log, versions, and the zoom in the chart's corner); the icon toolbar, the Edit menu, folding, focus, detailed / compact, the department colours, the small map and the view kept on the device are gone. The chart still takes the page's full width and the rest of the screen's height and opens fitted to the screen | عاد الهيكل التنظيمي إلى أزراره السابقة (البحث، ملء الشاشة، التراجع، قسم، جهة خارجية / مستشار، إعادة الترتيب التلقائي، PDF، سجل التغييرات، النسخ، والتكبير في زاوية الهيكل)؛ وأُزيل شريط الأيقونات وقائمة «تعديل» والطيّ والتركيز والعرض المفصّل/المختصر وألوان الأقسام والخريطة الصغيرة والعرض المحفوظ على الجهاز. ويبقى الهيكل بعرض الصفحة وباقي ارتفاع الشاشة ويفتح بملاءمة الشاشة
+  key: org-chart-toolbar-back
 - [General · Improvement] Settings lists: one way to edit | قوائم الإعدادات: طريقة واحدة للتعديل
   Work sites, contract types, relations, job titles, interview places, law sources, companies and backups are now read-only tables: ✏️ opens the item's page with Back and Save, and Delete is only on that page (system admin) | مواقع العمل وأنواع العقود وصلات القرابة والمسميات الوظيفية وأماكن المقابلات ومصادر القوانين والشركات والنسخ الاحتياطية أصبحت جداول للعرض: زر ✏️ يفتح صفحة العنصر مع «رجوع» و«حفظ»، والحذف من تلك الصفحة فقط (مدير النظام)
   key: settings-lists-edit-page

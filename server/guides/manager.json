@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.41",
+ "version": "1.42",
  "updated": "2026-12-19",
- "hash": "be09955df597aba6",
+ "hash": "2926bb701cfb9aec",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "الهيكل التنظيمي: عودة إلى الشريط السابق؛ الهيكل يملأ الشاشة",
+   "en": "Org chart: back to the earlier toolbar; the chart fills the screen"
+  },
   {
    "ar": "الهيكل التنظيمي: بعرض الصفحة، طيّ، تركيز، عرض مختصر، خريطة صغيرة",
    "en": "Org chart: full page, fold, focus, compact view, minimap"
@@ -31,10 +35,6 @@
   {
    "ar": "سجل الحضور الإلكتروني: جدول واحد للجميع ومسار اليوم سطراً سطراً",
    "en": "Online check-in log: one table for all staff and the day's path row by row"
-  },
-  {
-   "ar": "تنبيهات القوانين للرئيس التنفيذي: اعتماد أو رفض أو إعادة",
-   "en": "Law alerts for the CEO: approve, reject or return"
   }
  ],
  "intro": [
@@ -769,16 +769,12 @@
        "items": {
         "ar": [
          "ابحث عن شخص",
-         "اضغط قسماً للطيّ",
-         "اضغط شخصاً للتركيز",
-         "مفصّل / مختصر",
+         "اضغط الصندوق",
          "تصدير PDF"
         ],
         "en": [
          "Find a person",
-         "Click a department to fold",
-         "Click a person to focus",
-         "Detailed / Compact",
+         "Tap a box",
          "Export PDF"
         ]
        },
@@ -787,8 +783,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "للعرض فقط للمدراء. الهيكل بعرض الصفحة ويفتح بملاءمة الشاشة؛ اسحب للتحريك، وعجلة الفأرة أو إصبعان للتكبير، والخريطة الصغيرة في الزاوية. اضغط قسماً لطيّ من تحته، وشخصاً لإبراز خطّه («التفاصيل» تفتح بطاقته)، و«؟» للمساعدة. يُحفظ آخر عرض لك على جهازك. «تصدير PDF» بحجم A3 أفقي مع الشعار والتاريخ ودليل الخطوط: الشركة كاملة أو قسم واحد. الهيكل بالعربية من اليمين إلى اليسار.",
-        "en": "View-only for managers. The chart fills the page width and opens fitted to the screen; drag to move, the mouse wheel or two fingers to zoom, and the small map in the corner. Click a department to fold who is under it, a person to highlight their line (“Details” opens their card), and “?” for help. Your last view is kept on your device. “Export PDF” is A3 landscape with the logo, the date and the legend: the whole company or one department. In Arabic the chart runs right to left."
+        "ar": "الهيكل يملأ عرض الصفحة وباقي ارتفاع الشاشة، ويفتح كل مرة بملاءمة الشاشة. للعرض فقط للمدراء. «تصدير PDF» بحجم A3 أفقي مع الشعار والتاريخ ودليل الخطوط: الشركة كاملة أو قسم واحد. الهيكل بالعربية من اليمين إلى اليسار، وعلى الهاتف اسحبه أو كبّره بإصبعين.",
+        "en": "The chart fills the page width and the rest of the screen height, and opens fitted to the screen every time. View-only for managers. “Export PDF” is A3 landscape with the logo, the date and the legend: the whole company or one department. In Arabic the chart runs right to left; on a phone, drag it or pinch to zoom."
        },
        "small": true
       },
