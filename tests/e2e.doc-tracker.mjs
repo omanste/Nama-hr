@@ -82,7 +82,7 @@ try {
   await shot(p, "ar-phone-4-in-renewal");
 
   // company documents: add a commercial registration for Nama
-  await p.goto(`${t.base}/#/doc-tracker?tab=company`);
+  await p.click(".dt-tabs a[href*='tab=company']");
   await p.waitForSelector("[data-act=add-doc]");
   assert.equal(await p.locator("[data-act=add-company]").count(), 0, "the companies list: Admin only");
   // a made-up CR certificate (a PDF with text): choosing it fills the number and the dates, marked for checking
@@ -130,7 +130,40 @@ try {
   assert.doesNotMatch(await h.textContent(".dt-table"), /Commercial registration/);
   await h.click(".dt-boxes [data-box=all]");
   assert.match(await h.textContent(".dt-table"), /In renewal/);
+  // every view (each box, all documents) uses the same one-line row and the same column widths; the buttons on one line,
+  // in the same place on every row; the count at the table heading; Excel / PDF on the title's line
+  const layout = () => h.evaluate(() => ({
+    cols: [...document.querySelectorAll(".dt-table thead th")].map((th) => Math.round(th.getBoundingClientRect().width)),
+    tall: [...document.querySelectorAll(".dt-table tbody tr")].filter((r) => r.getBoundingClientRect().height > 80).length,
+    typeWrap: [...document.querySelectorAll(".dt-table td.dt-type")].some((td) => { const c = td.querySelector(".lt-cut") || td; return c.scrollHeight > parseFloat(getComputedStyle(c).lineHeight || "20") * 1.6; }),
+    btnLines: [...document.querySelectorAll(".dt-table .dt-actions")].map((a) => new Set([...a.children].map((b) => Math.round(b.getBoundingClientRect().top))).size),
+    btnX: [...document.querySelectorAll(".dt-table .dt-actions")].map((a) => [...a.children].map((b) => Math.round(b.getBoundingClientRect().left)).join(",")),
+    count: document.querySelector(".lt-head .lt-count")?.textContent || "",
+    exportInHead: !!document.querySelector(".page-head button") && /Excel/.test(document.querySelector(".page-head").textContent),
+    sideways: document.querySelector(".dt-table").scrollWidth > document.querySelector(".dt-table").clientWidth + 1 }));
+  let ref = null;
+  for (const b of ["expired", "d30", "d60", "d90", "all"]) {
+    await h.click(`.dt-boxes [data-box=${b}]`);
+    await h.waitForFunction((k) => document.querySelector(`.dt-boxes [data-box=${k}]`).getAttribute("aria-pressed") === "true" && document.querySelector(".dt-table.lt, .dt-table ~ .empty, main .empty"), b);
+    await h.waitForTimeout(100);
+    const L = await layout();
+    if (!(await h.locator(".dt-table tbody tr").count())) continue;
+    assert.equal(L.tall, 0, `${b}: one line per document`); assert.equal(L.typeWrap, false, `${b}: the type never wraps`);
+    assert.ok(L.btnLines.every((n) => n === 1), `${b}: the buttons on one line`);
+    assert.equal(new Set(L.btnX).size, 1, `${b}: the buttons in the same place on every row`);
+    assert.ok(L.exportInHead, "Excel / PDF on the title's line"); assert.match(L.count, /^\d+ documents?$|^1 document$/);
+    assert.equal(L.sideways, false, `${b}: no sideways scroll`);
+    if (ref) assert.deepEqual(L.cols, ref, `${b}: the same columns as the other views`); else ref = L.cols;
+  }
+  await h.click(".dt-boxes [data-box=all]");
   await shot(h, "en-desktop-6-tracker");
+  // the PRO, Arabic, a wide screen: the same row with the buttons' names
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await p.goto(`${t.base}/#/doc-tracker?box=all`);
+  await p.waitForSelector(".dt-table.lt");
+  assert.ok(await p.evaluate(() => [...document.querySelectorAll(".dt-table .dt-actions")].every((a) => new Set([...a.children].map((b) => Math.round(b.getBoundingClientRect().top))).size === 1)));
+  assert.match(await p.textContent(".lt-head .lt-count"), /^(وثيقة واحدة|وثيقتان|\d+ وثائق|\d+ وثيقة)$/);
+  await shot(p, "ar-desktop-6-tracker");
   await h.click("button:has-text('Excel')");
   await h.waitForSelector("dialog select[name=lang]");
   await h.selectOption("dialog select[name=lang]", "en");

@@ -19,8 +19,9 @@ export async function render(el, params, { me, query }) {
   const hr = !!R.is_hr;
   const TABS = hr ? ["vacancies", "candidates", "interviews", "contracts", "settings"] : ["mine"];
   const tab = TABS.includes(qget(query, "tab")) ? qget(query, "tab") : hr ? "candidates" : TABS[0];
+  const exportSlot = h("div", { class: "row" }); // Excel / PDF of the candidates tab: at the top, on the title's line
   el.append(pageHead(t("rec_nav"), hr ? h("a", { class: "btn", href: "#/recruitment/jobs", "data-act": "jobs" }, "📋 ", t("rc_jobs")) : null,
-    hr ? h("button", { class: "btn primary", type: "button", "data-act": "add-candidate", onclick: () => addCandidate() }, "➕ ", t("rc_add")) : null));
+    hr ? h("button", { class: "btn primary", type: "button", "data-act": "add-candidate", onclick: () => addCandidate() }, "➕ ", t("rc_add")) : null, exportSlot));
   if (hr) el.append(h("div", { class: "tabs", role: "tablist" }, TABS.map((k) =>
     h("a", { class: `tab ${tab === k ? "active" : ""}`, href: `#/recruitment?tab=${k}`, role: "tab", "aria-selected": String(tab === k), "data-tab": k }, t("rc_tab_" + k)))));
   const body = h("div");
@@ -28,7 +29,7 @@ export async function render(el, params, { me, query }) {
   // what waits for this person, on every tab (HR who is also an interviewer, the CEO…)
   await waiting(body, R);
   if (tab === "vacancies") return vacanciesTab(body);
-  if (tab === "candidates") return candidatesTab(body, me, query);
+  if (tab === "candidates") return candidatesTab(body, me, query, exportSlot);
   if (tab === "interviews") return interviewsTab(body);
   if (tab === "contracts") return contractsTab(body);
   // Settings › Recruitment for HR too (the template upload waits for Admin's approval; Settings itself is Admin-only)
@@ -116,7 +117,7 @@ function interviewList(items, mine) {
 }
 
 // ---------- HR: candidates ----------
-async function candidatesTab(body, me, query) {
+async function candidatesTab(body, me, query, exportSlot) {
   let data = await api.get("/api/candidates");
   const vacs = await api.get("/api/vacancies").catch(() => ({ items: [] }));
   let box = qget(query, "box");
@@ -204,10 +205,9 @@ async function candidatesTab(body, me, query) {
       });
     } });
   };
+  exportSlot.append(h("button", { class: "btn", type: "button", "data-act": "xlsx", onclick: () => exportXlsx() }, "📊 ", t("rc_export_xlsx")),
+    h("button", { class: "btn", type: "button", "data-act": "pdf", onclick: () => exportPdf() }, "📄 ", t("rc_export_pdf")));
   body.append(h("section", { class: "card" }, boxes,
-    h("div", { class: "row end", style: { marginTop: "10px" } },
-      h("button", { class: "btn", type: "button", "data-act": "xlsx", onclick: () => exportXlsx() }, "📊 ", t("rc_export_xlsx")),
-      h("button", { class: "btn", type: "button", "data-act": "pdf", onclick: () => exportPdf() }, "📄 ", t("rc_export_pdf"))),
     h("div", { class: "filters row" }, q, stSel, srcSel, posSel, vacs.items.length ? vacSel : null,
       h("button", { class: "btn small", type: "button", "aria-pressed": String(box === "open"), onclick: () => { box = box === "open" ? "" : "open"; keepQuery({ box: box || null }); draw(); } }, t("rc_open_only")),
       count),

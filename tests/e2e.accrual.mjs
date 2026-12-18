@@ -84,6 +84,20 @@ try {
   await h.goto(`${t.base}/#/leave-balances?as_of=2027-01-31`);
   await h.waitForSelector(".lb-table tbody tr");
   assert.equal(await h.locator(".acc-switch").count(), 0, "no switch card once applied");
+  // the shared table rule on a computer: one line per row, no sideways scroll, a cut heading or cell
+  // keeps its full text in the tooltip, and the page uses the full width
+  const vp = h.viewportSize();
+  await h.setViewportSize({ width: 1280, height: 800 });
+  await h.waitForSelector(".table-wrap.lt");
+  await h.waitForTimeout(300);
+  const R = await h.evaluate(() => { const w = document.querySelector(".table-wrap.lt");
+    const cut = [...w.querySelectorAll(".lt-cut")].filter((c) => c.scrollWidth > c.clientWidth + 1);
+    return { sideways: w.scrollWidth > w.clientWidth + 1, tall: [...w.querySelectorAll("tbody tr")].some((r) => r.getBoundingClientRect().height > 60),
+      untitled: cut.filter((c) => !c.parentElement.title).length, cut: cut.length, wide: document.getElementById("main").classList.contains("page-wide") }; });
+  assert.equal(R.sideways, false, "no sideways scroll"); assert.equal(R.tall, false, "one line per row");
+  assert.equal(R.untitled, 0, "every cut text has its tooltip"); assert.ok(R.wide, "full width");
+  if (process.env.SHOTS) await h.screenshot({ path: `${process.env.SHOTS}/en-laptop-6-leave-balances.png` });
+  await h.setViewportSize(vp);
   await shot(h, "en-ipad-6-leave-balances");
   const ha = await open("ar", phone, "e2", "Passw0rd!" + hr.emp.id);
   await ha.goto(`${t.base}/#/staff/${s.emp.id}`);

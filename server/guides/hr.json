@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.69",
+ "version": "1.70",
  "updated": "2026-12-18",
- "hash": "99ad341da51ac9a6",
+ "hash": "eaab938e2ed1e8c0",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "متابعة الوثائق: نفس السطر في كل عرض والأزرار في مكان ثابت",
+   "en": "Document tracker: one row in every view, buttons in a fixed place"
+  },
   {
    "ar": "مسار اليوم: جدول بسطر لكل حدث مع أعمدة تفاصيل الموقع للموارد البشرية",
    "en": "Day timeline: one table per event, with the location check columns for HR"
@@ -31,10 +35,6 @@
   {
    "ar": "صفوف الموافقات؛ الدخول كما كان",
    "en": "Approvals rows; sign-in as before"
-  },
-  {
-   "ar": "صفوف الموافقات: تسجيلات خارج المواقع والإجازات المرضية للتحقق",
-   "en": "Approvals rows: check-ins outside the sites and sick leave to verify"
   }
  ],
  "intro": [
@@ -434,8 +434,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "المربعات في الأعلى تصفّي القائمة عند الضغط عليها، وبدونها تظهر المنتهية وما ينتهي خلال 90 يوماً. الأيام المتبقية بالألوان: أحمر 30 يوماً أو أقل أو منتهية، برتقالي 31–90، أخضر أكثر من 90. صفِّ بالنوع أو الشركة أو القسم أو الموظف أو الحالة، وابحث بالاسم أو الرمز أو الرقم. على الهاتف تظهر بطاقات بدل الجدول.",
-        "en": "The boxes at the top filter the list when tapped; without one, it shows what has expired and what expires within 90 days. Days left in colour: red 30 days or less (or expired), amber 31–90, green over 90. Filter by type, company, department, employee or status, and search by name, code or number. Phones show cards instead of the table."
+        "ar": "المربعات في الأعلى تصفّي القائمة عند الضغط عليها، وبدونها تظهر المنتهية وما ينتهي خلال 90 يوماً. الأيام المتبقية بالألوان: أحمر 30 يوماً أو أقل أو منتهية، برتقالي 31–90، أخضر أكثر من 90. صفِّ بالنوع أو الشركة أو القسم أو الموظف أو الحالة، وابحث بالاسم أو الرمز أو الرقم. كل العروض بنفس السطر: صاحب الوثيقة (الرمز والاسم وتحته «موظف · القسم») · نوع الوثيقة · الرقم · تاريخ الانتهاء · الأيام المتبقية · حالة التجديد · الإجراءات، والأزرار في سطر واحد وفي نفس المكان: ▶️ بدء التجديد (وأثناء التجديد ✏️ الحالة) · ✅ تم التجديد · 📄 عرض. عدد الوثائق بجانب عنوان الجدول، وتصدير Excel وPDF أعلى الصفحة بجانب العنوان. على الهاتف تظهر بطاقات بدل الجدول.",
+        "en": "The boxes at the top filter the list when tapped; without one, it shows what has expired and what expires within 90 days. Days left in colour: red 30 days or less (or expired), amber 31–90, green over 90. Filter by type, company, department, employee or status, and search by name, code or number. Every view uses the same row: Owner (code and name, with “Employee · Department” under it) · Document type · Number · Expiry date · Days left · Renewal status · Actions, with the buttons on one line in the same place: ▶️ Start renewal (while in progress ✏️ Status) · ✅ Renewed · 📄 View. The count is at the table's heading, and Export Excel and PDF are at the top beside the title. Phones show cards instead of the table."
        }
       },
       {

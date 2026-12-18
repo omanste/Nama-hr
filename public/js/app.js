@@ -8,6 +8,7 @@ import { t, setLang, getLang, nm, has } from "./i18n.js";
 import { h, clear, errText, empty, confirm } from "./ui.js";
 import { refreshPush, maybeAskForPush } from "./push.js";
 import { enterEntry, leaveEntry, restoreEntry, watchOpens, scrollPageTo } from "./nav.js";
+import { lineTables } from "./table-line.js";
 
 const ROUTES = [
   ["/login", "login", { bare: true }],
@@ -273,6 +274,7 @@ export async function render() {
   if (!route) { location.hash = "#/"; return; }
   const back = enterEntry(); // a view seen before (Back / Forward): its scroll and the opened row come back
   const main = h("main", { id: "main", tabindex: "-1" }, h("div", { class: "loading" }, t("loading")));
+  pageName = route.page;
   watchOpens(main);
   if (route.opts.bare || !state.me) root.replaceChildren(h("div", { class: "bare" }, main));
   else root.replaceChildren(header(), h("div", { class: "shell" }, sidebar(path), main), bottomBar(path));
@@ -311,7 +313,12 @@ function labelTables(root) {
     for (const tr of table.querySelectorAll("tbody tr")) [...tr.children].forEach((td, i) => { if (heads[i] && !td.hasAttribute("data-label")) td.setAttribute("data-label", heads[i]); });
   }
 }
-new MutationObserver(() => labelTables(document.getElementById("app"))).observe(document.getElementById("app"), { childList: true, subtree: true });
+// …and on a computer every list table keeps one line per record (the shared table rule in table-line.js)
+let ltQueued = false, pageName = "";
+new MutationObserver(() => {
+  labelTables(document.getElementById("app"));
+  if (!ltQueued) { ltQueued = true; requestAnimationFrame(() => { ltQueued = false; lineTables(document.getElementById("app"), pageName); }); }
+}).observe(document.getElementById("app"), { childList: true, subtree: true });
 // phone ⇄ tablet/desktop (rotation, split screen): pages that pick a layout in code redraw
 matchMedia("(min-width: 900px)").addEventListener("change", () => render());
 

@@ -116,7 +116,7 @@ export async function render(el, _p, { can }) {
   xlsBtn.onclick = () => busy(xlsBtn, () => updatesXlsx(R, from.value, to.value));
   for (const c of [from, to, env, area, type, hidden]) c.addEventListener("change", load);
   q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 250); });
-  el.append(pageHead(t("upd_title"), xlsBtn, pdfBtn, admin ? h("button", { class: "btn primary", type: "button", onclick: () => editor() }, t("upd_add")) : null), updatesTabs("log"),
+  el.append(pageHead(t("upd_title"), admin ? h("button", { class: "btn primary", type: "button", onclick: () => editor() }, t("upd_add")) : null, xlsBtn, pdfBtn), updatesTabs("log"),
     h("div", { class: "toolbar" }, kind, from, to, env, area, type, q, admin ? h("label", { class: "row", style: { gap: "6px" } }, hidden, t("upd_show_hidden")) : null), out);
   await load();
 }

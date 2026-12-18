@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.47",
+ "version": "1.48",
  "updated": "2026-12-18",
- "hash": "6c5a0e8f5e7e8ac3",
+ "hash": "75e39f0586097d17",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "متابعة الوثائق (PRO): أزرار ثابتة والتصدير في الأعلى",
+   "en": "Document tracker (PRO): fixed buttons, export at the top"
+  },
   {
    "ar": "إن كنت المستشار القانوني: تنبيهات القوانين",
    "en": "If you are the legal advisor: law alerts"
@@ -31,10 +35,6 @@
   {
    "ar": "الاستئذانات: صف تبويبات واحد",
    "en": "Permissions: one row of tabs"
-  },
-  {
-   "ar": "خيارات التعويض متوقفة مؤقتاً",
-   "en": "Compensation choices on hold for now"
   }
  ],
  "intro": [],
@@ -551,8 +551,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "اضغط مربعاً (منتهية، خلال 30 أو 60 أو 90 يوماً) لعرض ما فيه، وابحث بالاسم أو الرمز (مثل NAMA-105-F1) أو الرقم. «بدء التجديد» مع ملاحظة وتاريخ، ثم «تم التجديد»: ارفع الوثيقة الجديدة وتاريخ انتهائها، وتأشيرة فرد العائلة تُقرأ وتراجعها قبل الحفظ. تبويب «وثائق الشركات» للسجلات والتراخيص والعقود والتأمين، وعند إضافة وثيقة اختر ملفها أولاً فيُقرأ رقمها وتواريخها وتراجعها قبل الحفظ. تصدير Excel وPDF بالعربية أو الإنجليزية.",
-        "en": "Tap a box (expired, within 30, 60 or 90 days) to show those, and search by name, code (such as NAMA-105-F1) or number. “Start renewal” with a note and date, then “Renewed”: upload the new document and its expiry; a family member's visa is read and you check it before saving. The “Company documents” tab holds registrations, licences, leases and insurance; when adding one, choose its file first and its number and dates are read for you to check before saving. Export Excel and PDF in Arabic or English."
+        "ar": "اضغط مربعاً (منتهية، خلال 30 أو 60 أو 90 يوماً) لعرض ما فيه، وابحث بالاسم أو الرمز (مثل NAMA-105-F1) أو الرقم. «بدء التجديد» مع ملاحظة وتاريخ، ثم «تم التجديد»: ارفع الوثيقة الجديدة وتاريخ انتهائها، وتأشيرة فرد العائلة تُقرأ وتراجعها قبل الحفظ. تبويب «وثائق الشركات» للسجلات والتراخيص والعقود والتأمين، وعند إضافة وثيقة اختر ملفها أولاً فيُقرأ رقمها وتواريخها وتراجعها قبل الحفظ. الأزرار في كل سطر بنفس الترتيب: ▶️ بدء التجديد (أو ✏️ الحالة) · ✅ تم التجديد · 📄 عرض. تصدير Excel وPDF أعلى الصفحة، بالعربية أو الإنجليزية، لما يظهر في العرض والتصفية.",
+        "en": "Tap a box (expired, within 30, 60 or 90 days) to show those, and search by name, code (such as NAMA-105-F1) or number. “Start renewal” with a note and date, then “Renewed”: upload the new document and its expiry; a family member's visa is read and you check it before saving. The “Company documents” tab holds registrations, licences, leases and insurance; when adding one, choose its file first and its number and dates are read for you to check before saving. The buttons on every row are in the same order: ▶️ Start renewal (or ✏️ Status) · ✅ Renewed · 📄 View. Export Excel and PDF are at the top of the page, in Arabic or English, for what the view and filters show."
        }
       }
      ]

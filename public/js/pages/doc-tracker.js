@@ -23,6 +23,10 @@ const ownerName = (x) => (getLang() === "ar" ? x.owner_ar || x.owner_en : x.owne
 const sponsorName = (x) => (getLang() === "ar" ? x.emp_ar || x.emp_en : x.emp_en || x.emp_ar) || "";
 const deptName = (x) => (x.department_id ? nm({ name_ar: x.dept_ar, name_en: x.dept_en }) : "");
 const companyName = (c) => (c ? nm(c) : "");
+// "Employee · Department" (a family member: also the sponsor) — the small line under the owner's name
+const ownerInfo = (x) => [t("dt_kind_" + x.owner_kind), x.owner_kind === "family" ? `${t("fam_c_sponsor")}: ${x.emp_no} ${sponsorName(x)}` : null, deptName(x)].filter(Boolean).join(" · ");
+// "وثيقة واحدة · وثيقتان · 5 وثائق · 12 وثيقة"
+const countText = (n) => (n === 1 ? t("dt_count_1") : n === 2 ? t("dt_count_2") : getLang() === "ar" && n >= 3 && n <= 10 ? t("dt_count_few", { n: num(n) }) : t("dt_count", { n: num(n) }));
 export const docTypeText = (x) => t("dtk_" + x.doc_type) + (x.title ? ` · ${x.title}` : "");
 const daysText = (d) => (d < 0 ? t("fam_days_past", { n: num(-d) }) : d === 0 ? t("fam_today") : t("in_days", { n: num(d) }));
 const daysPill = (x) => h("span", { class: `badge ${TONE[x.tone] || ""}`, "data-tone": x.tone }, daysText(x.days));
@@ -39,16 +43,17 @@ export async function render(el, params, { me, query }) {
   const D = me.docs || {};
   if (!D.people && !D.company) { el.append(empty(t("forbidden"))); return; }
   const tab = D.company && qget(query, "tab", "docs") === "company" ? "company" : "docs";
-  el.append(pageHead(t("dt_title")),
+  const exportSlot = h("div", { class: "row dt-export" }); // Excel / PDF: at the top, on the title's line (the tracker tab fills it)
+  el.append(pageHead(t("dt_title"), exportSlot),
     h("div", { class: "tabs dt-tabs", role: "tablist" },
       h("a", { class: `tab ${tab === "docs" ? "active" : ""}`, href: "#/doc-tracker", role: "tab", "aria-selected": String(tab === "docs") }, t("dt_tab_docs")),
       D.company ? h("a", { class: `tab ${tab === "company" ? "active" : ""}`, href: "#/doc-tracker?tab=company", role: "tab", "aria-selected": String(tab === "company") }, t("dt_tab_company")) : null));
   if (tab === "company") return companyTab(el, me);
-  return trackerTab(el, me, query);
+  return trackerTab(el, me, query, exportSlot);
 }
 
 // ---------- the tracker ----------
-async function trackerTab(el, me, query) {
+async function trackerTab(el, me, query, exportSlot) {
   let data = await api.get("/api/doc-tracker");
   const D = me.docs || {};
   const canEdit = (x) => (x.owner_kind === "company" ? D.companyEdit : D.people); // the CEO / Chairman: view only
@@ -64,7 +69,7 @@ async function trackerTab(el, me, query) {
   const deptSel = select("dept", [["", t("fam_all_depts")], ...opts(data.items, "department_id", deptName)], qget(query, "dept"));
   const empSel = select("emp", [["", t("dt_all_staff")], ...opts(data.items, "employee_id", (x) => `${x.emp_no || ""} ${sponsorName(x)}`.trim())], qget(query, "emp"));
   const stSel = select("status", [["", t("fam_all_status")], ["not_started", t("dt_st_not_started")], ["in_renewal", t("dt_st_in_renewal")]], qget(query, "status"));
-  const count = h("span", { class: "sub" });
+  const count = h("span", { class: "lt-count dt-count" }), heading = h("h2", null);
   const boxesEl = h("div", { class: "grid tiles dt-boxes" });
   const listBox = h("div");
 
@@ -94,24 +99,32 @@ async function trackerTab(el, me, query) {
   const draw = () => {
     drawBoxes();
     const rows = filtered();
-    count.textContent = t("dt_count", { n: num(rows.length) }) + (!box ? ` · ${t("dt_default_view")}` : box === "soon" ? ` · ${t("dt_box_soon")}` : "");
+    heading.textContent = !box ? t("dt_default_view") : t("dt_box_" + box);
+    count.textContent = countText(rows.length);
     if (!rows.length) { listBox.replaceChildren(empty(t("dt_none"))); return; }
-    const who = (x) => h("div", null,
-      x.code ? h("span", { class: "dep-code", dir: "ltr" }, x.code) : null, " ",
-      h("b", { dir: "auto" }, ownerName(x)),
-      h("div", { class: "fam-sub" }, [t("dt_kind_" + x.owner_kind), x.owner_kind === "family" ? `${t("fam_c_sponsor")}: ${x.emp_no} ${sponsorName(x)}` : null, deptName(x)].filter(Boolean).join(" · ")));
-    const fileLink = (x) => (x.file_id ? h("a", { class: "btn small", href: `/api/files/${x.file_id}`, target: "_blank", rel: "noopener" }, "📄 ", t("view")) : null);
-    const actions = (x) => h("div", { class: "row dt-actions" },
-      !canEdit(x) ? null : h("button", { class: "btn small", type: "button", "data-act": "status", onclick: () => statusDialog(x, reload) }, x.status === "in_renewal" ? `✏️ ${t("dt_edit_status")}` : `▶️ ${t("dt_start")}`),
-      !canEdit(x) ? null : h("button", { class: "btn small primary", type: "button", "data-act": "renew", onclick: () => renewDialog(x, data, reload) }, "✅ ", t("dt_renewed")),
-      fileLink(x));
-    // wide screens: a table; phones: one card per document (CSS shows one or the other)
-    const table = h("div", { class: "table-wrap dt-table" }, h("table", null,
-      h("thead", null, h("tr", null, ["dt_c_owner", "dt_c_type", "dt_c_number", "dt_c_expiry", "dt_c_days", "dt_c_status", ""].map((k) => h("th", null, k ? t(k) : "")))),
+    // the owner: the ID chip and the full name on one line, then "Employee · Department" under it
+    const who = (x) => h("div", { class: "dt-who" },
+      h("div", { class: "dt-who-1" }, x.code ? h("span", { class: "dep-code", dir: "ltr" }, x.code) : null, x.code ? " " : null, h("b", { dir: "auto" }, ownerName(x))),
+      h("div", { class: "fam-sub" }, ownerInfo(x)));
+    const fileLink = (x) => (x.file_id ? h("a", { class: "btn small dt-a3", href: `/api/files/${x.file_id}`, target: "_blank", rel: "noopener", "data-act": "view", title: t("view") }, "📄", h("span", { class: "dt-lbl" }, " ", t("view"))) : null);
+    // the same three buttons in the same place on every row (an empty place keeps its width, so the columns line up):
+    // ▶️ Start renewal (in progress: ✏️ Status) · ✅ Renewed · 📄 View
+    const gap = (cls) => h("span", { class: `btn small lt-gap ${cls}`, "aria-hidden": "true" });
+    const actions = (x) => h("div", { class: "lt-actions dt-actions" },
+      canEdit(x) ? h("button", { class: "btn small dt-a1", type: "button", "data-act": "status", title: t(x.status === "in_renewal" ? "dt_edit_status" : "dt_start"), onclick: () => statusDialog(x, reload) },
+        x.status === "in_renewal" ? "✏️" : "▶️", h("span", { class: "dt-lbl" }, " ", t(x.status === "in_renewal" ? "dt_edit_status" : "dt_start"))) : gap("dt-a1"),
+      canEdit(x) ? h("button", { class: "btn small primary dt-a2", type: "button", "data-act": "renew", title: t("dt_renewed"), onclick: () => renewDialog(x, data, reload) }, "✅", h("span", { class: "dt-lbl" }, " ", t("dt_renewed"))) : gap("dt-a2"),
+      fileLink(x) || gap("dt-a3"));
+    // every view (each box, every filter): the same one-line row and the same column widths; phones: one card per document
+    const table = h("div", { class: "table-wrap dt-table" }, h("table", { class: "dt-fixed" },
+      h("colgroup", null, ["dt-w-owner", "dt-w-type", "dt-w-no", "dt-w-exp", "dt-w-days", "dt-w-st", "dt-w-act"].map((c) => h("col", { class: c }))),
+      h("thead", null, h("tr", null, ["dt_c_owner", "dt_c_type", "dt_c_number", "dt_c_expiry", "dt_c_days", "dt_c_status", "ct_actions"].map((k) => h("th", null, t(k))))),
       h("tbody", null, rows.map((x) => h("tr", { "data-key": x.key },
-        h("td", null, who(x)), h("td", null, docTypeText(x)), h("td", { class: "num", dir: "ltr" }, x.number || "—"),
+        h("td", { class: "dt-owner", title: [`${x.code || ""} ${ownerName(x)}`.trim(), ownerInfo(x)].filter(Boolean).join("\n") }, who(x)),
+        h("td", { class: "dt-type", title: docTypeText(x) }, docTypeText(x)), h("td", { class: "num", dir: "ltr" }, x.number || "—"),
         h("td", { class: "num" }, dmy(x.expiry)), h("td", null, daysPill(x)),
-        h("td", null, statusPill(x), x.status_note ? h("div", { class: "fam-sub", dir: "auto" }, x.status_note) : null), h("td", null, actions(x)))))));
+        h("td", { class: "dt-st", title: [statusText(x), x.status_note].filter(Boolean).join(" — ") }, statusPill(x), x.status_note ? h("div", { class: "fam-sub", dir: "auto" }, x.status_note) : null),
+        h("td", { class: "dt-act" }, actions(x)))))));
     const cards = h("div", { class: "dt-cards list" }, rows.map((x) => h("div", { class: "card dt-card", "data-key": x.key },
       h("div", { class: "row dt-card-head" }, h("div", { class: "grow" }, who(x)), daysPill(x)),
       h("div", { class: "dt-card-body" },
@@ -129,9 +142,10 @@ async function trackerTab(el, me, query) {
 
   // Excel and PDF of what is shown, in Arabic or English
   const exportRows = () => {
-    const head = ["dt_c_owner_kind", "dt_c_owner", "dt_c_code", "fam_c_sponsor", "f_department_id", "dt_c_type", "dt_c_number", "dt_c_expiry", "dt_c_days", "dt_c_status", "dt_c_note"].map((k) => t(k));
-    const rows = filtered().map((x) => [t("dt_kind_" + x.owner_kind), ownerName(x), x.code || "", x.owner_kind === "family" ? `${x.emp_no} ${sponsorName(x)}` : "", deptName(x),
-      docTypeText(x), x.number || "", dmy(x.expiry), x.days, statusText(x), x.status_note || ""]);
+    // the screen's columns (the owner's line under the name as its own column), in the view, boxes and filters shown
+    const head = ["dt_c_owner", "dt_c_owner_info", "dt_c_type", "dt_c_number", "dt_c_expiry", "dt_c_days", "dt_c_status"].map((k) => t(k));
+    const rows = filtered().map((x) => [`${x.code ? x.code + " " : ""}${ownerName(x)}`, ownerInfo(x), docTypeText(x), x.number || "", dmy(x.expiry), x.days,
+      [statusText(x) + (x.status === "in_renewal" && x.status_date ? ` · ${dmy(x.status_date)}` : ""), x.status_note].filter(Boolean).join(" — ")]);
     return { head, rows };
   };
   const subtitle = () => [box ? t("dt_box_" + box) : t("dt_default_view"), ...[typeSel, kindSel, coSel, deptSel, empSel, stSel].filter((s) => s.value).map((s) => s.selectedOptions[0].textContent),
@@ -158,7 +172,7 @@ async function trackerTab(el, me, query) {
           const part = X.rows.slice(i, i + PER);
           const pg = letterPage(head, logo, [css.cloneNode(true), h("h2", null, subtitle(), h("small", null, ` ${num(X.rows.length)}`)),
             h("table", { class: "rl" }, h("thead", null, h("tr", null, X.head.map((x) => h("th", null, x)))),
-              h("tbody", null, part.map((r) => h("tr", null, r.map((c, j) => h("td", j === 8 ? { class: tone(c) } : null, j === 8 ? daysText(c) : String(c ?? "")))))))]);
+              h("tbody", null, part.map((r) => h("tr", null, r.map((c, j) => h("td", j === 5 ? { class: tone(c) } : null, j === 5 ? daysText(c) : String(c ?? "")))))))]);
           pg.setAttribute("dir", L === "ar" ? "rtl" : "ltr"); pg.setAttribute("lang", L);
           pages.push(pg);
         }
@@ -174,11 +188,11 @@ async function trackerTab(el, me, query) {
     });
   }
 
+  exportSlot.append(h("button", { class: "btn", type: "button", onclick: exportXlsx }, "📊 ", t("ol_export_xlsx")),
+    h("button", { class: "btn", type: "button", onclick: exportPdf }, "📄 ", t("ol_export_pdf")));
   body.append(boxesEl,
-    h("div", { class: "row end dt-export" },
-      h("button", { class: "btn", type: "button", onclick: exportXlsx }, "📊 ", t("ol_export_xlsx")),
-      h("button", { class: "btn", type: "button", onclick: exportPdf }, "📄 ", t("ol_export_pdf"))),
-    h("div", { class: "filters row fam-filters dt-filters" }, q, typeSel, kindSel, D.company ? coSel : null, D.people ? deptSel : null, D.people ? empSel : null, stSel, count),
+    h("div", { class: "filters row fam-filters dt-filters" }, q, typeSel, kindSel, D.company ? coSel : null, D.people ? deptSel : null, D.people ? empSel : null, stSel),
+    h("div", { class: "lt-head" }, heading, count),
     listBox);
   draw();
 }

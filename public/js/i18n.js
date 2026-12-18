@@ -1737,7 +1737,7 @@ add_cover: ["تعيين نائب", "Set deputy"], covering_for: ["تنوب عن 
   dt_search: ["بحث بالاسم أو الرمز أو الرقم", "Search by name, code or number"],
   dt_all_types: ["كل الأنواع", "All types"], dt_all_owners: ["الموظفون والعائلات والشركات", "Staff, families and companies"], dt_all_companies: ["كل الشركات", "All companies"], dt_all_staff: ["كل الموظفين", "All staff"],
   dt_kind_employee: ["موظف", "Employee"], dt_kind_family: ["فرد عائلة", "Family member"], dt_kind_company: ["شركة", "Company"],
-  dt_count: ["{n} وثيقة", "{n} documents"], dt_none: ["لا توجد وثائق هنا", "No documents here"],
+  dt_count: ["{n} وثيقة", "{n} documents"], dt_count_1: ["وثيقة واحدة", "1 document"], dt_count_2: ["وثيقتان", "2 documents"], dt_count_few: ["{n} وثائق", "{n} documents"], dt_c_owner_info: ["الفئة · القسم", "Owner type · Department"], dt_none: ["لا توجد وثائق هنا", "No documents here"],
   dt_c_owner: ["صاحب الوثيقة", "Owner"], dt_c_owner_kind: ["النوع", "Owner type"], dt_c_code: ["الرمز", "Code"], dt_c_type: ["نوع الوثيقة", "Document type"], dt_c_number: ["الرقم", "Number"],
   dt_c_expiry: ["تاريخ الانتهاء", "Expiry date"], dt_c_days: ["الأيام المتبقية", "Days left"], dt_c_status: ["حالة التجديد", "Renewal status"], dt_c_note: ["ملاحظة", "Note"],
   dt_st_not_started: ["لم يبدأ", "Not started"], dt_st_in_renewal: ["قيد التجديد", "In renewal"],
