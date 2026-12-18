@@ -76,6 +76,15 @@ test("the review: every change, from → to, and whose requests would go to some
 
 test("Apply: only the ticked changes, at once, one log entry, the others told; Undo puts it back", async () => {
   const n0 = t.db.prepare("SELECT count(*) n FROM org_saves").get().n;
+  // who applies: Admin only by default; Admin lets the CEO apply too (Settings › Org chart)
+  assert.equal((await ceo.c.post(`/api/org-chart/drafts/${draft.id}/apply`, { keep: [0] })).status, 403, "Admin only by default");
+  assert.equal((await hr.c.post(`/api/org-chart/drafts/${draft.id}/apply`, { keep: [0] })).status, 403);
+  assert.equal((await ceo.c.get("/api/org-chart")).data.canApply, false);
+  assert.equal((await hr.c.put("/api/settings", { org_apply_roles: ["hr"] })).status, 403, "only Admin changes who applies");
+  assert.equal((await admin.put("/api/settings", { org_apply_roles: ["staff"] })).status, 400);
+  assert.equal((await admin.put("/api/settings", { org_apply_roles: ["ceo"] })).status, 200);
+  assert.equal((await ceo.c.get("/api/org-chart")).data.canApply, true);
+  const v0 = t.db.prepare("SELECT count(*) n FROM org_versions").get().n;
   const r = await ceo.c.post(`/api/org-chart/drafts/${draft.id}/apply`, { keep: [0, 1, 2] }); // the dotted line unticked
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(emp(a.emp.id).manager_employee_id, other.emp.id);
@@ -83,6 +92,11 @@ test("Apply: only the ticked changes, at once, one log entry, the others told; U
   assert.ok(mk); assert.equal(emp(b.emp.id).department_id, mk.id);
   assert.deepEqual(r.data.people.find((p) => p.id === b.emp.id).also, [], "the unticked change was dropped");
   assert.equal(t.db.prepare("SELECT count(*) n FROM org_saves").get().n, n0 + 1, "one entry in the change log");
+  // the live chart before it is kept as a version (with the draft's name and who applied it)
+  const ver = t.db.prepare("SELECT * FROM org_versions ORDER BY id DESC").get();
+  assert.equal(t.db.prepare("SELECT count(*) n FROM org_versions").get().n, v0 + 1);
+  assert.equal(ver.reason, "apply"); assert.equal(ver.draft_name, "Plan 2027"); assert.equal(ver.user_id, ceo.user.id);
+  assert.equal(JSON.parse(ver.snapshot).people.find((p) => p.id === a.emp.id).manager_employee_id, boss.emp.id, "the chart before");
   const log = (await admin.get("/api/org-chart/log")).data.items[0];
   assert.equal(log.changes[0].type, "draft"); assert.equal(log.changes[0].name, "Plan 2027");
   // the waiting request moved to the new manager
@@ -91,12 +105,15 @@ test("Apply: only the ticked changes, at once, one log entry, the others told; U
   for (const u of [admin.userId, hr.user.id, chair.user.id].filter(Boolean)) assert.ok(t.db.prepare("SELECT 1 FROM notifications WHERE user_id=? AND body_en LIKE '%applied draft ''Plan 2027''%'").get(u), "told");
   assert.ok(!t.db.prepare("SELECT 1 FROM notifications WHERE user_id=? AND body_en LIKE '%applied draft%'").get(ceo.user.id), "not the one who applied");
   assert.equal((await ceo.c.get(`/api/org-chart/drafts/${draft.id}`)).status, 404, "an applied draft is closed");
-  // Undo: the opposite changes, saved like any change (by HR or Admin)
-  const u = await hr.c.post("/api/org-chart/save", { ops: r.data.undo });
+  // Undo: the opposite changes, by whoever may apply (saved as a version first)
+  assert.equal((await hr.c.post("/api/org-chart/drafts/undo", { ops: r.data.undo, name: "Plan 2027" })).status, 403);
+  const u = await ceo.c.post("/api/org-chart/drafts/undo", { ops: r.data.undo, name: "Plan 2027" });
   assert.equal(u.status, 200, JSON.stringify(u.data));
   assert.equal(emp(a.emp.id).manager_employee_id, boss.emp.id);
   assert.equal(emp(b.emp.id).department_id, sales.id);
   assert.ok(!t.db.prepare("SELECT 1 FROM departments WHERE name_en='Marketing' AND active=1").get(), "the new department removed");
+  assert.equal(t.db.prepare("SELECT reason FROM org_versions ORDER BY id DESC").get().reason, "undo");
+  await admin.put("/api/settings", { org_apply_roles: [] });
 });
 
 test("Discard throws the draft away; a change that no longer fits is pointed out in the review", async () => {

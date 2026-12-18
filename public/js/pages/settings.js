@@ -43,6 +43,8 @@ export async function render(el, p, { can, me, query }) {
   const hol = holidayEditor(settings.official_holidays || []);
   const pantrySwitch = h("input", { type: "checkbox", name: "pantry_daily_email", checked: settings.pantry_daily_email === true, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
   const orgSwitch = h("input", { type: "checkbox", name: "org_chart_staff", checked: settings.org_chart_staff === true, style: { width: "22px", height: "22px", minHeight: "0", flex: "none" } });
+  // who applies organization chart drafts to the live chart (Admin always)
+  const applyBoxes = ["hr", "ceo", "chairman"].map((r) => [r, h("input", { type: "checkbox", name: `org_apply_${r}`, checked: (settings.org_apply_roles || []).includes(r), style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } })]);
 
   // the cards, by tab (each card keeps its own Save)
   const TABS = {
@@ -61,7 +63,10 @@ export async function render(el, p, { can, me, query }) {
     h("section", { class: "card", id: "org-chart" }, h("h2", null, t("nav_org")),
       h("label", { class: "row", style: { gap: "10px", alignItems: "center" } }, orgSwitch, h("b", null, t("oc_switch"))),
       h("p", { class: "sub" }, t("oc_switch_hint")),
-      h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { org_chart_staff: orgSwitch.checked })) }, t("save")))),
+      h("h3", null, t("oc_apply_roles")), h("p", { class: "sub" }, t("oc_apply_roles_hint")),
+      h("div", { class: "row", style: { gap: "6px 16px", flexWrap: "wrap" } }, h("label", { class: "row", style: { gap: "6px" } }, h("input", { type: "checkbox", checked: true, disabled: true, style: { width: "20px", height: "20px", minHeight: "0", flex: "none" } }), t("role_admin")),
+        applyBoxes.map(([r, box]) => h("label", { class: "row", style: { gap: "6px" } }, box, t("role_" + r)))),
+      h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { org_chart_staff: orgSwitch.checked, org_apply_roles: applyBoxes.filter(([, x]) => x.checked).map(([r]) => r) })) }, t("save")))),
     h("section", { class: "card" }, h("h2", null, t("contract_types")),
       field(t("contract_types"), types, { hint: t("contract_types_hint") }),
       h("div", { class: "row end", style: { marginTop: "12px" } }, h("button", { class: "btn primary", type: "button", onclick: () => save(() => api.put("/api/settings", { contract_types: types.value.split("\n").map((x) => x.trim()).filter(Boolean) })) }, t("save"))))],

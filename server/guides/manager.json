@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.39",
+ "version": "1.40",
  "updated": "2026-12-18",
- "hash": "b43b813d47cfff9a",
+ "hash": "324afa698d3f4e02",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "الهيكل التنظيمي: المسؤول يطبّق المسودات، النسخ",
+   "en": "Organization chart: drafts applied by Admin, versions"
+  },
   {
    "ar": "تقارير الحضور: Excel وPDF في الأعلى",
    "en": "Attendance reports: Excel / PDF at the top"
@@ -31,10 +35,6 @@
   {
    "ar": "إجازة العمرة كالإجازة السنوية",
    "en": "Umrah leave like annual leave"
-  },
-  {
-   "ar": "سجل الحضور: آخر موقع ومسار اليوم",
-   "en": "Check-in log: last location and day timeline"
   }
  ],
  "intro": [
@@ -792,8 +792,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "en": "CEO and Chairman: switch to “Draft” to plan changes without touching the system — move people and departments freely, review every change and its effect on approvals, then “Apply” the ticked ones (with Undo) or “Discard”. Drafts are kept and can be printed as PDF.",
-        "ar": "للرئيس التنفيذي ورئيس المجلس: بدّل إلى «مسودة» لتخطيط التغييرات دون المساس بالنظام — حرّك الموظفين والأقسام بحرية، وراجع كل تغيير وأثره على الموافقات، ثم «تطبيق» المحدد منها (مع التراجع) أو «تجاهل». وتُحفظ المسودات ويمكن طباعتها PDF."
+        "en": "CEO and Chairman: switch to “Draft” to plan changes without touching the system — move people and departments freely, review every change and its effect on approvals, then “Discard”, or leave it for Admin to apply (you apply it yourself when Admin allows it in the settings). “Versions” shows the chart as it was before each apply, compared with today. Drafts are kept and can be printed as PDF.",
+        "ar": "للرئيس التنفيذي ورئيس المجلس: بدّل إلى «مسودة» لتخطيط التغييرات دون المساس بالنظام — حرّك الموظفين والأقسام بحرية، وراجع كل تغيير وأثره على الموافقات، ثم «تجاهل»، أو اتركها ليطبّقها المسؤول (وتطبّقها بنفسك إن سمح المسؤول بذلك في الإعدادات). و«النسخ» تعرض الهيكل كما كان قبل كل تطبيق مع مقارنته بالحالي. وتُحفظ المسودات ويمكن طباعتها PDF."
        }
       },
       {

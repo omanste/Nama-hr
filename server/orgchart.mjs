@@ -3,7 +3,10 @@
  * reports); every staff member too while Admin's switch "org_chart_staff" is on (view-only). Who changes it: Admin and HR.
  * A person's "reports to" is the profile's direct manager (the same field approvals use); shared roles may report to
  * more people (org_links, shown on the chart only). External / advisor entries have no staff profile. Every change is
- * in the activity log (who, when, old → new). On dev the starting layout is set up once (seedOrgChart). */
+ * in the activity log (who, when, old → new). On dev the starting layout is set up once (seedOrgChart).
+ * The live chart: only Admin changes it. Drafts: Admin, HR, the CEO and the Chairman make and save named drafts (a draft
+ * never changes the live chart); who applies them is Admin's setting "org_apply_roles" (Admin only by default). Applying
+ * a draft (or undoing one, or restoring a version) first saves the live chart as a version (org_versions). */
 import { tx, txDry, getSetting, setSetting, nowIso } from "./db.mjs";
 import { send, readJson, HttpError } from "./http.mjs";
 import { canViewEmployee } from "./perm.mjs";
@@ -21,12 +24,19 @@ const invalid = (field, message) => Object.assign(new HttpError(400, "invalid", 
 /** { view, edit } for this login. */
 export function orgAccess(db, sess) {
   if (!sess) return { view: false, edit: false };
-  const role = sess.user.role, edit = ["hr", "admin"].includes(role);
+  const role = sess.user.role, edit = role === "admin"; // the live chart: Admin only (HR, the CEO and the Chairman work in drafts)
   const own = sess.employee && sess.employee.id;
   const mgmt = MGMT_ROLES.includes(role) || !!sess.isApprover
     || (!!own && !!db.prepare(`SELECT 1 FROM employees WHERE manager_employee_id=? AND ${CURRENT}`).get(own));
   const staff = !!own && getSetting(db, "org_chart_staff", false) === true;
   return { view: edit || mgmt || staff, edit };
+}
+/** Who may apply a draft to the live chart (and undo an applied one): Admin, and the roles Admin chose in the settings. */
+export const APPLY_ROLES = ["hr", "ceo", "chairman"];
+export function applyAccess(db, sess) {
+  if (!sess) return false;
+  const role = sess.user.role, roles = getSetting(db, "org_apply_roles", []) || [];
+  return role === "admin" || (APPLY_ROLES.includes(role) && roles.includes(role));
 }
 
 /** The top people: the CEO and the Chairman (from the settings, or their role). */
@@ -53,8 +63,8 @@ export function chartData(db, sess) {
   const externals = db.prepare("SELECT id, name_ar, name_en, title_ar, title_en, department_id, chart_order FROM org_externals WHERE active=1 ORDER BY id").all()
     .map((x) => ({ ...x, reports_to: links["x:" + x.id] || [] }));
   const departments = db.prepare("SELECT id, name_ar, name_en, parent_employee_id, head_employee_id, approver_employee_id, head_team, chart_order FROM departments WHERE active=1 ORDER BY coalesce(chart_order, 9999), name_en, name_ar").all();
-  const out = { people, externals, departments, layout: getSetting(db, "org_layout", {}) || {}, canEdit: acc.edit, canDraft: draftAccess(sess), me: sess.employee ? sess.employee.id : null, generated_at: nowIso() };
-  if (acc.edit) {
+  const out = { people, externals, departments, layout: getSetting(db, "org_layout", {}) || {}, canEdit: acc.edit, canDraft: draftAccess(sess), canApply: applyAccess(db, sess), canRestore: !!sess && sess.user.role === "admin", me: sess.employee ? sess.employee.id : null, generated_at: nowIso() };
+  if (acc.edit || draftAccess(sess)) { // (drafts can put a hidden person back too)
     out.hidden = db.prepare(`SELECT id, emp_no, name_ar, name_en FROM employees WHERE ${CURRENT} AND chart_hidden=1 ORDER BY emp_no`).all();
     out.seed = getSetting(db, "org_seed_report", null);
     out.staffSwitch = getSetting(db, "org_chart_staff", false) === true;
@@ -223,14 +233,24 @@ function names(db) {
   return { emp, place, deptView, extView };
 }
 
-/** Where a box (and everything under it) was placed by hand on the drawing: an offset from its place in the tree, kept
- * in the settings. Who reports to whom doesn't change. */
-function opPos(db, actor, { key, dx = null, dy = null }) {
-  if (typeof key !== "string" || !/^[exd]\d+$/.test(key)) throw invalid("key", "unknown box");
-  const ok = (v) => v === null || (Number.isFinite(v) && Math.abs(v) <= 20000);
-  if (!ok(dx) || !ok(dy)) throw invalid("dx", "out of range");
+/** Where a box (and everything under it) was placed by hand on the drawing, kept in the settings. Who reports to whom
+ * doesn't change. Stored as { p: the box it sits under (or null), x, y: its corner from that box's corner }, so it
+ * follows its manager when the tree moves; [dx, dy] is the older form (an offset from its place in the tree). */
+const KEY = /^[exd]\d+$/;
+export function cleanPos(at) {
+  const ok = (v) => Number.isFinite(v) && Math.abs(v) <= 20000;
+  if (at === null || at === undefined) return null;
+  if (Array.isArray(at) && at.length === 2 && at.every(ok)) return at.map(Math.round);
+  if (at && typeof at === "object" && !Array.isArray(at) && ok(at.x) && ok(at.y) && (at.p === null || at.p === undefined || (typeof at.p === "string" && KEY.test(at.p))))
+    return { p: at.p ?? null, x: Math.round(at.x), y: Math.round(at.y) };
+  throw invalid("dx", "out of range");
+}
+function opPos(db, actor, o) {
+  const { key } = o;
+  if (typeof key !== "string" || !KEY.test(key)) throw invalid("key", "unknown box");
+  const at = "at" in o ? cleanPos(o.at) : (o.dx ?? null) === null && (o.dy ?? null) === null ? null : cleanPos([o.dx || 0, o.dy || 0]);
   const all = { ...(getSetting(db, "org_layout", {}) || {}) }, before = all[key] || null;
-  if (dx === null && dy === null) delete all[key]; else all[key] = [Math.round(dx || 0), Math.round(dy || 0)];
+  if (at === null) delete all[key]; else all[key] = at;
   setSetting(db, "org_layout", all);
   audit(db, actor, "org.layout", "org_chart", key, before, all[key] || null);
   return { before, after: all[key] || null };
@@ -297,7 +317,7 @@ export function registerOrgChart(api, ctx) {
 
   // the page's draft as it would look — worked out on the real data and rolled back: nothing is stored until "Save"
   api.post("/api/org-chart/preview", async (req, res) => {
-    editor(req);
+    if (!orgAccess(db, req.sess).edit && !draftAccess(req.sess)) throw forbidden();
     const { ops } = await readJson(req);
     const out = txDry(db, () => { const r = applyOps(ctx, req.sess, ops); return { ...chartData(db, req.sess), tmp: r.tmp, pending: r.changes.length }; });
     send(req, res, 200, out);
@@ -319,6 +339,7 @@ export function registerOrgChart(api, ctx) {
   });
   // ------------------------------------------------------------ drafts: named plans that change nothing until applied
   const drafter = (req) => { if (!draftAccess(req.sess)) throw forbidden(); };
+  const applier = (req) => { if (!applyAccess(db, req.sess)) throw Object.assign(forbidden(), { message: "Only Admin (or the roles Admin allows) applies drafts to the live chart" }); };
   const draftRow = (id) => {
     const d = db.prepare(`SELECT d.*, e1.name_ar by_ar, e1.name_en by_en, e2.name_ar up_ar, e2.name_en up_en FROM org_drafts d
       LEFT JOIN users u1 ON u1.id=d.created_by LEFT JOIN employees e1 ON e1.id=u1.employee_id
@@ -369,7 +390,7 @@ export function registerOrgChart(api, ctx) {
   // Apply: only the ticked changes, all at once (all or nothing), one entry in the change log; the opposite changes come
   // back for Undo; the other Admin / HR / CEO / Chairman are told
   api.post("/api/org-chart/drafts/:id/apply", async (req, res) => {
-    drafter(req);
+    applier(req);
     const d = draftRow(req.params.id), b = await readJson(req);
     const keep = Array.isArray(b.keep) ? [...new Set(b.keep.map(Number))].filter((i) => i >= 0 && i < d.ops.length).sort((x, y) => x - y) : d.ops.map((_, i) => i);
     if (!keep.length) throw invalid("keep", "Nothing ticked to apply");
@@ -377,6 +398,7 @@ export function registerOrgChart(api, ctx) {
     let r;
     try {
       r = tx(db, () => {
+        saveVersion(db, req.sess.user.id, "apply", { draft_name: d.name }); // the live chart before it
         const undo = undoRecorder(db);
         const a = applyOps(ctx, req.sess, ops, { before: undo.before, each: undo.each });
         const changes = [{ type: "draft", name: d.name, count: a.changes.length }, ...a.changes];
@@ -395,9 +417,10 @@ export function registerOrgChart(api, ctx) {
   });
   // Undo of an applied draft (the opposite changes Apply returned), for whoever may apply drafts; one log entry
   api.post("/api/org-chart/drafts/undo", async (req, res) => {
-    drafter(req);
+    applier(req);
     const b = await readJson(req);
     const r = tx(db, () => {
+      saveVersion(db, req.sess.user.id, "undo", { draft_name: String(b.name || "").slice(0, 80) || null });
       const a = applyOps(ctx, req.sess, checkOps(b.ops));
       const changes = [{ type: "draft_undo", name: String(b.name || "").slice(0, 80), count: a.changes.length }, ...a.changes];
       if (a.changes.length) db.prepare("INSERT INTO org_saves(at, user_id, count, changes) VALUES(?,?,?,?)").run(nowIso(), req.sess.user.id, a.changes.length, JSON.stringify(changes));
@@ -415,6 +438,76 @@ export function registerOrgChart(api, ctx) {
     send(req, res, 200, { ok: true });
   });
 
+  // ------------------------------------------------------------ versions: the live chart before each apply / undo / restore
+  const verRow = (id) => {
+    const v = db.prepare(`SELECT v.*, u.username, e.name_ar by_ar, e.name_en by_en FROM org_versions v LEFT JOIN users u ON u.id=v.user_id
+      LEFT JOIN employees e ON e.id=u.employee_id WHERE v.id=?`).get(Number(id));
+    if (!v) throw new HttpError(404, "not_found", "No such version");
+    return v;
+  };
+  const verMeta = (v) => ({ id: v.id, at: v.at, reason: v.reason, draft_name: v.draft_name, restored_from: v.restored_from, by_ar: v.by_ar, by_en: v.by_en, username: v.username });
+  api.get("/api/org-chart/versions", (req, res) => {
+    drafter(req);
+    const items = db.prepare(`SELECT v.*, u.username, e.name_ar by_ar, e.name_en by_en FROM org_versions v LEFT JOIN users u ON u.id=v.user_id
+      LEFT JOIN employees e ON e.id=u.employee_id ORDER BY v.id DESC LIMIT 200`).all().map(verMeta);
+    send(req, res, 200, { items });
+  });
+  // one version: the chart as it was (worked out and rolled back) and how it differs from the live chart now
+  api.get("/api/org-chart/versions/:id", (req, res) => {
+    drafter(req);
+    const v = verRow(req.params.id), snap = JSON.parse(v.snapshot);
+    const out = txDry(db, () => {
+      const live = chartViews(db);
+      applySnapshot(db, snap);
+      const then = chartViews(db);
+      return { ...chartData(db, req.sess), version: verMeta(v), compare: diffViews(then, live) };
+    });
+    send(req, res, 200, out);
+  });
+  // Admin: restore a version — the live chart is saved as a version first (so the restore can itself be undone)
+  api.post("/api/org-chart/versions/:id/restore", (req, res) => {
+    if (req.sess.user.role !== "admin") throw forbidden();
+    const v = verRow(req.params.id), snap = JSON.parse(v.snapshot);
+    const r = tx(db, () => {
+      const routes = approvers(ctx);
+      const nv = saveVersion(db, req.sess.user.id, "restore", { restored_from: v.id });
+      const before = chartViews(db);
+      applySnapshot(db, snap);
+      const changes = diffViews(before, chartViews(db));
+      db.prepare("INSERT INTO org_saves(at, user_id, count, changes) VALUES(?,?,?,?)").run(nowIso(), req.sess.user.id, changes.length,
+        JSON.stringify([{ type: "restore", version: v.id, at: v.at, count: changes.length }, ...changes]));
+      audit(db, req.sess.user.id, "org.version.restore", "org_version", v.id, null, { saved_as: nv, changes: changes.length });
+      return { changes, reroute: changedRoutes(ctx, routes) };
+    });
+    for (const id of r.reroute) rerouteFor(ctx, id);
+    const me = req.sess.employee || {}, who = { ar: me.name_ar || me.name_en || req.sess.user.username, en: me.name_en || me.name_ar || req.sess.user.username };
+    const others = db.prepare("SELECT id FROM users WHERE role IN ('admin','hr','ceo','chairman') AND active=1 AND id<>?").all(req.sess.user.id).map((u) => u.id);
+    notify(ctx, others, { title_ar: "استُرجعت نسخة سابقة من الهيكل التنظيمي", title_en: "An earlier organization chart version was restored",
+      body_ar: `استرجع ${who.ar} نسخة ${v.at.slice(0, 10)} — ${r.changes.length} تغييرات`, body_en: `${who.en} restored the version of ${v.at.slice(0, 10)} — ${r.changes.length} changes`, link: "#/org-chart" });
+    send(req, res, 200, { ...chartData(db, req.sess), restored: r.changes.length });
+  });
+  // a box placed by hand that now overlaps another goes back to its automatic place (the page finds it when it draws);
+  // the older offsets are rewritten in the new form (relative to the box above). Only those two changes are possible here.
+  api.post("/api/org-chart/layout/fix", async (req, res) => {
+    if (!orgAccess(db, req.sess).edit && !draftAccess(req.sess)) throw forbidden();
+    const b = await readJson(req), N = names(db);
+    const drop = Array.isArray(b.drop) ? b.drop.filter((k) => typeof k === "string" && KEY.test(k)).slice(0, 200) : [];
+    const convert = b.convert && typeof b.convert === "object" ? b.convert : {};
+    const r = tx(db, () => {
+      const all = { ...(getSetting(db, "org_layout", {}) || {}) }, changes = [];
+      const who = (k) => { const id = Number(k.slice(1)); return k[0] === "e" ? N.emp(id) : k[0] === "d" ? (() => { const d = deptRow(db, id); return d && { ar: d.name_ar, en: d.name_en }; })() : (() => { const x = extRow(db, id); return x && { ar: x.name_ar, en: x.name_en }; })(); };
+      for (const k of drop) if (all[k]) { changes.push({ type: "layout", who: who(k), before: all[k], after: null, overlap: true }); delete all[k]; }
+      for (const [k, at] of Object.entries(convert)) if (KEY.test(k) && Array.isArray(all[k])) { const v = cleanPos(at); if (v && !Array.isArray(v)) all[k] = v; }
+      setSetting(db, "org_layout", all);
+      if (changes.length) {
+        db.prepare("INSERT INTO org_saves(at, user_id, count, changes) VALUES(?,?,?,?)").run(nowIso(), req.sess.user.id, changes.length, JSON.stringify(changes));
+        audit(db, req.sess.user.id, "org.layout.fix", "org_chart", null, null, { dropped: changes.length, keys: drop });
+      }
+      return changes.length;
+    });
+    send(req, res, 200, { layout: getSetting(db, "org_layout", {}) || {}, dropped: r });
+  });
+
   // the change log (Admin): every save — who, when, and each change old → new
   api.get("/api/org-chart/log", (req, res) => {
     if (req.sess.user.role !== "admin") throw forbidden();
@@ -425,7 +518,7 @@ export function registerOrgChart(api, ctx) {
   });
   // HR has seen the "names not found" list from the starting layout
   api.delete("/api/org-chart/seed-report", (req, res) => {
-    editor(req);
+    if (!orgAccess(db, req.sess).edit && !draftAccess(req.sess)) throw forbidden();
     setSetting(db, "org_seed_report", null);
     send(req, res, 200, { ok: true });
   });
@@ -471,6 +564,96 @@ export function fixAdvisor(ctx) {
 
 /** Who works with drafts: Admin, HR, the CEO and the Chairman. */
 export function draftAccess(sess) { return !!sess && ["admin", "hr", "ceo", "chairman"].includes(sess.user.role); }
+
+/* ---------------------------------------------------------------- versions */
+
+/** The live chart as data: each current person's place, the departments, the external entries, the hand positions. */
+export function snapshotChart(db) {
+  const links = {};
+  for (const l of db.prepare("SELECT node, manager_employee_id m FROM org_links ORDER BY rowid").all()) (links[l.node] ||= []).push(l.m);
+  return {
+    people: db.prepare(`SELECT id, department_id, manager_employee_id, chart_order, chart_hidden FROM employees WHERE ${CURRENT}`).all().map((e) => ({ ...e, also: links["e:" + e.id] || [] })),
+    departments: db.prepare("SELECT id, name_ar, name_en, parent_employee_id, head_employee_id, approver_employee_id, head_team, chart_order, active FROM departments WHERE archived_at IS NULL").all(),
+    externals: db.prepare("SELECT id, name_ar, name_en, title_ar, title_en, department_id, chart_order, active FROM org_externals").all().map((x) => ({ ...x, reports_to: links["x:" + x.id] || [] })),
+    layout: getSetting(db, "org_layout", {}) || {},
+  };
+}
+/** Save the live chart as a version (inside the caller's transaction). */
+export function saveVersion(db, userId, reason, { draft_name = null, restored_from = null } = {}) {
+  const r = db.prepare("INSERT INTO org_versions(at, user_id, reason, draft_name, restored_from, snapshot) VALUES(?,?,?,?,?,?)")
+    .run(nowIso(), userId, reason, draft_name, restored_from, JSON.stringify(snapshotChart(db)));
+  return Number(r.lastInsertRowid);
+}
+/** Put a version back (inside the caller's transaction): the departments, places, dotted lines, external entries and hand
+ * positions as they were. People who joined since keep their place; someone who left is not brought back; a department
+ * added since is closed only if nobody is left in it; a name or job title is not changed (that is profile data). */
+export function applySnapshot(db, snap) {
+  const cur = (id) => (id ? !!currentEmp(db, id) : false);
+  const person = (id, fallback) => (id === null || id === undefined ? null : cur(id) ? id : fallback);
+  const known = new Set(snap.departments.map((d) => d.id));
+  for (const d of snap.departments) {
+    const now = db.prepare("SELECT * FROM departments WHERE id=? AND archived_at IS NULL").get(d.id); if (!now) continue;
+    db.prepare("UPDATE departments SET name_ar=?, name_en=?, parent_employee_id=?, head_employee_id=?, approver_employee_id=?, head_team=?, chart_order=?, active=? WHERE id=?")
+      .run(d.name_ar, d.name_en, person(d.parent_employee_id, now.parent_employee_id), person(d.head_employee_id, now.head_employee_id), person(d.approver_employee_id, now.approver_employee_id), d.head_team, d.chart_order, d.active, d.id);
+  }
+  const deptOk = (id) => id === null || !!db.prepare("SELECT 1 FROM departments WHERE id=? AND active=1").get(id);
+  for (const p of snap.people) {
+    const now = currentEmp(db, p.id); if (!now) continue;
+    const dept = deptOk(p.department_id) ? p.department_id : now.department_id;
+    const mgr = p.manager_employee_id && p.manager_employee_id !== p.id ? person(p.manager_employee_id, now.manager_employee_id) : null;
+    db.prepare("UPDATE employees SET department_id=?, manager_employee_id=?, chart_order=?, chart_hidden=?, updated_at=? WHERE id=?").run(dept, mgr, p.chart_order, p.chart_hidden, nowIso(), p.id);
+    setLinks(db, "e:" + p.id, (p.also || []).filter(cur), mgr);
+  }
+  const xs = new Set(snap.externals.map((x) => x.id));
+  for (const x of snap.externals) {
+    if (!db.prepare("SELECT 1 FROM org_externals WHERE id=?").get(x.id)) continue;
+    db.prepare("UPDATE org_externals SET name_ar=?, name_en=?, title_ar=?, title_en=?, department_id=?, chart_order=?, active=? WHERE id=?")
+      .run(x.name_ar, x.name_en, x.title_ar, x.title_en, deptOk(x.department_id) ? x.department_id : null, x.chart_order, x.active, x.id);
+    setLinks(db, "x:" + x.id, (x.reports_to || []).filter(cur));
+  }
+  for (const x of db.prepare("SELECT id FROM org_externals WHERE active=1").all()) if (!xs.has(x.id)) db.prepare("UPDATE org_externals SET active=0 WHERE id=?").run(x.id);
+  for (const d of db.prepare("SELECT id FROM departments WHERE active=1 AND archived_at IS NULL").all()) {
+    if (known.has(d.id)) continue;
+    const used = membersOf(db, d.id).length + db.prepare("SELECT count(*) n FROM org_externals WHERE department_id=? AND active=1").get(d.id).n;
+    if (!used) db.prepare("UPDATE departments SET active=0 WHERE id=?").run(d.id);
+  }
+  setSetting(db, "org_layout", snap.layout || {});
+}
+/** Everything on the chart in the change log's words (names, never ids), by key — to compare two states. */
+export function chartViews(db) {
+  const N = names(db), out = new Map();
+  for (const e of db.prepare(`SELECT id FROM employees WHERE ${CURRENT}`).all()) out.set("e" + e.id, { type: "person", who: N.emp(e.id), view: N.place(placeOf(db, e.id)) });
+  for (const d of db.prepare("SELECT id FROM departments WHERE archived_at IS NULL").all()) out.set("d" + d.id, { type: "department", view: N.deptView(deptRow(db, d.id)) });
+  for (const x of db.prepare("SELECT id FROM org_externals").all()) out.set("x" + x.id, { type: "external", view: N.extView(extRow(db, x.id)) });
+  const layout = getSetting(db, "org_layout", {}) || {};
+  for (const [k, v] of Object.entries(layout)) {
+    const id = Number(k.slice(1)), who = k[0] === "e" ? N.emp(id) : k[0] === "d" ? N.deptView(deptRow(db, id)) : N.extView(extRow(db, id));
+    out.set("p" + k, { type: "layout", who: who && { ar: who.ar || (who.name || {}).ar, en: who.en || (who.name || {}).en, no: who.no }, view: v });
+  }
+  return out;
+}
+/** What differs between two states, as change-log entries (before = a, after = b). */
+export function diffViews(a, b) {
+  const out = [];
+  for (const k of new Set([...a.keys(), ...b.keys()])) {
+    const x = a.get(k), y = b.get(k), bv = x ? x.view : null, av = y ? y.view : null;
+    if (JSON.stringify(bv) === JSON.stringify(av)) continue;
+    const base = x || y;
+    out.push({ type: base.type, ...(base.who ? { who: (y || x).who } : {}), before: bv, after: av });
+  }
+  return out;
+}
+/** Who decides each current person's requests now (to send waiting requests on after a restore). */
+function approvers(ctx) {
+  const { db } = ctx, today = ctx.today(), m = new Map();
+  for (const e of db.prepare(`SELECT id FROM employees WHERE ${CURRENT}`).all()) { const emp = getEmployee(db, e.id); m.set(e.id, emp ? routeFor(db, emp, today).userId : null); }
+  return m;
+}
+function changedRoutes(ctx, before) {
+  const now = approvers(ctx), out = [];
+  for (const [id, u] of now) if (before.get(id) !== u) out.push(id);
+  return out;
+}
 
 /** The entity a change touches (its kind and id), with draft keys resolved. */
 function target(o, ref) {
@@ -541,7 +724,7 @@ function undoRecorder(db) {
         if (d) depts.push({ op: "dept_update", id, body: { name_ar: d.name_ar, name_en: d.name_en, parent_employee_id: d.parent_employee_id, head_employee_id: d.head_employee_id, approver_employee_id: d.approver_employee_id, head_team: d.head_team !== 0, active: !!d.active } }); }
       else if (k === "x") { const x = extRow(db, id);
         if (x) exts.push({ op: "ext_update", id, body: { name_ar: x.name_ar, name_en: x.name_en, title_ar: x.title_ar, title_en: x.title_en, department_id: x.department_id, reports_to: x.reports_to, active: !!x.active } }); }
-      else if (k === "p") { const v = layout[id]; pos.push({ op: "pos", key: id, dx: v ? v[0] : null, dy: v ? v[1] : null }); }
+      else if (k === "p") pos.push({ op: "pos", key: id, at: layout[id] ?? null });
     },
     each(i, o, last, ref) {
       if (o.op === "dept_create" && o.tmp) { const id = ref(o.tmp); seen.add("d" + id); made.push({ op: "dept_remove", id }); }

@@ -148,14 +148,18 @@ export async function render(el, _p, { me, query }) {
   const findBox = h("input", { type: "search", placeholder: t("oc_find"), "aria-label": t("oc_find"), style: { maxWidth: "240px", flex: "1 1 180px" } });
   const undoBtn = h("button", { class: "btn", type: "button", disabled: true, "data-undo": "1", title: t("oc_undo"), "aria-label": t("oc_undo"), onclick: () => doUndo() }, "↶", h("span", { class: "oc-lbl" }, " ", t("oc_undo")));
   const logBtn = me.user.role === "admin" ? h("button", { class: "btn", type: "button", onclick: () => showLog() }, "🕘 ", t("oc_log")) : null;
-  const doneBar = h("div");
+  const doneBar = h("div"), layoutBar = h("div");
+  // Versions: the live chart as it was before each apply / undo / restore (Admin, HR, the CEO and the Chairman look;
+  // Admin restores)
+  const verBtn = h("button", { class: "btn", type: "button", onclick: () => showVersions() }, "🗂️ ", t("oc_versions"));
+  let ver = null; // the version on screen (mode "version": view only)
   const addDept = h("button", { class: "btn", type: "button", onclick: () => deptForm() }, t("oc_add_dept_btn"));
   const addExt = h("button", { class: "btn", type: "button", onclick: () => extForm() }, t("oc_add_ext_btn"));
   const pdfBtn = h("button", { class: "btn", type: "button", onclick: () => exportPdf() }, "📄 ", t("oc_export"));
   const resetBtn = h("button", { class: "btn", type: "button", onclick: async () => {
     const L0 = Object.entries(D.layout || {}); if (!L0.length) { toast(t("oc_reset_none")); return; }
     if (!(await confirm(t("oc_reset_q"), { okText: t("oc_reset_layout") }))) return;
-    commit(L0.map(([key]) => ({ op: "pos", key, dx: null, dy: null })), L0.map(([key, v]) => ({ op: "pos", key, dx: v[0], dy: v[1] })), t("oc_reset_layout"));
+    commit(L0.map(([key]) => ({ op: "pos", key, at: null })), L0.map(([key, v]) => ({ op: "pos", key, at: v })), t("oc_reset_layout"));
   } }, "⟲ ", t("oc_reset_layout"));
   const box = h("div");
   // full screen: the chart over the whole window (the browser's own full screen where it has one), with zoom and fit
@@ -173,18 +177,18 @@ export async function render(el, _p, { me, query }) {
   // on a phone the less used buttons sit behind "More"
   const moreBtn = h("button", { class: "btn oc-morebtn", type: "button", "aria-expanded": "false", onclick: () => { const o = toolRow.classList.toggle("open"); moreBtn.setAttribute("aria-expanded", String(o)); } }, "⋯", h("span", { class: "oc-lbl" }, " ", t("oc_more")));
   function tools() {
-    edit = mode === "draft" ? !!cur : D.canEdit;
+    edit = mode === "draft" ? !!cur : mode === "version" ? false : D.canEdit;
     const seg = (m, label) => h("button", { class: `btn small${mode === m ? " primary" : ""}`, type: "button", "aria-pressed": String(mode === m), onclick: () => setMode(m) }, label);
     modeRow.replaceChildren(...(canDraft ? [h("div", { class: "row oc-mode", style: { gap: "6px", flexWrap: "wrap", alignItems: "center", marginBottom: "8px" } },
       h("div", { class: "row", role: "group", style: { gap: "0" } }, seg("live", t("oc_live")), seg("draft", t("oc_draft"))),
       mode === "draft" ? draftPicker() : null)] : []));
-    const sec = edit ? [addExt, resetBtn, pdfBtn, mode === "live" ? logBtn : null].filter(Boolean) : mgmt || canDraft ? [pdfBtn] : [];
+    const sec = [...(edit ? [addExt, resetBtn, pdfBtn, mode === "live" ? logBtn : null] : mgmt || canDraft ? [pdfBtn] : []), canDraft && mode !== "draft" ? verBtn : null].filter(Boolean);
     toolRow.replaceChildren(findBox, fsBtn, ...(edit ? [undoBtn, addDept] : []), sec.length ? moreBtn : null, sec.length ? h("span", { class: "oc-sec" }, ...sec) : null);
-    hintText.textContent = mode === "draft" ? (cur ? t("oc_draft_hint") : t("oc_draft_pick")) : edit ? t("oc_drag_hint") : t("oc_view_only");
+    hintText.textContent = mode === "version" ? t("oc_ver_hint") : mode === "draft" ? (cur ? t("oc_draft_hint") : t("oc_draft_pick")) : edit ? t("oc_drag_hint") : canDraft ? t("oc_live_admin_only") : t("oc_view_only");
     draftBanner();
     refreshUndo();
   }
-  el.append(pageHead(t("nav_org")), modeRow, draftBar, toolRow, hint, doneBar, box);
+  el.append(pageHead(t("nav_org")), modeRow, draftBar, toolRow, hint, doneBar, layoutBar, box);
   findBox.addEventListener("input", () => find(findBox.value));
   findBox.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(findBox.value, true); } });
   let resizeT = null;
@@ -288,7 +292,7 @@ export async function render(el, _p, { me, query }) {
   }
   async function setMode(m) {
     if (m === mode) return;
-    mode = m; doneBar.replaceChildren();
+    mode = m; ver = null; doneBar.replaceChildren(); layoutBar.replaceChildren();
     if (m === "live") { cur = null; tmp = {}; keepMode(); D = await api.get("/api/org-chart"); tools(); draw(); return; }
     await loadDrafts();
     if (drafts.length === 1) return openDraft(drafts[0].id);
@@ -307,6 +311,7 @@ export async function render(el, _p, { me, query }) {
     return h("div", { class: "row", style: { gap: "6px", alignItems: "center" } }, sel, rename);
   }
   function draftBanner() {
+    if (mode === "version" && ver) { draftBar.replaceChildren(versionBanner()); return; }
     if (mode !== "draft" || !cur) { draftBar.replaceChildren(); return; }
     const n = cur.ops.length;
     draftBar.replaceChildren(h("div", { class: "card oc-draft", role: "status" },
@@ -314,7 +319,7 @@ export async function render(el, _p, { me, query }) {
         D.problem ? h("div", { class: "oc-problem" }, "⚠️ ", t("oc_draft_problem", { n: num((D.problem.index ?? 0) + 1) }), " ", D.problem.message) : null),
       h("div", { class: "row", style: { gap: "8px", flexWrap: "wrap" } },
         h("button", { class: "btn small", type: "button", disabled: !n, onclick: () => review() }, "🔍 ", t("oc_review")),
-        h("button", { class: "btn small primary", type: "button", disabled: !n, onclick: () => review(true) }, "✓ ", t("oc_apply")),
+        D.canApply ? h("button", { class: "btn small primary", type: "button", disabled: !n, onclick: () => review(true) }, "✓ ", t("oc_apply")) : h("span", { class: "muted" }, t("oc_apply_by_admin")),
         h("button", { class: "btn small danger", type: "button", onclick: () => discardDraft() }, t("oc_discard")))));
   }
   async function discardDraft() {
@@ -353,7 +358,7 @@ export async function render(el, _p, { me, query }) {
     } }, "✓ ", t("oc_apply_ticked"));
     const dlg = dialog(`${t("oc_review")} · ${cur.name}`, h("p", { class: "sub" }, t("oc_review_hint")), list,
       h("div", { class: "row", style: { justifyContent: "space-between", alignItems: "center", marginTop: "10px", flexWrap: "wrap", gap: "8px" } }, count,
-        h("div", { class: "row", style: { gap: "8px" } }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("close")), go)));
+        h("div", { class: "row", style: { gap: "8px" } }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("close")), D.canApply ? go : h("span", { class: "muted" }, t("oc_apply_by_admin")))));
     dlg.classList.add("wide");
     upd();
     if (applyNow) go.focus();
@@ -365,7 +370,8 @@ export async function render(el, _p, { me, query }) {
     const out = [], b = c.before, a = c.after, pair = (label, x, y) => { if (x !== y) out.push(`${label}: ${x || "—"} ← ${y || "—"}`.replace("←", getLang() === "ar" ? "←" : "→")); };
     if (c.type === "draft") return [t("oc_l_draft", { name: c.name }), [c.count === 1 ? t("oc_changes_1") : t("oc_changes_n", { n: num(c.count) })]];
     if (c.type === "draft_undo") return [t("oc_l_draft_undo", { name: c.name }), [c.count === 1 ? t("oc_changes_1") : t("oc_changes_n", { n: num(c.count) })]];
-    if (c.type === "layout") return [L(c.who), [c.after ? t("oc_l_layout") : t("oc_l_layout_back")]];
+    if (c.type === "restore") return [t("oc_l_restore", { n: num(c.version) }), [c.count === 1 ? t("oc_changes_1") : t("oc_changes_n", { n: num(c.count) })]];
+    if (c.type === "layout") return [L(c.who), [c.after ? t("oc_l_layout") : c.overlap ? t("oc_l_layout_overlap") : t("oc_l_layout_back")]];
     if (c.type === "person") {
       if (b && a && b.name && a.name) { pair(t("oc_l_name"), L(b.name), L(a.name)); pair(t("oc_job"), b.title, a.title); }
       pair(t("oc_department"), L(b && b.department), L(a && a.department));
@@ -410,6 +416,56 @@ export async function render(el, _p, { me, query }) {
     }
     load();
   }
+
+  // ---------------------------------------------------------------- versions
+  const fmtAt = (iso) => new Intl.DateTimeFormat(getLang() === "ar" ? "ar-OM-u-nu-latn" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Muscat" }).format(new Date(iso));
+  const verBy = (v) => (getLang() === "ar" ? v.by_ar || v.by_en : v.by_en || v.by_ar) || v.username || "—";
+  const verLabel = (v) => (v.reason === "apply" ? t("oc_ver_apply", { name: v.draft_name || "—" }) : v.reason === "undo" ? t("oc_ver_undo", { name: v.draft_name || "—" }) : t("oc_ver_restore", { n: num(v.restored_from) }));
+  async function showVersions() {
+    const list = h("div", { class: "oc-log" }, t("loading"));
+    const dlg = dialog(t("oc_versions"), h("p", { class: "sub" }, t("oc_versions_hint")), list);
+    dlg.classList.add("wide");
+    try {
+      const { items } = await api.get("/api/org-chart/versions");
+      list.replaceChildren(...(items.length ? items.map((v) => h("div", { class: "oc-log-item row", style: { justifyContent: "space-between", gap: "8px", flexWrap: "wrap", alignItems: "center" } },
+        h("div", { style: { minWidth: "0" } }, h("b", null, `${t("oc_ver_n", { n: num(v.id) })} · ${verLabel(v)}`), h("div", { class: "muted" }, `${fmtAt(v.at)} · ${verBy(v)}${v.draft_name ? ` · ${t("oc_draft")}: ${v.draft_name}` : ""}`)),
+        h("div", { class: "row", style: { gap: "6px" } },
+          h("button", { class: "btn small", type: "button", onclick: () => { dlg.close(); openVersion(v.id); } }, "👁 ", t("oc_ver_view")),
+          D.canRestore ? h("button", { class: "btn small", type: "button", onclick: () => { dlg.close(); restoreVersion(v); } }, "↺ ", t("oc_ver_restore_btn")) : null)))
+        : [h("p", { class: "muted" }, t("oc_versions_empty"))]));
+    } catch (e) { list.replaceChildren(h("p", null, errText(e))); }
+  }
+  async function openVersion(id) {
+    try {
+      const v = await api.get(`/api/org-chart/versions/${id}`);
+      mode = "version"; cur = null; tmp = {}; D = v; ver = v.version; doneBar.replaceChildren(); layoutBar.replaceChildren();
+      tools(); draw();
+    } catch (e) { toast(errText(e), "bad"); }
+  }
+  function versionBanner() {
+    const n = (D.compare || []).length;
+    return h("div", { class: "card oc-draft", role: "status" },
+      h("div", null, h("b", null, "🗂️ ", t("oc_ver_banner", { n: num(ver.id), d: fmtAt(ver.at) })), " · ", verLabel(ver), " · ", t("oc_ver_view_only")),
+      h("div", { class: "row", style: { gap: "8px", flexWrap: "wrap" } },
+        h("button", { class: "btn small", type: "button", onclick: () => compareVersion() }, "⇄ ", t("oc_ver_compare"), ` (${num(n)})`),
+        D.canRestore ? h("button", { class: "btn small primary", type: "button", onclick: () => restoreVersion(ver) }, "↺ ", t("oc_ver_restore_btn")) : null,
+        h("button", { class: "btn small", type: "button", onclick: () => backToLive() }, t("oc_ver_back"))));
+  }
+  function compareVersion() {
+    const rows = D.compare || [];
+    dialog(`${t("oc_ver_compare")} · ${t("oc_ver_n", { n: num(ver.id) })}`, h("p", { class: "sub" }, t("oc_ver_compare_hint")),
+      h("div", { class: "oc-log" }, rows.length ? rows.map((c) => { const [title, lines] = changeLines(c); return h("div", { class: "oc-log-item" }, h("b", null, title), h("div", { class: "muted" }, lines.map((l) => h("div", null, l)))); })
+        : h("p", { class: "muted" }, t("oc_ver_same")))).classList.add("wide");
+  }
+  async function restoreVersion(v) {
+    if (!(await confirm(t("oc_ver_restore_q", { n: num(v.id), d: fmtAt(v.at) }), { okText: t("oc_ver_restore_btn") }))) return;
+    try {
+      const r = await api.post(`/api/org-chart/versions/${v.id}/restore`, {});
+      mode = "live"; ver = null; cur = null; tmp = {}; keepMode(); D = r;
+      tools(); draw(); toast(t("oc_ver_restored", { n: num(r.restored) }));
+    } catch (e) { toast(errText(e), "bad"); }
+  }
+  async function backToLive() { mode = "live"; ver = null; keepMode(); D = await api.get("/api/org-chart"); tools(); draw(); }
 
   // ---------------------------------------------------------------- the model
   // One tree by the main manager (the profile's "reports to", which approvals use): the Chairman at the top, the CEO
@@ -630,14 +686,61 @@ export async function render(el, _p, { me, query }) {
     oc.prepend(svg);
     oc.style.zoom = was;
   }
-  /** Boxes placed by hand: moved by their offset, everything under them with them. */
-  function applyLayout(oc) {
-    for (const [k, v] of Object.entries(D.layout || {})) {
-      const n = oc.querySelector(`[data-block="${k}"]`) || oc.querySelector(`.oc-box[data-key="${k}"], .oc-dbox[data-key="${k}"]`);
-      if (!n || !Array.isArray(v)) continue;
-      n.style.translate = `${v[0]}px ${v[1]}px`; n.classList.add("oc-off"); n.dataset.off = k;
+  /** Boxes placed by hand, everything under them with them. A position is kept from the corner of the box it sits under
+   * ({ p, x, y }), so it follows that box when the tree changes; [dx, dy] is the older form (an offset from its place in the
+   * tree). A box now under another box goes back to its place in the tree. */
+  const layoutNode = (oc, k) => oc.querySelector(`[data-block="${k}"]`) || oc.querySelector(`.oc-box[data-key="${k}"], .oc-dbox[data-key="${k}"]`);
+  const topBox = (n) => (n.matches(".oc-box, .oc-dbox") ? n : n.querySelector(".oc-box, .oc-dbox"));
+  const boxOf = (oc, k) => (k ? oc.querySelector(`.oc-box[data-key="${k}"], .oc-dbox[data-key="${k}"]`) : null);
+  const depth = (k) => { let n = 0; for (let p = M.parent.get(k); p && n < 99; p = M.parent.get(p)) n++; return n; };
+  function placeAll(oc, L) {
+    oc.querySelectorAll(".oc-off").forEach((n) => { n.style.translate = ""; n.classList.remove("oc-off"); delete n.dataset.off; });
+    oc.querySelectorAll(".oc-off-li").forEach((li) => li.classList.remove("oc-off-li"));
+    const was = oc.style.zoom; oc.style.zoom = "";
+    const o = oc.getBoundingClientRect(), rect = (n) => { const r = n.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top }; };
+    const conv = {}, stale = [];
+    for (const k of Object.keys(L).filter((k) => layoutNode(oc, k)).sort((a, b) => depth(a) - depth(b))) { // the boxes above first
+      const v = L[k], n = layoutNode(oc, k), top = topBox(n); if (!top) continue;
+      const pk = M.parent.get(k) ?? null, pn = boxOf(oc, pk), base = pn ? rect(pn) : { x: 0, y: 0 }, cur = rect(top);
+      let tx, ty;
+      if (Array.isArray(v)) { [tx, ty] = v; conv[k] = { p: pk, x: Math.round(cur.x + tx - base.x), y: Math.round(cur.y + ty - base.y) }; }
+      else if ((v.p ?? null) !== pk) { stale.push(k); continue; } // now under another box: back in the tree
+      else { tx = base.x + v.x - cur.x; ty = base.y + v.y - cur.y; }
+      n.style.translate = `${tx}px ${ty}px`; n.classList.add("oc-off"); n.dataset.off = k;
       if (n.parentElement && n.parentElement.tagName === "LI") n.parentElement.classList.add("oc-off-li"); // its tree line is drawn to where it is
     }
+    oc.style.zoom = was;
+    return { conv, stale };
+  }
+  /** Does a box placed by hand (or anything under it) cover another box? */
+  function overlaps(oc, k) {
+    const n = oc.querySelector(`[data-off="${k}"]`); if (!n) return false;
+    const all = [...oc.querySelectorAll(".oc-box, .oc-dbox")], mine = all.filter((b) => n.contains(b)), rest = all.filter((b) => !n.contains(b));
+    const R = (b) => b.getBoundingClientRect(), hit = (a, b) => a.left < b.right - 2 && b.left < a.right - 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2;
+    const others = rest.map(R);
+    return mine.some((b) => { const a = R(b); return others.some((o) => hit(a, o)); });
+  }
+  /** On every drawing: place the boxes, and send any box that would cover another back to its automatic place (saved for
+   * the live chart by those who work on it; everyone is shown it there). */
+  async function settleLayout(oc) {
+    const L = { ...(D.layout || {}) }, dropped = [];
+    let conv = {};
+    for (let i = 0, max = Object.keys(L).length + 1; i <= max; i++) { // (once more after the last box goes back)
+      const r = placeAll(oc, L); conv = r.conv;
+      for (const k of r.stale) { delete L[k]; dropped.push(k); }
+      const bad = Object.keys(L).sort((a, b) => depth(b) - depth(a)).find((k) => overlaps(oc, k));
+      if (!bad) break;
+      delete L[bad]; dropped.push(bad);
+    }
+    if (!dropped.length && !Object.keys(conv).length) return;
+    D.layout = L;
+    const names = dropped.map(keyName).filter(Boolean);
+    const mayFix = mode === "live" && (D.canEdit || D.canDraft);
+    if (names.length && mayFix) layoutBar.replaceChildren(h("div", { class: "card oc-done", role: "status" }, names.map((n) => h("div", null, "↺ ", t("oc_back_auto", { name: n })))));
+    if (!mayFix) return;
+    for (const k of dropped) delete conv[k];
+    try { const r = await api.post("/api/org-chart/layout/fix", { drop: dropped, convert: conv }); if (mode === "live") D.layout = r.layout; }
+    catch { /* shown in its automatic place all the same; tried again on the next drawing */ }
   }
   /** Dropped on empty space: the box stays where it was dropped (who reports to whom doesn't change). */
   async function place(key, e) {
@@ -645,12 +748,18 @@ export async function render(el, _p, { me, query }) {
     if (!s0 || s0.key !== key) return;
     const dx = (e.clientX - s0.x) / zoom, dy = (e.clientY - s0.y) / zoom;
     if (Math.abs(dx) + Math.abs(dy) < 8) return;
-    const old = (D.layout || {})[key] || null, nx = (old ? old[0] : 0) + dx, ny = (old ? old[1] : 0) + dy;
-    await commit([{ op: "pos", key, dx: Math.round(nx), dy: Math.round(ny) }], [{ op: "pos", key, dx: old ? old[0] : null, dy: old ? old[1] : null }], t("oc_placed", { name: keyName(key) }));
+    const oc = box.querySelector(".oc"), n = oc && layoutNode(oc, key), top = n && topBox(n); if (!top) return;
+    // the new place, from the corner of the box it sits under (so it follows that box when the tree changes)
+    const pk = M.parent.get(key) ?? null, pn = boxOf(oc, pk);
+    const was = oc.style.zoom; oc.style.zoom = "";
+    const r = top.getBoundingClientRect(), b = (pn || oc).getBoundingClientRect();
+    oc.style.zoom = was;
+    const old = (D.layout || {})[key] || null, at = { p: pk, x: Math.round(r.left - b.left + dx), y: Math.round(r.top - b.top + dy) };
+    await commit([{ op: "pos", key, at }], [{ op: "pos", key, at: old }], t("oc_placed", { name: keyName(key) }));
   }
   function draw() {
+    layoutBar.replaceChildren();
     const wrap = h("div", { class: "oc-wrap" }, chart());
-    applyLayout(wrap.querySelector(".oc"));
     if (edit) {
       wrap.addEventListener("dragover", (e) => { if (dragStart) e.preventDefault(); });
       wrap.addEventListener("drop", (e) => { e.preventDefault(); const k = e.dataTransfer.getData("text/plain"); if (/^[exd]\d+$/.test(k)) place(k, e); });
@@ -670,7 +779,7 @@ export async function render(el, _p, { me, query }) {
     applyZoom();
     navigate(wrap);
     const oc = wrap.querySelector(".oc");
-    const links = (n = 0) => { if (oc.isConnected && oc.offsetWidth) drawLinks(oc); else if (n < 40) requestAnimationFrame(() => links(n + 1)); };
+    const links = (n = 0) => { if (oc.isConnected && oc.offsetWidth) { settleLayout(oc).finally(() => { if (oc.isConnected) drawLinks(oc); }); drawLinks(oc); } else if (n < 40) requestAnimationFrame(() => links(n + 1)); };
     links();
     refreshUndo();
     if (full) return;
@@ -869,7 +978,7 @@ export async function render(el, _p, { me, query }) {
     if (below.has(dst) || (srcLeader && (dst === "e" + srcLeader.id))) { toast(t("oc_loop", { name, to }), "bad"); return; }
     const pl = plan(src, dst); if (!pl) return;
     const off = (D.layout || {})[src];
-    if (off) { pl.ops.push({ op: "pos", key: src, dx: null, dy: null }); pl.back.push({ op: "pos", key: src, dx: off[0], dy: off[1] }); } // back into the tree
+    if (off) { pl.ops.push({ op: "pos", key: src, at: null }); pl.back.push({ op: "pos", key: src, at: off }); } // back into the tree
     const n = [...below].filter((k) => k[0] !== "d").length;
     const q = n ? t("oc_move_qn", { name, to, n: num(n) }) : t("oc_move_q0", { name, to });
     if (mode !== "draft" && !(await confirm(q, { okText: t("oc_move_ok") }))) return;

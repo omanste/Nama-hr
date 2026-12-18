@@ -22,6 +22,15 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-18
+- [General · Fix] Organization chart: a box placed by hand follows the box above it, and goes back to its automatic place if it covers another | الهيكل التنظيمي: الصندوق المنقول يدوياً يتبع الصندوق الذي فوقه، ويعود لمكانه التلقائي إن غطّى صندوقاً آخر
+  The place is kept from the box above, so it moves with its manager when the tree changes; on opening the chart a box that overlaps another goes back to its automatic place with the message "The … box went back to its automatic place", and this is saved in the change log | يُحفظ المكان بالنسبة للصندوق الذي فوقه فيتحرك مع مديره عند تغيّر الهيكل؛ وعند فتح الهيكل يعود أي صندوق فوق صندوق آخر لمكانه التلقائي مع رسالة «أُعيد صندوق … لمكانه التلقائي»، ويُسجّل ذلك في سجل التغييرات
+  key: org-chart-overlap
+- [General · Improvement] Organization chart: only Admin edits the live chart; HR, the CEO and the Chairman work in drafts | الهيكل التنظيمي: المسؤول وحده يعدّل الهيكل الحالي؛ والموارد البشرية والرئيس التنفيذي ورئيس المجلس يعملون في مسودات
+  Drafts never change the live chart; Admin applies them, or the roles Admin allows in Settings › Organization › "Who applies drafts to the live chart" (default: Admin only) | المسودات لا تغيّر الهيكل الحالي أبداً؛ يطبّقها المسؤول، أو من يسمح له المسؤول في الإعدادات › التنظيم › «من يطبّق المسودات على الهيكل الحالي» (الافتراضي: المسؤول فقط)
+  key: org-chart-drafts-admin-applies
+- [General · New] Organization chart: Versions — view, compare with live and restore | الهيكل التنظيمي: النسخ — عرض ومقارنة بالحالي واسترجاع
+  Before a draft is applied or undone, the live chart (with the boxes' places) is saved as a version with the date, who applied it and the draft's name; any version can be viewed and compared with live, and Admin restores one — the live chart is saved as a version first, so nothing is lost | قبل تطبيق مسودة أو التراجع عنها يُحفظ الهيكل الحالي (مع أماكن الصناديق) نسخةً بالتاريخ ومن طبّق واسم المسودة؛ تُعرض أي نسخة وتُقارن بالحالي، ويسترجعها المسؤول — ويُحفظ الحالي نسخةً أولاً فلا يضيع شيء
+  key: org-chart-versions
 - [Leave · Improvement] Leave balances: the "Over cap" column shows the days above the cap, with a filter | أرصدة الإجازات: عمود «فوق الحد» يعرض الأيام فوق الحد، مع فلتر
   Over cap = the days in the balance above the cap (e.g. 106 − 60 = 46); after the switch to daily accrual it adds the days earned but held back by the cap, and pointing at it shows the split. Display only — nothing is deducted; HR decides. "Over cap only" filter, and the same figure in Excel and PDF | فوق الحد = أيام الرصيد فوق الحد (مثلاً 106 − 60 = 46)؛ وبعد التحويل إلى الاستحقاق اليومي تُضاف الأيام المستحقة المعلّقة بسبب الحد، والوقوف عليها يبيّن التقسيم. للعرض فقط — لا يُخصم شيء والقرار للموارد البشرية. فلتر «فوق الحد فقط»، والرقم نفسه في Excel وPDF
   key: balances-over-cap

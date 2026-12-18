@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.74",
+ "version": "1.75",
  "updated": "2026-12-18",
- "hash": "06155c8d90c83125",
+ "hash": "b450231d5fa3698e",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الهيكل التنظيمي: التعديل للمسؤول، النسخ، أماكن الصناديق",
+   "en": "Organization chart: live edits by Admin, versions, positions"
+  },
   {
    "ar": "أرصدة الإجازات: فوق الحد؛ أزرار تقارير الحضور",
    "en": "Leave balances: Over cap; attendance reports buttons"
@@ -31,10 +35,6 @@
   {
    "ar": "متابعة الوثائق: نفس السطر في كل عرض والأزرار في مكان ثابت",
    "en": "Document tracker: one row in every view, buttons in a fixed place"
-  },
-  {
-   "ar": "مسار اليوم: جدول بسطر لكل حدث مع أعمدة تفاصيل الموقع للموارد البشرية",
-   "en": "Day timeline: one table per event, with the location check columns for HR"
   }
  ],
  "intro": [
@@ -729,8 +729,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "للموارد البشرية والمسؤول: اسحب أي صندوق — موظفاً أو مديراً أو رئيس القسم أو الرئيس التنفيذي أو رئيس مجلس الإدارة أو مستشاراً أو قسماً كاملاً — إلى شخص ليصبح تحته، أو إلى قسم لينضم إليه. ينتقل معه كل من تحته، ولا حد لعدد الأقسام تحت المدير، ويُمنع فقط ما يجعل الهيكل حلقة. تظهر رسالة «نقل … (ومعه N تحته) إلى …؟» فاضغط «تأكيد»، فيُحفظ فوراً في ملف الموظف (القسم والمدير المباشر) ويُسجَّل، ويظهر «تراجع» مباشرة لإلغائه. على الهاتف أو الآيباد: اضغط مطوّلاً على الصندوق نصف ثانية ثم اسحبه بإصبعك (السحب السريع يحرّك الهيكل، وإصبعان للتكبير، واللمسة تفتح التفاصيل). أو أفلت الصندوق في مساحة فارغة ليبقى حيث وضعته مع كل من تحته، دون تغيير من يتبع من. و«إعادة الترتيب التلقائي» تُرجع كل الصناديق إلى أماكنها في الهيكل.",
-        "en": "For HR and Admin: drag any box — a person, a manager, a department head, the CEO, the Chairman, an advisor or a whole department — onto a person to put it under them, or onto a department to join it. Everyone under it moves too, a manager can have any number of departments, and only a loop is refused. A box asks “Move … (and N people under) to …?” — press “Confirm” and it is saved at once on the profile (department and direct manager) and logged, with “Undo” right there to put it back. On a phone or iPad: press and hold a box for half a second, then drag it with your finger (a quick swipe still scrolls, two fingers zoom, a tap opens the details). Or drop a box on empty space to place it anywhere, with everyone under it; who reports to whom doesn’t change. “Reset positions” puts every box back in its place in the tree."
+        "ar": "على الهيكل الحالي يعدّل المسؤول فقط (والموارد البشرية والرئيس التنفيذي ورئيس المجلس يعدّلون في مسودة، أدناه، بالطريقة نفسها): اسحب أي صندوق — موظفاً أو مديراً أو رئيس القسم أو الرئيس التنفيذي أو رئيس مجلس الإدارة أو مستشاراً أو قسماً كاملاً — إلى شخص ليصبح تحته، أو إلى قسم لينضم إليه. ينتقل معه كل من تحته، ولا حد لعدد الأقسام تحت المدير، ويُمنع فقط ما يجعل الهيكل حلقة. تظهر رسالة «نقل … (ومعه N تحته) إلى …؟» فاضغط «تأكيد»، فيُحفظ فوراً في ملف الموظف (القسم والمدير المباشر) ويُسجَّل، ويظهر «تراجع» مباشرة لإلغائه. على الهاتف أو الآيباد: اضغط مطوّلاً على الصندوق نصف ثانية ثم اسحبه بإصبعك (السحب السريع يحرّك الهيكل، وإصبعان للتكبير، واللمسة تفتح التفاصيل). أو أفلت الصندوق في مساحة فارغة ليبقى حيث وضعته مع كل من تحته، دون تغيير من يتبع من. ويُحفظ المكان بالنسبة للصندوق الذي فوقه، فيتحرك مع مديره عند تغيّر الهيكل؛ وإن صار الصندوق فوق صندوق آخر يُعاد لمكانه التلقائي مع رسالة «أُعيد صندوق … لمكانه التلقائي». و«إعادة الترتيب التلقائي» تُرجع كل الصناديق إلى أماكنها في الهيكل.",
+        "en": "On the live chart only Admin makes changes (HR, the CEO and the Chairman make them in a draft, below, where the same works): drag any box — a person, a manager, a department head, the CEO, the Chairman, an advisor or a whole department — onto a person to put it under them, or onto a department to join it. Everyone under it moves too, a manager can have any number of departments, and only a loop is refused. A box asks “Move … (and N people under) to …?” — press “Confirm” and it is saved at once on the profile (department and direct manager) and logged, with “Undo” right there to put it back. On a phone or iPad: press and hold a box for half a second, then drag it with your finger (a quick swipe still scrolls, two fingers zoom, a tap opens the details). Or drop a box on empty space to place it anywhere, with everyone under it; who reports to whom doesn’t change. The place is kept from the box above it, so it moves with its manager when the tree changes; a box that would cover another goes back to its automatic place, with the message “The … box went back to its automatic place”. “Reset positions” puts every box back in its place in the tree."
        }
       },
       {
@@ -757,15 +757,22 @@
       {
        "type": "p",
        "text": {
-        "en": "To plan without changing anything, switch the top of the chart from “Live” to “Draft” and create a named draft (e.g. “Plan 2027”). In a draft, move people and departments, rename, add departments and set dotted lines freely — nothing changes in profiles, departments, managers or approvals. The draft saves itself, so you can leave and continue later, keep several drafts, and print any of them (“Export PDF”, marked Draft). “Review changes” lists every change (who, from → to) with its effect, such as “requests will go to …”; untick any change to leave it out. “Apply” saves the ticked changes at once, logged as one batch with Undo, and the other Admin, HR, CEO and Chairman users are told. “Discard” throws the draft away. The CEO and the Chairman can work with drafts too.",
-        "ar": "للتخطيط دون تغيير أي شيء، بدّل أعلى الهيكل من «مباشر» إلى «مسودة» وأنشئ مسودة باسم (مثل «خطة 2027»). في المسودة حرّك الموظفين والأقسام وغيّر الأسماء وأضف أقساماً واضبط الخطوط المنقطة بحرية — دون أي تغيير في الملفات أو الأقسام أو المدراء أو الموافقات. تُحفظ المسودة تلقائياً، فتستطيع الخروج والمتابعة لاحقاً، والاحتفاظ بعدة مسودات، وطباعة أي منها («تصدير PDF» بعلامة مسودة). «مراجعة التغييرات» تعرض كل تغيير (من، من ← إلى) وأثره مثل «طلبات … ستذهب إلى …»، وأزل العلامة عن أي تغيير لاستبعاده. «تطبيق» يحفظ التغييرات المحددة دفعة واحدة تُسجَّل مع إمكانية التراجع، ويُبلَّغ بقية المسؤولين والموارد البشرية والرئيس التنفيذي ورئيس المجلس. «تجاهل» يحذف المسودة. ويستطيع الرئيس التنفيذي ورئيس المجلس العمل على المسودات أيضاً."
+        "en": "To plan without changing anything, switch the top of the chart from “Live” to “Draft” and create a named draft (e.g. “Plan 2027”). In a draft, move people and departments, rename, add departments and set dotted lines freely — nothing changes in profiles, departments, managers or approvals. The draft saves itself, so you can leave and continue later, keep several drafts, and print any of them (“Export PDF”, marked Draft). “Review changes” lists every change (who, from → to) with its effect, such as “requests will go to …”; untick any change to leave it out. Admin applies a draft (or the roles Admin allows in Settings › Organization › “Who applies drafts to the live chart”): “Apply” saves the ticked changes at once, logged as one batch with Undo, and the other Admin, HR, CEO and Chairman users are told. “Discard” throws the draft away. The CEO and the Chairman can work with drafts too.",
+        "ar": "للتخطيط دون تغيير أي شيء، بدّل أعلى الهيكل من «مباشر» إلى «مسودة» وأنشئ مسودة باسم (مثل «خطة 2027»). في المسودة حرّك الموظفين والأقسام وغيّر الأسماء وأضف أقساماً واضبط الخطوط المنقطة بحرية — دون أي تغيير في الملفات أو الأقسام أو المدراء أو الموافقات. تُحفظ المسودة تلقائياً، فتستطيع الخروج والمتابعة لاحقاً، والاحتفاظ بعدة مسودات، وطباعة أي منها («تصدير PDF» بعلامة مسودة). «مراجعة التغييرات» تعرض كل تغيير (من، من ← إلى) وأثره مثل «طلبات … ستذهب إلى …»، وأزل العلامة عن أي تغيير لاستبعاده. يطبّق المسودةَ المسؤولُ (أو من يسمح له المسؤول في الإعدادات › التنظيم › «من يطبّق المسودات على الهيكل الحالي»): «تطبيق» يحفظ التغييرات المحددة دفعة واحدة تُسجَّل مع إمكانية التراجع، ويُبلَّغ بقية المسؤولين والموارد البشرية والرئيس التنفيذي ورئيس المجلس. «تجاهل» يحذف المسودة. ويستطيع الرئيس التنفيذي ورئيس المجلس العمل على المسودات أيضاً."
        }
       },
       {
        "type": "p",
        "text": {
-        "ar": "اضغط اسم القسم لتغيير اسمه (ومديره ورئيسه وتحت من يكون)، و«＋ قسم» لإضافة قسم، و«＋ جهة خارجية / مستشار» لإضافة صندوق دون حساب. اضغط صندوق الشخص ثم «تعديل» لتغيير الاسم والمسمى الوظيفي والقسم و«المدير المباشر» (خط متصل — تتبعه الموافقات) و«يتبع أيضاً» (خط منقط — للهيكل فقط). كل تغيير يُحفظ في ملف الموظف وقائمة الأقسام ويُسجَّل. من أُزيل من الهيكل يظهر في «أُزيلوا من الهيكل» مع «إرجاع».",
-        "en": "Click a department name to rename it (and set its manager, head and where it sits); “+ Department” adds one, “+ External / advisor” adds a box with no account. Click a person’s box, then “Edit”, to change the name, job title, department, “Main manager” (solid line — approvals follow it) and “Also reports to” (dotted line — chart only). Every change is saved to the profile and the department list and logged. Anyone removed from the chart is listed under “Removed from the chart” with “Put back”."
+        "ar": "«النسخ»: قبل كل تطبيق لمسودة أو تراجع عنها أو استرجاع نسخة يُحفظ الهيكل الحالي نسخةً (التاريخ، ومن طبّق، واسم المسودة، وأماكن الصناديق). اعرض أي نسخة للاطلاع فقط، و«مقارنة بالحالي» تعرض كل فرق. والمسؤول وحده «يسترجع» نسخة، ويُحفظ الهيكل الحالي قبلها نسخةً فلا يضيع شيء، وتنتقل الطلبات المنتظرة لمن يقررها بعد الاسترجاع.",
+        "en": "“Versions”: before a draft is applied or undone, or a version restored, the live chart is saved as a version (date, who applied it, the draft’s name, the boxes’ places). View any version (view only); “Compare with live” lists each difference. Only Admin restores a version — the live chart is saved as a version first, so nothing is lost, and waiting requests go to whoever decides them after the restore."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "في المسودة (أو على الهيكل الحالي للمسؤول): اضغط اسم القسم لتغيير اسمه (ومديره ورئيسه وتحت من يكون)، و«＋ قسم» لإضافة قسم، و«＋ جهة خارجية / مستشار» لإضافة صندوق دون حساب. اضغط صندوق الشخص ثم «تعديل» لتغيير الاسم والمسمى الوظيفي والقسم و«المدير المباشر» (خط متصل — تتبعه الموافقات) و«يتبع أيضاً» (خط منقط — للهيكل فقط). كل تغيير يُحفظ في ملف الموظف وقائمة الأقسام ويُسجَّل. من أُزيل من الهيكل يظهر في «أُزيلوا من الهيكل» مع «إرجاع».",
+        "en": "In a draft (or on the live chart, for Admin): click a department name to rename it (and set its manager, head and where it sits); “+ Department” adds one, “+ External / advisor” adds a box with no account. Click a person’s box, then “Edit”, to change the name, job title, department, “Main manager” (solid line — approvals follow it) and “Also reports to” (dotted line — chart only). Every change is saved to the profile and the department list and logged. Anyone removed from the chart is listed under “Removed from the chart” with “Put back”."
        },
        "small": true
       },

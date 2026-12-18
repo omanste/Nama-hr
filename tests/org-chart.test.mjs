@@ -31,7 +31,7 @@ const WRITES = (id) => [
 const save = (c, ops) => c.post("/api/org-chart/save", { ops });
 const one = (c, op) => save(c, [op]);
 
-test("Admin, HR and management see the chart; staff only while the switch is on; only Admin and HR change it", async () => {
+test("Admin, HR and management see the chart; staff only while the switch is on; only Admin changes the live chart", async () => {
   for (const c of [admin, hr.c, ceo.c, chair.c, mgr.c]) assert.equal((await c.get("/api/org-chart")).status, 200);
   assert.equal((await staff.c.get("/api/org-chart")).status, 403, "switch off: staff can't");
   assert.equal((await staff.c.get("/api/me")).data.orgChart.view, false);
@@ -43,10 +43,12 @@ test("Admin, HR and management see the chart; staff only while the switch is on;
   assert.equal(r.status, 200); assert.equal(r.data.canEdit, false); assert.equal(r.data.me, staff.emp.id);
   assert.equal(r.data.seed, undefined, "the names-not-found list is for HR and Admin");
   assert.deepEqual((await staff.c.get("/api/me")).data.orgChart, { view: true, edit: false });
-  for (const c of [staff.c, mgr.c, ceo.c, chair.c]) for (const [m, p, b] of WRITES(other.emp.id)) assert.equal((await (m === "get" || m === "del" ? c[m](p) : c[m](p, b))).status, 403, `${m} ${p}`);
+  // (the CEO and the Chairman work in drafts: a preview is theirs too, the live save and the change log are not)
+  for (const c of [staff.c, mgr.c, ceo.c, chair.c]) for (const [m, p, b] of WRITES(other.emp.id).filter(([, p]) => [staff.c, mgr.c].includes(c) || /save|log/.test(p))) assert.equal((await (m === "get" || m === "del" ? c[m](p) : c[m](p, b))).status, 403, `${m} ${p}`);
   await admin.put("/api/settings", { org_chart_staff: false });
   assert.equal((await staff.c.get("/api/org-chart")).status, 403, "off again");
-  assert.deepEqual((await hr.c.get("/api/me")).data.orgChart, { view: true, edit: true });
+  assert.deepEqual((await hr.c.get("/api/me")).data.orgChart, { view: true, edit: false }, "HR: the live chart is Admin's; HR works in drafts");
+  assert.equal((await save(hr.c, [{ op: "person", id: other.emp.id, body: { chart_hidden: true } }])).status, 403, "HR can't change the live chart");
 });
 
 test("a draft changes nothing until it is saved; saving updates the profile (department and manager), the order, and logs it", async () => {
@@ -57,7 +59,7 @@ test("a draft changes nothing until it is saved; saving updates the profile (dep
     { op: "move", employee_id: other.emp.id, department_id: "n1", before_id: staff.emp.id },
   ];
   const deptsBefore = t.db.prepare("SELECT count(*) n FROM departments").get().n;
-  const pv = await hr.c.post("/api/org-chart/preview", { ops });
+  const pv = await admin.post("/api/org-chart/preview", { ops });
   assert.equal(pv.status, 200, JSON.stringify(pv.data));
   const newId = pv.data.tmp.n1;
   assert.equal(pv.data.people.find((p) => p.id === staff.emp.id).department_id, newId, "the preview shows the move");
@@ -66,11 +68,11 @@ test("a draft changes nothing until it is saved; saving updates the profile (dep
   assert.equal(t.db.prepare("SELECT department_id d FROM employees WHERE id=?").get(staff.emp.id).d, null);
   assert.equal(t.db.prepare("SELECT count(*) n FROM org_saves").get().n, 0);
   // a mistake anywhere in the draft: nothing saved at all
-  const bad = await save(hr.c, [...ops, { op: "dept_remove", id: 99999 }]);
+  const bad = await save(admin, [...ops, { op: "dept_remove", id: 99999 }]);
   assert.equal(bad.status, 404);
   assert.equal(t.db.prepare("SELECT count(*) n FROM departments").get().n, deptsBefore, "all or nothing");
   // saved
-  const r = await save(hr.c, ops);
+  const r = await save(admin, ops);
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.saved, 3);
   const sales = t.db.prepare("SELECT * FROM departments WHERE name_en='Sales Test'").get();
   const prof = (await admin.get(`/api/employees/${staff.emp.id}`)).data;
@@ -81,11 +83,11 @@ test("a draft changes nothing until it is saved; saving updates the profile (dep
   // the change log (Admin only): one entry, who, and each change by name, old → new
   assert.equal((await hr.c.get("/api/org-chart/log")).status, 403, "Admin only");
   const log = (await admin.get("/api/org-chart/log")).data.items;
-  assert.equal(log.length, 1); assert.equal(log[0].username, hr.user.username); assert.equal(log[0].count, 3);
+  assert.equal(log.length, 1); assert.equal(log[0].username, "admin"); assert.equal(log[0].count, 3);
   const ch = log[0].changes.find((c) => c.type === "person" && c.who.no === "NAMA-205");
   assert.deepEqual([ch.before.department, ch.after.department.en, ch.after.manager.en], [null, "Sales Test", "Tawfiq Mansour"]);
   assert.ok(log[0].changes.some((c) => c.type === "department" && c.before === null && c.after.en === "Sales Test"));
-  assert.ok(t.db.prepare("SELECT 1 FROM audit_log WHERE action='org.move' AND actor_user_id=?").get(hr.user.id));
+  assert.ok(t.db.prepare("SELECT 1 FROM audit_log WHERE action='org.move' ").get());
   // a department with a head: its people report to the head; the head reports to the manager above
   const r2 = await save(admin, [{ op: "dept_create", tmp: "n1", body: { name_en: "Rental Test", parent_employee_id: mgr.emp.id, head_employee_id: other.emp.id } },
     { op: "move", employee_id: other.emp.id, department_id: "n1" }, { op: "move", employee_id: staff.emp.id, department_id: "n1" }]);
@@ -94,17 +96,17 @@ test("a draft changes nothing until it is saved; saving updates the profile (dep
   const mOf = (id) => t.db.prepare("SELECT manager_employee_id m FROM employees WHERE id=?").get(id).m;
   assert.deepEqual([mOf(other.emp.id), mOf(staff.emp.id)], [mgr.emp.id, other.emp.id]);
   // a department with people can't be removed; an empty one can; rename
-  const del = await one(hr.c, { op: "dept_remove", id: rent.id });
+  const del = await one(admin, { op: "dept_remove", id: rent.id });
   assert.equal(del.status, 400); assert.equal(del.data.error || del.data.code, "dept_not_empty");
-  assert.equal((await save(hr.c, [{ op: "dept_create", tmp: "n1", body: { name_en: "Empty" } }, { op: "dept_remove", id: "n1" }])).status, 200);
-  assert.ok(!(await hr.c.get("/api/org-chart")).data.departments.some((d) => d.name_en === "Empty"));
-  assert.equal((await one(hr.c, { op: "dept_update", id: sales.id, body: { name_en: "Sales Renamed" } })).status, 200);
+  assert.equal((await save(admin, [{ op: "dept_create", tmp: "n1", body: { name_en: "Empty" } }, { op: "dept_remove", id: "n1" }])).status, 200);
+  assert.ok(!(await admin.get("/api/org-chart")).data.departments.some((d) => d.name_en === "Empty"));
+  assert.equal((await one(admin, { op: "dept_update", id: sales.id, body: { name_en: "Sales Renamed" } })).status, 200);
   assert.equal(t.db.prepare("SELECT name_en FROM departments WHERE id=?").get(sales.id).name_en, "Sales Renamed");
 });
 
 test("extra 'reports to', remove from the chart and back, inactive and left staff never appear", async () => {
   const p = await one(hr.c, { op: "person", id: hr.emp.id, body: { manager_employee_id: ceo.emp.id, also: [chair.emp.id] } });
-  assert.equal(p.status, 403, "HR can't change their own place"); // the same rule as the profile
+  assert.equal(p.status, 403, "HR can't change the live chart"); // the same rule as the profile
   const a = await one(admin, { op: "person", id: hr.emp.id, body: { manager_employee_id: ceo.emp.id, also: [chair.emp.id, ceo.emp.id] } });
   assert.equal(a.status, 200, JSON.stringify(a.data));
   const d = (await admin.get("/api/org-chart")).data;
@@ -122,12 +124,12 @@ test("extra 'reports to', remove from the chart and back, inactive and left staf
 });
 
 test("External / advisor entries: no staff account, linked to more than one person, removed and logged", async () => {
-  const x = await one(hr.c, { op: "ext_create", tmp: "n1", body: { name_en: "Advisor Test", title_en: "Strategic Consultant", reports_to: [chair.emp.id, ceo.emp.id] } });
+  const x = await one(admin, { op: "ext_create", tmp: "n1", body: { name_en: "Advisor Test", title_en: "Strategic Consultant", reports_to: [chair.emp.id, ceo.emp.id] } });
   assert.equal(x.status, 200, JSON.stringify(x.data));
   const ext = x.data.externals.find((e) => e.name_en === "Advisor Test");
   assert.deepEqual(ext.reports_to, [chair.emp.id, ceo.emp.id]);
   assert.equal(t.db.prepare("SELECT count(*) n FROM employees WHERE name_en='Advisor Test'").get().n, 0, "no profile");
-  assert.equal((await one(hr.c, { op: "ext_remove", id: ext.id })).status, 200);
+  assert.equal((await one(admin, { op: "ext_remove", id: ext.id })).status, 200);
   assert.ok(!(await hr.c.get("/api/org-chart")).data.externals.some((e) => e.id === ext.id));
   assert.ok(t.db.prepare("SELECT 1 FROM audit_log WHERE action='org.external.remove'").get());
 });

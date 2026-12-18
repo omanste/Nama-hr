@@ -96,6 +96,8 @@ export function readSettings(db) {
     shift_self_select: getSetting(db, "shift_self_select", true),
     // the organization chart for every staff member (view-only); Admin and HR and management always see it
     org_chart_staff: getSetting(db, "org_chart_staff", false),
+    // who may apply organization chart drafts to the live chart, besides Admin (default: nobody else)
+    org_apply_roles: getSetting(db, "org_apply_roles", []) || [],
     // the pantry: an evening summary e-mail to HR and Admin
     pantry_daily_email: getSetting(db, "pantry_daily_email", false),
     official_holidays: getSetting(db, "official_holidays", []),
@@ -323,7 +325,7 @@ export function registerAdmin(api, ctx) {
   api.put("/api/settings", async (req, res) => {
     need(req.sess, "settings.edit");
     const b = await readJson(req);
-    const allowed = ["dependent_relations", "family_alerts", "managers_approver_employee_id", "managers_approver_title", "chairman_employee_id", "ceo_final_types", "att_sites", "late_grace_min", "remind_checkin_min", "remind_checkout_min", "remind_before_out_min", "leave_remind_days", "leave_accrual", "att_reminders", "att_day", "shifts", "emergency_relations", "faceid_mode", "verify", "verify_photo", "verify_faceid", "verify_location", "contract_types", "shift_1_start", "shift_1_end", "shift_2_start", "shift_2_end", "shift_3_start", "shift_3_end", "shift_4_start", "shift_4_end", "ramadan_start", "ramadan_end", "ramadan_hours", "attendance_start", "shift_self_select", "official_holidays", "org_chart_staff", "pantry_daily_email"];
+    const allowed = ["dependent_relations", "family_alerts", "managers_approver_employee_id", "managers_approver_title", "chairman_employee_id", "ceo_final_types", "att_sites", "late_grace_min", "remind_checkin_min", "remind_checkout_min", "remind_before_out_min", "leave_remind_days", "leave_accrual", "att_reminders", "att_day", "shifts", "emergency_relations", "faceid_mode", "verify", "verify_photo", "verify_faceid", "verify_location", "contract_types", "shift_1_start", "shift_1_end", "shift_2_start", "shift_2_end", "shift_3_start", "shift_3_end", "shift_4_start", "shift_4_end", "ramadan_start", "ramadan_end", "ramadan_hours", "attendance_start", "shift_self_select", "official_holidays", "org_chart_staff", "org_apply_roles", "pantry_daily_email"];
     if ("official_holidays" in b) {
       if (!Array.isArray(b.official_holidays) || !b.official_holidays.every((x) => x && isIsoDate(x.date))) throw invalid("official_holidays", "each holiday needs a valid date");
       b.official_holidays = b.official_holidays.map((x) => ({ date: x.date, name: String(x.name || "").trim().slice(0, 80) })).sort((x, y) => (x.date < y.date ? -1 : 1));
@@ -339,6 +341,8 @@ export function registerAdmin(api, ctx) {
     if ("attendance_start" in b && !isIsoDate(b.attendance_start)) throw invalid("attendance_start", "must be a date");
     if ("shift_self_select" in b && typeof b.shift_self_select !== "boolean") throw invalid("shift_self_select", "must be true or false");
     if ("org_chart_staff" in b && typeof b.org_chart_staff !== "boolean") throw invalid("org_chart_staff", "must be true or false");
+    if ("org_apply_roles" in b && !(Array.isArray(b.org_apply_roles) && b.org_apply_roles.every((r) => ["hr", "ceo", "chairman"].includes(r)))) throw invalid("org_apply_roles", "HR, CEO or Chairman only");
+    if ("org_apply_roles" in b) b.org_apply_roles = [...new Set(b.org_apply_roles)];
     if ("pantry_daily_email" in b && typeof b.pantry_daily_email !== "boolean") throw invalid("pantry_daily_email", "must be true or false");
     for (const k of ["ramadan_start", "ramadan_end"]) if (k in b && b[k] !== null && b[k] !== "" && !isIsoDate(b[k])) throw invalid(k, "must be a date");
     if ("ramadan_start" in b && b.ramadan_start === "") b.ramadan_start = null;
@@ -446,6 +450,7 @@ export function registerAdmin(api, ctx) {
       const moved = placeInManagement(db);
       if (moved.length) audit(db, req.sess.user.id, "employee.to_management", "employee", null, null, moved);
       audit(db, req.sess.user.id, "settings.update", "settings", null, before, readSettings(db));
+      if ("org_apply_roles" in b && JSON.stringify(b.org_apply_roles) !== JSON.stringify(before.org_apply_roles)) audit(db, req.sess.user.id, "settings.org_apply_roles", "settings", null, { org_apply_roles: before.org_apply_roles }, { org_apply_roles: b.org_apply_roles });
       if ("org_chart_staff" in b && b.org_chart_staff !== before.org_chart_staff) audit(db, req.sess.user.id, "settings.org_chart_staff", "settings", null, { org_chart_staff: before.org_chart_staff }, { org_chart_staff: b.org_chart_staff });
     });
     rerouteFallbacks(ctx);

@@ -566,6 +566,10 @@ const MIGRATIONS = [
     CREATE TABLE law_steps(id INTEGER PRIMARY KEY, alert_id INTEGER NOT NULL REFERENCES law_alerts(id), step TEXT NOT NULL, user_id INTEGER, action TEXT NOT NULL,
       comment TEXT, file_id INTEGER REFERENCES law_files(id), proposed TEXT, effective_date TEXT, at TEXT NOT NULL);
     CREATE INDEX ls_alert ON law_steps(alert_id);`),
+  // organization chart versions: the live chart (structure and hand positions) saved before a draft is applied, a draft
+  // is undone or an older version is restored — nothing is lost
+  `CREATE TABLE org_versions(id INTEGER PRIMARY KEY, at TEXT NOT NULL, user_id INTEGER,
+     reason TEXT NOT NULL CHECK(reason IN ('apply','undo','restore')), draft_name TEXT, restored_from INTEGER, snapshot TEXT NOT NULL);`,
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record
