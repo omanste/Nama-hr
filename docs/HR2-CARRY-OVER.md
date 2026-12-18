@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-18 · COMMIT (one table rule on staff, attendance report, approvals, hospitality; export audit)
+## 2026-12-18 · 7c9aa85 (one table rule on staff, attendance report, approvals, hospitality; export audit)
 - EN: The one table rule now also covers Staff, Attendance reports, Approvals and Hospitality orders (HR/Admin board and «My orders»): on a computer one line per record at full width, long text cut with the full text on hover, buttons on one line, cards only on a phone. Every list's Excel/PDF now has the screen's columns in its order and follows the tab and filters; recruitment interviews/contracts, overtime and task allowances got Excel/PDF at the top (a shared export that reads the table on screen); the attendance report's export is now the screen's two tables (the English server CSV is no longer linked). Recruitment/onboarding tabs styled as pills.
 - AR: صارت قاعدة الجداول الموحدة تشمل الموظفين وتقارير الحضور والموافقات وطلبات الضيافة (لوحة الموارد البشرية و«طلباتي»): على الكمبيوتر سطر لكل سجل بعرض الشاشة، والنص الطويل يُختصر ويظهر كاملاً عند الوقوف عليه، والأزرار في سطر، والبطاقات على الهاتف فقط. وصار Excel/PDF لكل قائمة بأعمدة الشاشة وترتيبها ويتبع التبويب والفلاتر؛ وأضيف Excel/PDF في الأعلى للمقابلات والعقود والعمل الإضافي وعلاوات المهام؛ وتصدير تقرير الحضور صار جدولي الشاشة. وتبويبات التوظيف صارت أزراراً منفصلة.
 - Rule: An export is exactly the screen: same columns, same order, same tab and filters (a small line under a cell may become its own column next to it). Every list on a computer is one line per record; phones get cards. Export buttons sit at the end of the page title line.
