@@ -1,4 +1,5 @@
 /* Photos and documents: stored in DATA_DIR/uploads/<id>, served only to people allowed to see the employee. */
+import { rereadReview, rereadReviewCsv } from "./reread-review.mjs";
 import fs from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -578,6 +579,15 @@ export function registerFiles(api, ctx) {
         { "Content-Disposition": `attachment; filename="profile-check-${String(b.finished_at || b.started_at || "").slice(0, 10)}.csv"`, "Cache-Control": "no-store" });
     }
     send(req, res, 200, { batch: b });
+  });
+
+  /** Read only: each field the last run corrected — before, what it wrote, the profile now — with values that look damaged flagged. */
+  api.get("/api/profiles/reread-ids/review", (req, res) => {
+    needHr(req.sess);
+    const review = rereadReview(db, batch && !batch.running ? batch : getSetting(db, "id_reread_last", null));
+    if (req.query.get("format") === "csv") return sendRaw(req, res, 200, Buffer.from(rereadReviewCsv(review), "utf8"), "text/csv; charset=utf-8",
+      { "Content-Disposition": `attachment; filename="profile-check-review-${String(review.run?.finished_at || review.run?.started_at || "").slice(0, 10)}.csv"`, "Cache-Control": "no-store" });
+    send(req, res, 200, review);
   });
 
   api.delete("/api/files/:id", (req, res) => {

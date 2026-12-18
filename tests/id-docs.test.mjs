@@ -217,6 +217,16 @@ test("HR updates every profile from its uploaded ID in one go, and sees old → 
   assert.equal(csv.status, 200); const text = await csv.text();
   assert.match(text, /"Updated","RR1"/); assert.match(text, /"No civil ID uploaded","RR3"/); assert.match(text, /"Could not read","RR2"/);
   assert.equal((await fetch(`${t.base}/api/profiles/reread-ids?format=csv`, { headers: { cookie: staff.c.cookie } })).status, 403);
+  // read-only review of the last check: each field it corrected, what the profile holds now, values that look damaged
+  assert.equal((await staff.c.get("/api/profiles/reread-ids/review")).status, 403);
+  await admin.put(`/api/employees/${a.emp.id}`, { name_en: "Sample Perrrson" });
+  const rv = (await hr.c.get("/api/profiles/reread-ids/review")).data;
+  const ne = rv.rows.find((r) => r.employee_id === a.emp.id && r.field === "name_en");
+  assert.ok(ne); assert.equal(ne.before, "Altest Sample Person"); assert.equal(ne.written, "Sample Person Altest");
+  assert.equal(ne.now, "Sample Perrrson"); assert.equal(ne.changed_since, true);
+  assert.ok(ne.flags.includes("repeated_letters"));
+  const rc = await fetch(`${t.base}/api/profiles/reread-ids/review?format=csv`, { headers: { cookie: hr.c.cookie } });
+  assert.equal(rc.status, 200); assert.match(await rc.text(), /Sample Perrrson/);
 });
 
 test("the check: a passport never changes names or nationality; what the card can't confirm is listed to check, unchanged", async () => {

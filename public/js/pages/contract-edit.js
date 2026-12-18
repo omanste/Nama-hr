@@ -10,7 +10,7 @@ import { h, field, select, toast, errText, confirm, pageHead, backLink, dmy, dat
 import { render as rerender } from "../app.js";
 import { countryOptions, isOmani } from "../countries.js";
 import { statusBadge, stepText, signersProgress, fieldLabel, pdfDialog, contractNo, omr } from "../contract-ui.js";
-import { reqNote, liveMarks, fieldError } from "../rec-common.js";
+import { reqNote, liveMarks, fieldError, deleteButton } from "../rec-common.js";
 import { jobPicker } from "../job-titles.js";
 
 const GROUPS = ["person", "job", "jd", "induction", "pay", "commission"];
@@ -18,7 +18,7 @@ const SALARY = ["basic", "housing", "transport", "phone", "other"];
 // within the Oman Labour Law: probation at most 3 months (Art. 37); notice, annual leave, non-renewal notice at least 30 days (Art. 38, 78, 36)
 const NUMS = [["probation_months", 0, 3], ["notice_days", 30, 365], ["annual_leave_days", 30, 365], ["induction_days", 0, 90], ["nonrenewal_notice_days", 30, 365]];
 
-export async function render(el, params, { can }) {
+export async function render(el, params, { can, me }) {
   if (!can.edit()) throw { status: 403 };
   actions.saveFirst = async () => true; actions.save = null;
   const D = await api.get(`/api/contracts/${params.id}`);
@@ -29,7 +29,7 @@ export async function render(el, params, { can }) {
   const back = c.employee_id ? `#/staff/${c.employee_id}?tab=contracts` : c.candidate_id ? `#/candidate/${c.candidate_id}` : "#/recruitment?tab=contracts";
   const who = nm({ name_ar: P.name_ar, name_en: P.name_en }) || "—";
 
-  el.append(backLink(back), pageHead(`${t(isAdd ? "ct_addendum" : "ct_contract")} ${contractNo(c)}`, statusBadge(c)));
+  el.append(backLink(back), pageHead(`${t(isAdd ? "ct_addendum" : "ct_contract")} ${contractNo(c)}`, statusBadge(c), deleteButton(me, "contract", c.id, () => { location.hash = back; })));
 
   // ---------- where it stands ----------
   el.append(h("section", { class: "card ct-head" },

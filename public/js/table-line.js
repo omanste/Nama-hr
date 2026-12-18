@@ -1,6 +1,7 @@
 // One table rule for the whole portal (every list or report table, now and new): on a computer each record is one line —
 // nothing wraps except the small line under a name — the page uses the full screen width, and the action buttons stay on
-// one line in their column. Columns take their content's width: the name column a fixed width, facts (status, dates,
+// one line in their column. Columns take their content's width: the name shows in full while there is room (it gives way
+// only after free text), facts (status, dates,
 // times, durations, numbers, IDs) are never cut; only long free text ends with "…" (full text in the tooltip). A
 // click on a row opens its full details under it (what was cut, and what the page or the request adds). Phones get one card per
 // row (the CSS in app.css turns any .table-wrap table into cards). It runs by itself on every ".table-wrap" table the
@@ -14,7 +15,6 @@ const SELF = ".lt-own, .att-grid, .ol-wrap, .tl-path-wrap, .sl-wrap, .dd-wrap";
 const NARROW = new Set(["profile", "family", "candidate", "contract-edit", "contract-sign", "request", "voice-item", "assessment", "apply", "careers",
   "home", "guides", "permission-new", "request-new", "trip-new", "voice-new", "onboard-wizard", "onboard-new", "activate", "password", "login", "profile-edit"]);
 const MIN = 64; // a free-text column is never cut narrower than this (px)
-const NAME_W = 220; // the name column (name + staff ID under it, avatar): a fixed, sensible width
 const NAME_MIN = 150; // …that gives way only when nothing else can
 const phone = () => matchMedia("(max-width: 640px)").matches;
 // cells with these are never cut (actions, status badges, fields stay whole)
@@ -101,12 +101,7 @@ export function fitTable(wrap) {
   const head = headRow(table), rows = bodyRows(table).filter((r) => r.cells.length === kinds.length);
   const bodyW = (i) => Math.max(0, ...rows.map((r) => { const td = r.cells[i]; if (!td) return 0; const c = td.querySelector(":scope > .lt-cut"); return c ? c.scrollWidth : td.scrollWidth - 16; }));
   const capOf = new Map(); // a .lt-cut → its max width
-  // 1. the name column: a fixed width
-  kinds.forEach((k, i) => {
-    if (k.kind !== "name") return;
-    for (const r of rows) { const c = r.cells[i] && r.cells[i].querySelector(":scope > .lt-cut"); if (c && c.scrollWidth > NAME_W) capOf.set(c, NAME_W); }
-    const hc = head && head.cells[i] && head.cells[i].querySelector(":scope > .lt-cut"); if (hc && hc.scrollWidth > NAME_W) capOf.set(hc, NAME_W);
-  });
+  // 1. the name column: its full name; it gives way only after free text (step 3)
   // 2. a mostly-empty column: its header no wider than its widest value
   kinds.forEach((k, i) => {
     const hc = head && head.cells[i] && head.cells[i].querySelector(":scope > .lt-cut");
@@ -122,16 +117,23 @@ export function fitTable(wrap) {
       const own = rows.map((r) => r.cells[i] && r.cells[i].querySelector(":scope > .lt-cut")).filter(Boolean);
       const w = (c) => Math.min(capOf.get(c) || Infinity, c.scrollWidth);
       if (k.kind === "text" && own.length) items.push({ cells: hc ? [...own, hc] : own, w: Math.max(...own.map(w), hc ? w(hc) : 0), min: MIN });
-      else if (k.kind === "name" && own.length) items.push({ cells: hc ? [...own, hc] : own, w: Math.max(...own.map(w), hc ? w(hc) : 0), min: NAME_MIN });
+      else if (k.kind === "name" && own.length) items.push({ name: true, cells: hc ? [...own, hc] : own, w: Math.max(...own.map(w), hc ? w(hc) : 0), min: NAME_MIN });
       else if (hc) { const b = Math.max(48, bodyW(i)); if (w(hc) > b) items.push({ cells: [hc], w: w(hc), min: b }); }
     });
-    const cutAt = (cap) => items.reduce((s, x) => s + Math.max(0, x.w - Math.max(cap, x.min)), 0);
-    let cap = 0;
-    for (let lo = 0, hi = Math.max(0, ...items.map((x) => x.w)); lo <= hi;) {
-      const mid = Math.floor((lo + hi) / 2);
-      if (cutAt(mid) >= excess + 2) { cap = mid; lo = mid + 1; } else hi = mid - 1;
-    }
-    for (const x of items) { const m = Math.max(cap, x.min); if (x.w > m) for (const c of x.cells) c.style.maxWidth = `${m}px`; }
+    // free text (and long headers) give way first; the name only when they can't free enough
+    const fill = (list, need) => {
+      const cutAt = (cap) => list.reduce((s, x) => s + Math.max(0, x.w - Math.max(cap, x.min)), 0);
+      let cap = 0;
+      for (let lo = 0, hi = Math.max(0, ...list.map((x) => x.w)); lo <= hi;) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (cutAt(mid) >= need + 2) { cap = mid; lo = mid + 1; } else hi = mid - 1;
+      }
+      for (const x of list) { const m = Math.max(cap, x.min); if (x.w > m) for (const c of x.cells) c.style.maxWidth = `${m}px`; }
+      return cutAt(cap);
+    };
+    const names = items.filter((x) => x.name), rest = items.filter((x) => !x.name);
+    const freed = fill(rest, excess);
+    if (names.length && freed < excess + 2) fill(names, excess - freed);
   }
   for (const c of cuts) {
     const td = c.parentElement, own = td.dataset.ltTitle !== undefined || (td.title && !td.dataset.ltAuto);

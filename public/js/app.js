@@ -78,6 +78,7 @@ const ROUTES = [
   ["/recruitment", "recruitment"],
   ["/recruitment/jobs", "job-descriptions"],
   ["/job-titles/match", "job-match"],
+  ["/vacancy/:id", "vacancy"], // a vacancy: new (a full page), or its page (details, edit, link and QR, its applicants)
   ["/candidate/:id", "candidate"],
   ["/assessment/:id", "assessment"],
   ["/contract/:id", "contract-edit"],

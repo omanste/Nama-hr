@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.75",
+ "version": "1.76",
  "updated": "2026-12-18",
- "hash": "b450231d5fa3698e",
+ "hash": "be4ddd1853f490b1",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "التوظيف: صفحة الوظيفة وبطاقاتها، الحذف لمدير النظام؛ إخفاء مربّع تدقيق الملفات",
+   "en": "Recruitment: vacancy page and cards, Admin delete; profile check box hidden"
+  },
   {
    "ar": "الهيكل التنظيمي: التعديل للمسؤول، النسخ، أماكن الصناديق",
    "en": "Organization chart: live edits by Admin, versions, positions"
@@ -31,10 +35,6 @@
   {
    "ar": "الموظفون وتقارير الحضور ولوحة الضيافة: سطر لكل سجل، وExcel وPDF في الأعلى",
    "en": "Staff, attendance report and hospitality board: one line per row, Excel/PDF at the top"
-  },
-  {
-   "ar": "متابعة الوثائق: نفس السطر في كل عرض والأزرار في مكان ثابت",
-   "en": "Document tracker: one row in every view, buttons in a fixed place"
   }
  ],
  "intro": [
@@ -1322,8 +1322,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "في «تحديثات الملفات» اضغط «تدقيق وتحديث الآن»: يقرأ آخر بطاقة مدنية وجواز لكل موظف. البيانات الشخصية تُؤخذ من البطاقة المدنية فقط، ومن الجواز رقمه وتاريخ انتهائه.",
-        "en": "In “Profile updates” press “Check and update now”: it reads each person's latest civil ID and passport. Personal details come from the civil ID only; the passport gives its number and expiry."
+        "ar": "مخفي حالياً من «تحديثات الملفات» (قرار المالك، 18/12/2026): مربّع «تدقيق وتحديث الآن» ونتائجه لا تظهر، ولا يعمل أي تدقيق تلقائياً. لمراجعة آخر تدقيق (ما صُحّح، وقيمته الآن، والقيم التي تبدو تالفة) نزّل الملف من /api/profiles/reread-ids/review?format=csv (الموارد البشرية ومدير النظام) — للقراءة فقط، لا يغيّر شيئاً.",
+        "en": "Hidden from “Profile updates” for now (owner's decision, 18/12/2026): the “Check and update now” box and its results don't show, and no check runs by itself. To review the last check (what was corrected, its value now, and values that look damaged) download /api/profiles/reread-ids/review?format=csv (HR and system admin) — read only, it changes nothing."
        }
       },
       {
@@ -1898,8 +1898,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "«التوظيف» ← «الوظائف الشاغرة» ← «وظيفة شاغرة جديدة»: اختر الوظيفة من قائمة المسميات (تملأ المسمى والقسم)، العدد المطلوب، الوصف الوظيفي والمؤهلات بالعربية والإنجليزية («ترجمة» ثم «تأكيد الترجمة»)، تاريخ الإغلاق، والأسئلة الاختيارية للمتقدّم. الحالة: مسودة ← مفتوحة ← مغلقة.",
-        "en": "«Recruitment» › “Vacancies” › “New vacancy”: choose the job from the job titles list (it fills the title and department), the number needed, the job description and qualifications in Arabic and English (“Translate”, then “Confirm translation”), the closing date, and optional questions for the applicant. Status: Draft → Open → Closed."
+        "ar": "«التوظيف» ← «الوظائف الشاغرة» ← «وظيفة شاغرة جديدة» (صفحة كاملة، «رجوع» في الأعلى): اختر الوظيفة من قائمة المسميات (تملأ المسمى والقسم)، العدد المطلوب، الوصف الوظيفي والمؤهلات بالعربية والإنجليزية («ترجمة» ثم «تأكيد الترجمة»)، تاريخ الإغلاق، والأسئلة الاختيارية للمتقدّم. الحالة: مسودة ← مفتوحة ← مغلقة.",
+        "en": "«Recruitment» › “Vacancies” › “New vacancy” (a full page, “Back” at the top): choose the job from the job titles list (it fills the title and department), the number needed, the job description and qualifications in Arabic and English (“Translate”, then “Confirm translation”), the closing date, and optional questions for the applicant. Status: Draft → Open → Closed."
        }
       },
       {
@@ -1921,8 +1921,16 @@
       {
        "type": "p",
        "text": {
-        "ar": "كل وظيفة تعرض المتقدّمين حسب المرحلة مع العدد (اضغط العدد لفتح القائمة). تُغلق تلقائياً عند توظيف العدد المطلوب أو انتهاء تاريخ الإغلاق، ويمكن «إعادة الفتح» (بتاريخ لاحق أو عدد أكبر). المرشحون القدامى بلا وظيفة يبقون ويمكن ربطهم لاحقاً.",
-        "en": "Each vacancy shows its applicants by stage with counts (press a count to open the list). It closes by itself when the number needed is hired or the closing date passes; “Reopen” it with a later date or a higher number. Older candidates without a vacancy stay and can be linked later."
+        "ar": "كل وظيفة بطاقة تحت صندوق صفحة الوظائف: المعيَّنون/المطلوب (مثل 1/2)، عدد المتقدّمين، آخر موعد والحالة، مع «نسخ الرابط» و«QR»؛ الفلتر مفتوحة / مغلقة / الكل. اضغط البطاقة لصفحة الوظيفة: بياناتها مع «تعديل» و«حفظ»، رابطها ورمز QR، و«المتقدّمون لهذه الوظيفة» مع «إضافة مرشح» (يُربط بها تلقائياً). تُغلق تلقائياً عند توظيف العدد المطلوب أو انتهاء تاريخ الإغلاق، ويمكن «إعادة الفتح» (بتاريخ لاحق أو عدد أكبر). المرشحون القدامى بلا وظيفة يبقون ويمكن ربطهم لاحقاً.",
+        "en": "Each vacancy is a card under the careers-page box: hired/needed (e.g. 1/2), applicants, closing date and status, with “Copy link” and “QR”; filter Open / Closed / All. Press a card for the vacancy page: its details with “Edit” and “Save”, its link and QR code, and “Applicants for this vacancy” with “Add candidate” (linked to it automatically). It closes by itself when the number needed is hired or the closing date passes; “Reopen” it with a later date or a higher number. Older candidates without a vacancy stay and can be linked later."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "مدير النظام فقط: «حذف» واحداً واحداً (وظيفة، مرشح، مقابلة، تقييم، عقد، رسائل، ملف) مع قائمة بكل ما يُحذف معه وكتابة الاسم للتأكيد. وفي نظام التجربة فقط: «الإعدادات» ← «حذف كل بيانات التوظيف التجريبية» (يُكتب DELETE، وتُؤخذ نسخة احتياطية أولاً، وتبقى الإعدادات والأوصاف الوظيفية).",
+        "en": "System admin only: “Delete” one by one (vacancy, candidate, interview, assessment, contract, messages, file) with a list of everything that goes with it, typing the name to confirm. On the test system only: “Settings” › “Delete all recruitment test data” (type DELETE; a backup is taken first; settings and job descriptions stay)."
        }
       },
       {

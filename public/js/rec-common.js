@@ -136,6 +136,25 @@ export function recDialog(title, fields, save, { note, okText = t("save"), wide 
   return dlg;
 }
 
+/** The same form on a page (not a dialog): the required marks, the checks and errors that name the field; Save and Cancel. */
+export function recForm(fields, save, { onCancel, okText = t("save") } = {}) {
+  const err = h("div", { class: "form-error", role: "alert" });
+  const ok = h("button", { class: "btn primary", type: "submit", "data-act": "save" }, okText);
+  const form = h("form", { class: "form rec-page-form", novalidate: true, onsubmit: async (ev) => {
+    ev.preventDefault();
+    err.textContent = "";
+    const miss = checkRequired(form);
+    if (miss) { err.textContent = miss; return; }
+    if (!form.reportValidity()) return;
+    ok.disabled = true;
+    try { await save(form); } catch (er) { err.textContent = fieldError(form, er); } finally { ok.disabled = false; }
+  } }, h("div", { class: "fields" }, fields), err,
+    h("div", { class: "row end" }, onCancel ? h("button", { class: "btn", type: "button", "data-act": "cancel", onclick: onCancel }, t("cancel")) : null, ok));
+  if (form.querySelector(".field > label .req")) form.prepend(reqNote());
+  liveMarks(form);
+  return form;
+}
+
 /** A button that opens the file picker (and the camera on phones when `camera`). */
 export function fileButton(label, accept, onFile, { primary = false, camera = false, attrs = {} } = {}) {
   const input = (a) => h("input", { type: "file", hidden: true, accept, ...a, onchange: async (ev) => {
@@ -164,7 +183,7 @@ export function messageNote(m) {
 }
 
 /** Averages per criterion, the recommendations and the forms side by side. */
-export function resultsView(r, { onCorrect } = {}) {
+export function resultsView(r, { onCorrect, onDelete } = {}) {
   if (!r) return null;
   const crit = r.criteria || [];
   const cName = (c) => (getLang() === "ar" ? c.ar || c.en : c.en || c.ar);
@@ -182,5 +201,55 @@ export function resultsView(r, { onCorrect } = {}) {
         h("tr", null, h("td", null, t("rc_recommendation")), h("td", null, ""), (r.forms || []).map((f) => h("td", null, f.recommendation ? t("rc_rec_" + f.recommendation) : "—"))),
         h("tr", null, h("td", null, t("rc_overall_note")), h("td", null, ""), (r.forms || []).map((f) => h("td", { dir: "auto" }, f.overall_note || "—",
           f.corrected_at ? h("div", { class: "fam-sub" }, t("rc_corrected", { n: f.correction_reason || "" })) : null,
-          onCorrect ? h("div", null, h("button", { class: "btn small", type: "button", "data-act": "correct", onclick: () => onCorrect(f) }, "✏️ ", t("rc_correct"))) : null)))))));
+          onCorrect ? h("div", null, h("button", { class: "btn small", type: "button", "data-act": "correct", onclick: () => onCorrect(f) }, "✏️ ", t("rc_correct"))) : null,
+          onDelete ? h("div", null, h("button", { class: "btn small danger", type: "button", "data-act": "delete-assessment", onclick: () => onDelete(f) }, "🗑 ", t("rd_title_assessment"))) : null)))))));
 }
+
+// ---------- delete for good (Admin only) ----------
+const DEL_ITEMS = ["vacancies", "candidates", "unlinked", "interviews", "assessments", "proposals", "contracts", "signed_contracts", "signatures", "salaries", "messages", "files", "employees", "logins", "employee_files"];
+/** Delete a vacancy, candidate, interview, panel scores, contract, messages log or file: lists everything that goes with it,
+ * a vacancy asks what happens to its candidates, and the Admin types the name. On live, what can't go says why. */
+export async function deleteDialog(type, id, { done } = {}) {
+  let choice = "";
+  const load = async () => api.get(`/api/rec-delete/${type}/${id}${choice === "unlink" ? "?candidates=unlink" : ""}`);
+  let p;
+  try { p = await load(); } catch (e) { toast(errText(e), "bad"); return; }
+  const list = h("ul", { class: "rc-del-list", "data-del-list": "" });
+  const why = h("div");
+  const name = h("input", { name: "confirm", dir: "auto", autocomplete: "off", "aria-label": t("rd_type_name") });
+  const err = h("div", { class: "form-error", role: "alert" });
+  const ok = h("button", { class: "btn danger", type: "submit", "data-act": "confirm-delete" }, "🗑 ", t("rd_delete"));
+  const draw = () => {
+    list.replaceChildren(...DEL_ITEMS.filter((k) => p.counts[k]).map((k) => h("li", { "data-item": k }, t("rd_i_" + k, { n: p.counts[k] }))),
+      ...(p.employees || []).map((e) => h("li", { "data-emp": e.emp_no }, t("rd_emp", { no: e.emp_no, name: pick(e, "name"), login: e.username || "—" }))));
+    if (!list.children.length) list.append(h("li", null, t("rd_i_only")));
+    why.replaceChildren(...(p.blocked || []).map((b) => h("div", { class: "note bad", "data-blocked": b.code }, t("rd_block_" + b.code, { no: b.emp_no || "" }))));
+    ok.disabled = !!(p.blocked || []).length || (type === "vacancy" && p.vacancy_candidates > 0 && !choice);
+  };
+  const choiceBox = type === "vacancy" && p.vacancy_candidates ? h("fieldset", { class: "rc-del-choice", "data-choice": "" }, h("legend", null, t("rd_vac_cands", { n: p.vacancy_candidates })),
+    ...["delete", "unlink"].map((v) => h("label", { class: "rc-del-opt" },
+      h("input", { type: "radio", name: "candidates", value: v, style: { width: "20px", height: "20px", minHeight: "0", flex: "none" }, onchange: async () => { choice = v; p = await load(); draw(); } }), t("rd_vac_" + v)))) : null;
+  const what = [pick(p, "title"), p.file].filter(Boolean).join(" · ");
+  const form = h("form", { class: "form", novalidate: true, onsubmit: async (ev) => {
+    ev.preventDefault(); err.textContent = "";
+    ok.disabled = true;
+    try {
+      await api.post(`/api/rec-delete/${type}/${id}`, { confirm: name.value, ...(choice ? { candidates: choice } : {}) });
+      dlg.close(); toast(t("rd_done"));
+      if (done) done();
+    } catch (e) { err.textContent = errText(e); ok.disabled = false; }
+  } }, h("h2", null, t("rd_title_" + type)), what ? h("p", { dir: "auto" }, h("b", null, what)) : null,
+    h("p", { class: "sub" }, t("rd_goes")), list, choiceBox, why,
+    p.env !== "production" ? h("p", { class: "sub", "data-env": p.env }, t("rd_dev_note")) : null,
+    field(t("rd_type_name"), name, { full: true, hint: t("rd_type_hint", { name: (p.confirm_names || [p.confirm]).join(t("rd_or")) }) }), err,
+    h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("cancel")), ok));
+  const dlg = h("dialog", { class: "dialog", "data-dialog": "rec-delete" }, form);
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg); dlg.showModal();
+  draw();
+  return dlg;
+}
+/** The 🗑 button that opens it (Admin only; nothing for anyone else). */
+export const deleteButton = (me, type, id, done, { label = true } = {}) => (me && me.user && me.user.role === "admin"
+  ? h("button", { class: "btn small danger", type: "button", "data-act": `delete-${type}`, title: t("rd_title_" + type), "aria-label": t("rd_title_" + type),
+    onclick: (e) => { e.preventDefault(); e.stopPropagation(); deleteDialog(type, id, { done }); } }, "🗑", label ? [" ", t("rd_delete")] : null) : null);

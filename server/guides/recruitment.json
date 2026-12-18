@@ -1,8 +1,8 @@
 {
  "id": "recruitment",
- "version": "1.0",
- "updated": "2026-12-14",
- "hash": "405f112d3eb7dda9",
+ "version": "1.1",
+ "updated": "2026-12-18",
+ "hash": "ff1510529e16a416",
  "title": {
   "ar": "دليل التوظيف وعقود العمل",
   "en": "Recruitment & contracts guide"
@@ -12,6 +12,10 @@
   "en": "From the vacancy to the new employee: applying, interview, approval, contract, signing and activation."
  },
  "whatsNew": [
+  {
+   "ar": "صفحة الوظيفة وبطاقاتها، أزرار التبويب، الحذف لمدير النظام",
+   "en": "The vacancy page and cards, tab buttons, Admin delete"
+  },
   {
    "ar": "دليل جديد: مسار التوظيف وعقود العمل في 8 خطوات",
    "en": "New guide: the recruitment and contracts path in 8 steps"
@@ -144,14 +148,14 @@
        "type": "list",
        "items": {
         "ar": [
-         "اختر الوظيفة من «الأوصاف الوظيفية»، والعدد المطلوب، وآخر موعد للتقديم، والوصف والمؤهلات بالعربية والإنجليزية.",
-         "اختر الحالة «مفتوحة» واحفظ.",
-         "في بطاقة الوظيفة: «نسخ الرابط» و«تنزيل رمز QR» و«فتح الصفحة». وفي أعلى الصفحة «صفحة الوظائف»: رابط واحد ورمز QR لكل الوظائف المفتوحة."
+         "«وظيفة شاغرة جديدة» تفتح صفحة كاملة: اختر الوظيفة من «الأوصاف الوظيفية»، والعدد المطلوب، وآخر موعد للتقديم، والوصف والمؤهلات بالعربية والإنجليزية. «رجوع» في الأعلى يعيدك إلى «الوظائف الشاغرة».",
+         "اختر الحالة «مفتوحة» واحفظ؛ تفتح صفحة الوظيفة: بياناتها مع «تعديل»، ورابطها ورمز QR، و«المتقدّمون لهذه الوظيفة» مع «إضافة مرشح» (يُربط بهذه الوظيفة تلقائياً).",
+         "في «الوظائف الشاغرة» كل وظيفة بطاقة: المسمى، القسم، المعيَّنون/المطلوب (مثل 1/2)، عدد المتقدّمين، آخر موعد، الحالة، وزرّا «نسخ الرابط» و«QR». الفلتر: مفتوحة / مغلقة / الكل. اضغط البطاقة لفتح صفحتها. وفي الأعلى «صفحة الوظائف»: رابط واحد ورمز QR لكل الوظائف المفتوحة."
         ],
         "en": [
-         "Pick the job from “Job descriptions”, the number needed, the closing date, and the description and qualifications in Arabic and English.",
-         "Set the status to “Open” and save.",
-         "On the vacancy card: “Copy link”, “Download QR” and “Open page”. At the top, “Careers page”: one link and QR code for every open vacancy."
+         "“New vacancy” opens a full page: pick the job from “Job descriptions”, the number needed, the closing date, and the description and qualifications in Arabic and English. “Back” at the top returns to “Vacancies”.",
+         "Set the status to “Open” and save; the vacancy page opens: its details with “Edit”, its link and QR code, and “Applicants for this vacancy” with “Add candidate” (linked to this vacancy automatically).",
+         "In “Vacancies” each vacancy is a card: title, department, hired/needed (e.g. 1/2), applicants, closing date, status, and “Copy link” and “QR”. Filter: Open / Closed / All. Press a card to open its page. At the top, “Careers page”: one link and QR code for every open vacancy."
         ]
        }
       },
@@ -162,6 +166,22 @@
         "en": "A draft, closed or expired vacancy never shows to the public."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "الأزرار في أعلى «التوظيف» تتبع التبويب: «إضافة مرشح» وExcel/PDF في «المرشحون»، و«وظيفة شاغرة جديدة» في «الوظائف الشاغرة»، و«الأوصاف الوظيفية» في كل التبويبات.",
+        "en": "The buttons at the top of «Recruitment» follow the tab: “Add candidate” and Excel/PDF on “Candidates”, “New vacancy” on “Vacancies”, “Job descriptions” on every tab."
+       }
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "مدير النظام فقط: زر «حذف» على الوظيفة والمرشح والمقابلة والتقييم والعقد والرسائل والملفات. تعرض نافذة التأكيد كل ما سيُحذف معه، ويُكتب الاسم للتأكيد. عند حذف وظيفة لها مرشحون: «احذفهم أيضاً» أو «أبقِهم بلا وظيفة». في النظام الفعلي لا يُحذف عقد موقّع ولا مرشح صار موظفاً. يبقى سطر في السجل فقط (من، متى، النوع، الرقم).",
+        "en": "System admin only: “Delete” on a vacancy, candidate, interview, assessment, contract, messages and files. The confirm dialog lists everything that goes with it, and you type the name to confirm. Deleting a vacancy with candidates: “delete them too” or “keep them unlinked”. On live, a signed contract or a candidate who became an employee can't be deleted. Only an audit line stays (who, when, type, number)."
+       }
       }
      ],
      "pill": {

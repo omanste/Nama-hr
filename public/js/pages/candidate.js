@@ -6,7 +6,7 @@ import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
 import { h, select, field, toast, errText, empty, pageHead, backLink, dmy, dateTime, confirm } from "../ui.js";
 import { render as redraw } from "../app.js";
-import { HAND_SOURCES, candName, posName, deptName, statusBadge, contractState, contractNo, whenText, recDialog, fileButton, messageNote, resultsView, rfield, emptyList, withNote, vacName, clearMarks } from "../rec-common.js";
+import { HAND_SOURCES, candName, posName, deptName, statusBadge, contractState, contractNo, whenText, recDialog, fileButton, messageNote, resultsView, rfield, emptyList, withNote, vacName, clearMarks, deleteButton, deleteDialog } from "../rec-common.js";
 
 const DOC_ACCEPT = ".pdf,.doc,.docx,image/jpeg,image/png,image/webp";
 const ID_ACCEPT = ".pdf,image/jpeg,image/png,image/webp";
@@ -20,7 +20,7 @@ export async function render(el, params, { me }) {
   const msgBox = h("div");
 
   el.append(backLink(hr ? "#/recruitment" : "#/recruitment"),
-    pageHead(candName(c), statusBadge(c.status, c.online)),
+    pageHead(candName(c), statusBadge(c.status, c.online), deleteButton(me, "candidate", c.id, () => { location.hash = "#/recruitment?tab=candidates"; })),
     h("p", { class: "sub" }, [posName(c), deptName(c)].filter(Boolean).join(" · ")),
     c.status === "hired" && c.emp_no ? h("div", { class: "note", "data-hired": c.emp_no }, t("rc_hired_as"), " ",
       c.employee_id ? h("a", { href: `#/staff/${c.employee_id}`, dir: "ltr" }, h("b", null, c.emp_no)) : h("b", { dir: "ltr" }, c.emp_no)) : null,
@@ -32,6 +32,7 @@ export async function render(el, params, { me }) {
     const row = (k, v, attrs = {}) => h("div", null, h("span", { class: "sub" }, t(k), ": "), h("span", attrs, v || "—"));
     el.append(h("section", { class: "card", "data-card": "details" },
       h("div", { class: "row" }, h("h2", { class: "grow" }, t("rc_details")),
+        me.user.role === "admin" ? h("button", { class: "btn small", type: "button", "data-act": "delete-messages", onclick: () => deleteDialog("messages", c.id, { done: reload }) }, "🗑 ", t("rd_title_messages")) : null,
         !c.purged_at ? h("button", { class: "btn small", type: "button", "data-act": "edit", onclick: () => editDialog(c, reload) }, "✏️ ", t("edit")) : null),
       h("div", { class: "fields" },
         row("rc_name_ar", c.name_ar, { dir: "rtl" }), row("rc_name_en", c.name_en, { dir: "ltr" }),
@@ -54,7 +55,8 @@ export async function render(el, params, { me }) {
     const fileRow = (f) => h("div", { class: "row", "data-file": f.id },
       h("a", { class: "grow", href: `/api/rec-files/${f.id}`, target: "_blank", rel: "noopener", dir: "auto" }, "📄 ", f.name),
       h("span", { class: "badge b-muted" }, t("rc_fk_" + f.kind)), h("span", { class: "sub" }, dmy(f.uploaded_at)),
-      hr ? h("button", { class: "btn small", type: "button", "aria-label": t("delete"), onclick: async () => {
+      hr ? h("button", { class: "btn small", type: "button", "aria-label": t("delete"), "data-act": "delete-file", onclick: async () => {
+        if (me.user.role === "admin") { deleteDialog("file", f.id, { done: reload }); return; } // Admin: what goes, and type the name
         if (!(await confirm(t("rc_file_delete_q"), { danger: true }))) return;
         try { await api.del(`/api/rec-files/${f.id}`); reload(); } catch (e) { toast(errText(e), "bad"); }
       } }, "🗑️") : null);
@@ -78,7 +80,8 @@ export async function render(el, params, { me }) {
   // ---------- results ----------
   if (d.sees_results && d.results) {
     el.append(h("section", { class: "card", "data-card": "results" }, h("h2", null, t("rc_results")),
-      d.results.forms.length ? resultsView(d.results, { onCorrect: hr ? (f) => correctDialog(f, d.results.criteria, reload) : null }) : empty(t("rc_no_results"))));
+      d.results.forms.length ? resultsView(d.results, { onCorrect: hr ? (f) => correctDialog(f, d.results.criteria, reload) : null,
+        onDelete: me.user.role === "admin" ? (f) => deleteDialog("assessment", f.id, { done: reload }) : null }) : empty(t("rc_no_results"))));
   }
 
   // ---------- the hiring decision ----------
@@ -107,8 +110,9 @@ export async function render(el, params, { me }) {
       h("div", { class: "row" }, h("h2", { class: "grow" }, t("rc_contracts")),
         canNew ? h("button", { class: "btn small primary", type: "button", "data-act": "new-contract", onclick: () => newContract(c) }, "📝 ", t("rc_new_contract")) : null),
       !canNew && !d.contracts.length ? h("p", { class: "sub" }, t("rc_contract_after_approval")) : null,
-      d.contracts.length ? h("div", { class: "list" }, d.contracts.map((x) => h("a", { class: "card row", href: `#/contract/${x.id}`, "data-contract": x.id, style: { textDecoration: "none", color: "inherit" } },
-        h("b", { class: "grow", dir: "ltr" }, contractNo(x)), h("span", { class: "sub" }, t(x.kind === "addendum" ? "rc_kind_addendum" : "rc_kind_contract")), contractState(x)))) : null));
+      d.contracts.length ? h("div", { class: "list" }, d.contracts.map((x) => h("div", { class: "row", style: { gap: "8px" } }, h("a", { class: "card row grow", href: `#/contract/${x.id}`, "data-contract": x.id, style: { textDecoration: "none", color: "inherit" } },
+        h("b", { class: "grow", dir: "ltr" }, contractNo(x)), h("span", { class: "sub" }, t(x.kind === "addendum" ? "rc_kind_addendum" : "rc_kind_contract")), contractState(x)),
+        deleteButton(me, "contract", x.id, reload, { label: false })))) : null));
   }
 }
 
@@ -260,7 +264,8 @@ function interviewCard(i, me, hr, done, c) {
       mine ? h("a", { class: "btn small primary", href: `#/assessment/${i.id}` }, t("rc_my_form")) : null,
       hr && i.status === "scheduled" ? h("button", { class: "btn small", type: "button", onclick: setStatus("done") }, "✅ ", t("rc_iv_mark_done")) : null,
       hr && i.status === "scheduled" && !i.panel.some((p) => p.submitted_at) ? h("button", { class: "btn small", type: "button", "data-act": "move-interview", onclick: () => scheduleDialog(c, null, done, i) }, "🔁 ", t("rc_iv_move")) : null,
-      hr && i.status !== "cancelled" && !i.panel.some((p) => p.submitted_at) ? h("button", { class: "btn small", type: "button", "data-act": "cancel-interview", onclick: cancel }, t("rc_iv_cancel")) : null));
+      hr && i.status !== "cancelled" && !i.panel.some((p) => p.submitted_at) ? h("button", { class: "btn small", type: "button", "data-act": "cancel-interview", onclick: cancel }, t("rc_iv_cancel")) : null,
+      deleteButton(me, "interview", i.id, done)));
 }
 
 function correctDialog(f, criteria, done) {

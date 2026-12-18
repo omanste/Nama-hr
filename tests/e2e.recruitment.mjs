@@ -126,21 +126,52 @@ try {
   r = await hr.c.post("/api/job-descriptions", { title_ar: "محاسب", title_en: "Accountant", department_id: deptId, data: {} });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   await h.goto(`${t.base}/#/recruitment?tab=vacancies`);
+  // the top buttons follow the tab: «New vacancy» here, no «Add candidate» and no Excel / PDF; the job descriptions stay
+  await h.waitForSelector("[data-act=new-vacancy]");
+  assert.equal(await h.$$eval("[data-act=add-candidate], [data-act=xlsx], [data-act=pdf]", (x) => x.length), 0);
+  assert.ok(await h.$("[data-act=jobs]"));
   await h.click("[data-act=new-vacancy]");
-  await h.waitForSelector("dialog[open] select[name=job_id]");
-  await h.click("dialog[open] button[type=submit]");
-  await h.waitForSelector("dialog[open] [data-field=job_id].invalid");
-  assert.match(await h.textContent("dialog[open] .form-error"), /Choose the job/);
-  await h.selectOption("dialog[open] select[name=job_id]", String(r.data.item.id));
-  assert.equal(await h.inputValue("dialog[open] input[name=title_en]"), "Accountant", "the job fills the title");
-  await h.fill("dialog[open] input[name=closes_on]", "2027-01-31");
-  await h.fill("dialog[open] textarea[name=desc_en]", "Keep the books (made-up description).");
-  await h.fill("dialog[open] textarea[name=quals_en]", "A made-up degree.");
-  await h.selectOption("dialog[open] select[name=status]", "open");
-  await h.click("dialog[open] button[type=submit]");
-  await h.waitForSelector("[data-vacancy] [data-link] input");
-  const link = await h.inputValue("[data-vacancy] [data-link] input");
+  // a full page (not a dialog), with Back at the top
+  await h.waitForURL(/#\/vacancy\/new$/);
+  const F = "[data-card=vacancy-form]";
+  await h.waitForSelector(`${F} select[name=job_id]`);
+  assert.equal(await h.$$eval("dialog[open]", (x) => x.length), 0, "not a dialog");
+  assert.ok(await h.$(".view > a.back"), "Back at the top");
+  await h.click(`${F} button[type=submit]`);
+  await h.waitForSelector(`${F} [data-field=job_id].invalid`);
+  assert.match(await h.textContent(`${F} .form-error`), /Choose the job/);
+  await h.selectOption(`${F} select[name=job_id]`, String(r.data.item.id));
+  assert.equal(await h.inputValue(`${F} input[name=title_en]`), "Accountant", "the job fills the title");
+  await h.fill(`${F} input[name=closes_on]`, "2027-01-31");
+  await h.fill(`${F} textarea[name=desc_en]`, "Keep the books (made-up description).");
+  await h.fill(`${F} textarea[name=quals_en]`, "A made-up degree.");
+  await h.selectOption(`${F} select[name=status]`, "open");
+  await h.click(`${F} button[type=submit]`);
+  // saved → the vacancy's page: its data, link and QR, and its applicants
+  await h.waitForURL(/#\/vacancy\/\d+$/);
+  await h.waitForSelector("[data-card=link] [data-link] input");
+  const link = await h.inputValue("[data-card=link] [data-link] input");
   assert.match(link, /#\/apply\/[\w-]+$/);
+  await h.waitForSelector("[data-card=applicants]");
+  await shot(h, "en-desktop-2c-vacancy-page");
+  // Edit and Save on the page
+  await h.click("[data-card=vacancy] [data-act=edit]");
+  await h.fill(`${F} input[name=needed]`, "2");
+  await h.click(`${F} button[type=submit]`);
+  await h.waitForFunction(() => document.querySelector("[data-card=vacancy] [data-hired]")?.textContent.trim() === "0/2");
+  // the Vacancies tab: a card per vacancy (hired / needed, applicants, closing date, status, Copy link and QR); open / closed / all
+  await h.goto(`${t.base}/#/recruitment?tab=vacancies`);
+  await h.waitForSelector("[data-vacancy] [data-act=copy-link]");
+  assert.equal((await h.textContent("[data-vacancy] [data-hired]")).trim(), "0/2");
+  assert.ok(await h.$("[data-vacancy] [data-act=qr]"));
+  await h.click("[data-show=closed]");
+  await h.waitForSelector("[data-card=vacancies] .empty");
+  await h.click("[data-show=all]");
+  await h.waitForSelector("[data-vacancy]");
+  await h.click("[data-vacancy] .vac-facts");
+  await h.waitForURL(/#\/vacancy\/\d+$/);
+  await h.goto(`${t.base}/#/recruitment?tab=vacancies`);
+  await h.waitForSelector("[data-vacancy]");
   await shot(h, "en-desktop-2c-vacancies");
 
   // 1d. the applicant, Arabic, phone, dark mode: the public link — the ID read fills the details, then the thank-you screen
@@ -274,6 +305,85 @@ try {
     await ad.goto(`${t.base}/#/settings/recruitment`);
     await ad.waitForSelector(".rset-wrap section.card h2");
     await shot(ad, "en-desktop-14-settings-recruitment");
+  }
+
+  // 9. Candidates: the full name shows while there is room; the top buttons follow the tab
+  {
+    const long = (await admin.post("/api/candidates", { name_en: "Abdulrahman Mohammed Salim Al-Madeup", mobile: "93450077", position_en: "Driver" })).data.candidate;
+    await ad.goto(`${t.base}/#/recruitment?tab=candidates`);
+    await ad.waitForSelector(`[data-candidate="${long.id}"]`);
+    await ad.waitForTimeout(300);
+    // the name is no longer held to a fixed width: it takes the room there is, and gives way only after the free-text columns
+    const fit = await ad.$eval(`[data-candidate="${long.id}"]`, (tr) => {
+      const c = tr.cells[0].querySelector(".lt-cut") || tr.cells[0];
+      const text = [...tr.closest("table").tHead.rows[0].cells].map((th, i) => [th, tr.cells[i]]).filter(([, td]) => td && !td.classList.contains("lt-fact") && !td.classList.contains("lt-name") && td.querySelector(".lt-cut"));
+      return { cut: c.scrollWidth - c.clientWidth, shown: c.clientWidth, textAtMin: text.every(([, td]) => parseInt(td.querySelector(".lt-cut").style.maxWidth || "0", 10) === 64) };
+    });
+    assert.ok(fit.shown > 220, `the name takes more than the old fixed 220px (${fit.shown})`);
+    assert.ok(fit.cut <= 1 || fit.textAtMin, `the name is cut only after the free text gave all it can (${JSON.stringify(fit)})`);
+    assert.ok(await ad.$("[data-act=add-candidate]") && await ad.$("[data-act=xlsx]"), "Add candidate and Excel on Candidates");
+    assert.equal(await ad.$$eval("[data-act=new-vacancy]", (x) => x.length), 0, "no New vacancy on Candidates");
+    await ad.goto(`${t.base}/#/recruitment?tab=interviews`);
+    await ad.waitForSelector("[data-tab=interviews].active");
+    assert.equal(await ad.$$eval("[data-act=add-candidate], [data-act=new-vacancy]", (x) => x.length), 0);
+    assert.ok(await ad.$("[data-act=jobs]"), "the job descriptions on every tab");
+  }
+
+  // 10. a vacancy's page: «Add candidate» links the new one to it; Admin deletes one by one (what goes, type the name)
+  {
+    const vac = (await admin.get("/api/vacancies")).data.items.find((v) => v.status === "open");
+    await ad.goto(`${t.base}/#/vacancy/${vac.id}`);
+    await ad.click("[data-card=applicants] [data-act=add-candidate]");
+    await ad.waitForSelector("dialog[open] select[name=vacancy_id]");
+    assert.equal(await ad.inputValue("dialog[open] select[name=vacancy_id]"), String(vac.id), "linked to this vacancy");
+    await ad.fill("dialog[open] input[name=name_en]", "Linked Madeup Applicant");
+    await ad.fill("dialog[open] input[name=mobile]", "93450088");
+    await ad.click("dialog[open] button[type=submit]");
+    await ad.waitForURL(/#\/candidate\/\d+$/);
+    const linked = Number(ad.url().split("/").pop());
+    assert.equal((await admin.get(`/api/candidates/${linked}`)).data.candidate.vacancy_id, vac.id);
+    // delete the candidate: the dialog lists what goes; the name must be typed
+    await ad.click("[data-act=delete-candidate]");
+    await ad.waitForSelector("dialog[data-dialog=rec-delete] [data-del-list] li");
+    await ad.fill("dialog[open] input[name=confirm]", "Someone Else");
+    await ad.click("dialog[open] [data-act=confirm-delete]");
+    await ad.waitForFunction(() => /Type the name/.test(document.querySelector("dialog[open] .form-error")?.textContent || ""));
+    await shot(ad, "en-desktop-15-delete-candidate");
+    await ad.fill("dialog[open] input[name=confirm]", "Linked Madeup Applicant");
+    await ad.click("dialog[open] [data-act=confirm-delete]");
+    await ad.waitForURL(/tab=candidates/);
+    assert.equal((await admin.get(`/api/candidates/${linked}`)).status, 404);
+    // the vacancy: its candidates — delete them too, or keep them unlinked
+    await ad.goto(`${t.base}/#/vacancy/${vac.id}`);
+    await ad.click("[data-act=delete-vacancy]");
+    await ad.waitForSelector("dialog[open] [data-choice]");
+    assert.ok(await ad.$eval("dialog[open] [data-act=confirm-delete]", (b) => b.disabled), "choose first");
+    await ad.check("dialog[open] input[name=candidates][value=unlink]");
+    await ad.waitForSelector("dialog[open] [data-item=unlinked]");
+    await shot(ad, "en-desktop-16-delete-vacancy");
+    await ad.fill("dialog[open] input[name=confirm]", "Accountant");
+    await ad.click("dialog[open] [data-act=confirm-delete]");
+    await ad.waitForURL(/tab=vacancies/);
+    assert.equal((await admin.get(`/api/vacancies/${vac.id}`)).status, 404);
+    // HR sees no delete buttons
+    await h.goto(`${t.base}/#/recruitment?tab=candidates`);
+    await h.waitForSelector("[data-candidate]");
+    assert.equal(await h.$$eval("[data-act^=delete-]", (x) => x.length), 0, "HR: no delete");
+  }
+
+  // 11. Recruitment › Settings (dev): delete all recruitment test data — counts, type DELETE, a backup first
+  {
+    await ad.goto(`${t.base}/#/recruitment?tab=settings`);
+    await ad.waitForSelector("[data-card=delete-all] [data-count=candidates]");
+    assert.ok(Number(await ad.textContent("[data-card=delete-all] [data-count=candidates]")) >= 1);
+    await ad.click("[data-act=delete-all]");
+    await ad.waitForSelector("dialog[open] [data-del-list]");
+    await shot(ad, "en-desktop-17-delete-all");
+    await ad.fill("dialog[open] input[name=confirm]", "DELETE");
+    await ad.click("dialog[open] button[type=submit]");
+    await ad.waitForFunction(() => document.querySelector("[data-card=delete-all] [data-count=candidates]")?.textContent.trim() === "0");
+    assert.equal((await admin.get("/api/candidates")).data.items.length, 0);
+    assert.ok((await admin.get("/api/job-descriptions")).data.items.length >= 1, "the job descriptions stay");
   }
   assert.deepEqual(pageErrors, [], "no script errors on any page");
   console.log("e2e recruitment: ok");

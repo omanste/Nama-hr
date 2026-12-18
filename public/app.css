@@ -1437,6 +1437,12 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
 /* Recruitment › Vacancies: cards that wrap from one column (phone) to several, the public link with its QR code */
 .vac-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));margin-top:10px}
 .vac-card{margin:0;display:flex;flex-direction:column}
+.vac-card[data-vacancy]{cursor:pointer;transition:border-color .15s}.vac-card[data-vacancy]:hover,.vac-card[data-vacancy]:focus-visible{border-color:var(--brand,#1b6b63)}
+.vac-title{color:inherit;text-decoration:none}.vac-title:hover{text-decoration:underline}
+.vac-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 4px}.vac-facts>div{display:flex;flex-direction:column;gap:2px}.vac-facts b{white-space:nowrap}
+.vac-text h3{margin:12px 0 4px}.rc-del-list{margin:4px 0 8px;padding-inline-start:20px}.rc-del-list li{margin:2px 0}
+.rc-del-choice{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}.rc-del-choice legend{padding:0 4px;font-weight:600}
+.rc-del-opt{display:flex;align-items:flex-start;gap:8px;margin:6px 0;font-weight:400}.rc-del-opt input{margin-top:2px}
 .vac-stage{text-decoration:none}
 .vac-link{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px;background:var(--surface-2)}
 .vac-link-row{display:flex;gap:10px;align-items:flex-start}.vac-link input{width:100%;font-size:13px}

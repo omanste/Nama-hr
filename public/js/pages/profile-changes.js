@@ -77,7 +77,8 @@ function whenLine(c) {
 }
 
 /** Update every profile from its uploaded ID card and passport: start it, watch it run, read the result. */
-async function rereadCard() {
+// Hidden from the page (owner, 2026-12-18): the code stays, nothing runs on its own. Kept exported so it can be put back.
+export async function rereadCard() {
   const box = h("section", { class: "card" });
   let timer = null;
   const DOC = { civil_id: "dt_civil_id", passport: "dt_passport" };
@@ -184,7 +185,6 @@ export async function render(el, _p, { me, query }) {
   };
   el.append(pageHead(t("nav_profile_changes")),
     h("p", { class: "sub" }, t("pc_intro")),
-    await rereadCard(),
     await feedbackCard(me),
     h("div", { class: "toolbar" }, sel),
     items.length ? h("div", { class: "grid" }, items.map((c) => h("section", { class: "card" },

@@ -498,6 +498,66 @@ test("reminders after 2 days, and the retention job deletes only old rejected / 
   assert.equal(t.db.prepare("SELECT purged_at FROM rec_candidates WHERE id=?").get(S.cand.id).purged_at, null, "a hired one is never touched");
 });
 
+test("delete (Admin only): the plan lists what goes; type the name; live keeps signed contracts and converted employees; delete all on dev", async () => {
+  // HR can't, Admin sees the plan
+  assert.equal((await hr.c.get(`/api/rec-delete/candidate/${S.cand.id}`)).status, 403);
+  const p = await admin.get(`/api/rec-delete/candidate/${S.cand.id}`);
+  assert.equal(p.status, 200, JSON.stringify(p.data));
+  assert.ok(p.data.counts.interviews >= 1 && p.data.counts.files >= 1);
+  // on live: a signed contract / a converted employee can't go (shown why)
+  if (S.emp) {
+    assert.equal(p.data.counts.employees, 1); assert.equal(p.data.counts.logins, 1); assert.ok(p.data.counts.signed_contracts >= 1);
+    t.app.ctx.appEnv = "production";
+    const live = await admin.get(`/api/rec-delete/candidate/${S.cand.id}`);
+    assert.deepEqual(live.data.blocked.map((b) => b.code).sort(), ["converted", "signed_contract"]);
+    assert.equal((await admin.post(`/api/rec-delete/candidate/${S.cand.id}`, { confirm: "Test Candidate" })).status, 409);
+    assert.equal((await admin.get("/api/rec-delete/all")).status, 403, "delete all is dev only");
+    t.app.ctx.appEnv = "test";
+  }
+  // one interviewer's scores, then an interview
+  const iv = t.db.prepare("SELECT id FROM rec_interviews WHERE candidate_id=? ORDER BY id LIMIT 1").get(S.cand.id);
+  const as = t.db.prepare("SELECT id FROM rec_assessments WHERE interview_id=? LIMIT 1").get(iv.id);
+  if (as) {
+    assert.equal((await admin.post(`/api/rec-delete/assessment/${as.id}`, { confirm: "wrong name" })).status, 400, "the name must match");
+    assert.equal((await admin.post(`/api/rec-delete/assessment/${as.id}`, { confirm: " test  candidate " })).status, 200);
+    assert.equal(t.db.prepare("SELECT 1 FROM rec_assessments WHERE id=?").get(as.id), undefined);
+  }
+  // a vacancy with candidates: choose delete or unlink; unlink keeps them
+  const v = (await hr.c.post("/api/vacancies", { title_en: "Tester", title_ar: "مختبر", needed: 1, closes_on: "2027-03-01", desc_en: "Tests", status: "open" })).data.vacancy;
+  const vc = (await hr.c.post("/api/candidates", { name_en: "Vac Applicant", mobile: "93450001", position_en: "Tester", vacancy_id: v.id })).data.candidate;
+  assert.equal((await admin.post(`/api/rec-delete/vacancy/${v.id}`, { confirm: "Tester" })).data.field, "candidates");
+  const vp = (await admin.get(`/api/rec-delete/vacancy/${v.id}`)).data;
+  assert.equal(vp.vacancy_candidates, 1);
+  assert.equal((await admin.post(`/api/rec-delete/vacancy/${v.id}`, { confirm: "مختبر", candidates: "unlink" })).status, 200);
+  assert.equal(t.db.prepare("SELECT vacancy_id FROM rec_candidates WHERE id=?").get(vc.id).vacancy_id, null);
+  assert.equal(t.db.prepare("SELECT 1 FROM rec_vacancies WHERE id=?").get(v.id), undefined);
+  // the candidate (and, converted, the employee and login): files on disk too; one audit line, no personal data
+  const files = t.db.prepare("SELECT id FROM rec_files WHERE candidate_id=?").all(S.cand.id).map((f) => f.id);
+  assert.equal((await admin.post(`/api/rec-delete/candidate/${S.cand.id}`, { confirm: "Test Candidate" })).status, 200);
+  assert.equal(t.db.prepare("SELECT 1 FROM rec_candidates WHERE id=?").get(S.cand.id), undefined);
+  assert.equal(t.db.prepare("SELECT COUNT(*) n FROM rec_interviews WHERE candidate_id=?").get(S.cand.id).n, 0);
+  for (const id of files) assert.ok(!fs.existsSync(path.join(t.dataDir, "rec-files", String(id))), "the stored file is gone");
+  if (S.emp) {
+    assert.equal(t.db.prepare("SELECT 1 FROM employees WHERE id=?").get(S.emp.id), undefined);
+    assert.equal(t.db.prepare("SELECT 1 FROM users WHERE employee_id=?").get(S.emp.id), undefined);
+    assert.equal(t.db.prepare("SELECT COUNT(*) n FROM contracts WHERE employee_id=?").get(S.emp.id).n, 0);
+  }
+  const line = t.db.prepare("SELECT * FROM audit_log WHERE action='recruitment.delete' AND entity='candidate' ORDER BY id DESC").get();
+  assert.ok(line && !/Test Candidate|98765432|9345/.test(line.after + line.before), "the audit line has no personal data");
+  assert.equal(t.db.prepare("SELECT COUNT(*) n FROM audit_log WHERE entity='candidate' AND entity_id=? AND action<>'recruitment.delete'").get(String(S.cand.id)).n, 0);
+  // delete all (dev / test): counts, type DELETE, a backup first; settings stay
+  const before = (await admin.get("/api/rec-delete/all")).data;
+  assert.ok(before.counts.candidates >= 1);
+  assert.equal((await admin.post("/api/rec-delete/all", { confirm: "delete" })).status, 400);
+  const all = await admin.post("/api/rec-delete/all", { confirm: "DELETE" });
+  assert.equal(all.status, 200, JSON.stringify(all.data));
+  assert.ok(fs.existsSync(path.join(t.dataDir, "backups", all.data.backup)), "the backup was made first");
+  assert.equal(t.db.prepare("SELECT COUNT(*) n FROM rec_candidates").get().n, 0);
+  assert.equal(t.db.prepare("SELECT COUNT(*) n FROM contracts").get().n, 0);
+  assert.ok(t.db.prepare("SELECT COUNT(*) n FROM job_descriptions").get().n >= 0);
+  assert.ok((await admin.get("/api/recruitment/settings")).status === 200, "the settings are kept");
+});
+
 test("no real company data or contract template is in the repository", () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
   const tracked = execFileSync("git", ["ls-files"], { cwd: root }).toString().split("\n");

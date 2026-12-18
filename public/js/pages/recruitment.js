@@ -11,7 +11,7 @@ import { pdfPreview } from "../pdf-preview.js";
 import { exportButtons } from "../table-export.js";
 import { letterPage, logoData, makePdf } from "../att-pdf.js";
 import { render as redraw } from "../app.js";
-import { STATUSES, SOURCES, HAND_SOURCES, candName, posName, deptName, statusBadge, contractState, contractNo, whenText, recDialog, resultsView, rfield, emptyList, withNote, vacName } from "../rec-common.js";
+import { STATUSES, SOURCES, HAND_SOURCES, candName, posName, deptName, statusBadge, contractState, contractNo, whenText, recDialog, resultsView, rfield, emptyList, withNote, vacName, deleteButton } from "../rec-common.js";
 import { vacanciesTab } from "../vacancies.js";
 
 export async function render(el, params, { me, query }) {
@@ -21,29 +21,32 @@ export async function render(el, params, { me, query }) {
   const TABS = hr ? ["vacancies", "candidates", "interviews", "contracts", "settings"] : ["mine"];
   const tab = TABS.includes(qget(query, "tab")) ? qget(query, "tab") : hr ? "candidates" : TABS[0];
   const exportSlot = h("div", { class: "row" }); // Excel / PDF of the candidates tab: at the top, on the title's line
+  // the top buttons follow the tab: «Add candidate» and Excel / PDF on Candidates, «New vacancy» on Vacancies; the job descriptions on every tab
   el.append(pageHead(t("rec_nav"), hr ? h("a", { class: "btn", href: "#/recruitment/jobs", "data-act": "jobs" }, "📋 ", t("rc_jobs")) : null,
-    hr ? h("button", { class: "btn primary", type: "button", "data-act": "add-candidate", onclick: () => addCandidate() }, "➕ ", t("rc_add")) : null, exportSlot));
+    hr && tab === "candidates" ? h("button", { class: "btn primary", type: "button", "data-act": "add-candidate", onclick: () => addCandidate() }, "➕ ", t("rc_add")) : null,
+    hr && tab === "vacancies" ? h("a", { class: "btn primary", href: "#/vacancy/new", "data-act": "new-vacancy" }, "➕ ", t("rc_vac_new")) : null, exportSlot));
   if (hr) el.append(h("div", { class: "tabs", role: "tablist" }, TABS.map((k) =>
     h("a", { class: `tab ${tab === k ? "active" : ""}`, href: `#/recruitment?tab=${k}`, role: "tab", "aria-selected": String(tab === k), "data-tab": k }, t("rc_tab_" + k)))));
   const body = h("div");
   el.append(body);
   // what waits for this person, on every tab (HR who is also an interviewer, the CEO…)
   await waiting(body, R);
-  if (tab === "vacancies") return vacanciesTab(body);
+  if (tab === "vacancies") return vacanciesTab(body, query);
   if (tab === "candidates") return candidatesTab(body, me, query, exportSlot);
   if (tab === "interviews") return interviewsTab(body, me, exportSlot);
   if (tab === "contracts") return contractsTab(body, me, exportSlot);
   // Settings › Recruitment for HR too (the template upload waits for Admin's approval; Settings itself is Admin-only)
-  if (tab === "settings") body.append(recruitmentTab());
+  if (tab === "settings") { body.append(recruitmentTab()); if (me.user.role === "admin") body.append(await deleteAllCard()); }
 }
 
-async function addCandidate() {
+/** Add a candidate; from a vacancy's page (preset.vacancy_id) the new candidate is linked to that vacancy. */
+export async function addCandidate(preset = {}) {
   const [deps, vacs] = await Promise.all([api.get("/api/departments").catch(() => ({ items: [] })), api.get("/api/vacancies").catch(() => ({ items: [] }))]);
   const inp = (name, attrs = {}) => h("input", { name, dir: "auto", ...attrs });
   const src = select("source", HAND_SOURCES.map((s) => [s, t("rc_src_" + s)]), "ad");
   const dep = select("department_id", [["", "—"], ...deps.items.map((d) => [d.id, nm(d)])], "");
   const open = vacs.items.filter((v) => v.status === "open");
-  const vac = select("vacancy_id", [["", t("rc_vac_none")], ...open.map((v) => [v.id, vacName(v)])], "");
+  const vac = select("vacancy_id", [["", t("rc_vac_none")], ...open.map((v) => [v.id, vacName(v)])], preset.vacancy_id || "");
   const notes = h("textarea", { name: "notes", rows: 3, dir: "auto" });
   recDialog(t("rc_add"), [
     rfield(t("rc_name_ar"), inp("name_ar", { dir: "rtl" }), { req: true, either: "name_en", hint: t("rc_either_hint") }), field(t("rc_name_en"), inp("name_en", { dir: "ltr" })),
@@ -118,8 +121,11 @@ function interviewList(items, mine) {
 }
 
 // ---------- HR: candidates ----------
-async function candidatesTab(body, me, query, exportSlot) {
-  let data = await api.get("/api/candidates");
+/** The candidates: boxes, filters, the table, Excel / PDF. On a vacancy's page (only.vacancy) the same table, that vacancy's applicants only. */
+export async function candidatesTab(body, me, query, exportSlot, only = {}) {
+  let data = await api.get(only.vacancy ? `/api/candidates?vacancy=${only.vacancy}` : "/api/candidates");
+  if (only.vacancy) data.counts = data.items.reduce((o, c) => ({ ...o, [c.status]: (o[c.status] || 0) + 1 }), {});
+  const admin = me.user.role === "admin";
   const vacs = await api.get("/api/vacancies").catch(() => ({ items: [] }));
   let box = qget(query, "box");
   const q = h("input", { type: "search", value: qget(query, "q"), placeholder: t("rc_search"), "aria-label": t("rc_search"), dir: "auto" });
@@ -127,7 +133,7 @@ async function candidatesTab(body, me, query, exportSlot) {
   const srcSel = select("source", [["", t("rc_all_sources")], ...SOURCES.map((s) => [s, t("rc_src_" + s)])], qget(query, "source"));
   const positions = () => [...new Set(data.items.map(posName).filter(Boolean))].sort();
   const posSel = select("position", [["", t("rc_all_positions")], ...positions().map((p) => [p, p])], qget(query, "position"));
-  const vacSel = select("vacancy", [["", t("rc_all_vacancies")], ["none", t("rc_vac_none")], ...vacs.items.map((v) => [v.id, vacName(v)])], qget(query, "vacancy"));
+  const vacSel = select("vacancy", [["", t("rc_all_vacancies")], ["none", t("rc_vac_none")], ...vacs.items.map((v) => [v.id, vacName(v)])], only.vacancy ? String(only.vacancy) : qget(query, "vacancy"));
   const count = h("span", { class: "sub" });
   const boxes = h("div", { class: "grid tiles", "data-boxes": "" });
   const list = h("div");
@@ -154,19 +160,21 @@ async function candidatesTab(body, me, query, exportSlot) {
     count.textContent = t("rc_count", { n: num(rows.length) });
     if (!rows.length) { list.replaceChildren(empty(t("rc_none"))); return; }
     list.replaceChildren(h("div", { class: "table-wrap" }, h("table", null,
-      h("thead", null, h("tr", null, ["rc_c_candidate", "rc_c_position", "rc_department", "rc_mobile", "rc_source", "rc_c_status", "rc_c_added"].map((k) => h("th", null, t(k))))),
+      h("thead", null, h("tr", null, ["rc_c_candidate", "rc_c_position", "rc_department", "rc_mobile", "rc_source", "rc_c_status", "rc_c_added"].map((k) => h("th", null, t(k))), admin ? h("th", null, "") : null)),
       h("tbody", null, rows.map((c) => h("tr", { "data-candidate": c.id },
         h("td", null, h("a", { href: `#/candidate/${c.id}` }, h("b", { dir: "auto" }, candName(c)))),
         h("td", { dir: "auto" }, posName(c) || "—", c.vacancy_id ? h("div", { class: "fam-sub" }, "📌 ", t("rc_vacancy"), c.ref_no ? ` · ${c.ref_no}` : "") : null), h("td", null, deptName(c) || "—"),
         h("td", { dir: "ltr", class: "num" }, c.mobile || "—"), h("td", null, t("rc_src_" + c.source)),
         h("td", null, statusBadge(c.status, c.online), c.status === "hired" && c.emp_no ? h("div", { class: "fam-sub", dir: "ltr" }, `→ ${c.emp_no}`) : null,
-          c.status_reason ? h("div", { class: "fam-sub", dir: "auto" }, c.status_reason) : null),
-        h("td", { class: "num" }, dmy(c.created_at))))))));
+          // the reason is free text: in the tooltip (and the row's details), so the status column stays narrow
+          c.status_reason ? h("span", { class: "rc-why", title: c.status_reason, "aria-label": c.status_reason, "data-reason": "" }, " ⓘ") : null),
+        h("td", { class: "num" }, dmy(c.created_at)),
+        admin ? h("td", null, h("div", { class: "lt-actions" }, deleteButton(me, "candidate", c.id, () => redraw(), { label: false }))) : null))))));
   };
   let qt = null;
   q.addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(draw, 200); });
   for (const s of [stSel, srcSel, posSel, vacSel]) s.addEventListener("change", draw);
-  keepFilters([[q, "q"], [stSel, "status"], [srcSel, "source"], [posSel, "position"], [vacSel, "vacancy"]]);
+  keepFilters([[q, "q"], [stSel, "status"], [srcSel, "source"], [posSel, "position"], ...(only.vacancy ? [] : [[vacSel, "vacancy"]])]);
 
   // Excel and PDF of what is shown, in Arabic or English
   const langSel = () => select("lang", [["ar", "العربية"], ["en", "English"]], getLang());
@@ -206,10 +214,10 @@ async function candidatesTab(body, me, query, exportSlot) {
       });
     } });
   };
-  exportSlot.append(h("button", { class: "btn", type: "button", "data-act": "xlsx", onclick: () => exportXlsx() }, "📊 ", t("rc_export_xlsx")),
+  if (exportSlot) exportSlot.append(h("button", { class: "btn", type: "button", "data-act": "xlsx", onclick: () => exportXlsx() }, "📊 ", t("rc_export_xlsx")),
     h("button", { class: "btn", type: "button", "data-act": "pdf", onclick: () => exportPdf() }, "📄 ", t("rc_export_pdf")));
   body.append(h("section", { class: "card" }, boxes,
-    h("div", { class: "filters row" }, q, stSel, srcSel, posSel, vacs.items.length ? vacSel : null,
+    h("div", { class: "filters row" }, q, stSel, srcSel, posSel, vacs.items.length && !only.vacancy ? vacSel : null,
       h("button", { class: "btn small", type: "button", "aria-pressed": String(box === "open"), onclick: () => { box = box === "open" ? "" : "open"; keepQuery({ box: box || null }); draw(); } }, t("rc_open_only")),
       count),
     list));
@@ -263,4 +271,25 @@ async function contractsTab(body, me, exportSlot) {
     h("section", { class: "card" }, h("p", { class: "sub" }, t("rc_contracts_hint")),
       h("div", { class: "filters row" }, stSel, h("label", { class: "row", style: { gap: "6px" } }, molOnly, t("rc_mol_pending"))), list));
   draw();
+}
+
+// ---------- Admin, dev only: delete all recruitment test data ----------
+async function deleteAllCard() {
+  let d;
+  try { d = await api.get("/api/rec-delete/all"); } catch { return h("span"); } // live: not offered
+  const KEYS = ["vacancies", "candidates", "interviews", "assessments", "contracts", "employees", "files", "messages"];
+  const run = () => {
+    const word = h("input", { name: "confirm", dir: "ltr", autocomplete: "off", "aria-label": t("rd_all_type") });
+    recDialog(t("rd_all_title"), [h("ul", { class: "rc-del-list", "data-del-list": "" }, KEYS.map((k) => h("li", { "data-item": k }, t("rd_all_" + k), ": ", h("b", null, num(d.counts[k] || 0))))),
+      ...(d.blocked || []).map((b) => h("div", { class: "note bad", "data-blocked": b.code }, t("rd_block_" + b.code, { no: b.emp_no || "" }))),
+      h("p", { class: "sub" }, t("rd_all_kept")),
+      field(t("rd_all_type"), word, { full: true, req: true })], async () => {
+      const r = await api.post("/api/rec-delete/all", { confirm: word.value });
+      toast(t("rd_all_done", { file: r.backup }));
+      redraw();
+    }, { okText: t("rd_delete"), note: t("rd_all_backup") }).querySelector("button[type=submit]").classList.replace("primary", "danger");
+  };
+  return h("section", { class: "card", "data-card": "delete-all" }, h("h2", null, "🗑 ", t("rd_all_title")), h("p", { class: "sub" }, t("rd_all_hint")),
+    h("div", { class: "row", style: { flexWrap: "wrap", gap: "6px 14px" } }, KEYS.map((k) => h("span", null, h("span", { class: "sub" }, t("rd_all_" + k), ": "), h("b", { "data-count": k }, num(d.counts[k] || 0))))),
+    h("div", { class: "row end" }, h("button", { class: "btn danger", type: "button", "data-act": "delete-all", onclick: run }, "🗑 ", t("rd_all_btn"))));
 }

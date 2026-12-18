@@ -8,50 +8,68 @@ import { jobPicker } from "./job-titles.js";
 import { api } from "./api.js";
 import { t, nm } from "./i18n.js";
 import { h, select, field, toast, errText, empty, num, dmy } from "./ui.js";
-import { render as redraw } from "./app.js";
-import { STATUSES, recDialog, rfield, emptyList, withNote, vacName, fieldError } from "./rec-common.js";
+import { recForm, rfield, emptyList, withNote, vacName, fieldError } from "./rec-common.js";
+import { keepQuery } from "./nav.js";
 
-const V_TONE = { draft: "b-muted", open: "b-approved", closed: "b-cancelled" };
-const vBadge = (s) => h("span", { class: `badge ${V_TONE[s] || "b-muted"}`, "data-vstatus": s }, t("rc_vst_" + s));
+export const V_TONE = { draft: "b-muted", open: "b-approved", closed: "b-cancelled" };
+export const vBadge = (s) => h("span", { class: `badge ${V_TONE[s] || "b-muted"}`, "data-vstatus": s }, t("rc_vst_" + s));
 const todayIso = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Muscat" }).format(new Date());
 
-export async function vacanciesTab(body) {
-  const [d, jds, deps] = await Promise.all([api.get("/api/vacancies"), api.get("/api/job-descriptions").catch(() => ({ items: [] })), api.get("/api/departments").catch(() => ({ items: [] }))]);
-  const ctx = { jds: jds.items, deps: deps.items };
+export async function vacanciesTab(body, query) {
+  const d = await api.get("/api/vacancies");
+  // open (drafts too) · closed · all; the choice stays in the address
+  let show = ["open", "closed", "all"].includes(query && query.get && query.get("show")) ? query.get("show") : "open";
+  const isShown = (v) => show === "all" || (show === "closed" ? v.status === "closed" : v.status !== "closed");
+  const list = h("div");
+  const filter = h("div", { class: "seg", role: "group", "aria-label": t("rc_vac_show"), "data-filter": "" });
+  const draw = () => {
+    filter.replaceChildren(...["open", "closed", "all"].map((k) => h("button", { class: `btn small${show === k ? " primary" : ""}`, type: "button", "aria-pressed": String(show === k), "data-show": k,
+      onclick: () => { show = k; keepQuery({ show: k === "open" ? null : k }); draw(); } }, t("rc_vac_show_" + k), " ", h("span", { class: "badge b-muted" }, num(d.items.filter((v) => k === "all" || (k === "closed" ? v.status === "closed" : v.status !== "closed")).length)))));
+    const rows = d.items.filter(isShown);
+    list.replaceChildren(rows.length ? h("div", { class: "vac-list" }, rows.map((v) => vacancyCard(v))) : empty(t(d.items.length ? "rc_vac_none_here" : "rc_vac_none_yet")));
+  };
   body.append(h("section", { class: "card", "data-card": "vacancies" },
-    h("div", { class: "row", style: { flexWrap: "wrap", gap: "8px" } }, h("h2", { class: "grow" }, t("rc_tab_vacancies"), " ", h("span", { class: "badge b-muted" }, num(d.items.length))),
-      h("button", { class: "btn primary", type: "button", "data-act": "new-vacancy", onclick: () => vacancyDialog(null, ctx) }, "➕ ", t("rc_vac_new"))),
+    h("h2", null, t("rc_tab_vacancies"), " ", h("span", { class: "badge b-muted" }, num(d.items.length))),
     h("p", { class: "sub" }, t("rc_vac_hint")),
     d.careers ? careersBox(d.careers) : null,
     d.unlinked ? h("p", { class: "sub", "data-unlinked": d.unlinked }, t("rc_vac_unlinked", { n: num(d.unlinked) }), " ",
       h("a", { href: "#/recruitment?tab=candidates&vacancy=none" }, t("rc_vac_see_unlinked"), " ›")) : null,
-    d.items.length ? h("div", { class: "vac-list" }, d.items.map((v) => vacancyCard(v, ctx))) : empty(t("rc_vac_none_yet"))));
+    h("div", { class: "row", style: { flexWrap: "wrap", gap: "8px", marginTop: "10px" } }, filter),
+    list));
+  draw();
 }
 
-function vacancyCard(v, ctx) {
-  const stages = STATUSES.filter((s) => v.counts[s]);
-  const setStatus = (status) => async () => {
-    try { await api.put(`/api/vacancies/${v.id}`, { status }); toast(t("saved")); redraw(); }
-    catch (e) { if (e.field) vacancyDialog(v, ctx, { status, error: e }); else toast(errText(e), "bad"); }
-  };
-  return h("article", { class: "card vac-card", "data-vacancy": v.id },
-    h("div", { class: "row", style: { gap: "8px", flexWrap: "wrap" } },
-      h("div", { class: "grow" }, h("b", { dir: "auto" }, vacName(v)), h("div", { class: "fam-sub" }, [nm({ name_ar: v.dept_ar, name_en: v.dept_en }), v.closes_on ? `${t("rc_vac_closes")} ${dmy(v.closes_on)}` : null].filter(Boolean).join(" · "))),
+/** One vacancy on the list: title, department, hired / needed, applicants, closing date, status; Copy link and QR. The card opens the vacancy. */
+function vacancyCard(v) {
+  const open = () => { location.hash = `#/vacancy/${v.id}`; };
+  return h("article", { class: "card vac-card", "data-vacancy": v.id, tabindex: 0, role: "link", "aria-label": vacName(v), onclick: (e) => { if (!e.target.closest("button, a")) open(); },
+    onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); open(); } } },
+    h("div", { class: "row", style: { gap: "8px", alignItems: "flex-start" } },
+      h("div", { class: "grow" }, h("a", { href: `#/vacancy/${v.id}`, class: "vac-title" }, h("b", { dir: "auto" }, vacName(v))),
+        h("div", { class: "fam-sub" }, nm({ name_ar: v.dept_ar, name_en: v.dept_en }) || "—")),
       vBadge(v.status)),
+    h("div", { class: "vac-facts" },
+      h("div", null, h("span", { class: "sub" }, t("rc_vac_hired_needed")), h("b", { "data-hired": v.hired, dir: "ltr" }, `${num(v.hired)}/${num(v.needed)}`)),
+      h("div", null, h("span", { class: "sub" }, t("rc_vac_applicants_l")), h("b", { "data-applicants": v.total }, num(v.total))),
+      h("div", null, h("span", { class: "sub" }, t("rc_vac_closes_on")), h("b", null, v.closes_on ? dmy(v.closes_on) : "—"))),
     v.status === "closed" && v.closed_reason ? h("div", { class: "fam-sub", "data-closed": v.closed_reason }, t("rc_vac_closed_" + v.closed_reason)) : null,
-    h("div", { class: "row vac-nums", style: { gap: "6px 14px", flexWrap: "wrap", margin: "8px 0" } },
-      h("span", null, h("span", { class: "sub" }, t("rc_vac_needed"), ": "), h("b", null, num(v.needed))),
-      h("span", null, h("span", { class: "sub" }, t("rc_vac_hired"), ": "), h("b", { "data-hired": v.hired }, num(v.hired))),
-      h("a", { href: `#/recruitment?tab=candidates&vacancy=${v.id}`, "data-applicants": v.total }, t("rc_vac_applicants", { n: num(v.total) })),
-      v.online ? h("span", { class: "sub" }, "🌐 ", t("rc_vac_online", { n: num(v.online) })) : null),
-    stages.length ? h("div", { class: "row", style: { gap: "6px", flexWrap: "wrap" }, "data-stages": "" }, stages.map((s) =>
-      h("a", { class: "badge b-muted vac-stage", href: `#/recruitment?tab=candidates&vacancy=${v.id}&status=${s}`, "data-stage": s }, t("rc_st_" + s), " ", h("b", null, num(v.counts[s]))))) : null,
-    v.status === "open" && v.link ? linkBox(v) : null,
-    h("div", { class: "row end", style: { gap: "8px", marginTop: "10px", flexWrap: "wrap" } },
-      v.status === "draft" ? h("button", { class: "btn small primary", type: "button", "data-act": "open", onclick: setStatus("open") }, "🚀 ", t("rc_vac_publish")) : null,
-      v.status === "open" ? h("button", { class: "btn small", type: "button", "data-act": "close", onclick: setStatus("closed") }, t("rc_vac_close")) : null,
-      v.status === "closed" ? h("button", { class: "btn small", type: "button", "data-act": "reopen", onclick: setStatus("open") }, "↩️ ", t("rc_vac_reopen")) : null,
-      h("button", { class: "btn small", type: "button", "data-act": "edit", onclick: () => vacancyDialog(v, ctx) }, "✏️ ", t("edit"))));
+    v.status === "open" && v.link ? h("div", { class: "row", style: { gap: "6px", flexWrap: "wrap", marginTop: "auto", paddingTop: "8px" } },
+      h("button", { class: "btn small", type: "button", "data-act": "copy-link", onclick: () => copyLink(v.link) }, "📋 ", t("rc_vac_copy")),
+      h("button", { class: "btn small", type: "button", "data-act": "qr", onclick: () => downloadQr(v) }, "⬇ ", t("rc_vac_qr_short"))) : null);
+}
+
+const copyLink = async (link, input = null) => {
+  try { await navigator.clipboard.writeText(link); toast(t("rc_vac_copied")); }
+  catch { if (input) { input.focus(); input.select(); document.execCommand && document.execCommand("copy"); toast(t("rc_vac_copied")); } else toast(link); }
+};
+async function downloadQr(v, qrUrl = `/api/vacancies/${v.id}/qr.png`) {
+  try {
+    const r = await fetch(qrUrl, { credentials: "same-origin" });
+    if (!r.ok) throw new Error();
+    const url = URL.createObjectURL(await r.blob());
+    const a = h("a", { href: url, download: `${(v.title_en || "vacancy").replace(/[^\w-]+/g, "-").toLowerCase()}-qr.png` });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch { toast(t("error"), "bad"); }
 }
 
 /** The careers page: one fixed link and its QR code (copy, download, open). */
@@ -62,28 +80,15 @@ function careersBox(c) {
 }
 
 /** The public link and its QR code: copy, download, open. */
-function linkBox(v, qrUrl = `/api/vacancies/${v.id}/qr.png`) {
+export function linkBox(v, qrUrl = `/api/vacancies/${v.id}/qr.png`) {
   const input = h("input", { value: v.link, readonly: true, dir: "ltr", "aria-label": t("rc_vac_link"), onfocus: (e) => e.target.select() });
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(v.link); toast(t("rc_vac_copied")); }
-    catch { input.focus(); input.select(); document.execCommand && document.execCommand("copy"); toast(t("rc_vac_copied")); }
-  };
-  const qr = async () => {
-    try {
-      const r = await fetch(qrUrl, { credentials: "same-origin" });
-      if (!r.ok) throw new Error();
-      const url = URL.createObjectURL(await r.blob());
-      const a = h("a", { href: url, download: `${(v.title_en || "vacancy").replace(/[^\w-]+/g, "-").toLowerCase()}-qr.png` });
-      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-    } catch { toast(t("error"), "bad"); }
-  };
   return h("div", { class: "vac-link", "data-link": "" },
     h("div", { class: "vac-link-row" },
       h("img", { class: "vac-qr", src: qrUrl, alt: t("rc_vac_qr"), width: 96, height: 96, loading: "lazy" }),
       h("div", { class: "grow" }, h("label", { class: "sub" }, "🔗 ", t("rc_vac_link")), input,
         h("div", { class: "row", style: { gap: "6px", flexWrap: "wrap", marginTop: "6px" } },
-          h("button", { class: "btn small", type: "button", "data-act": "copy-link", onclick: copy }, "📋 ", t("rc_vac_copy")),
-          h("button", { class: "btn small", type: "button", "data-act": "qr", onclick: qr }, "⬇ ", t("rc_vac_qr_dl")),
+          h("button", { class: "btn small", type: "button", "data-act": "copy-link", onclick: () => copyLink(v.link, input) }, "📋 ", t("rc_vac_copy")),
+          h("button", { class: "btn small", type: "button", "data-act": "qr", onclick: () => downloadQr(v, qrUrl) }, "⬇ ", t("rc_vac_qr_dl")),
           h("a", { class: "btn small", href: v.link, target: "_blank", rel: "noopener" }, "↗ ", t("rc_vac_open_link"))))));
 }
 
@@ -129,8 +134,8 @@ function questionsEditor(list = []) {
   return { el: h("div", null, rows, h("button", { class: "btn small", type: "button", "data-act": "add-question", onclick: () => row() }, "＋ ", t("rc_vac_q_add"))), read };
 }
 
-/** Add or edit a vacancy. */
-function vacancyDialog(v, { jds, deps }, { status, error } = {}) {
+/** Add or edit a vacancy, on its own page (not a dialog): Save and Cancel under the form. onSaved(vacancy) after saving. */
+export function vacancyForm(v, { jds, deps }, { status, error, onSaved, onCancel } = {}) {
   v = v || { status: "draft", needed: 1, questions: [] };
   const jobs = jds.filter((j) => j.active !== 0 || Number(j.id) === Number(v.job_id));
   const dep = select("department_id", [["", "—"], ...deps.map((x) => [x.id, nm(x)])], v.department_id || "");
@@ -148,7 +153,7 @@ function vacancyDialog(v, { jds, deps }, { status, error } = {}) {
   const closes = h("input", { name: "closes_on", type: "date", min: todayIso(), value: v.closes_on || "" });
   const st = select("status", ["draft", "open", "closed"].filter((s) => v.id || s !== "closed").map((s) => [s, t("rc_vst_" + s)]), status || v.status);
   const desc = biPair("desc", v), quals = biPair("quals", v), qs = questionsEditor(v.questions || []);
-  const dlg = recDialog(v.id ? vacName(v) : t("rc_vac_new"), [
+  const form = recForm([
     withNote(field(t("rc_department"), dep), !deps.length && emptyList("rc_no_depts", "#/departments", "rc_go_departments")),
     withNote(jobF, !jobs.length && emptyList("rc_no_jobs", "#/recruitment/jobs", "rc_go_jobs")),
     field(t("rc_jd_title_ar"), tAr), field(t("rc_jd_title_en"), tEn),
@@ -158,17 +163,18 @@ function vacancyDialog(v, { jds, deps }, { status, error } = {}) {
     rfield(t("rc_vac_desc"), desc.box, { name: "desc_ar", req: true, full: true }),
     rfield(t("rc_vac_quals"), quals.box, { name: "quals_ar", full: true }),
     rfield(t("rc_vac_questions"), qs.el, { name: "questions", full: true, hint: t("rc_vac_questions_hint") }),
-  ], async (form) => {
+  ], async () => {
     // publishing with a translation not yet checked: HR confirms it first
     const pending = [["desc_ar", desc], ["quals_ar", quals]].find(([, p]) => p.st.auto);
     if (st.value === "open" && pending) throw { error: "unconfirmed", field: pending[0], message: t("rc_vac_confirm_first") };
     const b = { job_id: job.value || null, title_ar: tAr.value, title_en: tEn.value, department_id: dep.value || null, needed: Number(needed.value), closes_on: closes.value || null,
       status: st.value, desc_ar: desc.ar.value, desc_en: desc.en.value, quals_ar: quals.ar.value, quals_en: quals.en.value, questions: qs.read() };
-    if (v.id) await api.put(`/api/vacancies/${v.id}`, b); else await api.post("/api/vacancies", b);
+    const r = v.id ? await api.put(`/api/vacancies/${v.id}`, b) : await api.post("/api/vacancies", b);
     // the translations HR confirmed are remembered for next time
     for (const p of [desc, quals]) if (p.st.confirmed) api.post("/api/translate/confirm", p.st.confirmed).catch(() => {});
-    redraw();
-  });
-  if (error) { const f = dlg.querySelector("form"); f.querySelector(".form-error").textContent = fieldError(f, error); }
-  return dlg;
+    toast(t("saved"));
+    if (onSaved) onSaved(r.vacancy);
+  }, { onCancel });
+  if (error) form.querySelector(".form-error").textContent = fieldError(form, error);
+  return form;
 }
