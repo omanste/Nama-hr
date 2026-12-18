@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-18 · COMMIT (columns by content, facts never cut, merged status, row details)
+## 2026-12-18 · 424cd43 (columns by content, facts never cut, merged status, row details)
 - EN: The shared table engine (public/js/table-line.js) now sorts every column into name / fact / free text. The name column has a fixed width (220px, gives way to 150px); facts (status badges, dates, times, durations, numbers, IDs) are never cut; only free text ends with "…" (tooltip). A mostly-empty column keeps a narrow header. Any row with something more opens its details under it (tr.lt-more): what was cut, plus the page's details (table.ltDetail) or a request's reason / attachments / history (tr data-req → req-detail.js); buttons, links and tick boxes don't open it. Approvals and the Requests log merge the Decision into Status («بانتظار القرار · منذ 3 أيام» → «موافق · الاسم · 18/12»); Approvals sizes its grid from its content. Staff, the day table, online log, attendance report, hospitality and document tables no longer cut facts. Requests log rows open in place (the name still links to the request).
 - AR: محرّك الجداول المشترك صار يصنّف كل عمود: اسم بعرض ثابت، حقائق (الحالة والتواريخ والأوقات والمدد والأرقام) لا تُختصر أبداً، ونص حر وحده يُختصر بـ«…». العمود الفارغ غالباً يبقى ضيقاً. الصف يفتح تفاصيله تحته (ما اختُصر، وسبب الطلب ومرفقاته وسجله). الموافقات وسجل الطلبات تجمع القرار في عمود الحالة. وطُبّق ذلك على جداول الموظفين واليوم والسجل الإلكتروني وتقرير الحضور والضيافة ومتابعة الوثائق.
 - Rule: every table — the name a fixed width; status, dates, times, durations, numbers and IDs never cut; a row opens its full details under it; the decision lives in the Status column.
