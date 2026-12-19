@@ -265,7 +265,7 @@ test("contract draft: auto-translated fields are marked and block sending until 
 test("the draft preview shows DRAFT, never the stamp; the Arabic text of the template is kept", { skip: !engine && "LibreOffice not installed" }, async () => {
   const p = await raw(hr.c, `/api/contracts/${S.c.id}/preview.pdf`);
   assert.equal(p.status, 200, p.buf.toString().slice(0, 200));
-  const text = pdfToText(p.buf);
+  const text = pdfToText(p.buf).replace(/\s+/g, " "); // Noto Kufi is wider: a sentence may run onto the next line
   assert.match(text, /DRAFT/);
   assert.match(text, /Sample Test Co/, "company details come from Settings");
   assert.match(text, /One thousand two hundred and fifty Omani Rials and five hundred Baisa only/);
@@ -335,6 +335,12 @@ test("signing: the link, the code (e-mail here), wrong codes, then CEO and Chair
   const text = pdfToText(f.buf);
   assert.match(text, new RegExp(S.number)); assert.match(text, /Sample Test Co/, "the locked contract keeps the company it was signed with");
   assert.ok(!/Renamed Co/.test(text)); assert.ok(!/DRAFT/.test(text));
+  // the whole contract is in Noto Kufi Arabic, the template's own text too (where the font is installed, as on the server)
+  let kufi = false; try { kufi = /Noto Kufi Arabic/.test(execFileSync("fc-list").toString()); } catch {}
+  if (kufi) {
+    const fonts = [...new Set((f.buf.toString("latin1").match(/\/BaseFont\s*\/[A-Za-z0-9+-]+/g) || []).map((x) => x.replace(/.*[/+]/, "")))];
+    assert.ok(fonts.length && fonts.every((x) => /^NotoKufiArabic/.test(x)), `only Noto Kufi Arabic in the contract: ${fonts}`);
+  }
 });
 
 test("conversion: the candidate becomes NAMA-NNN with the salary and files; the activation link is the existing one", { skip: !engine && "LibreOffice not installed" }, async () => {

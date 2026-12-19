@@ -75,7 +75,9 @@ function template(ctx) {
 // ---------- the addendum page (generated here in the template's style: Arabic first, then English) ----------
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const xe = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const run = (t, { b = false, rtl = false, size = 20 } = {}) => `<w:r><w:rPr><w:rFonts w:ascii="Noto Kufi Arabic" w:hAnsi="Noto Kufi Arabic" w:cs="Noto Kufi Arabic"/>${b ? "<w:b/><w:bCs/>" : ""}${rtl ? "<w:rtl/>" : ""}<w:sz w:val="${size}"/><w:szCs w:val="${size}"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`;
+/** The font of every contract PDF: the template's own text and the rows the portal adds (the owner's decision, 2026-12-19). */
+export const CONTRACT_FONT = "Noto Kufi Arabic";
+const run = (t, { b = false, rtl = false, size = 20 } = {}) => `<w:r><w:rPr><w:rFonts w:ascii="${CONTRACT_FONT}" w:hAnsi="${CONTRACT_FONT}" w:cs="${CONTRACT_FONT}"/>${b ? "<w:b/><w:bCs/>" : ""}${rtl ? "<w:rtl/>" : ""}<w:sz w:val="${size}"/><w:szCs w:val="${size}"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`;
 const para = (runs, { rtl = false, center = false } = {}) => `<w:p><w:pPr>${rtl ? "<w:bidi/>" : ""}${center ? '<w:jc w:val="center"/>' : ""}<w:spacing w:after="80"/></w:pPr>${runs}</w:p>`;
 const cell = (inner, w = 3000, fill = null) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ""}</w:tcPr>${inner}</w:tc>`;
 const table = (rows) => `<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/><w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map((s) => `<w:${s} w:val="single" w:sz="4" w:color="9FB5AF"/>`).join("")}</w:tblBorders></w:tblPr>${rows.join("")}</w:tbl>`;
@@ -172,7 +174,7 @@ export function renderDocx(ctx, c, mode, extra = {}) {
   const fixed = c.contract_type === "fixed";
   for (const k of ["commission_annex_start", "commission_annex_end", ...ROW_MARKERS]) fields[k] = "";
   return fillDocx(tpl.buf, fields, {
-    images, optional, plain: mode !== "preview", markMissing: mode === "preview",
+    images, optional, plain: mode !== "preview", markMissing: mode === "preview", font: CONTRACT_FONT,
     drop: omani ? ["work_permit_no", "work_licence_no"] : [],
     rowsIf: [["only_fixed", fixed], ["only_unlimited", !fixed], ["only_non_omani", !omani], ["template_note", false]],
     cut: [["commission_annex_start", "commission_annex_end", !!t.commission]],

@@ -80,3 +80,27 @@ test("rows for one kind of contract: {{only_fixed}} / {{only_unlimited}} keep or
   assert.match(u, /Unlimited from 3 January 2027/); assert.ok(!/Fixed from|محدد المدة |Non-renewal|Choose one/.test(u.replace("غير محدد المدة", "")), u);
   assert.match(u, /Start of work/); assert.ok(!/\{\{/.test(f + u), "no marker left");
 });
+
+test("font: every run, style and default of the contract is set in Noto Kufi Arabic; the words stay the same", () => {
+  const K = "Noto Kufi Arabic";
+  const doc = `<w:document><w:body>`
+    + `<w:p><w:pPr><w:spacing w:line="240" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:cs="Arial" w:asciiTheme="minorHAnsi"/><w:b/></w:rPr><w:t>يلتزم الطرف الثاني</w:t></w:r></w:p>`
+    + `<w:p><w:r><w:t>Plain run {{job_title}}</w:t></w:r><w:r><w:rPr><w:rStyle w:val="Strong"/></w:rPr><w:t>styled</w:t></w:r><w:r><w:rPr/><w:t>empty</w:t></w:r></w:p>`
+    + `<w:tbl><w:tr><w:trPr><w:trHeight w:val="300" w:hRule="exact"/></w:trPr><w:tc><w:p><w:r><w:rPr><w:rFonts w:ascii="Symbol" w:hAnsi="Symbol"/></w:rPr><w:sym w:font="Symbol" w:char="F0B7"/></w:r></w:p></w:tc></w:tr></w:tbl>`
+    + `</w:body></w:document>`;
+  const styles = `<w:styles><w:docDefaults><w:pPrDefault/></w:docDefaults><w:style w:styleId="Normal"><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/></w:rPr></w:style></w:styles>`;
+  const zip = makeZip([{ name: "word/document.xml", data: Buffer.from(doc) }, { name: "word/styles.xml", data: Buffer.from(styles) }, { name: "[Content_Types].xml", data: Buffer.from("<Types></Types>") }]);
+  const out = readZip(fillDocx(zip, { job_title: "Sales Officer" }, { font: K }));
+  const xml = out.get("word/document.xml").toString(), st = out.get("word/styles.xml").toString();
+  const runs = xml.match(/<w:r>.*?<\/w:r>/gs);
+  assert.equal(runs.length, 5);
+  for (const r of runs.slice(0, 4)) assert.match(r, new RegExp(`<w:rFonts w:ascii="${K}" w:hAnsi="${K}" w:eastAsia="${K}" w:cs="${K}"/>`), r);
+  assert.ok(!/Times New Roman|w:asciiTheme|Calibri/.test(xml + st), "no other font, no theme font left");
+  assert.match(runs[2], /<w:rPr><w:rStyle w:val="Strong"\/><w:rFonts /, "the font comes after the run's style");
+  assert.match(runs[4], /w:ascii="Symbol"/, "a symbol font keeps its glyphs");
+  assert.match(st, new RegExp(`<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${K}"`), "the document default too");
+  assert.match(xml, /w:lineRule="atLeast"/); assert.match(xml, /w:hRule="atLeast"/, "an exact height can't cut the taller font");
+  const words = (x) => x.match(/<w:t(?:\s[^>]*)?>[^<]*<\/w:t>/g).join("");
+  assert.equal(words(xml), words(readZip(fillDocx(zip, { job_title: "Sales Officer" })).get("word/document.xml").toString()), "the text is the same");
+  assert.ok(!readZip(fillDocx(zip, { job_title: "x" })).get("word/document.xml").toString().includes(K), "without font nothing changes");
+});

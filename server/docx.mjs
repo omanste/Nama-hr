@@ -3,7 +3,9 @@
  * The template's own text (above all its Arabic text) is never changed: only the exact `{{key}}` placeholders inside the
  * document's text runs are replaced — by plain text, or by a picture (signatures, the company stamp, the QR codes). The
  * only other change is removing a row that holds a placeholder the contract leaves out (the work permit and work licence
- * rows for an Omani employee). The PDF is made by LibreOffice (soffice), so it looks exactly like the template. */
+ * rows for an Omani employee). The PDF is made by LibreOffice (soffice), so it looks exactly like the template.
+ * One formatting change is made on purpose (the owner's decision, 2026-12-19): with `font`, every run is set in that font
+ * (the portal's Noto Kufi Arabic), the template's own text included — the words stay exactly as they are. */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,6 +18,38 @@ const PARTS = /^word\/(document|header\d*|footer\d*)\.xml$/;
 const PH = /\{\{([a-z0-9_]+)\}\}/g;
 const xmlEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const unXml = (s) => String(s).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+
+// symbol fonts (list bullets, ticks) keep their font: their glyphs exist nowhere else
+const SYMBOL_FONT = /Symbol|Wingdings|Webdings|Marlett/i;
+const fontsTag = (font) => { const f = xmlEsc(font); return `<w:rFonts w:ascii="${f}" w:hAnsi="${f}" w:eastAsia="${f}" w:cs="${f}"/>`; };
+/** Every run's font set to `font`: an existing <w:rFonts> is replaced (its theme fonts too, which would win over a named
+ * font), a run without one gets it — so nothing falls back to the template's style or LibreOffice's default font. */
+export function forceFont(xml, font) {
+  const tag = fontsTag(font);
+  // Kufi is taller than most fonts: an exact line or row height would cut its lines, so it becomes a minimum
+  xml = xml.replace(/(<w:spacing\b[^>]*?w:lineRule=")exact(")/g, "$1atLeast$2").replace(/(<w:trHeight\b[^>]*?w:hRule=")exact(")/g, "$1atLeast$2");
+  xml = xml.replace(/<w:rFonts\b[^>]*?(?:\/>|>\s*<\/w:rFonts>)/g, (rf) => (SYMBOL_FONT.test(rf) ? rf : tag));
+  return xml.replace(/<w:r(?=[\s>])([^>]*)>(\s*)(<w:rPr\s*\/>|<w:rPr>((?:(?!<\/w:rPr>).)*?)<\/w:rPr>)?/gs, (all, attrs, sp, rPr, inner) => {
+    if (rPr === undefined) return `<w:r${attrs}>${sp}<w:rPr>${tag}</w:rPr>`;
+    if (inner === undefined) return `<w:r${attrs}>${sp}<w:rPr>${tag}</w:rPr>`;
+    if (/<w:rFonts\b/.test(inner)) return all;
+    const st = /^\s*<w:rStyle\b[^>]*\/>/.exec(inner);
+    return `<w:r${attrs}>${sp}<w:rPr>${st ? st[0] + tag + inner.slice(st[0].length) : tag + inner}</w:rPr>`;
+  });
+}
+/** The styles' fonts, and the document default, set to `font` (for text that has no run of its own, such as list numbers). */
+function forceStyleFont(xml, font) {
+  const tag = fontsTag(font);
+  xml = xml.replace(/<w:rFonts\b[^>]*?(?:\/>|>\s*<\/w:rFonts>)/g, (rf) => (SYMBOL_FONT.test(rf) ? rf : tag));
+  if (/<w:rPrDefault>\s*<w:rPr>/.test(xml)) {
+    if (!/<w:rPrDefault>\s*<w:rPr>(?:(?!<\/w:rPr>).)*<w:rFonts\b/s.test(xml)) xml = xml.replace(/(<w:rPrDefault>\s*<w:rPr>)/, `$1${tag}`);
+  } else if (/<w:rPrDefault\s*\/>|<w:rPrDefault>\s*<w:rPr\s*\/>\s*<\/w:rPrDefault>|<w:rPrDefault>\s*<\/w:rPrDefault>/.test(xml)) {
+    xml = xml.replace(/<w:rPrDefault\s*\/>|<w:rPrDefault>\s*<w:rPr\s*\/>\s*<\/w:rPrDefault>|<w:rPrDefault>\s*<\/w:rPrDefault>/, `<w:rPrDefault><w:rPr>${tag}</w:rPr></w:rPrDefault>`);
+  } else if (/<w:docDefaults>/.test(xml)) xml = xml.replace("<w:docDefaults>", `<w:docDefaults><w:rPrDefault><w:rPr>${tag}</w:rPr></w:rPrDefault>`);
+  else if (/<w:docDefaults\s*\/>/.test(xml)) xml = xml.replace(/<w:docDefaults\s*\/>/, `<w:docDefaults><w:rPrDefault><w:rPr>${tag}</w:rPr></w:rPrDefault></w:docDefaults>`);
+  else xml = xml.replace(/(<w:styles\b[^>]*>)/, `$1<w:docDefaults><w:rPrDefault><w:rPr>${tag}</w:rPr></w:rPrDefault></w:docDefaults>`);
+  return xml;
+}
 
 /** Every placeholder in a template, with how many times it appears: Map(key → count). Throws when it isn't a Word file. */
 export function templateKeys(buf) {
@@ -115,10 +149,11 @@ function cutSections(xml, cut) {
  * @param {object} fields key → text, or { ar, en } when the Arabic column shows it differently (dates, periods) (missing keys are an error unless listed in `optional`)
  * @param {object} opts { images: key → [{ png: Buffer, w, h }] (cm) or (n) → that list for the n-th place (1, 2, …), drop: keys whose rows are removed,
  *   rowsIf: [[key, keep]] rows marked with a key, removed when keep is false (see dropMarkedRows),
- *   cut: sections left out or kept (see cutSections), optional: keys that may stay empty, plain: no placeholder marking, markMissing: show [ … ] for an empty field }
+ *   cut: sections left out or kept (see cutSections), optional: keys that may stay empty, plain: no placeholder marking, markMissing: show [ … ] for an empty field,
+ *   font: every run, style and the document default set in this font (see forceFont) }
  * @returns {Buffer} the filled .docx
  */
-export function fillDocx(template, fields, { images = {}, drop = [], rowsIf = [], cut = [], optional = [], plain = false, markMissing = false } = {}) {
+export function fillDocx(template, fields, { images = {}, drop = [], rowsIf = [], cut = [], optional = [], plain = false, markMissing = false, font = null } = {}) {
   const z = readZip(template);
   const media = [];
   const seen = {}; // how many times each picture placeholder was met so far (in document order): a picture can differ by place
@@ -180,11 +215,16 @@ export function fillDocx(template, fields, { images = {}, drop = [], rowsIf = []
       });
       return `${open.includes("xml:space") ? open : open.replace("<w:t", '<w:t xml:space="preserve"')}${filled}${close}`;
     });
+    // 3. the font (a formatting change only: the text is the same)
+    if (font) xml = forceFont(xml, font);
     out.push([name, Buffer.from(xml, "utf8")]);
     if (relsChanged) out.push([relsName, Buffer.from(rels, "utf8")]);
   }
   if (missing.size) { const e = new Error(`missing fields: ${[...missing].join(", ")}`); e.code = "missing_fields"; e.fields = [...missing]; throw e; }
   const changed = new Map(out);
+  if (font) {
+    for (const name of ["word/styles.xml", "word/numbering.xml"]) if (z.has(name)) changed.set(name, Buffer.from((name.endsWith("styles.xml") ? forceStyleFont : forceFont)(z.get(name).toString("utf8"), font), "utf8"));
+  }
   let types = z.get("[Content_Types].xml").toString("utf8");
   if (media.length && !/Extension="png"/i.test(types)) types = types.replace("</Types>", `<Default Extension="png" ContentType="image/png"/></Types>`);
   changed.set("[Content_Types].xml", Buffer.from(types, "utf8"));

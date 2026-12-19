@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-19
+- [Recruitment · Improvement] Contracts in the portal's font | العقود بخط البوابة
+  The whole employment contract and addendum PDF (draft, signing copy, signed copy and print) is now in Noto Kufi Arabic, the text of the approved template too. Only the font changes: every word of the template stays the same, and no line is cut | ملف PDF لعقد العمل والملحق كاملاً (المسودة، نسخة التوقيع، النسخة الموقعة والطباعة) أصبح بخط Noto Kufi Arabic، بما فيه نص القالب المعتمد. يتغير الخط فقط: كل كلمة في القالب تبقى كما هي، ولا يُقطع أي سطر
+  key: contract-pdf-kufi
 - [Reports · Improvement] Every PDF in the portal's font; no text cut | كل ملفات PDF بخط البوابة؛ ولا نص مقطوع
   Every PDF the portal makes (attendance, leave balances, requests, permissions, staff list, documents, family visas, recruitment, pantry, updates log, org chart, users, audit and the table exports) is now in Noto Kufi Arabic. A long name or text wraps instead of being cut, and a page that is too full continues on the next page | كل ملفات PDF التي تُنشئها البوابة (الحضور، أرصدة الإجازات، الطلبات، الاستئذانات، قائمة الموظفين، الوثائق، تأشيرات العائلات، التوظيف، الضيافة، سجل التحديثات، الهيكل التنظيمي، المستخدمون، سجل التدقيق وتصدير الجداول) أصبحت بخط Noto Kufi Arabic. الاسم أو النص الطويل ينتقل إلى سطر ثانٍ بدل أن يُقطع، والصفحة الممتلئة تكمل في الصفحة التالية
   key: all-pdf-kufi-no-cut
