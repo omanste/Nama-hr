@@ -230,6 +230,16 @@ All eight were fixed on `dev` on 2026-12-15 (commit da6c474) — see **Fixed** u
   decided. Open until the owner decides the method: before each payroll, HR lists trips with recorded rest days and pays them
   (or gives time off) by hand, or the switch is turned on. Nothing in the portal drops them: the days stay on each request.
 
+**Found 2026-12-19 (new-request page, "Compensation" group — the hint text the owner gave):**
+- **N14** ⏳ **Art. 71, p. 30:** work on a weekly rest day or an official holiday is paid **100% of the daily basic wage on top
+  of the day's wage**, or given as a compensatory day off. The new hint under «تعويض عن العمل في يوم راحة أو عطلة» reads
+  "اختر اليوم الذي عملت فيه، ويُضاف يوم إلى رصيدك السنوي بعد الموافقة" — it names only the day off, while the form still offers
+  the payment (field «التعويض»: يوم إجازة / مقابل مالي) and the staff guide names both. Built as the owner worded it. Proposed
+  wording (one line): «اختر اليوم الذي عملت فيه، ثم يوماً يُضاف إلى رصيدك السنوي أو مقابلاً مالياً، بعد الموافقة» ·
+  "Choose the day you worked, then a day added to your annual balance or payment, once approved". Open until the owner decides.
+  Same point, older: the form's summary line (rule_comp_day «يُضاف يوم واحد إلى رصيدك بعد الموافقة») stays the same when
+  «مقابل مالي» is chosen — it should follow the choice (payment: «يُسجل المقابل المالي للرواتب بعد الموافقة»).
+
 **Company decisions already recorded that should be looked at again** (section 8 / 10): emergency leave and early-leave hours over the free monthly
 hours are taken from **annual leave**. The law defines annual leave in days (Art. 78) and the worker can't give it up; taking hours from it needs
 a written policy staff accept, or count the hours as unpaid instead.

@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.56",
+ "version": "1.57",
  "updated": "2026-12-19",
- "hash": "bb3308dfb9a5e501",
+ "hash": "df786b9ad10e221d",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "طلب جديد: لا نوع مختار عند الفتح؛ التعويض عن العمل في يوم راحة أو عطلة في مجموعة خاصة",
+   "en": "New request: no type selected at first; compensation for rest-day or holiday work in its own group"
+  },
   {
    "ar": "ملفات PDF للدليل الآن بخط البوابة (Noto Kufi Arabic)؛ ولم تعد الخطوات الطويلة مقطوعة",
    "en": "Guide PDFs now in the portal's font (Noto Kufi Arabic); long steps are no longer cut"
@@ -31,10 +35,6 @@
   {
    "ar": "الدخول ببريد الشركة أو الرقم الوظيفي وكلمة مرورك الخاصة؛ نسيت كلمة المرور؛ بطاقة الأمان",
    "en": "Sign in with your company e-mail or staff ID and your own password; Forgot password; Security card"
-  },
-  {
-   "ar": "الهيكل التنظيمي: عودة إلى الشريط السابق؛ الهيكل يملأ الشاشة",
-   "en": "Org chart: back to the earlier toolbar; the chart fills the screen"
   }
  ],
  "intro": [],
@@ -1038,8 +1038,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "من «إجازاتي» اضغط «طلب جديد»، واختر النوع والتاريخ واكتب السبب ثم أرسل. يقرر طلبك مديرك المباشر (بعد رئيس القسم إن وُجد)، وقراره نهائي:",
-        "en": "In “My leave” press “New request”, choose the type and dates, write the reason and send. Your direct manager decides (after your department head, if there is one), and the decision is final:"
+        "ar": "من «إجازاتي» اضغط «طلب جديد»، واضغط نوع الطلب (لا يكون أي نوع مختاراً عند فتح الصفحة)، ثم التاريخ واكتب السبب واضغط «إرسال الطلب» في الشريط أسفل الشاشة. يقرر طلبك مديرك المباشر (بعد رئيس القسم إن وُجد)، وقراره نهائي:",
+        "en": "In “My leave” press “New request”, tap the request type (none is selected when the page opens), then the dates, write the reason and press “Submit request” in the bar at the bottom of the screen. Your direct manager decides (after your department head, if there is one), and the decision is final:"
        }
       },
       {
@@ -1079,6 +1079,14 @@
         "en": "Umrah leave: taken from your annual balance, no limit on how many times, on the same terms as annual leave. You can attach the visa or booking to the request (optional)."
        },
        "small": true
+      },
+      {
+       "type": "p",
+       "small": true,
+       "text": {
+        "ar": "عملت في يوم راحة أو عطلة رسمية؟ في آخر الصفحة تحت «تعويض» اختر «تعويض عن العمل في يوم راحة أو عطلة»، ثم اليوم الذي عملت فيه، ثم التعويض: يوم إجازة يُضاف إلى رصيدك السنوي بعد الموافقة، أو مقابل مالي يُسجل للرواتب (المادة 71 من قانون العمل).",
+        "en": "Worked on a rest day or official holiday? At the end of the page, under “Compensation”, choose “Compensation for work on a rest day or holiday”, then the day you worked, then the compensation: a day added to your annual balance once approved, or payment recorded for payroll (Labour Law Art. 71)."
+       }
       },
       {
        "type": "p",

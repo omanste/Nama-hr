@@ -38,6 +38,9 @@ try {
   assert.match(await s.textContent(".hero .big"), /^10/);
   assert.equal(await s.locator(".hero a.btn").count(), 0, "no request buttons in the balance box on Home");
   await s.goto(`${t.base}/#/leave/new`);
+  await s.waitForSelector(".seg button");
+  assert.equal(await s.locator('.seg button[aria-pressed="true"]').count(), 0, "no type is selected until the person taps one");
+  await s.locator(".seg button").filter({ hasText: /^إجازة سنوية$|^Annual leave$/ }).click();
   await s.waitForSelector("input[name=start]");
   await s.fill("input[name=start]", "2026-12-01"); await s.dispatchEvent("input[name=start]", "change");
   await s.fill("input[name=end]", "2026-12-20"); await s.dispatchEvent("input[name=end]", "change");

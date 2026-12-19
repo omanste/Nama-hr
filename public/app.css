@@ -1570,6 +1570,11 @@ dialog.ct-pdf{max-width:min(1000px,calc(100vw - 24px));width:100%}
   html.has-shell main{flex:1 1 auto;width:100%;max-width:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:28px}
   html.has-shell nav.bottom{position:static;flex:none}
   html.has-shell .form-actions{bottom:0}
+  /* the new-request bar: flush on the bottom menu (main's bottom padding would leave a strip where the chips show
+     through), across the full width; the form scrolls fully above it */
+  html.has-shell main:has(.form-actions.dock){padding-bottom:0}
+  html.has-shell .form-actions.dock{z-index:5;margin:16px calc(-1 * max(16px,env(safe-area-inset-left))) 0;padding:10px max(16px,env(safe-area-inset-left)) 12px;box-shadow:0 -6px 12px -10px rgba(0,0,0,.35)}
+  @media (max-width:359px){html.has-shell .form-actions.dock{margin-inline:-12px;padding-inline:12px}}
   html.has-shell.st-fixed main{overflow:hidden;padding-bottom:0}
 }
 

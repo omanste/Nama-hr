@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-19
+- [Leave · Improvement] New request: compensation in its own group; the buttons never cover the list | طلب جديد: التعويض في مجموعة خاصة، والأزرار لا تغطي القائمة
+  "Worked on a holiday" is now "Compensation for work on a rest day or holiday", in its own last group "Compensation" with a hint. The page opens with no type selected: tap one. On a phone the Submit / Cancel bar sits right above the bottom menu and the whole list scrolls above it | «عمل في يوم عطلة» أصبح «تعويض عن العمل في يوم راحة أو عطلة» في مجموعة خاصة في آخر الصفحة باسم «تعويض» مع سطر توضيح. تُفتح الصفحة دون نوع مختار: اضغط النوع. وفي الهاتف يبقى شريط «إرسال الطلب / إلغاء» فوق القائمة السفلية مباشرة، وتمرّ القائمة كلها فوقه
+  key: request-new-comp-group-bar
 - [Recruitment · Improvement] Contracts in the portal's font | العقود بخط البوابة
   The whole employment contract and addendum PDF (draft, signing copy, signed copy and print) is now in Noto Kufi Arabic, the text of the approved template too. Only the font changes: every word of the template stays the same, and no line is cut | ملف PDF لعقد العمل والملحق كاملاً (المسودة، نسخة التوقيع، النسخة الموقعة والطباعة) أصبح بخط Noto Kufi Arabic، بما فيه نص القالب المعتمد. يتغير الخط فقط: كل كلمة في القالب تبقى كما هي، ولا يُقطع أي سطر
   key: contract-pdf-kufi

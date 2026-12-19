@@ -13,7 +13,8 @@ const RULES = {
   patient_care: { range: true, proof: true, max: 15, omani: true, relation: "text" },
   childcare: { range: true, gender: "female", unpaid: true, event: "child" }, unpaid: { range: true, unpaid: true }, comp_day: {},
 };
-const GROUPS = [["grp_main", ["annual", "umrah", "sick", "comp_day"]], ["grp_special", ["bereavement", "marriage", "paternity", "maternity", "hajj", "exam", "patient_care"]], ["grp_unpaid", ["childcare", "unpaid"]]];
+// compensation for work on a rest day or holiday (Art. 71) is not a leave: its own group, last
+const GROUPS = [["grp_main", ["annual", "umrah", "sick"]], ["grp_special", ["bereavement", "marriage", "paternity", "maternity", "hajj", "exam", "patient_care"]], ["grp_unpaid", ["childcare", "unpaid"]], ["grp_comp", ["comp_day"]]];
 const BEREAVEMENT = { wife: 10, son: 10, daughter: 10, father: 3, mother: 3, grandfather: 3, grandmother: 3, brother: 3, sister: 3, uncle: 2, aunt: 2, husband_muslim: 130, husband_other: 14 };
 const hm = (s) => { const [a, b] = String(s).split(":").map(Number); return a * 60 + b; };
 const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -39,7 +40,8 @@ export async function render(el, _p, { me, query }) {
   };
   const notYet = L.eligibleFrom && L.eligibleFrom > today;
   const allowed = (k) => appliesTo(emp, k);
-  let type = RULES[query.get("type")] && allowed(query.get("type")) ? query.get("type") : notYet ? "sick" : "annual";
+  // no type is chosen until the person taps one (a link may still name one: ?type=)
+  let type = RULES[query.get("type")] && allowed(query.get("type")) ? query.get("type") : null;
 
   const start = h("input", { type: "date", name: "start", value: today });
   const end = h("input", { type: "date", name: "end", value: today });
@@ -57,6 +59,7 @@ export async function render(el, _p, { me, query }) {
   const submit = h("button", { class: "btn primary", type: "submit" }, t("submit_request"));
   const typeBox = h("div", { class: "grid" });
   const fieldsBox = h("div", { class: "fields" });
+  const fieldsCard = h("section", { class: "card" }, fieldsBox);
 
   // early leave: 09:30 up to 30 minutes before the end of the day (17:00, or the Ramadan end time)
   const dayEnd = (d) => (settings.ramadan_start && settings.ramadan_end && d >= settings.ramadan_start && d <= settings.ramadan_end ? hm(settings.ramadan_day_end) : hm(settings.work_day_end || "17:00"));
@@ -73,6 +76,7 @@ export async function render(el, _p, { me, query }) {
     return d > 0 ? d * 480 : 0;
   }
   function update() {
+    if (!type) { calc.replaceChildren(); submit.disabled = true; return; }
     const R = RULES[type], m = minutes(), d = dayCount(start.value, end.value);
     const max = R.relation === "list" ? BEREAVEMENT[relList.value] : R.max;
     const over = R.deduct && m > avail;
@@ -93,10 +97,12 @@ export async function render(el, _p, { me, query }) {
     submit.disabled = !!(over || blocked || bad);
   }
   function draw() {
-    const R = RULES[type];
-    typeBox.replaceChildren(...GROUPS.map(([g, keys]) => h("div", null, h("div", { class: "sub", style: { marginBottom: "6px" } }, t(g)),
+    const R = RULES[type] || {};
+    typeBox.replaceChildren(...GROUPS.filter(([, keys]) => keys.some(allowed)).map(([g, keys]) => h("div", null, h("div", { class: "sub", style: { marginBottom: "6px" } }, t(g)),
       h("div", { class: "seg", role: "group", "aria-label": t(g) }, keys.filter(allowed).map((k) => h("button", { type: "button", "aria-pressed": String(k === type), onclick: () => { type = k; draw(); } }, t("lt_" + k)))),
+      g === "grp_comp" ? h("p", { class: "sub", style: { margin: "6px 0 0" } }, t("comp_day_hint")) : null,
       !emp.gender && g === "grp_special" ? h("p", { class: "sub", style: { margin: "6px 0 0" } }, t("gender_missing_leave")) : null)));
+    fieldsCard.hidden = !type; calc.hidden = !type;
     end.min = start.value;
     date.max = type === "comp_day" ? today : "";
     if (type === "early") fillTimes();
@@ -144,9 +150,9 @@ export async function render(el, _p, { me, query }) {
     }
   } },
     h("section", { class: "card" }, h("h2", null, t("leave_type")), typeBox),
-    h("section", { class: "card" }, fieldsBox),
+    fieldsCard,
     calc,
-    h("div", { class: "form-actions" }, h("a", { class: "btn", href: "#/leave" }, t("cancel")), submit));
+    h("div", { class: "form-actions dock" }, h("a", { class: "btn", href: "#/leave" }, t("cancel")), submit));
   el.append(backLink("#/leave"), h("h1", null, t("new_request")), notYet ? h("div", { class: "note" }, t("eligible_from", { d: dmy(L.eligibleFrom) })) : null, form);
   draw();
 }
