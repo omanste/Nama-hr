@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-19 · PENDING (usernames = staff ID)
+## 2026-12-19 · 29b19da (usernames = staff ID)
 - EN: New Users › Align usernames with staff IDs (admin only). GET /api/users/align previews renames (old → lower(staff ID)) and problems: no_employee, two_accounts, duplicate_staff_id, no_staff_id, name_taken; admin accounts are listed as unchanged. POST /api/users/align/apply re-checks each rename against the live preview, takes a backup, then in one transaction renames all to tmp-<hex>-<id> and then to the final names, auditing user.rename {username old} → {username new, emp_no}. Users › Add: for a non-admin account linked to an employee the username is the staff ID and read-only. PUT /api/employees/:id with a new emp_no renames the one non-admin linked account (user.rename), or logs user.rename_skipped if the name is taken. Sign-in unchanged.
 - AR: صفحة جديدة: المستخدمون › مطابقة أسماء المستخدمين مع الأرقام الوظيفية (مسؤول النظام فقط). المعاينة تعرض الاسم الحالي ← الرقم الوظيفي بحروف صغيرة، والمشكلات: غير مرتبط بموظف، حسابان على موظف واحد، رقم وظيفي مكرر، بلا رقم وظيفي، الاسم مأخوذ؛ وحسابات مسؤول النظام تبقى كما هي. «تطبيق» يتحقق من كل تغيير، ويأخذ نسخة احتياطية، ثم في عملية واحدة يغيّر الأسماء إلى أسماء مؤقتة ثم إلى النهائية، ويسجّل كل تغيير. إضافة مستخدم مرتبط بموظف (غير مسؤول النظام): اسم المستخدم هو الرقم الوظيفي ولا يُكتب. تغيير الرقم الوظيفي من ملف الموظف يغيّر اسم المستخدم ويُسجَّل. الدخول بلا تغيير.
 - Rule: A staff (non-admin) account linked to an employee has username = lower(staff ID), set automatically and kept in step with the staff ID. Admin accounts keep their own usernames. Staff sign in by e-mail or staff ID; Admin by username.
