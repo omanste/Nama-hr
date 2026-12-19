@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.52",
+ "version": "1.53",
  "updated": "2026-12-19",
- "hash": "90a0c860cfea5861",
+ "hash": "cbc66de2eb87b045",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "التحقق بخطوتين: رمز بعد كلمة المرور، رموز احتياطية، أجهزة موثوقة",
+   "en": "Two-step sign-in: a code after the password, backup codes, trusted devices"
+  },
   {
    "ar": "الدخول ببريد الشركة أو الرقم الوظيفي وكلمة مرورك الخاصة؛ نسيت كلمة المرور؛ بطاقة الأمان",
    "en": "Sign in with your company e-mail or staff ID and your own password; Forgot password; Security card"
@@ -31,10 +35,6 @@
   {
    "ar": "متابعة الوثائق (PRO): أزرار ثابتة والتصدير في الأعلى",
    "en": "Document tracker (PRO): fixed buttons, export at the top"
-  },
-  {
-   "ar": "إن كنت المستشار القانوني: تنبيهات القوانين",
-   "en": "If you are the legal advisor: law alerts"
   }
  ],
  "intro": [],
@@ -146,6 +146,20 @@
        "text": {
         "ar": "نسيت كلمة المرور؟ اضغط «نسيت كلمة المرور؟» واكتب بريدك أو رقمك الوظيفي: يصل رابط إلى بريد الشركة يعمل 30 دقيقة. ليس لك بريد؟ اطلب من الموارد البشرية كلمة مؤقتة.",
         "en": "Forgot your password? Press “Forgot password?” and type your e-mail or staff ID: a link comes to your company e-mail and works for 30 minutes. No e-mail? Ask HR for a temporary password."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "التحقق بخطوتين: بعد كلمة المرور تكتب رمزاً من 6 أرقام. في أول دخول تختار الطريقة: «تطبيق المصادقة» (مستحسن: ثبّت Microsoft أو Google Authenticator، امسح رمز QR، واكتب الرمز الذي يظهر)، أو «رمز بالبريد الإلكتروني» إلى بريد الشركة، أو «رمز بالواتساب» إلى جوالك المسجّل عند تفعيله. الرمز صالح 5 دقائق، ولك 5 محاولات، و«إعادة الإرسال» بعد 60 ثانية، ويمكنك اختيار طريقة أخرى في الشاشة نفسها.",
+        "en": "Two-step sign-in: after your password you type a 6-digit code. At your first sign-in you choose how: “Authenticator app” (recommended: install Microsoft or Google Authenticator, scan the QR code and type the code it shows), an “E-mail code” to your company e-mail, or a “WhatsApp code” to your registered mobile when it is set up. A code works for 5 minutes, you have 5 tries, “Resend” comes after 60 seconds, and you can choose another method on the same screen."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد التفعيل تظهر 10 رموز احتياطية مرة واحدة فقط: انسخها أو نزّلها واحفظها في مكان آمن؛ كل رمز يعمل مرة واحدة إن لم يكن هاتفك معك. «الوثوق بهذا الجهاز 15 يوماً» غير مختار في البداية — لا تختره على جهاز مشترك؛ ينتهي الوثوق عند تغيير كلمة المرور أو إذا أخرجك مسؤول النظام. فقدت هاتفك ولا رموز لديك؟ اطلب من مسؤول النظام إعادة ضبط التحقق بخطوتين. لا يُطلب أي رمز عند تسجيل الحضور.",
+        "en": "Once it is on, 10 backup codes show once only: copy or download them and keep them somewhere safe; each works once if your phone isn't with you. “Trust this device for 15 days” starts unticked — don't tick it on a shared computer; the trust ends when your password changes or Admin signs you out. Lost your phone and have no codes? Ask Admin to reset your two-step sign-in. Check-in never asks a code."
        }
       }
      ]
@@ -1545,8 +1559,8 @@
    "en": "Change your password"
   },
   "text": {
-   "ar": "«ملفي» ← بطاقة «الأمان» (أو زر 🔑 أعلى الشاشة، أو «المزيد» ← «تغيير كلمة المرور» على الهاتف): اكتب كلمة المرور الحالية ثم الجديدة مرتين. تُغلق جلساتك في الأجهزة الأخرى ويصلك بريد بالتغيير. نسيتها؟ «نسيت كلمة المرور؟» في صفحة الدخول. تحتاج مساعدة؟ تواصل مع قسم الموارد البشرية.",
-   "en": "“My profile” › the “Security” card (or the 🔑 button at the top, or “More” → “Change password” on a phone): type your current password, then the new one twice. Your other devices are signed out and you get an e-mail about the change. Forgot it? “Forgot password?” on the sign-in page. Need help? Contact the HR department."
+   "ar": "«ملفي» ← بطاقة «الأمان» (أو زر 🔑 أعلى الشاشة، أو «المزيد» ← «تغيير كلمة المرور» على الهاتف): اكتب كلمة المرور الحالية ثم الجديدة مرتين. تُغلق جلساتك في الأجهزة الأخرى ويصلك بريد بالتغيير. نسيتها؟ «نسيت كلمة المرور؟» في صفحة الدخول. تحتاج مساعدة؟ تواصل مع قسم الموارد البشرية. وفي البطاقة نفسها «التحقق بخطوتين»: فعّل طريقة أخرى أو أزلها (بكلمة المرور، ولا تُزال آخر طريقة)، اختر المفضّلة، اصنع رموزاً احتياطية جديدة، وألغِ الوثوق بكل الأجهزة.",
+   "en": "“My profile” › the “Security” card (or the 🔑 button at the top, or “More” → “Change password” on a phone): type your current password, then the new one twice. Your other devices are signed out and you get an e-mail about the change. Forgot it? “Forgot password?” on the sign-in page. Need help? Contact the HR department. The same card has “Two-step sign-in”: set up another method or remove one (with your password; the last one can't be removed), choose the preferred one, make new backup codes, and stop trusting all devices."
   }
  }
 }

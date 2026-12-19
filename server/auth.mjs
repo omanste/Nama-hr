@@ -19,6 +19,7 @@ import { orgAccess } from "./orgchart.mjs";
 import { checkNewPassword } from "./pw-rules.mjs";
 import { normEmpNo } from "./employees.mjs";
 import { deliver } from "./messages.mjs";
+import { afterPassword, registerTwofa, forgetDevices, newDeviceMail, logFail } from "./twofa.mjs";
 
 const ITER = 150000;
 export function hashPassword(pw) {
@@ -41,6 +42,7 @@ export function tempPassword() {
 export function setPassword(db, userId, pw, mustChange, kind = mustChange ? "temp" : "own") {
   const h = hashPassword(pw);
   db.prepare("UPDATE users SET pw_hash=?,pw_salt=?,pw_iter=?,must_change=?,pw_kind=?,pw_set_at=? WHERE id=?").run(h.hash, h.salt, h.iter, mustChange ? 1 : 0, kind, nowIso(), userId);
+  forgetDevices(db, userId); // a new password ends the devices trusted for two-step sign-in
 }
 export const TEMP_HOURS = 48;
 /** A temporary password older than 48 hours no longer signs in (Admin accounts excepted). */
@@ -125,7 +127,8 @@ function cookie(req, token, maxAgeSec) {
 export const publicUser = (u) => ({ id: u.id, username: u.username, role: u.role, lang: u.lang, mustChange: !!u.must_change, employeeId: u.employee_id });
 
 const PUBLIC = new Set(["/api/health", "/api/login", "/api/login-options", "/api/activate", "/api/activate/check", "/api/ms/callback", "/api/careers", "/api/careers/logo",
-  "/api/password/forgot", "/api/password/link", "/api/password/link/check"]);
+  "/api/password/forgot", "/api/password/link", "/api/password/link/check",
+  "/api/login/2fa", "/api/login/2fa/send", "/api/login/2fa/setup", "/api/login/2fa/setup/confirm"]);
 export const REMEMBER_DAYS = 15;
 
 /** The password rule (server/pw-rules.mjs): 10+ characters, not the person's e-mail / staff ID / name, not a common one. */
@@ -160,7 +163,7 @@ export async function passwordChangedMail(ctx, user) {
 export const ipOf = (req) => String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",").pop().trim();
 /** Sign this person in (a new session, the cookie, the sign-in log) — /api/login and the activation link. */
 /** remember: "Remember me" — the session stays 15 days from now on this device. */
-export function startSession(ctx, req, res, user, _method = "password", { remember = false } = {}) {
+export function startSession(ctx, req, res, user, method = "password", { remember = false } = {}) {
   const { db } = ctx;
   const token = crypto.randomBytes(32).toString("base64url");
   const maxMs = remember ? REMEMBER_DAYS * 864e5 : null;
@@ -168,7 +171,10 @@ export function startSession(ctx, req, res, user, _method = "password", { rememb
     .run(token, user.id, Date.now(), Date.now(), ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200), maxMs);
   db.prepare("UPDATE users SET last_login_at=? WHERE id=?").run(nowIso(), user.id);
   // every sign-in is logged (time, network address, device); the browser adds its location right after (/api/me/login-location)
-  db.prepare("INSERT INTO login_log(user_id,employee_id,at,ip,user_agent) VALUES(?,?,?,?,?)").run(user.id, user.employee_id || null, nowIso(), ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200));
+  // a new device: the person is e-mailed (checked before this sign-in is logged)
+  const job = newDeviceMail(ctx, req, user).catch(() => {});
+  if (ctx.waJobs) ctx.waJobs.push(job);
+  db.prepare("INSERT INTO login_log(user_id,employee_id,at,ip,user_agent,method) VALUES(?,?,?,?,?,?)").run(user.id, user.employee_id || null, nowIso(), ipOf(req), String(req.headers["user-agent"] || "").slice(0, 200), method);
   db.prepare("DELETE FROM sessions WHERE (max_ms IS NULL AND last_seen_at<?) OR (max_ms IS NOT NULL AND created_at+max_ms<?)").run(Date.now() - ctx.sessionMs, Date.now());
   res.setHeader("Set-Cookie", cookie(req, token, Math.round((maxMs || ctx.sessionMs) / 1000)));
 }
@@ -198,6 +204,7 @@ export function registerAuth(api, ctx) {
   const held = (key, max) => { const f = fails.get(key); return !!f && f.n >= max && f.until > Date.now(); };
   const count = (key) => { const f = fails.get(key); const g = f && f.until > Date.now() ? f : { n: 0 }; g.n++; g.until = Date.now() + HOLD_MS; fails.set(key, g); };
   ctx.loginFails = fails; // tests
+  registerTwofa(api, ctx, { startSession, publicUser, usableUser: (u) => usable(db, u) });
   api.post("/api/login", async (req, res) => {
     const body = await readJson(req);
     const typed = String(body.username || body.login || "").trim();
@@ -205,16 +212,20 @@ export function registerAuth(api, ctx) {
     const target = findLogin(db, typed);
     const acct = target ? `u:${target.id}` : `t:${typed.toLowerCase()}`, ip = `ip:${ipOf(req)}`;
     const isAdmin = !!target && target.role === "admin";
-    if (held(acct, ACCOUNT_MAX) || (!isAdmin && held(ip, IP_MAX))) return fail(req, res, 429, "locked", "Too many attempts. Try again in 15 minutes.");
+    if (held(acct, ACCOUNT_MAX) || (!isAdmin && held(ip, IP_MAX))) { if (target) logFail(db, req, target, "locked"); return fail(req, res, 429, "locked", "Too many attempts. Try again in 15 minutes."); }
     const user = providers.local.login(db, { username: typed, password: body.password });
     if (!user) {
       count(acct); count(ip);
+      if (target) logFail(db, req, target, "bad_password");
       return fail(req, res, 401, "bad_credentials", "Wrong e-mail, staff ID or password");
     }
     fails.delete(acct);
     // the right password, but a temporary one older than 48 hours: Admin or HR gives a new one
     if (tempExpired(user)) return fail(req, res, 403, "temp_expired", "This temporary password has expired — ask HR or Admin for a new one");
-    startSession(ctx, req, res, user, "password", { remember: !!body.remember });
+    // two-step sign-in (server/twofa.mjs): the code screen, or setting a method up, before the session opens
+    const next = await afterPassword(ctx, req, user, { remember: !!body.remember });
+    if (next.reply) return send(req, res, 200, next.reply);
+    startSession(ctx, req, res, user, next.method, { remember: !!body.remember });
     send(req, res, 200, { user: publicUser(user), mustChange: !!user.must_change });
   });
 

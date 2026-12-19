@@ -601,6 +601,27 @@ const MIGRATIONS = [
       used_at TEXT, revoked_at TEXT, by_user_id INTEGER, sent_ok INTEGER, sent_error TEXT, ip TEXT);
       CREATE INDEX IF NOT EXISTS pw_links_user ON pw_links(user_id, id);`);
   },
+  // two-step sign-in (server/twofa.mjs): each person's methods (an authenticator app — its secret sealed with AI_SECRET —,
+  // WhatsApp, e-mail), their one-use backup codes (hashes), a sign-in waiting for its code (hashes), the devices they
+  // chose to trust for 15 days (hashes); the sign-in log gets the method and failed tries
+  (db) => {
+    db.exec(`CREATE TABLE IF NOT EXISTS twofa(user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        totp_secret TEXT, totp_at TEXT, whatsapp_at TEXT, email_at TEXT, preferred TEXT, backup_at TEXT,
+        pending_method TEXT, pending_secret TEXT, pending_hash TEXT, pending_expires INTEGER, pending_sent INTEGER, pending_tries INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS twofa_backup(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        code_hash TEXT NOT NULL, created_at TEXT NOT NULL, used_at TEXT);
+      CREATE INDEX IF NOT EXISTS twofa_backup_user ON twofa_backup(user_id);
+      CREATE TABLE IF NOT EXISTS login_challenge(id_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        stage TEXT NOT NULL, method TEXT, code_hash TEXT, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, code_expires INTEGER,
+        sent_at INTEGER, tries INTEGER NOT NULL DEFAULT 0, sends INTEGER NOT NULL DEFAULT 0, remember INTEGER NOT NULL DEFAULT 0, ip TEXT);
+      CREATE TABLE IF NOT EXISTS trusted_devices(id INTEGER PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL, expires_at INTEGER NOT NULL, user_agent TEXT, ip TEXT, last_used_at TEXT);
+      CREATE INDEX IF NOT EXISTS trusted_devices_user ON trusted_devices(user_id);`);
+    const lc = new Set(db.prepare("PRAGMA table_info(login_log)").all().map((c) => c.name));
+    if (!lc.has("method")) db.exec("ALTER TABLE login_log ADD COLUMN method TEXT");
+    if (!lc.has("ok")) db.exec("ALTER TABLE login_log ADD COLUMN ok INTEGER NOT NULL DEFAULT 1");
+    if (!lc.has("reason")) db.exec("ALTER TABLE login_log ADD COLUMN reason TEXT");
+  },
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

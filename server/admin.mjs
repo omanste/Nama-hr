@@ -9,6 +9,7 @@ import { audit } from "./audit.mjs";
 import { createUser, ROLES, getEmployee } from "./employees.mjs";
 import { tempPassword, setPassword, tempExpired, checkPasswordFor } from "./auth.mjs";
 import { loginIdOf, pwStateOf } from "./pwlinks.mjs";
+import { methodsOf, needs2fa } from "./twofa.mjs";
 import { isIsoDate } from "./leave.mjs";
 import { rerouteFallbacks, rerouteFor } from "./requests.mjs";
 import { shiftTimes, LEGACY_SHIFTS, NEW_SHIFTS, shiftDefs } from "./shifts.mjs";
@@ -495,10 +496,11 @@ export function registerAdmin(api, ctx) {
   // ---- users
   api.get("/api/users", (req, res) => {
     need(req.sess, "users.manage");
-    // login: what the person types to sign in; pw: own · link (set link sent) · temp · old (from before own passwords) · none
+    // login: what the person types to sign in; pw: own · link (set link sent) · temp · old (from before own passwords) · none;
+    // twofa: the two-step methods on (totp · whatsapp · email); twofa_required: false for Admin-role accounts
     const items = db.prepare(`SELECT u.id,u.username,u.role,u.active,u.must_change,u.employee_id,u.last_login_at,u.auth_provider,u.pw_kind,u.pw_set_at,e.emp_no,e.name_ar,e.name_en,e.email
       FROM users u LEFT JOIN employees e ON e.id=u.employee_id ORDER BY u.username`).all()
-      .map((u) => ({ ...u, login: loginIdOf(u), pw: pwStateOf(db, u), temp_expired: tempExpired(u) }));
+      .map((u) => ({ ...u, login: loginIdOf(u), pw: pwStateOf(db, u), temp_expired: tempExpired(u), twofa: methodsOf(db, u.id), twofa_required: needs2fa({ env: {} }, u) }));
     send(req, res, 200, { items });
   });
   api.post("/api/users", async (req, res) => {

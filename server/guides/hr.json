@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.82",
+ "version": "1.83",
  "updated": "2026-12-19",
- "hash": "1b2c265f177844e9",
+ "hash": "ec7072335632d695",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "التحقق بخطوتين: عمود المستخدمين، الأمان لكل شخص، الخروج من كل الأجهزة، إعادة الضبط",
+   "en": "Two-step sign-in: Users column, Security per person, sign out everywhere, reset 2FA"
+  },
   {
    "ar": "الدخول بالبريد أو الرقم الوظيفي؛ الكلمة المؤقتة ١٠ أحرف وتنتهي بعد ٤٨ ساعة",
    "en": "Staff sign in with e-mail or staff ID; temporary passwords 10+ characters, 48 hours"
@@ -31,10 +35,6 @@
   {
    "ar": "الأقسام: قائمة للقراءة وصفحة تعديل ونقل الموظفين؛ العطل تُحفظ فوراً؛ شريط الهيكل والطيّ والتركيز والعرض",
    "en": "Departments: read-only list, edit page, move staff; holidays saved at once; org chart toolbar, fold, focus, views"
-  },
-  {
-   "ar": "صفحة صحة النظام (لمسؤول النظام)؛ حفظ السجلات: الدخول والرسائل سنة، والتغييرات كاملاً",
-   "en": "System health page (Admin); log retention: sign-in and message logs 1 year, audit log in full"
   }
  ],
  "intro": [
@@ -273,6 +273,13 @@
        "text": {
         "ar": "تسجيل الدخول: يدخل الموظف ببريده في الشركة أو رقمه الوظيفي وكلمة مروره الخاصة (10 أحرف على الأقل). البريد لموظف واحد فقط: لا يُحفظ بريد مسجّل لموظف آخر. من ليس له بريد: في ملفه «إعادة تعيين كلمة المرور» تعطيه كلمة مؤقتة (تكتبها، 10 أحرف على الأقل، أو تُولَّد) تظهر مرة واحدة، يغيّرها عند أول دخول، وتنتهي بعد 48 ساعة. حسابات مسؤول النظام لا تتغير.",
         "en": "Signing in: staff sign in with their company e-mail or staff ID and their own password (10+ characters). One e-mail belongs to one person: an e-mail another employee has is not saved. No e-mail: on their profile, “Reset password” gives a temporary password (typed, 10+ characters, or generated), shown once, changed at the first sign-in, and it stops working after 48 hours. Admin accounts don't change."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "التحقق بخطوتين: يُطلب من كل موظف (عدا حسابات مسؤول النظام حالياً) رمز من 6 أرقام بعد كلمة المرور، ويفعّله عند أول دخول. في «المستخدمون» عمود «التحقق بخطوتين» مع فلتر، وزر «🛡️ الأمان» لكل شخص: طرقه، وسجل الدخول (الوقت، الجهاز، العنوان، الطريقة، ناجح أو فاشل)، وجلساته المفتوحة وأجهزته الموثوقة. «تسجيل الخروج من كل الأجهزة» يغلق جلساته ويلغي الوثوق. «إعادة ضبط التحقق بخطوتين» (هاتف مفقود) يزيل طرقه ورموزه ويسجّل خروجه، فيُبلَّغ بإشعار وبريد ويختار طريقة جديدة عند الدخول القادم؛ ويُسجَّل ذلك في سجل التدقيق. ويصل الموظف بريد عند الدخول من جهاز جديد.",
+        "en": "Two-step sign-in: every staff member (not Admin accounts, for now) types a 6-digit code after the password and sets it up at the first sign-in. Users has a “2FA” column with a filter, and a “🛡️ Security” button per person: their methods, sign-in history (time, device, address, method, success or failure), open sessions and trusted devices. “Sign out everywhere” closes their sessions and ends the trust. “Reset two-step sign-in” (a lost phone) removes their methods and codes and signs them out; they get a notification and an e-mail and choose a method again at the next sign-in; it is recorded in the audit log. Staff get an e-mail when they sign in from a new device."
        }
       },
       {
