@@ -77,7 +77,7 @@ export async function render(el, _p, { me, query }) {
   month.addEventListener("change", load);
   keepFilters([[month, "m", todayIso().slice(0, 7)]]);
   el.append(pageHead(t("nav_allowances"), h("a", { class: "btn", href: "#/attendance/report" }, t("nav_att_report")),
-    me.user.role === "accounts" ? null : h("a", { class: "btn", href: me.user.role === "admin" ? "#/settings/trips" : "#/trip-rules" }, "✈️ ", t("ts_title")), csv),
+    me.user.role === "accounts" ? null : h("a", { class: "btn", href: me.user.role === "admin" ? "#/settings?tab=trips" : "#/trip-rules" }, "✈️ ", t("ts_title")), csv),
     rates, h("section", { class: "card", style: { marginTop: "16px" } }, h("div", { class: "fields" }, field(t("month"), month))), out);
   await load();
 }

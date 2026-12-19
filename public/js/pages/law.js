@@ -114,7 +114,7 @@ function actions(a) {
 async function list(el, me) {
   const { alerts } = await api.get("/api/law/alerts");
   const mine = alerts.filter((a) => a.mine), rest = alerts.filter((a) => !a.mine);
-  el.append(pageHead(t("law_title"), me.law && me.law.settings && me.user.role === "admin" ? h("a", { class: "btn small", href: "#/settings/law" }, t("law_settings_link")) : null),
+  el.append(pageHead(t("law_title"), me.law && me.law.settings && me.user.role === "admin" ? h("a", { class: "btn small", href: "#/settings?tab=law" }, t("law_settings_link")) : null),
     h("div", { class: "note" }, "🤖 ", t("law_ai_note")),
     h("section", { class: "card" }, h("h2", null, t("law_for_me")), alertRows(mine)),
     h("section", { class: "card" }, h("h2", null, t("law_all")), alertRows(rest)));

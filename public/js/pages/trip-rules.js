@@ -5,5 +5,5 @@ import { tripSettingsCard } from "../trip-settings.js";
 
 export async function render(el, _p, { me }) {
   if (!["hr", "admin", "ceo", "chairman"].includes(me.user.role)) throw { status: 403 };
-  el.append(backLink("#/attendance/allowances"), pageHead(t("ts_title"), me.user.role === "admin" ? h("a", { class: "btn", href: "#/settings/trips" }, t("nav_settings")) : null), tripSettingsCard());
+  el.append(backLink("#/attendance/allowances"), pageHead(t("ts_title"), me.user.role === "admin" ? h("a", { class: "btn", href: "#/settings?tab=trips" }, t("nav_settings")) : null), tripSettingsCard());
 }

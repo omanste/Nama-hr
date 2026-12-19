@@ -21,16 +21,17 @@ import { lawTab } from "../law-settings.js";
 
 export async function render(el, p, { can, me, query }) {
   if (!can.admin()) throw { status: 403 };
+  document.getElementById("main")?.classList.add("page-wide"); // every tab takes the page's full width
   const [emps, settings] = await Promise.all([api.get("/api/employees?status=active"), api.get("/api/settings")]);
   const people = [["", t("no_approver")], ...emps.items.map((e) => [e.id, `${nm(e)} (${e.emp_no})`])];
   const save = async (fn) => { try { await fn(); toast(t("saved")); rerender(); } catch (e) { toast(errText(e), "bad"); } };
 
   // the departments (also on the Departments page for HR): Manager and Department head
-  const deptSlot = h("div", null, h("p", { class: "sub" }, t("loading")));
-  (p.dept ? departmentEdit({ id: p.dept, me, backHref: "#/settings/org" }) : departmentsList({ editHref: (id) => `#/settings/org/dept/${id}` })).then((c) => deptSlot.replaceWith(c)).catch((e) => deptSlot.replaceChildren(h("div", { class: "note bad" }, errText(e))));
+  // (made each time the Organization tab opens: a tab is drawn afresh when it is chosen again)
+  const slot = (load) => { const x = h("div", null, h("p", { class: "sub" }, t("loading"))); load().then((c) => x.replaceWith(c)).catch((e) => x.replaceChildren(h("div", { class: "note bad" }, errText(e)))); return x; };
+  const deptSlot = () => slot(() => (p.dept ? departmentEdit({ id: p.dept, me, backHref: "#/settings?tab=org" }) : departmentsList({ editHref: (id) => `#/settings/org/dept/${id}` })));
   // the job titles: one list, next to the departments
-  const jtSlot = h("div", null, h("p", { class: "sub" }, t("loading")));
-  jobTitlesCard({ me }).then((c) => jtSlot.replaceWith(c)).catch((e) => jtSlot.replaceChildren(h("div", { class: "note bad" }, errText(e))));
+  const jtSlot = () => slot(() => jobTitlesCard({ me }));
   const mgr = select("managers", people, settings.managers_approver_employee_id);
   const chair = select("chairman", people, settings.chairman_employee_id);
   const FINAL = ["unpaid", "annual", "umrah", "hajj", "exam", "patient_care", "childcare", "comp_day"];
@@ -49,8 +50,8 @@ export async function render(el, p, { can, me, query }) {
 
   // the cards, by tab (each card keeps its own Save)
   const TABS = {
-    org: () => p.dept ? [deptSlot] : [ // a department's edit page opens alone under the tabs (Back returns to the list)
-    deptSlot, jtSlot,
+    org: () => p.dept ? [deptSlot()] : [ // a department's edit page opens alone under the tabs (Back returns to the list)
+    deptSlot(), jtSlot(),
     // top management: who the CEO and the Chairman are, and which leave needs the CEO's final approval
     h("section", { class: "card" }, h("h2", null, t("top_mgmt")), h("p", { class: "sub" }, t("top_mgmt_hint")),
       h("div", { class: "fields" }, field(t("role_ceo"), mgr, { hint: t("ceo_hint") }), field(t("role_chairman"), chair, { hint: t("chairman_hint") })),
@@ -99,31 +100,44 @@ export async function render(el, p, { can, me, query }) {
     whatsapp: () => [emailCard(), channelsCard(), loginOtpCard(), waTab(), messageLogCard()],
     backup: () => [...offsiteCards({ query }), backupCard(), restoreCard()],
   };
-  // old links to a card (#/settings with a card id) and the tab in the address: #/settings/<tab>
+  // the tab in the address: #/settings?tab=<tab> (older links #/settings/<tab> and a card's id still open its tab)
   const CARD_TAB = { offsite: "backup", "org-chart": "org", "leave-accrual": "leave", "accrual-switch": "leave", "leave-remind": "org", pantry: "pantry", verify: "attendance", "perm-allowance": "attendance", "perm-recalc": "attendance", shifts: "attendance", relations: "lists", "family-relations": "lists", "family-alerts": "lists", email: "whatsapp", channels: "whatsapp", "message-log": "whatsapp", "login-otp": "whatsapp", "law-sources": "law", "law-alerts": "law", "law-advisor": "law" };
-  if (!p.tab && query && query.get("tab")) p = { ...p, tab: query.get("tab") }; // an old link: #/settings?tab=…
-  const tab = TABS[p.tab] ? p.tab : CARD_TAB[p.tab] || "org";
-  const cards = TABS[tab]();
-  const panel = h("div", { class: "st-panel", role: "tabpanel", id: "st-panel" }, h("p", { class: "sub st-intro" }, t(`st_${tab}_hint`)), cards);
-  // a card with changes not yet saved is marked; leaving the tab asks first
-  for (const c of panel.querySelectorAll("section.card:not([data-own-save])")) {
-    const mark = () => { if (!c.classList.contains("dirty")) { c.classList.add("dirty"); c.querySelector("h2")?.append(h("span", { class: "badge b-pending st-dirty" }, t("st_unsaved"))); } };
-    c.addEventListener("input", mark); c.addEventListener("change", (e) => { if (e.target.type !== "file") mark(); });
+  const asked = p.tab || (query && query.get("tab")) || "";
+  let tab = TABS[asked] ? asked : CARD_TAB[asked] || "org";
+  const tabUrl = (k) => `#/settings?tab=${k}`;
+  // an older link (#/settings/<tab>): the address in the one form, without a new history step
+  if (!p.dept && p.tab && !location.hash.includes("?")) history.replaceState(history.state, "", tabUrl(tab));
+  const panel = h("div", { class: "st-panel", role: "tabpanel", id: "st-panel" });
+  /** Draw a tab's cards under the tabs (the title and the tabs stay where they are). */
+  function show(k) {
+    tab = k;
+    panel.replaceChildren(h("p", { class: "sub st-intro" }, t(`st_${k}_hint`)), ...TABS[k]());
+    // a card with changes not yet saved is marked; leaving the tab asks first
+    for (const c of panel.querySelectorAll("section.card:not([data-own-save])")) {
+      const mark = () => { if (!c.classList.contains("dirty")) { c.classList.add("dirty"); c.querySelector("h2")?.append(h("span", { class: "badge b-pending st-dirty" }, t("st_unsaved"))); } };
+      c.addEventListener("input", mark); c.addEventListener("change", (e) => { if (e.target.type !== "file") mark(); });
+    }
+    for (const b of strip.children) { const on = b.dataset.tab === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); }
+    pick.value = k;
+    panel.scrollTop = 0;
   }
   const go = async (k) => {
-    if (k === tab && !p.dept) return;
+    if (k === tab && !p.dept) { pick.value = tab; return; }
     if (panel.querySelector("section.card.dirty") && !(await confirm(t("st_leave_q")))) { pick.value = tab; return; }
-    location.hash = `#/settings/${k}`;
+    if (p.dept) { location.hash = tabUrl(k); return; } // from a department's edit page: the page again, with that tab
+    // the tab opens in place; the address changes (a step in the history: Back / Forward and a shared link open it)
+    history.pushState(null, "", tabUrl(k));
+    show(k);
   };
   const strip = h("div", { class: "st-tabs", role: "tablist", "aria-label": t("nav_settings") }, Object.keys(TABS).map((k) =>
-    h("button", { type: "button", role: "tab", class: `st-tab${k === tab ? " on" : ""}`, "aria-selected": String(k === tab), "aria-controls": "st-panel", onclick: () => go(k) },
+    h("button", { type: "button", role: "tab", class: "st-tab", "data-tab": k, "aria-controls": "st-panel", onclick: () => go(k) },
       h("span", { class: "st-ic", "aria-hidden": "true" }, TAB_ICON[k]), h("span", null, t(`st_${k}`)))));
   // a phone: the tabs as one dropdown
   const pick = h("select", { class: "st-pick", "aria-label": t("nav_settings"), onchange: () => go(pick.value) },
-    Object.keys(TABS).map((k) => h("option", { value: k, selected: k === tab }, `${TAB_ICON[k]} ${t(`st_${k}`)}`)));
+    Object.keys(TABS).map((k) => h("option", { value: k }, `${TAB_ICON[k]} ${t(`st_${k}`)}`)));
+  show(tab);
   el.append(pageHead(t("nav_settings")), h("div", { class: "st-bar" }, strip, pick), panel);
-  strip.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "center" });
-  if (p.tab && CARD_TAB[p.tab]) document.getElementById(p.tab)?.scrollIntoView({ block: "start" });
+  if (asked && CARD_TAB[asked]) requestAnimationFrame(() => document.getElementById(asked)?.scrollIntoView({ block: "start" }));
 }
 const TAB_ICON = { companies: "🏛️", recruitment: "🤝", org: "🏢", attendance: "🕘", lists: "📅", leave: "🌴", trips: "✈️", pantry: "☕", ai: "🤖", law: "⚖️", whatsapp: "💬", backup: "💾" };
 

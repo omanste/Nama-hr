@@ -17,7 +17,7 @@ export function emailCard() {
   if (q.get("ms")) {
     if (q.get("ms") === "ok") toast(t("em_connected_ok", { e: q.get("e") || "" }));
     else toast(`${t("em_connect_failed")}: ${q.get("m") || ""}`, "bad", 9000);
-    history.replaceState(null, "", "#/settings/whatsapp");
+    history.replaceState(null, "", "#/settings?tab=whatsapp");
   }
   const load = async () => { S = await api.get("/api/settings/email"); draw(); };
   const signIn = () => { location.href = "/api/ms/start"; };

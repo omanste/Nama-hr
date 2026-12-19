@@ -215,7 +215,7 @@ function translateCard(S) {
   (s.glossary || []).forEach(row);
   const read = () => [...list.children].map((r) => ({ ar: r.querySelector("[name=ar]").value.trim(), en: r.querySelector("[name=en]").value.trim() })).filter((g) => g.ar && g.en);
   return markDirty(h("section", { class: "card", id: "rec-translate" }, h("h2", null, "🌐 ", t("rset_translate")),
-    h("div", { class: `note${S.ai ? "" : " bad"}` }, S.ai ? `🤖 ${t("rset_ai_on")}` : `✋ ${t("rset_ai_off")}`, " ", h("a", { href: "#/settings/ai" }, t("rset_ai_link"))),
+    h("div", { class: `note${S.ai ? "" : " bad"}` }, S.ai ? `🤖 ${t("rset_ai_on")}` : `✋ ${t("rset_ai_off")}`, " ", h("a", { href: "#/settings?tab=ai" }, t("rset_ai_link"))),
     h("label", { class: "rset-check" }, auto, h("span", null, h("b", null, t("rset_auto")), h("span", { class: "sub" }, t("rset_auto_hint")))),
     h("p", { class: "sub" }, t("rset_privacy")),
     h("h3", null, t("rset_glossary")), h("p", { class: "sub" }, t("rset_glossary_hint")), list,
