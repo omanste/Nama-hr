@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-19 · PENDING (sticky bars: no band over the content above them — profile header cut off)
+## 2026-12-19 · 0742252 (sticky bars: no band over the content above them — profile header cut off)
 - EN: .page-bar (and the approvals .apv-card>.apv-head) had box-shadow:0 -32px 0 var(--bg) at all times; on the profile the bar is only the tabs row, so that band painted over the bottom 32px of what sat above it — the photo buttons and the HR / Admin buttons. Now the band is painted only while the bar is stuck at the top (class "stuck", set by markStuck in public/js/app.js on scroll and after each render: the page has scrolled and the bar sits at the top of its scrolling area, under its top padding). Nothing above a bar is clipped or hidden; the profile header buttons keep wrapping (.row flex-wrap) and "Disable" keeps its danger style (for Admin, "Delete permanently" still follows it, as before). Checked: My profile (staff), a profile opened by a manager, HR and Admin, at 1366 / 1920 px and on a phone, Arabic and English; and recruitment, vacancy page, approvals, pantry, documents, attendance reports, settings, reports, leave balances. New e2e test tests/e2e.page-bar.mjs.
 - AR: شريط التبويبات الثابت كان يرسم شريطاً بلون الخلفية بارتفاع 32 بكسل فوقه دائماً، فيغطي أسفل أزرار الصورة وأزرار الموارد البشرية ومسؤول النظام في الملف. أصبح يُرسم فقط عندما يثبت الشريط في أعلى الصفحة أثناء التمرير، فلا يغطي أي محتوى فوقه. والإصلاح نفسه في التوظيف والموافقات والمستندات وتقارير الحضور.
 - Rule: a sticky bar never paints over content above it while it is in its place; the cover band exists only while the bar is stuck at the top; header buttons wrap, never cut.
