@@ -15,6 +15,8 @@ const ROUTES = [
   ["/login", "login", { bare: true }],
   ["/password", "password", { bare: true }],
   ["/activate/:token", "activate", { bare: true, public: true }],
+  ["/forgot", "forgot", { bare: true, public: true }],
+  ["/password-link/:token", "password-link", { bare: true, public: true }],
   ["/onboarding/me", "onboard-wizard"],
   ["/onboarding", "onboarding"],
   ["/", "home"],
@@ -210,7 +212,7 @@ function header() {
         h("span", { class: "lang-short" }, getLang() === "ar" ? "EN" : "ع"), h("span", { class: "lang-long" }, t("lang_toggle"))),
       h("div", { class: "who" },
         h("span", { class: "who-name" }, nm(me.employee) || me.user.username, h("span", { class: "role" }, t("role_" + me.user.role))),
-        h("a", { class: "hbtn hide-phone", href: "#/password", title: t("change_password"), "aria-label": t("change_password") }, "🔑"),
+        h("a", { class: "hbtn hide-phone", href: state.me && state.me.employee ? "#/me?sec=security" : "#/password", title: t("change_password"), "aria-label": t("change_password") }, "🔑"),
         h("button", { class: "hbtn", type: "button", onclick: signOut }, t("sign_out")))));
 }
 

@@ -90,6 +90,8 @@ export const errText = (e) => {
   if (e.status === 0) return t("offline");
   // a staff ID another record has: say whose, so it can be found and sorted out
   if (e.error === "duplicate_emp_no" && e.holder) return t("err_emp_no_holder", { no: e.holder.emp_no, name: nm(e.holder) || "—" });
+  // a company e-mail another employee has: say whose (one e-mail signs in one person only)
+  if (e.error === "duplicate_email" && e.emp_no) return `${t("err_duplicate_email")}: ${nm(e) || "—"} (${e.emp_no})`;
   if (e.error && has("err_" + e.error)) {
     const extra = /\(([^)]*\d[^)]*)\)/.exec(e.message || "");
     return t("err_" + e.error) + (extra && e.error !== "invalid" ? ` (${extra[1]})` : "");

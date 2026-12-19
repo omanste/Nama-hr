@@ -204,9 +204,9 @@ try {
   await ad.goto(`${t.base}/#/users`);
   await ad.waitForSelector(".page-head [data-act=xlsx]");
   const ux = await xlsxHead(ad, ".page-head [data-act=xlsx]");
-  assert.deepEqual(ux[0][0], ["Username", "Employee", "Role", "Status", "Last login"].map((x) => ux[0][0].find((y) => y.toLowerCase() === x.toLowerCase()) || x));
-  assert.equal(ux[0][0].length, 5, "users: the buttons column is left out");
-  assert.ok(ux[0].some((r) => r[0] === "nama-881" && r[2] === "HR Manager"), "users: the role chosen");
+  assert.deepEqual(ux[0][0], ["Username", "Company e-mail or staff ID", "Employee", "Role", "Status", "Password", "Last login"].map((x) => ux[0][0].find((y) => y.toLowerCase() === x.toLowerCase()) || x));
+  assert.equal(ux[0][0].length, 7, "users: the buttons column is left out");
+  assert.ok(ux[0].some((r) => r[0] === "nama-881" && r[3] === "HR Manager"), "users: the role chosen");
   for (const [tab, sel] of [["lists", "[data-export=nama-holidays]"], ["trips", "#trips"], ["whatsapp", "#channels"]]) {
     await ad.goto(`${t.base}/#/settings/${tab}`);
     await ad.waitForSelector(`${sel} .card-exp [data-act=xlsx]`);

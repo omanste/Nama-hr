@@ -120,6 +120,11 @@ export function cleanEmployee(db, body, cur = null, { today = null, form = false
       v = cleanEmail(v) || null; // invisible marks a phone keyboard adds, spaces, a full-width ＠
       if (v !== null && !EMAIL_RE.test(v)) throw bad(k, "email is not valid");
     }
+    // the company e-mail is the sign-in: one active employee per address (checked when it changes)
+    if (k === "email" && v !== null && (!cur || String(cur.email || "").toLowerCase() !== v.toLowerCase())) {
+      const other = db.prepare("SELECT id, emp_no, name_ar, name_en FROM employees WHERE lower(email)=? AND id<>? AND status NOT IN ('resigned','terminated','disabled')").get(v.toLowerCase(), cur ? cur.id : 0);
+      if (other) throw Object.assign(new HttpError(409, "duplicate_email", `This company e-mail is already used by ${other.name_en || other.name_ar} (${other.emp_no})`), { field: "email", extra: { emp_no: other.emp_no, name_ar: other.name_ar, name_en: other.name_en } });
+    }
     if (k === "bank_account" && v !== null) { v = v.replace(/[\s-]/g, ""); if (!/^\d{6,20}$/.test(v)) throw bad(k, "The account number is 6–20 digits"); }
     if (k === "bank_iban" && v !== null) { v = v.replace(/\s/g, "").toUpperCase(); if (!validIban(v)) throw bad(k, "Not a valid Oman IBAN (OM + 21 characters)"); }
     if (QUAL_LISTS.includes(k)) { out[k] = cleanQualList(k, v, today); continue; }
@@ -635,8 +640,8 @@ export function createUser(db, sess, { username, role, employee_id }) {
   if (db.prepare("SELECT 1 FROM users WHERE username=?").get(username)) throw new HttpError(409, "duplicate_username", `Username ${username} is taken`);
   if (employee_id && db.prepare("SELECT 1 FROM users WHERE employee_id=?").get(employee_id)) throw new HttpError(409, "has_login", "This employee already has a login");
   const pw = tempPassword(), h = hashPassword(pw);
-  const r = db.prepare("INSERT INTO users(username,employee_id,role,pw_hash,pw_salt,pw_iter,must_change,created_at) VALUES(?,?,?,?,?,?,1,?)")
-    .run(username, employee_id || null, role, h.hash, h.salt, h.iter, nowIso());
+  const r = db.prepare("INSERT INTO users(username,employee_id,role,pw_hash,pw_salt,pw_iter,must_change,created_at,pw_kind,pw_set_at) VALUES(?,?,?,?,?,?,1,?,'temp',?)")
+    .run(username, employee_id || null, role, h.hash, h.salt, h.iter, nowIso(), nowIso());
   const user = db.prepare("SELECT id,username,role,employee_id,active FROM users WHERE id=?").get(r.lastInsertRowid);
   audit(db, sess ? sess.user.id : null, "user.create", "user", user.id, null, user);
   return { user, tempPassword: pw };

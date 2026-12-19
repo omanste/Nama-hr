@@ -1,6 +1,7 @@
 import { keepQuery, keepTab } from "../nav.js";
 import { api } from "../api.js";
 import { myNotificationsCard } from "../my-notifications.js";
+import { securityCard } from "../security-card.js";
 import { checkinSitesCard } from "../checkin-sites.js";
 import { relations, relationInput, relationText } from "../relation.js";
 import { phoneText } from "../phone.js";
@@ -308,6 +309,7 @@ export async function render(el, params, { me, can, opts, query }) {
       ["skills", "main_tasks"].map((k) => h("div", { style: { gridColumn: "1/-1" } }, h("dt", null, t("f_" + k), oneLangTag(e[k])), h("dd", { dir: "auto", style: { whiteSpace: "pre-line" } }, tx(e[k]) || "—"))))),
     documents(p, e, can, mayUpload, setPhoto),
     own ? appearanceCard() : null,
+    own ? securityCard(e, { focus: !!(query && query.get("sec") === "security") }) : null, // my sign-in ID and my password
     own || can.edit() ? devicesCard(e, own, can) : null,
     own ? myNotificationsCard({ focus: !!(query && query.get("sec") === "notifications") }) : null, // pop-ups and WhatsApp / e-mail, under my devices
     can.edit() && !own ? signIns(e) : null,
@@ -999,8 +1001,9 @@ async function deleteStaff(e) {
 function resetPassword(e, login, { created = null } = {}) {
   return new Promise((resolve) => {
     const mode = { v: "type" };
-    const pw = h("input", { type: "password", autocomplete: "new-password", minlength: 8, dir: "ltr", name: "password" });
-    const pw2 = h("input", { type: "password", autocomplete: "new-password", minlength: 8, dir: "ltr", name: "password2" });
+    const min = login.role === "admin" ? 8 : 10; // the password rule (Admin accounts keep the earlier 8)
+    const pw = h("input", { type: "password", autocomplete: "new-password", minlength: min, dir: "ltr", name: "password" });
+    const pw2 = h("input", { type: "password", autocomplete: "new-password", minlength: min, dir: "ltr", name: "password2" });
     const show = h("input", { type: "checkbox", style: { width: "20px", height: "20px", minHeight: "0" }, onchange: () => { pw.type = pw2.type = show.checked ? "text" : "password"; } });
     const must = h("input", { type: "checkbox", checked: true, style: { width: "20px", height: "20px", minHeight: "0" } });
     const typeBox = h("div", { class: "fields" }, field(t("new_password"), pw), field(t("confirm_password"), pw2),
@@ -1011,7 +1014,7 @@ function resetPassword(e, login, { created = null } = {}) {
       ev.preventDefault(); err.textContent = "";
       const body = { must_change: must.checked };
       if (mode.v === "type") {
-        if (pw.value.length < 8) { err.textContent = t("err_weak_password"); return; }
+        if (pw.value.length < min) { err.textContent = t("err_weak_password"); return; }
         if (pw.value !== pw2.value) { err.textContent = t("passwords_differ"); return; }
         body.password = pw.value;
       }

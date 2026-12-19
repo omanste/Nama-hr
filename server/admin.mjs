@@ -7,7 +7,8 @@ import { send, readJson, HttpError } from "./http.mjs";
 import { can } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { createUser, ROLES, getEmployee } from "./employees.mjs";
-import { tempPassword, setPassword } from "./auth.mjs";
+import { tempPassword, setPassword, tempExpired, checkPasswordFor } from "./auth.mjs";
+import { loginIdOf, pwStateOf } from "./pwlinks.mjs";
 import { isIsoDate } from "./leave.mjs";
 import { rerouteFallbacks, rerouteFor } from "./requests.mjs";
 import { shiftTimes, LEGACY_SHIFTS, NEW_SHIFTS, shiftDefs } from "./shifts.mjs";
@@ -494,8 +495,10 @@ export function registerAdmin(api, ctx) {
   // ---- users
   api.get("/api/users", (req, res) => {
     need(req.sess, "users.manage");
-    const items = db.prepare(`SELECT u.id,u.username,u.role,u.active,u.must_change,u.employee_id,u.last_login_at,u.auth_provider,e.emp_no,e.name_ar,e.name_en
-      FROM users u LEFT JOIN employees e ON e.id=u.employee_id ORDER BY u.username`).all();
+    // login: what the person types to sign in; pw: own · link (set link sent) · temp · old (from before own passwords) · none
+    const items = db.prepare(`SELECT u.id,u.username,u.role,u.active,u.must_change,u.employee_id,u.last_login_at,u.auth_provider,u.pw_kind,u.pw_set_at,e.emp_no,e.name_ar,e.name_en,e.email
+      FROM users u LEFT JOIN employees e ON e.id=u.employee_id ORDER BY u.username`).all()
+      .map((u) => ({ ...u, login: loginIdOf(u), pw: pwStateOf(db, u), temp_expired: tempExpired(u) }));
     send(req, res, 200, { items });
   });
   api.post("/api/users", async (req, res) => {
@@ -522,7 +525,8 @@ export function registerAdmin(api, ctx) {
     send(req, res, 200, { user: db.prepare("SELECT id,username,role,active,employee_id FROM users WHERE id=?").get(cur.id) });
   });
   // Admin resets anyone; HR resets staff, manager and accounts logins (never Admin, CEO or HR)
-  // Body (optional): {password, must_change} — a password typed by Admin/HR (8+ characters) instead of a generated one
+  // Body (optional): {password, must_change} — a password typed by Admin/HR (the password rule) instead of a generated one.
+  // A temporary password (must_change) stops working after 48 hours unless it is changed (Admin accounts excepted).
   api.post("/api/users/:id/reset", async (req, res) => {
     const cur = db.prepare("SELECT id, role FROM users WHERE id=?").get(Number(req.params.id));
     if (!can(req.sess, "users.manage") && !(req.sess.user.role === "hr" && cur && ["staff", "manager", "accounts", "pantry"].includes(cur.role) && cur.id !== req.sess.user.id))
@@ -530,11 +534,12 @@ export function registerAdmin(api, ctx) {
     if (!cur) throw new HttpError(404, "not_found", "User not found");
     const b = await readJson(req).catch(() => ({}));
     const typed = typeof b.password === "string" && b.password !== "";
-    if (typed && (b.password.length < 8 || b.password.length > 200)) throw Object.assign(new HttpError(400, "weak_password", "The password must be at least 8 characters"), { field: "password" });
+    // a typed temporary password follows the password rule (10+ characters, not their e-mail / staff ID / name, not common)
+    if (typed) checkPasswordFor(db, db.prepare("SELECT * FROM users WHERE id=?").get(cur.id), b.password);
     const pw = typed ? b.password : tempPassword();
     const mustChange = b.must_change !== false;
     tx(db, () => {
-      setPassword(db, cur.id, pw, mustChange);
+      setPassword(db, cur.id, pw, mustChange, "temp"); // chosen by Admin / HR, not by the person: shown as temporary
       db.prepare("DELETE FROM sessions WHERE user_id=?").run(cur.id);
       audit(db, req.sess.user.id, "user.reset_password", "user", cur.id, null, { chosen_by_admin: typed, must_change: mustChange }); // never the password
     });

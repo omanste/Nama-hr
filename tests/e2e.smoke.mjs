@@ -32,7 +32,7 @@ try {
 
   // staff, Arabic
   const s = await open("ar");
-  await signIn(s, "s1", login.tempPassword, "Juhaina#2026");
+  await signIn(s, "s1", login.tempPassword, "Sea-Breeze#2026");
   assert.equal(await s.getAttribute("html", "dir"), "rtl");
   await s.waitForSelector(".hero .big");
   assert.match(await s.textContent(".hero .big"), /^10/);

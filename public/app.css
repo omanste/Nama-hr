@@ -1856,3 +1856,28 @@ tr.lt-more > td{height:auto!important;overflow:visible!important;text-overflow:c
 .le-empty{margin:6px 0}.le-nodel{margin:0;color:var(--muted)}.le-wide{flex-basis:100%}
 .le-edit .dept-top,.cs-edit .dept-top{margin-bottom:10px}
 td.dept-act{white-space:nowrap;width:1%;text-align:end}
+/* own passwords: show / hide, the strength hint, the sign-in row (public/js/pw-fields.js) */
+.pw-wrap{position:relative}
+.pw-wrap input{width:100%;padding-right:48px}
+.pw-eye{position:absolute;right:2px;left:auto;top:50%;transform:translateY(-50%);min-width:44px;min-height:40px;border:0;background:none;cursor:pointer;font-size:18px;color:var(--muted)}
+.pw-strength{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--muted)}
+.pw-bar{flex:0 0 64px;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.pw-bar i{display:block;height:100%;width:0;background:var(--bad);transition:width .2s}
+.pw-strength[data-score="0"] .pw-bar i{width:15%}
+.pw-strength[data-score="1"] .pw-bar i{width:40%;background:var(--warn)}
+.pw-strength[data-score="2"] .pw-bar i{width:70%;background:var(--ok)}
+.pw-strength[data-score="3"] .pw-bar i{width:100%;background:var(--ok)}
+.login-row{justify-content:space-between;align-items:center;gap:8px}
+.login-row .check{display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer}
+.login-row .linkish{padding:8px 0}
+.users-tools{gap:8px;margin:8px 0}
+.users-tools input[type=search]{min-width:180px}
+.badge.pw-own{background:var(--ok-soft);color:var(--ok)}
+.badge.pw-link{background:var(--info-soft);color:var(--info)}
+.badge.pw-temp{background:var(--warn-soft);color:var(--warn)}
+.badge.pw-old,.badge.pw-none{background:var(--surface-2);color:var(--muted)}
+tr.row-bad td{background:var(--bad-soft)}
+.notice{padding:12px 14px;border-radius:8px;margin:8px 0;line-height:1.6}
+.notice.ok{background:var(--ok-soft);color:var(--fg)}
+.users-table select{min-width:130px}
+.users-table td{vertical-align:middle}

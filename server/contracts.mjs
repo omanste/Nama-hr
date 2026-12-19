@@ -297,7 +297,7 @@ function convert(ctx, c, empNo, by) {
     contract_end: c.contract_type === "fixed" ? c.end_date : null, confirm_past: true,
   });
   const { user } = createUser(db, sess, { username: e.emp_no, role: "staff", employee_id: e.id });
-  setPassword(db, user.id, crypto.randomBytes(32).toString("base64url"), false);
+  setPassword(db, user.id, crypto.randomBytes(32).toString("base64url"), false, "none");
   db.prepare("INSERT INTO onboarding(employee_id,state,created_by,created_at) VALUES(?,?,?,?)").run(e.id, "invited", by, nowIso());
   // the CV and the candidate's other files go to the profile's documents
   for (const rf of db.prepare("SELECT * FROM rec_files WHERE candidate_id=? AND kind IN ('cv','other','civil_id','passport') AND contract_id IS NULL").all(c.candidate_id)) {

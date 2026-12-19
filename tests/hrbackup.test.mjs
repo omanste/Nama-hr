@@ -146,11 +146,11 @@ test("restore into an empty portal: preview first, typed RESTORE, then the same 
   assert.equal((await raw(B, adminB, `/api/admin/hr-backup/history/${hist[1].id}/download`)).status, 200, "the before-restore backup can be downloaded");
 });
 
-test("new staff sign in with 2026 and must change it (8+ characters); nothing is shown until then; passwords never copied", async () => {
+test("new staff sign in with 2026 and must change it (the password rule); nothing is shown until then; passwords never copied", async () => {
   const c = await (async () => { const { client } = await import("./helpers.mjs"); const x = client(B.base); const r = await x.post("/api/login", { username: s.user.username, password: "2026" }); assert.equal(r.status, 200); assert.equal(r.data.mustChange, true); return x; })();
   assert.equal((await c.get("/api/employees")).data.error, "must_change_password");
   assert.equal((await c.post("/api/me/password", { current: "2026", next: "short7!" })).status, 400);
-  assert.equal((await c.post("/api/me/password", { current: "2026", next: "Salim#2026x" })).status, 200);
+  assert.equal((await c.post("/api/me/password", { current: "2026", next: "Blue-River#2026x" })).status, 200);
   assert.equal((await c.get("/api/me")).status, 200);
   // the old password from portal A doesn't work here
   const { client } = await import("./helpers.mjs");

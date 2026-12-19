@@ -54,9 +54,9 @@ test("language preference is saved", async () => {
   assert.equal((await c.put("/api/me/lang", { lang: "fr" })).status, 400);
 });
 
-test("six wrong passwords lock the account for this address", async () => {
+test("five wrong passwords lock the account for 15 minutes", async () => {
   const c = client(t.base);
-  for (let i = 0; i < 6; i++) assert.equal((await c.post("/api/login", { username: "lockme", password: "x" })).status, 401);
+  for (let i = 0; i < 5; i++) assert.equal((await c.post("/api/login", { username: "lockme", password: "x" })).status, 401);
   const r = await c.post("/api/login", { username: "lockme", password: "x" });
   assert.equal(r.status, 429);
   assert.equal(r.data.error, "locked");

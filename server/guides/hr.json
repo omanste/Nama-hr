@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.81",
+ "version": "1.82",
  "updated": "2026-12-19",
- "hash": "c74bad27255c1e1e",
+ "hash": "1b2c265f177844e9",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الدخول بالبريد أو الرقم الوظيفي؛ الكلمة المؤقتة ١٠ أحرف وتنتهي بعد ٤٨ ساعة",
+   "en": "Staff sign in with e-mail or staff ID; temporary passwords 10+ characters, 48 hours"
+  },
   {
    "ar": "الإعدادات: التبويبات كلها معاً وبعرض كامل وعنوان لكل تبويب",
    "en": "Settings: all tabs at once, full width, tab address"
@@ -262,6 +266,13 @@
        "text": {
         "ar": "بعد الحفظ تُفتح نافذة «إرسال رابط التفعيل»: «إرسال بواتساب» يفتح واتساب المفتوح على جهازك (التطبيق أو واتساب ويب) برسالة جاهزة بالعربية والإنجليزية فيها اسم المستخدم والرابط؛ «إرسال بالبريد الإلكتروني» يرسل الرسالة نفسها بلغة الموظف مباشرة من بريد الموارد البشرية (يظهر العنوان، أو سبب التعطيل: لا بريد أو الصندوق غير متصل)؛ و«إرسال عبر iOmniHub» يظهر فقط إن كان واتساب مُعدّاً، ويتبع القناة المختارة في «واتساب والبريد». الرابط لمرة واحدة وصالح 48 ساعة، وكل رابط جديد يُبطل السابق. يُسجَّل في الملف متى أُرسل، وبأي طريقة، ومن أرسله.",
         "en": "After saving, the “Send activation link” window opens: “Send by WhatsApp” opens the WhatsApp you have open on this computer (the app or WhatsApp Web) with a ready Arabic and English message holding the username and the link; “Send by e-mail” sends the same message in the person's language straight from the HR mailbox (the address shows, or why it's off: no address, or the mailbox isn't connected); “Send via iOmniHub” shows only when WhatsApp is set up, and follows the channel chosen under “WhatsApp & E-mail”. The link works once and for 48 hours, and a new link cancels the old one. The profile records when it was sent, how, and by whom."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تسجيل الدخول: يدخل الموظف ببريده في الشركة أو رقمه الوظيفي وكلمة مروره الخاصة (10 أحرف على الأقل). البريد لموظف واحد فقط: لا يُحفظ بريد مسجّل لموظف آخر. من ليس له بريد: في ملفه «إعادة تعيين كلمة المرور» تعطيه كلمة مؤقتة (تكتبها، 10 أحرف على الأقل، أو تُولَّد) تظهر مرة واحدة، يغيّرها عند أول دخول، وتنتهي بعد 48 ساعة. حسابات مسؤول النظام لا تتغير.",
+        "en": "Signing in: staff sign in with their company e-mail or staff ID and their own password (10+ characters). One e-mail belongs to one person: an e-mail another employee has is not saved. No e-mail: on their profile, “Reset password” gives a temporary password (typed, 10+ characters, or generated), shown once, changed at the first sign-in, and it stops working after 48 hours. Admin accounts don't change."
        }
       },
       {

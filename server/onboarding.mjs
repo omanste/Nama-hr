@@ -18,7 +18,7 @@ import { can } from "./perm.mjs";
 import { audit } from "./audit.mjs";
 import { notify, hrTeam } from "./notify.mjs";
 import { createEmployee, createUser, cleanEmployee, getEmployee } from "./employees.mjs";
-import { setPassword, checkNewPassword, startSession, ipOf, publicUser } from "./auth.mjs";
+import { setPassword, checkNewPassword, startSession, ipOf, publicUser, whoOf } from "./auth.mjs";
 import { waSendPurpose, waReady } from "./whatsapp.mjs";
 import { deliver, emailState } from "./messages.mjs";
 import { rerouteFallbacks } from "./requests.mjs";
@@ -116,7 +116,7 @@ export function registerOnboarding(api, ctx) {
       const e = createEmployee(ctx, req.sess, body);
       const { user } = createUser(db, req.sess, { username: e.emp_no, role: "staff", employee_id: e.id });
       // the generated one-time password is dropped: a random one nobody knows until the person activates the account
-      setPassword(db, user.id, crypto.randomBytes(32).toString("base64url"), false);
+      setPassword(db, user.id, crypto.randomBytes(32).toString("base64url"), false, "none"); // known to nobody until the activation link
       db.prepare("INSERT INTO onboarding(employee_id,state,created_by,created_at) VALUES(?,?,?,?)").run(e.id, "invited", req.sess.user.id, nowIso());
       audit(db, req.sess.user.id, "onboarding.create", "employee", e.id, null, { username: user.username });
       return { employee: e, user: { id: user.id, username: user.username } };
@@ -207,8 +207,9 @@ export function registerOnboarding(api, ctx) {
   api.post("/api/activate", async (req, res) => {
     limit(req);
     const b = await readJson(req);
-    if (!liveToken(db, b.token)) throw invalid();
-    checkNewPassword(b.password);
+    const t0 = liveToken(db, b.token);
+    if (!t0) throw invalid();
+    checkNewPassword(b.password, whoOf(db, db.prepare("SELECT * FROM users WHERE id=?").get(t0.user_id)));
     const user = tx(db, () => {
       const tok = liveToken(db, b.token); // again, inside the transaction: used once only
       if (!tok) throw invalid();

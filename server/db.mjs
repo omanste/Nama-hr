@@ -585,6 +585,22 @@ const MIGRATIONS = [
    CREATE INDEX IF NOT EXISTS audit_actor ON audit_log(actor_user_id);
    CREATE TABLE health_hourly(hour TEXT NOT NULL, route TEXT NOT NULL, n INTEGER NOT NULL, total_ms REAL NOT NULL, max_ms REAL NOT NULL,
      slow INTEGER NOT NULL DEFAULT 0, errors INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(hour, route));`,
+  // own passwords (server/pwlinks.mjs): what kind of password each account has (own · temp · none · old = set before this
+  // change), when it was set (a temporary one ends after 48 hours), "Remember me" sessions (15 days) and the one-use
+  // set-password / reset links (only a hash of the link is kept). New names only: the dev database still holds unused
+  // columns and a table from the earlier, reverted password work (migrations 82–83).
+  (db) => {
+    const cols = new Set(db.prepare("PRAGMA table_info(users)").all().map((c) => c.name));
+    if (!cols.has("pw_kind")) db.exec("ALTER TABLE users ADD COLUMN pw_kind TEXT");
+    if (!cols.has("pw_set_at")) db.exec("ALTER TABLE users ADD COLUMN pw_set_at TEXT");
+    db.exec("UPDATE users SET pw_kind = CASE WHEN must_change=1 THEN 'temp' ELSE 'old' END WHERE pw_kind IS NULL");
+    const sc = new Set(db.prepare("PRAGMA table_info(sessions)").all().map((c) => c.name));
+    if (!sc.has("max_ms")) db.exec("ALTER TABLE sessions ADD COLUMN max_ms INTEGER");
+    db.exec(`CREATE TABLE IF NOT EXISTS pw_links(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL CHECK(kind IN ('set','reset')), token_hash TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, expires_at TEXT NOT NULL,
+      used_at TEXT, revoked_at TEXT, by_user_id INTEGER, sent_ok INTEGER, sent_error TEXT, ip TEXT);
+      CREATE INDEX IF NOT EXISTS pw_links_user ON pw_links(user_id, id);`);
+  },
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

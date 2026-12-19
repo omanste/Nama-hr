@@ -77,7 +77,7 @@ try {
   await p.waitForSelector("#pn");
   assert.equal(await p.inputValue("#pu"), (await h.textContent(".ob-activation dd")).trim());
   await shot(p, "ar-phone-4-activate");
-  await p.fill("#pn", "StarterPass#26"); await p.fill("#pf", "StarterPass#26");
+  await p.fill("#pn", "BlueLagoon#2026"); await p.fill("#pf", "BlueLagoon#2026");
   await p.click("form button[type=submit]");
   await p.waitForSelector(".ob-progress");
   await shot(p, "ar-phone-5-wizard");

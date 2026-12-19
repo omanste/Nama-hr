@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.51",
+ "version": "1.52",
  "updated": "2026-12-19",
- "hash": "d4a921bdf72647eb",
+ "hash": "90a0c860cfea5861",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الدخول ببريد الشركة أو الرقم الوظيفي وكلمة مرورك الخاصة؛ نسيت كلمة المرور؛ بطاقة الأمان",
+   "en": "Sign in with your company e-mail or staff ID and your own password; Forgot password; Security card"
+  },
   {
    "ar": "الهيكل التنظيمي: عودة إلى الشريط السابق؛ الهيكل يملأ الشاشة",
    "en": "Org chart: back to the earlier toolbar; the chart fills the screen"
@@ -31,10 +35,6 @@
   {
    "ar": "إن كنت المستشار القانوني: تنبيهات القوانين",
    "en": "If you are the legal advisor: law alerts"
-  },
-  {
-   "ar": "إجازة العمرة: بدون حد لعدد المرات",
-   "en": "Umrah leave: no limit on how many times"
   }
  ],
  "intro": [],
@@ -55,8 +55,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "تصلك من الموارد البشرية رسالة واتساب أو بريد فيها اسم المستخدم ورابط التفعيل. افتح الرابط، واختر كلمة المرور (8 أحرف على الأقل) واكتبها مرتين، فتدخل البوابة مباشرة. الرابط لمرة واحدة وصالح 48 ساعة؛ إن انتهى اطلب من الموارد البشرية رابطاً جديداً.",
-        "en": "HR sends you a WhatsApp message or email with your username and an activation link. Open the link, choose your password (at least 8 characters) and type it twice, and you are signed in. The link works once and for 48 hours; if it has expired, ask HR for a new one."
+        "ar": "تصلك من الموارد البشرية رسالة واتساب أو بريد فيها اسم المستخدم ورابط التفعيل. افتح الرابط، واختر كلمة المرور (10 أحرف على الأقل، ليست بريدك أو رقمك الوظيفي أو اسمك) واكتبها مرتين، فتدخل البوابة مباشرة. الرابط لمرة واحدة وصالح 48 ساعة؛ إن انتهى اطلب من الموارد البشرية رابطاً جديداً.",
+        "en": "HR sends you a WhatsApp message or email with your username and an activation link. Open the link, choose your password (at least 10 characters, not your e-mail, staff ID or name) and type it twice, and you are signed in. The link works once and for 48 hours; if it has expired, ask HR for a new one."
        }
       },
       {
@@ -112,8 +112,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "افتح رابط بوابة الموارد البشرية الذي أرسلته لك الموارد البشرية واختر اسمك من القائمة، ثم اضغط:",
-        "en": "Open the HR portal link that HR sent you, choose your name from the list, then press:"
+        "ar": "افتح رابط بوابة الموارد البشرية، واكتب بريدك الإلكتروني في الشركة أو رقمك الوظيفي، ثم كلمة مرورك، واضغط:",
+        "en": "Open the HR portal link, type your company e-mail or your staff ID, then your password, and press:"
        }
       },
       {
@@ -125,6 +125,27 @@
         "en": [
          "Sign in"
         ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "أول مرة: يصلك على بريد الشركة رابط «اختر كلمة المرور» (يعمل مرة واحدة خلال 24 ساعة). اختر كلمة مرور من 10 أحرف على الأقل — ليست بريدك أو رقمك الوظيفي أو اسمك، وليست كلمة شائعة — ثم سجّل الدخول بها. ليس لك بريد في الشركة؟ تعطيك الموارد البشرية كلمة مؤقتة تغيّرها عند أول دخول خلال 48 ساعة.",
+        "en": "The first time: a “Set your password” link comes to your company e-mail (it works once, for 24 hours). Choose a password of at least 10 characters — not your e-mail, staff ID or name, and not a common one — then sign in with it. No company e-mail? HR gives you a temporary password to change at your first sign-in, within 48 hours."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«تذكرني» يحفظ بريدك أو رقمك الوظيفي على هذا الجهاز ويبقيك مسجلاً 15 يوماً — لا تختره على جهاز مشترك. لا تحفظ البوابة كلمة المرور في المتصفح أبداً. بعد 5 محاولات خاطئة يُقفل الحساب 15 دقيقة. 👁 يُظهر كلمة المرور وأنت تكتبها.",
+        "en": "“Remember me” keeps your e-mail or staff ID on this device and keeps you signed in for 15 days — don't tick it on a shared device. The portal never keeps your password in the browser. After 5 wrong tries the account locks for 15 minutes. 👁 shows the password as you type."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "نسيت كلمة المرور؟ اضغط «نسيت كلمة المرور؟» واكتب بريدك أو رقمك الوظيفي: يصل رابط إلى بريد الشركة يعمل 30 دقيقة. ليس لك بريد؟ اطلب من الموارد البشرية كلمة مؤقتة.",
+        "en": "Forgot your password? Press “Forgot password?” and type your e-mail or staff ID: a link comes to your company e-mail and works for 30 minutes. No e-mail? Ask HR for a temporary password."
        }
       }
      ]
@@ -1524,8 +1545,8 @@
    "en": "Change your password"
   },
   "text": {
-   "ar": "على الهاتف من «المزيد» ← «تغيير كلمة المرور»، وعلى الكمبيوتر زر 🔑 أعلى الشاشة. نسيتها؟ تعيدها لك الموارد البشرية. تحتاج مساعدة؟ تواصل مع قسم الموارد البشرية.",
-   "en": "On a phone: “More” → “Change password”; on a computer: the 🔑 button at the top. Forgot it? HR can reset it. Need help? Contact the HR department."
+   "ar": "«ملفي» ← بطاقة «الأمان» (أو زر 🔑 أعلى الشاشة، أو «المزيد» ← «تغيير كلمة المرور» على الهاتف): اكتب كلمة المرور الحالية ثم الجديدة مرتين. تُغلق جلساتك في الأجهزة الأخرى ويصلك بريد بالتغيير. نسيتها؟ «نسيت كلمة المرور؟» في صفحة الدخول. تحتاج مساعدة؟ تواصل مع قسم الموارد البشرية.",
+   "en": "“My profile” › the “Security” card (or the 🔑 button at the top, or “More” → “Change password” on a phone): type your current password, then the new one twice. Your other devices are signed out and you get an e-mail about the change. Forgot it? “Forgot password?” on the sign-in page. Need help? Contact the HR department."
   }
  }
 }

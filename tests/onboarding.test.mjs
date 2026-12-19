@@ -34,7 +34,8 @@ before(async () => {
 });
 after(async () => { setTransport(undefined); await t.close(); fake.close(); });
 
-const BASICS = () => ({ name_ar: "موظف جديد", name_en: "New Starter", mobile: "+96890000777", email: "new.starter@example.test", department_id: dept.id,
+let mailNo = 0; // one company e-mail per person: each new starter gets their own
+const BASICS = () => ({ name_ar: "موظف جديد", name_en: "New Starter", mobile: "+96890000777", email: `new.starter${++mailNo}@example.test`, department_id: dept.id,
   job_title: "Sales | المبيعات", join_date: "2026-12-14", shift: 6 });
 const newEmployee = async (extra = {}) => { const r = await hr.c.post("/api/onboarding/employees", { ...BASICS(), ...extra }); assert.equal(r.status, 201, JSON.stringify(r.data)); return r.data; };
 const issue = async (empId) => { const r = await hr.c.post(`/api/employees/${empId}/activation`); assert.equal(r.status, 201, JSON.stringify(r.data)); return r.data; };
@@ -117,7 +118,7 @@ test("sending: the wa.me link and its message, e-mail, the WhatsApp API — each
   assert.equal((await hr.c.post(`/api/employees/${e.id}/activation/send`, { token: a.token, channel: "whatsapp" })).status, 200);
   // e-mail: the same message, in the person's language only (Arabic here), with the activation button
   assert.equal((await hr.c.post(`/api/employees/${e.id}/activation/send`, { token: a.token, channel: "email" })).status, 200);
-  const m = mails.find((x) => x.to === "new.starter@example.test");
+  const m = mails.find((x) => x.to === e.email);
   assert.ok(m && m.text.includes(a.link) && m.text.includes(user.username) && /مرحباً بك في نماء$/.test(m.subject), m && m.subject);
   assert.ok(!m.text.includes("Welcome to Nama") && m.html.includes('dir="rtl"') && m.html.includes(a.link), "Arabic only, right to left");
   // the WhatsApp API: only when set up

@@ -1,5 +1,5 @@
 // فعّل حسابك / Activate your account: opened from the link HR sent (no sign-in). Shows the username, the person chooses
-// their password (8 characters or more), is signed in and goes to "Complete your profile". A used or expired link says
+// their password (the password rule: 10+ characters, not their e-mail, staff ID or name), is signed in and goes to "Complete your profile". A used or expired link says
 // to ask HR for a new one.
 import { api } from "../api.js";
 import { t, nm } from "../i18n.js";
@@ -22,15 +22,15 @@ export async function render(el, params) {
     return;
   }
   const err = h("div", { class: "form-error", role: "alert" });
-  const nw = h("input", { id: "pn", name: "password", type: "password", autocomplete: "new-password", required: true, minlength: 8, dir: "ltr" });
-  const cf = h("input", { id: "pf", type: "password", autocomplete: "new-password", required: true, minlength: 8, dir: "ltr" });
+  const nw = h("input", { id: "pn", name: "password", type: "password", autocomplete: "new-password", required: true, minlength: 10, dir: "ltr" });
+  const cf = h("input", { id: "pf", type: "password", autocomplete: "new-password", required: true, minlength: 10, dir: "ltr" });
   // the username, for the password manager to save with the password
   const user = h("input", { id: "pu", name: "username", autocomplete: "username", value: info.username, readonly: true, dir: "ltr" });
   const btn = h("button", { class: "btn primary block", type: "submit" }, t("ob_activate_btn"));
   const form = h("form", { class: "form", onsubmit: async (e) => {
     e.preventDefault();
     err.textContent = "";
-    if (nw.value.length < 8) { err.textContent = t("ob_pw_rule"); nw.focus(); return; }
+    if (nw.value.length < 10) { err.textContent = t("ob_pw_rule"); nw.focus(); return; }
     if (nw.value !== cf.value) { err.textContent = t("passwords_differ"); cf.focus(); return; }
     btn.disabled = true;
     try {

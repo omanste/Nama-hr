@@ -1,6 +1,7 @@
 /* Feature modules register their API routes here. New phases (attendance, KPIs, payroll) add a line. */
 import { registerPersonalSites } from "./personal-sites.mjs";
 import { registerAuth } from "./auth.mjs";
+import { registerPwLinks } from "./pwlinks.mjs";
 import { registerEmployees } from "./employees.mjs";
 import { registerFiles } from "./files.mjs";
 import { registerAdmin } from "./admin.mjs";
@@ -48,6 +49,7 @@ import { registerHealth } from "./health.mjs";
 export async function registerModules(api, ctx) {
   registerHealth(api, ctx); // first: the jobs report to it
   registerAuth(api, ctx);
+  registerPwLinks(api, ctx); // before the Users routes: /api/users/set-links, /api/users/email-check
   registerEmployees(api, ctx);
   registerFiles(api, ctx);
   registerAdmin(api, ctx);
