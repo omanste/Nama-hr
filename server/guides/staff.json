@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.53",
+ "version": "1.54",
  "updated": "2026-12-19",
- "hash": "cbc66de2eb87b045",
+ "hash": "59cbc9d7fc1303dd",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "الدخول بالبصمة / Face ID",
+   "en": "Face ID / fingerprint sign-in (passkeys)"
+  },
   {
    "ar": "التحقق بخطوتين: رمز بعد كلمة المرور، رموز احتياطية، أجهزة موثوقة",
    "en": "Two-step sign-in: a code after the password, backup codes, trusted devices"
@@ -31,10 +35,6 @@
   {
    "ar": "«طلباتي» جدول على الكمبيوتر",
    "en": "My orders as a table on a computer"
-  },
-  {
-   "ar": "متابعة الوثائق (PRO): أزرار ثابتة والتصدير في الأعلى",
-   "en": "Document tracker (PRO): fixed buttons, export at the top"
   }
  ],
  "intro": [],
@@ -160,6 +160,13 @@
        "text": {
         "ar": "بعد التفعيل تظهر 10 رموز احتياطية مرة واحدة فقط: انسخها أو نزّلها واحفظها في مكان آمن؛ كل رمز يعمل مرة واحدة إن لم يكن هاتفك معك. «الوثوق بهذا الجهاز 15 يوماً» غير مختار في البداية — لا تختره على جهاز مشترك؛ ينتهي الوثوق عند تغيير كلمة المرور أو إذا أخرجك مسؤول النظام. فقدت هاتفك ولا رموز لديك؟ اطلب من مسؤول النظام إعادة ضبط التحقق بخطوتين. لا يُطلب أي رمز عند تسجيل الحضور.",
         "en": "Once it is on, 10 backup codes show once only: copy or download them and keep them somewhere safe; each works once if your phone isn't with you. “Trust this device for 15 days” starts unticked — don't tick it on a shared computer; the trust ends when your password changes or Admin signs you out. Lost your phone and have no codes? Ask Admin to reset your two-step sign-in. Check-in never asks a code."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الدخول بالبصمة / Face ID: بعد الدخول بكلمة المرور والرمز تعرض البوابة «تفعيل الدخول بالبصمة / Face ID على هذا الجهاز؟» — اضغط «تفعيل» ثم أكّد بوجهك أو بصمتك (أو Windows Hello). بعدها اضغط «الدخول بالبصمة / Face ID» في صفحة الدخول فتدخل دون كلمة المرور والرمز. على الحاسوب يفتح «الدخول بهاتفك (رمز QR)» رمزاً تمسحه بكاميرا هاتفك. تبقى البصمة والوجه على جهازك. لا تفعّله على جهاز مشترك. تجد الأجهزة في «ملفي» ← «الأمان» ← «الدخول بالبصمة / Face ID» مع «إزالة» و«إضافة على هذا الجهاز». هذا غير تسجيل الحضور: تسجيل الحضور يبقى كما هو.",
+        "en": "Face ID / fingerprint: after you sign in with your password and code, the portal asks “Enable Face ID / fingerprint on this device?” — press “Enable” and confirm with your face or fingerprint (or Windows Hello). From then on, press “Sign in with Face ID / fingerprint” on the sign-in page: no password, no code. On a computer, “Use your phone (QR code)” shows a code you scan with your phone's camera. Your face and fingerprint stay on your device. Don't turn it on on a shared device. Your devices are in My profile › Security › “Face ID / fingerprint sign-in”, with “Remove” and “Add on this device”. This is separate from check-in, which stays as it is."
        }
       }
      ]

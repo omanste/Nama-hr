@@ -60,7 +60,7 @@ const sealed = (ctx, secret) => { const b = seal(ctx, secret); delete b.last4; r
 const opened = (ctx, txt) => { try { return unseal(ctx, JSON.parse(txt)); } catch { return null; } };
 
 // ---------- the person ----------
-function contactOf(db, user) {
+export function contactOf(db, user) {
   const e = user.employee_id ? db.prepare("SELECT name_ar, name_en, mobile, personal_phone, email FROM employees WHERE id=?").get(user.employee_id) : null;
   const phone = e ? [e.mobile, e.personal_phone].find((p) => digits(p).length >= 8) || null : null;
   const lang = user.lang === "en" ? "en" : "ar";
@@ -408,7 +408,9 @@ export function registerTwofa(api, ctx, { startSession, publicUser, usableUser }
       .map((l) => ({ ...l, device: deviceName(l.user_agent) }));
     const sessions = db.prepare("SELECT created_at, last_seen_at, ip, ua, max_ms FROM sessions WHERE user_id=? ORDER BY created_at DESC").all(u.id)
       .map((s) => ({ started: new Date(s.created_at).toISOString(), last_seen: new Date(s.last_seen_at).toISOString(), ip: s.ip, device: deviceName(s.ua), remember: !!s.max_ms }));
-    send(req, res, 200, { user: { id: u.id, username: u.username, role: u.role }, twofa: status(u), logins, sessions });
+    let passkeys = [];
+    try { passkeys = db.prepare("SELECT id, device_name device, created_at, last_used_at FROM passkeys WHERE user_id=? ORDER BY id").all(u.id); } catch { /* before the migration */ }
+    send(req, res, 200, { user: { id: u.id, username: u.username, role: u.role }, twofa: status(u), logins, sessions, passkeys });
   });
   api.post("/api/users/:id/signout", (req, res) => {
     adminOnly(req);
@@ -427,12 +429,13 @@ export function registerTwofa(api, ctx, { startSession, publicUser, usableUser }
       db.prepare("DELETE FROM twofa WHERE user_id=?").run(u.id);
       db.prepare("DELETE FROM twofa_backup WHERE user_id=?").run(u.id);
       db.prepare("DELETE FROM login_challenge WHERE user_id=?").run(u.id);
+      try { db.prepare("DELETE FROM passkeys WHERE user_id=?").run(u.id); } catch { /* before the migration */ } // a lost phone holds its passkey too
       db.prepare("DELETE FROM sessions WHERE user_id=?").run(u.id);
       forgetDevices(db, u.id);
       audit(db, req.sess.user.id, "user.2fa_reset", "user", u.id, { methods: before }, { methods: [] });
     });
     notify(ctx, [u.id], { title_ar: "أُعيد ضبط التحقق بخطوتين", title_en: "Your two-step sign-in was reset",
-      body_ar: "أعاد مسؤول النظام ضبط التحقق بخطوتين في حسابك. اختر طريقة جديدة عند الدخول القادم.", body_en: "Admin reset the two-step sign-in of your account. Choose a new method at your next sign-in.", link: "#/me?sec=security" });
+      body_ar: "أعاد مسؤول النظام ضبط التحقق بخطوتين في حسابك وأزال مفاتيح الدخول بالبصمة. اختر طريقة جديدة عند الدخول القادم.", body_en: "Admin reset the two-step sign-in of your account and removed its Face ID / fingerprint sign-in. Choose a new method at your next sign-in.", link: "#/me?sec=security" });
     const c = contactOf(db, u);
     if (c.email) await deliver(ctx, { type: "security", force: "email", lang: c.lang, name: c.name, email: c.email, ref: `user:${u.id}`,
       mail: c.lang === "en" ? { title: "Your two-step sign-in was reset", text: "Admin reset the two-step sign-in of your HR portal account (for example after a lost phone). At your next sign-in, choose a method again.\nIf you didn't ask for this, contact HR at once." }

@@ -1905,3 +1905,11 @@ tr.row-bad td{background:var(--bad-soft)}
 .tf-cell .badge{margin-inline-end:4px}
 .trust-row .hint{font-size:12px;color:var(--muted)}
 .tf-step .tf-codes + .row{margin-bottom:12px}
+/* passkeys (public/js/passkey-ui.js) */
+.pk-login{display:grid;gap:10px;margin-top:14px}
+.or-line{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}
+.or-line::before,.or-line::after{content:"";flex:1;border-top:1px solid var(--line)}
+.pk-note{font-size:12px}
+.pk-list .item{align-items:center}
+#sec-passkeys li{margin:4px 0}
+.pk-note{margin-top:-6px}

@@ -622,6 +622,12 @@ const MIGRATIONS = [
     if (!lc.has("ok")) db.exec("ALTER TABLE login_log ADD COLUMN ok INTEGER NOT NULL DEFAULT 1");
     if (!lc.has("reason")) db.exec("ALTER TABLE login_log ADD COLUMN reason TEXT");
   },
+  // passkeys for signing in (server/passkeys.mjs): Face ID / fingerprint / Windows Hello in place of the password and the
+  // code. Only the public key is kept. Separate from the check-in phones (webauthn_creds), which don't change.
+  (db) => db.exec(`CREATE TABLE IF NOT EXISTS passkeys(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      cred_id TEXT NOT NULL UNIQUE, public_key TEXT NOT NULL, counter INTEGER NOT NULL DEFAULT 0, transports TEXT, rp_id TEXT NOT NULL,
+      device_name TEXT, backed_up INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, last_used_at TEXT);
+    CREATE INDEX IF NOT EXISTS passkeys_user ON passkeys(user_id);`),
 ];
 
 /** Staff IDs in one format: NAMA- and three digits (NAMA-07 → NAMA-007), wherever that number isn't on another record

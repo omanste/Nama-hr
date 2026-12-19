@@ -1,4 +1,5 @@
 /* Admin: departments (with approvers), settings, user accounts. */
+import { passkeysOf } from "./passkeys.mjs";
 import { paSettings } from "./perm-allowance.mjs";
 import { accrualSettings } from "./accrual.mjs";
 import { attReminders, cleanReminders, attDay, cleanAttDay } from "./checkin.mjs";
@@ -497,10 +498,11 @@ export function registerAdmin(api, ctx) {
   api.get("/api/users", (req, res) => {
     need(req.sess, "users.manage");
     // login: what the person types to sign in; pw: own · link (set link sent) · temp · old (from before own passwords) · none;
+    // passkeys: how many sign-in passkeys (Face ID / fingerprint) the person has
     // twofa: the two-step methods on (totp · whatsapp · email); twofa_required: false for Admin-role accounts
     const items = db.prepare(`SELECT u.id,u.username,u.role,u.active,u.must_change,u.employee_id,u.last_login_at,u.auth_provider,u.pw_kind,u.pw_set_at,e.emp_no,e.name_ar,e.name_en,e.email
       FROM users u LEFT JOIN employees e ON e.id=u.employee_id ORDER BY u.username`).all()
-      .map((u) => ({ ...u, login: loginIdOf(u), pw: pwStateOf(db, u), temp_expired: tempExpired(u), twofa: methodsOf(db, u.id), twofa_required: needs2fa({ env: {} }, u) }));
+      .map((u) => ({ ...u, login: loginIdOf(u), pw: pwStateOf(db, u), temp_expired: tempExpired(u), twofa: methodsOf(db, u.id), twofa_required: needs2fa({ env: {} }, u), passkeys: passkeysOf(db, u.id).length }));
     send(req, res, 200, { items });
   });
   api.post("/api/users", async (req, res) => {

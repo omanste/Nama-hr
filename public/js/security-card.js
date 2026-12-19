@@ -5,6 +5,7 @@ import { t } from "./i18n.js";
 import { h, toast, errText } from "./ui.js";
 import { newPasswordForm } from "./pw-fields.js";
 import { twofaSection } from "./twofa-ui.js";
+import { passkeysSection } from "./passkey-ui.js";
 
 export function securityCard(e, { focus = false } = {}) {
   const loginId = e.email ? String(e.email).toLowerCase() : e.emp_no;
@@ -18,7 +19,8 @@ export function securityCard(e, { focus = false } = {}) {
     h("dl", { class: "facts" }, h("div", null, h("dt", null, t("login_id")), h("dd", { dir: "ltr", id: "my-login-id" }, loginId || "—"))),
     h("p", { class: "sub" }, t("security_hint")),
     h("h3", null, t("change_password")), form,
-    twofaSection()); // two-step sign-in: the methods, backup codes, trusted devices
+    twofaSection(), // two-step sign-in: the methods, backup codes, trusted devices
+    passkeysSection()); // Face ID / fingerprint sign-in (passkeys)
   if (focus) setTimeout(() => { box.scrollIntoView({ block: "start" }); form.focusFirst(); }, 50);
   return box;
 }

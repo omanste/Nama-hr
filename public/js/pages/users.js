@@ -27,6 +27,7 @@ export async function render(el, _p, { can }) {
   const PW = ["own", "link", "temp", "old", "none"];
   const fPw = select("pw_filter", [["", t("pw_all")], ...PW.map((k) => [k, t("pw_" + k)])], "", { "aria-label": t("pw_state") });
   const fTf = select("tf_filter", [["", t("tf_all")], ["on", t("tf_f_on")], ["none", t("tf_f_none")], ["admin", t("tf_f_admin")]], "", { "aria-label": t("tf_col") });
+  const fPk = select("pk_filter", [["", t("pk_all")], ["on", t("pk_f_on")], ["none", t("pk_f_none")]], "", { "aria-label": t("pk_col") });
   const fText = h("input", { type: "search", placeholder: t("search"), "aria-label": t("search"), class: "grow" });
   const sendBtn = h("button", { class: "btn primary", type: "button", id: "send-links", disabled: true, onclick: () => sendLinks({ ids: [...picked] }) }, "✉️ ", t("send_set_link"), " (", h("span", { id: "picked-n" }, "0"), ")");
   const allBtn = h("button", { class: "btn", type: "button", id: "send-links-all", onclick: async () => {
@@ -47,6 +48,7 @@ export async function render(el, _p, { can }) {
       h("td", { class: "pw-cell" }, pwBadge(u)),
       h("td", { class: "tf-cell" }, !u.twofa_required ? h("span", { class: "badge pw-old" }, t("tf_f_admin"))
         : u.twofa.length ? u.twofa.map((m) => h("span", { class: "badge pw-own", title: t("tf_m_" + m) }, t("tf_s_" + m))) : h("span", { class: "badge pw-temp" }, t("tf_f_none"))),
+      h("td", { class: "num pk-cell" }, u.role === "admin" ? "—" : String(u.passkeys || 0)),
       h("td", { class: "num" }, dateTime(u.last_login_at)),
       h("td", null, h("div", { class: "row", style: { flexWrap: "nowrap" } },
         // a temporary password: for people without a company e-mail (Admin types it, or leaves it empty for a generated one);
@@ -70,12 +72,13 @@ export async function render(el, _p, { can }) {
       const u = tr._u;
       const hay = `${u.username} ${u.login || ""} ${u.name_ar || ""} ${u.name_en || ""} ${u.emp_no || ""}`.toLowerCase();
       const tf = !u.twofa_required ? "admin" : u.twofa.length ? "on" : "none";
-      tr.hidden = (fPw.value && u.pw !== fPw.value) || (fTf.value && tf !== fTf.value) || (q && !hay.includes(q));
+      const pk = u.passkeys ? "on" : "none";
+      tr.hidden = (fPw.value && u.pw !== fPw.value) || (fTf.value && tf !== fTf.value) || (fPk.value && pk !== fPk.value) || (q && !hay.includes(q));
     }
   };
-  fPw.addEventListener("change", filter); fTf.addEventListener("change", filter); fText.addEventListener("input", filter);
+  fPw.addEventListener("change", filter); fTf.addEventListener("change", filter); fPk.addEventListener("change", filter); fText.addEventListener("input", filter);
   const list = h("table", { class: "users-table" },
-      h("thead", null, h("tr", null, ["", t("username"), t("login_id"), t("employee"), t("role"), t("status"), t("pw_state"), t("tf_col"), t("last_login"), ""].map((x) => h("th", null, x)))),
+      h("thead", null, h("tr", null, ["", t("username"), t("login_id"), t("employee"), t("role"), t("status"), t("pw_state"), t("tf_col"), t("pk_col"), t("last_login"), ""].map((x) => h("th", null, x)))),
       h("tbody", null, rows));
   const results = h("div", { id: "link-results" });
   async function sendLinks(body) {
@@ -97,7 +100,7 @@ export async function render(el, _p, { can }) {
   el.append(pageHead(t("users_title"), h("button", { class: "btn", type: "button", onclick: () => hrCheck() }, "🔎 ", t("uhc_btn")),
       h("button", { class: "btn", type: "button", id: "email-check-btn", onclick: () => emailCheck(mailCheck) }, "📧 ", t("ec_btn")), xp),
     h("p", { class: "sub" }, t("users_links_hint")),
-    h("div", { class: "row users-tools" }, fPw, fTf, fText, sendBtn, allBtn),
+    h("div", { class: "row users-tools" }, fPw, fTf, fPk, fText, sendBtn, allBtn),
     results, mailCheck,
     h("div", { class: "table-wrap" }, list),
     h("section", { class: "card" }, h("h2", null, t("add_user")),
@@ -114,7 +117,7 @@ export async function render(el, _p, { can }) {
 async function securityDialog(u) {
   let d;
   try { d = await api.get(`/api/users/${u.id}/security`); } catch (e) { toast(errText(e), "bad"); return; }
-  const methodText = (m) => (!m ? "—" : m === "password" ? t("lm_password") : m === "trusted_device" ? t("lm_trusted") : m.startsWith("2fa_") ? `${t("lm_2fa")} · ${t("tf_s_" + m.slice(4))}` : ["totp", "whatsapp", "email", "backup"].includes(m) ? `${t("lm_2fa")} · ${t("tf_s_" + m)}` : m);
+  const methodText = (m) => (!m ? "—" : m === "password" ? t("lm_password") : m === "trusted_device" ? t("lm_trusted") : m === "passkey" ? t("lm_passkey") : m.startsWith("2fa_") ? `${t("lm_2fa")} · ${t("tf_s_" + m.slice(4))}` : ["totp", "whatsapp", "email", "backup"].includes(m) ? `${t("lm_2fa")} · ${t("tf_s_" + m)}` : m);
   const reasonText = (r) => (r ? t("lf_" + r) : "");
   const dlg = h("dialog", { class: "dialog wide", id: "sec-dialog" }, h("form", { method: "dialog" },
     h("h2", null, "🛡️ ", t("sec_security"), " · ", u.login || u.username),
@@ -133,6 +136,12 @@ async function securityDialog(u) {
       h("tbody", null, d.sessions.map((x) => h("tr", null, h("td", null, x.device, x.remember ? ` · ${t("remember_me")}` : ""), h("td", { dir: "ltr" }, x.ip || "—"), h("td", { class: "num" }, dateTime(x.started)), h("td", { class: "num" }, dateTime(x.last_seen))))))) : h("p", { class: "sub" }, t("ec_none")),
     h("h3", null, t("tf_trusted"), ` (${d.twofa.devices.length})`),
     d.twofa.devices.length ? h("ul", null, d.twofa.devices.map((x) => h("li", null, `${x.device} · ${t("tf_until")} ${dateTime(x.until)}`))) : h("p", { class: "sub" }, t("ec_none")),
+    h("h3", null, t("pk_title"), ` (${(d.passkeys || []).length})`),
+    (d.passkeys || []).length ? h("ul", { id: "sec-passkeys" }, d.passkeys.map((p) => h("li", { "data-pk": p.id }, `${p.device || "—"} · ${t("pk_added_on")} ${dateTime(p.created_at)} · ${t("pk_last_used")} ${p.last_used_at ? dateTime(p.last_used_at) : "—"} `,
+      h("button", { class: "btn small danger", type: "button", onclick: async () => {
+        if (!(await confirm(t("pk_admin_remove_q", { d: p.device || "—" }), { danger: true }))) return;
+        try { await api.del(`/api/users/${u.id}/passkeys/${p.id}`); toast(t("saved")); dlg.close(); rerender(); } catch (e) { toast(errText(e), "bad"); }
+      } }, t("tf_remove"))))) : h("p", { class: "sub" }, t("ec_none")),
     h("h3", null, t("sec_history")),
     h("div", { class: "table-wrap" }, h("table", { id: "sec-history" }, h("thead", null, h("tr", null, [t("sec_when"), t("sec_device"), "IP", t("sec_method"), t("status")].map((x) => h("th", null, x)))),
       h("tbody", null, d.logins.map((l) => h("tr", { class: l.ok ? "" : "row-bad" }, h("td", { class: "num" }, dateTime(l.at)), h("td", null, l.device), h("td", { dir: "ltr" }, l.ip || "—"),

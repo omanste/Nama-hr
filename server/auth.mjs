@@ -20,6 +20,7 @@ import { checkNewPassword } from "./pw-rules.mjs";
 import { normEmpNo } from "./employees.mjs";
 import { deliver } from "./messages.mjs";
 import { afterPassword, registerTwofa, forgetDevices, newDeviceMail, logFail } from "./twofa.mjs";
+import { registerPasskeys } from "./passkeys.mjs";
 
 const ITER = 150000;
 export function hashPassword(pw) {
@@ -128,7 +129,7 @@ export const publicUser = (u) => ({ id: u.id, username: u.username, role: u.role
 
 const PUBLIC = new Set(["/api/health", "/api/login", "/api/login-options", "/api/activate", "/api/activate/check", "/api/ms/callback", "/api/careers", "/api/careers/logo",
   "/api/password/forgot", "/api/password/link", "/api/password/link/check",
-  "/api/login/2fa", "/api/login/2fa/send", "/api/login/2fa/setup", "/api/login/2fa/setup/confirm"]);
+  "/api/login/2fa", "/api/login/2fa/send", "/api/login/2fa/setup", "/api/login/2fa/setup/confirm", "/api/login/passkey/options", "/api/login/passkey"]);
 export const REMEMBER_DAYS = 15;
 
 /** The password rule (server/pw-rules.mjs): 10+ characters, not the person's e-mail / staff ID / name, not a common one. */
@@ -205,6 +206,7 @@ export function registerAuth(api, ctx) {
   const count = (key) => { const f = fails.get(key); const g = f && f.until > Date.now() ? f : { n: 0 }; g.n++; g.until = Date.now() + HOLD_MS; fails.set(key, g); };
   ctx.loginFails = fails; // tests
   registerTwofa(api, ctx, { startSession, publicUser, usableUser: (u) => usable(db, u) });
+  registerPasskeys(api, ctx, { startSession, publicUser, usableUser: (u) => usable(db, u) });
   api.post("/api/login", async (req, res) => {
     const body = await readJson(req);
     const typed = String(body.username || body.login || "").trim();

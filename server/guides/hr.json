@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.83",
+ "version": "1.84",
  "updated": "2026-12-19",
- "hash": "ec7072335632d695",
+ "hash": "3c3a80028e7f785d",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "مفاتيح الدخول: عمود المستخدمين والقائمة والإزالة في الأمان",
+   "en": "Passkeys: Users column, list and Remove in Security"
+  },
   {
    "ar": "التحقق بخطوتين: عمود المستخدمين، الأمان لكل شخص، الخروج من كل الأجهزة، إعادة الضبط",
    "en": "Two-step sign-in: Users column, Security per person, sign out everywhere, reset 2FA"
@@ -31,10 +35,6 @@
   {
    "ar": "قوائم الإعدادات: نمط واحد (✏️ يفتح صفحة العنصر)",
    "en": "Settings lists: one pattern (✏️ opens the item's page)"
-  },
-  {
-   "ar": "الأقسام: قائمة للقراءة وصفحة تعديل ونقل الموظفين؛ العطل تُحفظ فوراً؛ شريط الهيكل والطيّ والتركيز والعرض",
-   "en": "Departments: read-only list, edit page, move staff; holidays saved at once; org chart toolbar, fold, focus, views"
   }
  ],
  "intro": [
@@ -280,6 +280,13 @@
        "text": {
         "ar": "التحقق بخطوتين: يُطلب من كل موظف (عدا حسابات مسؤول النظام حالياً) رمز من 6 أرقام بعد كلمة المرور، ويفعّله عند أول دخول. في «المستخدمون» عمود «التحقق بخطوتين» مع فلتر، وزر «🛡️ الأمان» لكل شخص: طرقه، وسجل الدخول (الوقت، الجهاز، العنوان، الطريقة، ناجح أو فاشل)، وجلساته المفتوحة وأجهزته الموثوقة. «تسجيل الخروج من كل الأجهزة» يغلق جلساته ويلغي الوثوق. «إعادة ضبط التحقق بخطوتين» (هاتف مفقود) يزيل طرقه ورموزه ويسجّل خروجه، فيُبلَّغ بإشعار وبريد ويختار طريقة جديدة عند الدخول القادم؛ ويُسجَّل ذلك في سجل التدقيق. ويصل الموظف بريد عند الدخول من جهاز جديد.",
         "en": "Two-step sign-in: every staff member (not Admin accounts, for now) types a 6-digit code after the password and sets it up at the first sign-in. Users has a “2FA” column with a filter, and a “🛡️ Security” button per person: their methods, sign-in history (time, device, address, method, success or failure), open sessions and trusted devices. “Sign out everywhere” closes their sessions and ends the trust. “Reset two-step sign-in” (a lost phone) removes their methods and codes and signs them out; they get a notification and an e-mail and choose a method again at the next sign-in; it is recorded in the audit log. Staff get an e-mail when they sign in from a new device."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "الدخول بالبصمة / Face ID (مفاتيح الدخول): يفعّله الموظف على جهازه بعد الدخول، ويُعدّ بديلاً عن كلمة المرور والرمز معاً. في «المستخدمون» عمود «البصمة / Face ID» بعدد الأجهزة مع فلتر، وفي «🛡️ الأمان» قائمة الأجهزة مع «إزالة» (جهاز مفقود): يُبلَّغ الموظف بإشعار وبريد ويُسجَّل ذلك. «إعادة ضبط التحقق بخطوتين» تزيلها كلها. لا تحفظ البوابة إلا المفتاح العام. حسابات مسؤول النظام لا تستخدمها. وهي منفصلة عن هواتف التحقق بالوجه عند تسجيل الحضور.",
+        "en": "Face ID / fingerprint sign-in (passkeys): a staff member turns it on for a device after signing in; it stands for the password and the code together. Users has a “Passkeys” column with the number of devices and a filter; “🛡️ Security” lists the devices with “Remove” (a lost device): the person gets a notification and an e-mail, and it is logged. “Reset two-step sign-in” removes them all. The portal keeps only the public key. Admin accounts don't use them. They are separate from the check-in face-verification phones."
        }
       },
       {
