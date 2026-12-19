@@ -2,7 +2,7 @@ import { keepQuery, keepFilters } from "../nav.js";
 import { api } from "../api.js";
 import { t, nm, tx, getLang } from "../i18n.js";
 import { h, clear, select, pageHead, badge, avatar, empty, dmy, num, toast, onResize } from "../ui.js";
-import { letterPage, logoData, makePdf } from "../att-pdf.js";
+import { letterPage, logoData, makePdf, usePdfFont } from "../att-pdf.js";
 import { pdfPreview } from "../pdf-preview.js";
 import { saveXlsx } from "../xlsx-out.js";
 import { expandableRows } from "../table-line.js";
@@ -223,8 +223,8 @@ async function staffPdf(list, { R, cellText, nameOf, stamp, onStep }) {
   const head = { title: `${t("sl_pdf_title")}`, period: dmy(stamp()), range: "", generated: R.generated_at || new Date().toISOString(), by: nm(R.by), note: t("sl_confidential") };
   const counts = STATUSES.map((s) => [s, list.filter((e) => e.status === s).length]).filter(([, n]) => n);
   // the Name column fits the longest name at the PDF's font; very long names get a slightly smaller font, never two lines
-  const c = document.createElement("canvas").getContext("2d");
-  let px = 11; const w = () => { c.font = `600 ${px}px 'Plex PDF', sans-serif`; return Math.max(...list.map((e) => c.measureText(cellText(e, "name")).width), 80) + 16; };
+  const c = document.createElement("canvas").getContext("2d"), fam = await usePdfFont();
+  let px = 11; const w = () => { c.font = `600 ${px}px '${fam}', sans-serif`; return Math.max(...list.map((e) => c.measureText(cellText(e, "name")).width), 80) + 16; };
   let nameW = w(); while (nameW > 380 && px > 8.5) { px -= 0.5; nameW = w(); }
   const PER = 18, pages = [];
   for (let i = 0; i < Math.max(1, list.length); i += PER) {

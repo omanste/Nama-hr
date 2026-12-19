@@ -1,5 +1,5 @@
-// End-to-end (Playwright): the user guide PDFs are drawn in Noto Kufi Arabic, the portal's font ('Kufi PDF'), while the
-// reports keep IBM Plex ('Plex PDF'); and no step is cut — every page's content ends above its footer and inside the
+// End-to-end (Playwright): the user guide PDFs are drawn in Noto Kufi Arabic, the portal's font ('Kufi PDF', the default
+// of every PDF; IBM Plex can still be asked for); and no step is cut — every page's content ends above its footer and inside the
 // page (a long step gets slightly smaller text, then a taller page on the phone, or runs across an A4 page).
 // The HR guide (the longest steps), Arabic and English, phone and computer. Run: npm run test:e2e
 import { createRequire } from "node:module";
@@ -19,9 +19,9 @@ try {
   const p = await c.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   await p.goto(`${t.base}/#/login`); await p.waitForSelector("#u");
   await p.fill("#u", "admin"); await p.fill("#p", "NewAdmin#2026"); await p.click("form button[type=submit]"); await p.waitForSelector("header.top");
-  // the reports keep IBM Plex unless asked
-  const faces = await p.evaluate(async () => { const m = await import("/js/att-pdf.js"); return [(await m.pdfFonts()).slice(0, 60), (await m.pdfFonts("kufi")).slice(0, 60)]; });
-  assert.match(faces[0], /'Plex PDF'/); assert.match(faces[1], /'Kufi PDF'/);
+  // every PDF uses Noto Kufi by default; another font can still be asked for
+  const faces = await p.evaluate(async () => { const m = await import("/js/att-pdf.js"); return [(await m.pdfFonts()).slice(0, 60), (await m.pdfFonts("plex")).slice(0, 60)]; });
+  assert.match(faces[0], /'Kufi PDF'/); assert.match(faces[1], /'Plex PDF'/);
   for (const L of ["ar", "en"]) for (const lay of ["mobile", "computer"]) {
     await p.goto(`${t.base}/#/hr-updates/guides/hr`); await p.waitForSelector(".gd-step");
     await p.click(`.gd-tools .seg button[data-l=${L}]`);

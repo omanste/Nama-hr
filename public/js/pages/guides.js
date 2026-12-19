@@ -5,7 +5,7 @@
 import { api } from "../api.js";
 import { t, getLang, both, ensureBoth } from "../i18n.js";
 import { h, pageHead, empty, dmy, num, backLink } from "../ui.js";
-import { toPdf, logoData, pdfFonts, PDF_FONTS } from "../att-pdf.js";
+import { toPdf, logoData, pdfFonts, pdfFamily, PDF_FONT } from "../att-pdf.js";
 import { pdfPreview } from "../pdf-preview.js";
 
 /** HR and Admin: the two tabs of "HR system updates". */
@@ -103,8 +103,8 @@ export async function render(el, params, { can }) {
 }
 
 /* ------------------------------------------------------------------ the PDFs */
-// the guides' PDF font (a key of PDF_FONTS): Noto Kufi, the portal's own font; the reports keep IBM Plex
-const GFONT = "kufi", GFAM = PDF_FONTS[GFONT].family;
+// the guides' PDF font: the portal's PDF font (PDF_FONT, Noto Kufi), like every PDF
+const GFONT = PDF_FONT, GFAM = pdfFamily(GFONT);
 const PCSS = `
 .gp,.gp *{box-sizing:border-box}
 .page.gp{padding:0;font-size:12px;line-height:1.55;font-family:'${GFAM}',sans-serif;color:#1b2a28;background:#fff;position:relative;overflow:hidden}
@@ -217,7 +217,7 @@ async function pdf(G, L, layout) {
       }
     } finally { host.remove(); faces.remove(); }
     pages.forEach((pg, i) => { pg.querySelector(".pno").textContent = tl("pdf_page", L, { n: numL(i + 1, L), of: numL(pages.length, L) }); });
-    const blob = await toPdf(pages, onStep, { w: PW, h: PH, css: PCSS, lang: L, font: GFONT });
+    const blob = await toPdf(pages, onStep, { w: PW, h: PH, css: PCSS, lang: L, font: GFONT, fit: false }); // laid out above already
     return { blob, images: blob.images, name };
   } });
 }

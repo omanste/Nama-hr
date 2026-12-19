@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-19
+- [Reports · Improvement] Every PDF in the portal's font; no text cut | كل ملفات PDF بخط البوابة؛ ولا نص مقطوع
+  Every PDF the portal makes (attendance, leave balances, requests, permissions, staff list, documents, family visas, recruitment, pantry, updates log, org chart, users, audit and the table exports) is now in Noto Kufi Arabic. A long name or text wraps instead of being cut, and a page that is too full continues on the next page | كل ملفات PDF التي تُنشئها البوابة (الحضور، أرصدة الإجازات، الطلبات، الاستئذانات، قائمة الموظفين، الوثائق، تأشيرات العائلات، التوظيف، الضيافة، سجل التحديثات، الهيكل التنظيمي، المستخدمون، سجل التدقيق وتصدير الجداول) أصبحت بخط Noto Kufi Arabic. الاسم أو النص الطويل ينتقل إلى سطر ثانٍ بدل أن يُقطع، والصفحة الممتلئة تكمل في الصفحة التالية
+  key: all-pdf-kufi-no-cut
 - [General · Improvement] User guide PDFs in the portal's font; long steps no longer cut | ملفات PDF لأدلة الاستخدام بخط البوابة؛ ولم تعد الخطوات الطويلة مقطوعة
   The guide PDFs (phone and computer, Arabic and English) are now in Noto Kufi Arabic, like the portal. A long step is never cut or split: on the phone its text gets a little smaller or its page is longer; on A4 it runs across the page. Each guide has a new version | ملفات PDF للأدلة (للهاتف والكمبيوتر، بالعربية والإنجليزية) أصبحت بخط Noto Kufi Arabic مثل البوابة. لا تُقطع الخطوة الطويلة ولا تُقسم: على الهاتف يصغر خطها قليلاً أو تطول صفحتها، وعلى A4 تمتد بعرض الصفحة. ولكل دليل إصدار جديد
   key: guide-pdf-kufi-font

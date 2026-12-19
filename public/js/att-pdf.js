@@ -64,7 +64,7 @@ const offMark = (p) => (p.checksOff && p.checksOff.length ? ` · ${t("pdf_off_sh
 
 const CSS = `
 *{box-sizing:border-box}
-.page{width:${W}px;height:${H}px;background:#fff;color:#1b2a28;font-family:'Plex PDF',sans-serif;font-size:11px;line-height:1.35;position:relative;overflow:hidden;padding:0 30px}
+.page{width:${W}px;height:${H}px;background:#fff;color:#1b2a28;font-family:'@PDF_FAMILY@',sans-serif;font-size:11px;line-height:1.35;position:relative;overflow:hidden;padding:0 30px}
 .lh{display:flex;align-items:center;gap:16px;background:#154540;color:#fff;margin:0 -30px;padding:12px 30px;height:70px}
 .lh img{height:44px}
 .lh .t{flex:1}
@@ -123,8 +123,10 @@ const page = (D, logo, body) => letterPage({ title: `${t("pdf_title")} · ${srcL
 export const logoData = () => toData("/logo-wordmark.png");
 /** Number the pages ("Page 1 of 3") and draw them: { blob, images (each page as a picture, for the preview), name }. */
 export async function makePdf(pages, name, onStep, size) {
-  pages.forEach((pg, i) => { pg.querySelector(".pno").textContent = t("pdf_page", { n: num(i + 1), of: num(pages.length) }); });
-  const blob = await toPdf(pages, onStep, size);
+  // the label is taken now, in the PDF's language (a report can be drawn in the other language: withLang)
+  const label = t("pdf_page", { n: "\u0001", of: "\u0002" });
+  pages.forEach((pg, i) => { pg.querySelector(".pno").textContent = label.replace("\u0001", num(i + 1)).replace("\u0002", num(pages.length)); });
+  const blob = await toPdf(pages, onStep, { pageLabel: label, ...size });
   return { blob, images: blob.images, name };
 }
 export { save as saveBlob, loadScript };
@@ -207,15 +209,113 @@ function personPage(D, logo, p) {
   ]);
 }
 
-/** The fonts a PDF can be drawn in (the files in /fonts): IBM Plex for the reports; Noto Kufi, the portal's own font, for
- * the user guides. Switch a PDF's font with the `font` option of toPdf / the argument of pdfFonts. */
+/** The fonts a PDF can be drawn in (the files in /fonts). Every PDF the portal makes uses PDF_FONT — Noto Kufi, the
+ * portal's own font — unless it asks for another one (the `font` option of toPdf / the argument of pdfFonts). */
 export const PDF_FONTS = {
   plex: { family: "Plex PDF", file: "ibm-plex-sans-arabic", weights: [400, 600] },
   kufi: { family: "Kufi PDF", file: "noto-kufi-arabic", weights: [400, 600, 700] },
 };
+export const PDF_FONT = "kufi";
+export const pdfFamily = (font = PDF_FONT) => (PDF_FONTS[font] || PDF_FONTS[PDF_FONT]).family;
+const inDoc = new Set();
+/** The PDF font in this document too (a shadow root can't load fonts), to measure text before a page is drawn; its family. */
+export async function usePdfFont(font = PDF_FONT) {
+  if (!inDoc.has(font)) { inDoc.add(font); document.head.append(h("style", { "data-pdf-font": font }, await pdfFonts(font))); }
+  const fam = pdfFamily(font);
+  try { await Promise.all((PDF_FONTS[font] || PDF_FONTS[PDF_FONT]).weights.map((w) => document.fonts.load(`${w} 12px '${fam}'`, "نماء Nama 123"))); } catch { /* measured with the fallback */ }
+  return fam;
+}
+
+/* ---- No text is ever cut: each page is laid out off-screen first, as it will be drawn. A box that would cut its text
+ * (overflow hidden, ellipsis, one line) lets it wrap; a page whose content runs under the footer gets its text a little
+ * smaller (to 90%), and if it still doesn't fit its last rows / blocks continue on a new page (a table keeps its heading
+ * row and the heading above it); a block that can't be split gets smaller (to 80%). */
+const FRAME = (el) => el.matches(".lh,.gold,.foot,.band,style");
+const blocks = (pg) => [...pg.children].filter((el) => !FRAME(el));
+function overBy(pg) {
+  const foot = pg.querySelector(":scope > .foot"), r = pg.getBoundingClientRect();
+  const limit = (foot ? foot.getBoundingClientRect().top - 2 : r.bottom);
+  let over = 0;
+  for (const b of blocks(pg)) for (const el of [b, ...b.querySelectorAll("*")]) { const q = el.getBoundingClientRect(); if (q.height) over = Math.max(over, q.bottom - limit); }
+  return over;
+}
+function unclip(pg) {
+  let n = 0;
+  for (const el of pg.querySelectorAll("*")) {
+    if (el === pg || el.matches("style,img,svg,svg *") || !el.clientWidth) continue;
+    if (el.scrollWidth <= el.clientWidth + 1 || ![...el.childNodes].some((x) => x.nodeType === 3 ? x.nodeValue.trim() : x.nodeType === 1 && x.textContent.trim())) continue;
+    Object.assign(el.style, { whiteSpace: "normal", overflowWrap: "anywhere", textOverflow: "clip", overflow: "visible" });
+    if (el.matches("td,th")) el.style.height = "auto";
+    keepCodes(el);
+    n++;
+  }
+  // a table wider than the page: its cells wrap too
+  const pr = pg.getBoundingClientRect();
+  for (const tb of pg.querySelectorAll("table")) { const q = tb.getBoundingClientRect(); if (q.right > pr.right + 1 || q.left < pr.left - 1) tb.querySelectorAll("td,th").forEach((c) => { c.style.whiteSpace = "normal"; c.style.overflowWrap = "anywhere"; }); }
+  return n;
+}
+// a code such as a staff ID (T-900, NAMA-105-F1) or a date never breaks at its hyphen when its box wraps
+function keepCodes(el) {
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), list = [];
+  for (let x = walk.nextNode(); x; x = walk.nextNode()) if (/[A-Za-z0-9]-[A-Za-z0-9]/.test(x.nodeValue)) list.push(x);
+  for (const x of list) {
+    const parts = x.nodeValue.split(/([A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)+)/);
+    x.replaceWith(...parts.map((t2, i) => (i % 2 ? h("span", { style: "white-space:nowrap" }, t2) : t2)).filter((y) => y !== ""));
+  }
+}
+const zoomTo = (pg, z) => blocks(pg).forEach((b) => { b.style.zoom = z === 1 ? "" : String(z); });
+async function fitPages(pages, css, PW, PH) {
+  const host = h("div", { style: "position:fixed;left:-99999px;top:0" }); document.body.append(host);
+  const root = host.attachShadow({ mode: "open" }); root.append(h("style", null, css));
+  const out = [], queue = [...pages];
+  try {
+    while (queue.length) {
+      const pg = queue.shift();
+      const box = h("div", { dir: pg.getAttribute("dir") || (getLang() === "ar" ? "rtl" : "ltr"), style: `width:${PW}px` }, pg); root.append(box);
+      unclip(pg);
+      let cont = null, anchor = null; const copies = new Map();
+      const contPage = () => {
+        if (cont) return cont;
+        cont = pg.cloneNode(false); cont.removeAttribute("data-h");
+        for (const el of pg.children) if (FRAME(el) && !el.matches(".foot")) cont.append(el.cloneNode(true));
+        anchor = pg.querySelector(":scope > .foot") ? pg.querySelector(":scope > .foot").cloneNode(true) : h("span"); cont.append(anchor);
+        return cont;
+      };
+      const put = (el) => { contPage(); anchor.before(el); anchor = el; };
+      if (overBy(pg) > 0) {
+        for (const z of [0.95, 0.9]) { zoomTo(pg, z); if (overBy(pg) <= 0) break; }
+        if (overBy(pg) > 0) {
+          zoomTo(pg, 1);
+          while (overBy(pg) > 0) {
+            const bl = blocks(pg); const last = bl[bl.length - 1]; if (!last) break;
+            const tb = last.matches("table") ? last : [...last.querySelectorAll("table")].pop();
+            const rows = tb ? [...tb.querySelectorAll(":scope > tbody > tr")] : [];
+            if (rows.length >= 2 && (bl.length === 1 || last === tb || last.querySelectorAll("table").length === 1)) {
+              // move the table's last row; the continuation gets the table's heading (and the heading above the table)
+              let copy = copies.get(tb);
+              if (!copy) {
+                const block = last === tb ? tb : last;
+                copy = block.cloneNode(true); copy.querySelectorAll("tbody > tr").forEach((r) => r.remove());
+                const ctb = copy.matches("table") ? copy : copy.querySelector("table");
+                const prev = block.previousElementSibling;
+                put(copy); if (prev && !FRAME(prev) && prev.matches("h2,h3,.who,.ud")) { const ph = prev.cloneNode(true); anchor.before(ph); anchor = ph; }
+                copies.set(tb, ctb); copy = ctb;
+              }
+              copy.querySelector("tbody").prepend(rows[rows.length - 1]);
+            } else if (bl.length > 1) put(last);
+            else { for (const z of [0.85, 0.8]) { zoomTo(pg, z); if (overBy(pg) <= 0) break; } break; }
+          }
+        }
+      }
+      box.remove(); pg.remove(); out.push(pg);
+      if (cont) queue.unshift(cont);
+    }
+  } finally { host.remove(); }
+  return out;
+}
 /** A PDF font (Arabic and Latin, each weight) as @font-face rules with the files inside — also used to measure pages
  * before drawing them. */
-export async function pdfFonts(font = "plex") {
+export async function pdfFonts(font = PDF_FONT) {
   const F = PDF_FONTS[font] || PDF_FONTS.plex, faces = [];
   for (const w of F.weights) for (const sub of ["arabic", "latin"]) {
     const range = sub === "arabic" ? "U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC" : "U+0000-00FF,U+2000-206F,U+20AC,U+2212";
@@ -226,15 +326,22 @@ export async function pdfFonts(font = "plex") {
 /** Draw the pages and put them into one PDF (Blob). A4 landscape unless `size` says otherwise ({ w, h } in px at 96 dpi,
  * any extra CSS the pages need, `lang` when the pages are in another language than the screen, and `font`, a key of
  * PDF_FONTS). A page with a `data-h` attribute is that many px tall instead of `h`. */
-export async function toPdf(pages, onStep, { w: PW = W, h: PH = H, css: extraCss = "", lang: L = getLang(), font = "plex" } = {}) {
-  const fam = (PDF_FONTS[font] || PDF_FONTS.plex).family;
+export async function toPdf(pages, onStep, { w: PW = W, h: PH = H, css: extraCss = "", lang: L = getLang(), font = PDF_FONT, fit = true, pageLabel = null } = {}) {
+  const fam = pdfFamily(font);
   await loadScript("/vendor/html2pdf.bundle.min.js", () => !!window.html2pdf);
   // the fonts and the logo go inside each page (an SVG image can't load anything from outside)
-  const css = (await pdfFonts(font)) + CSS + (PW !== W || PH !== H ? `.page{width:${PW}px;height:${PH}px}` : "") + extraCss;
+  const css = (await pdfFonts(font)) + CSS.replace("@PDF_FAMILY@", fam) + (PW !== W || PH !== H ? `.page{width:${PW}px;height:${PH}px}` : "") + extraCss;
   // the browser loads the fonts before the first page is drawn
   const probe = h("div", { style: { position: "fixed", left: "-9999px", top: "0" } }, h("style", null, css), h("span", { style: { fontFamily: `'${fam}'` } }, "نماء Nama"), h("b", { style: { fontFamily: `'${fam}'`, fontWeight: "600" } }, "نماء Nama"));
   document.body.append(probe);
   try { await document.fonts.load(`400 12px '${fam}'`, "نماء"); await document.fonts.load(`600 12px '${fam}'`, "نماء"); } catch { /* drawn with the fallback font */ }
+  if (fit) {
+    // laid out first, so no text is cut (see fitPages); a page added there renumbers all of them
+    await usePdfFont(font);
+    const n0 = pages.length;
+    pages = await fitPages(pages, CSS.replace("@PDF_FAMILY@", fam) + (PW !== W || PH !== H ? `.page{width:${PW}px;height:${PH}px}` : "") + extraCss, PW, PH);
+    if (pages.length !== n0 && pageLabel) pages.forEach((pg, i) => { const p = pg.querySelector(".pno"); if (p) p.textContent = pageLabel.replace("\u0001", num(i + 1)).replace("\u0002", num(pages.length)); });
+  }
   const dir = L === "ar" ? "rtl" : "ltr";
   let pdf = null; const images = [];
   try {
@@ -283,7 +390,7 @@ function save(blob, name) {
 
 /** Build the PDF: { blob, images, name }. */
 export async function monthlyPdf(D, onStep) {
-  const blob = await toPdf(await buildPages(D), onStep);
+  const blob = await toPdf(await buildPages(D), onStep, { pageLabel: t("pdf_page", { n: "\u0001", of: "\u0002" }) });
   return { blob, images: blob.images, name: fileName(D, "pdf") };
 }
 
