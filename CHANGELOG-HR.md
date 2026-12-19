@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-19
+- [Hospitality · Improvement] Hospitality orders: Orders and Menu tabs; readable durations | طلبات الضيافة: تبويبا الطلبات والقائمة؛ مدة مقروءة
+  For HR and Admin the hospitality orders page has two tabs that stay at the top: Orders and Hospitality menu; Excel and PDF export the open tab. The reports button is gone from this page (reports keep their own menu entry). Durations read "2 h 15 min" or "10 days 9 h", and an order still open after a day says "Over a day" | صفحة طلبات الضيافة للموارد البشرية والمسؤول فيها تبويبان ثابتان أعلاها: الطلبات وقائمة الضيافة، والتصدير Excel وPDF للتبويب المفتوح. أُزيل زر التقارير من الصفحة (للتقارير عنصرها في القائمة). والمدة تظهر مثل «2 س 15 د» أو «10 أيام 9 س»، والطلب المفتوح منذ أكثر من يوم عليه «أكثر من يوم»
+  key: pantry-tabs-readable-duration
 - [Portal · Fix] The side menu stays where you scrolled it | القائمة الجانبية تبقى حيث مررتها
   Choosing an item near the bottom of the side menu no longer sends the menu back to the top; the active item is brought into view only when it is hidden. The new page still opens at its top. On a phone or tablet, "More" opens again where it was | اختيار عنصر في أسفل القائمة الجانبية لم يعد يعيد القائمة إلى أعلاها، ولا تتحرك القائمة إلا إذا كان العنصر المفتوح خارج الجزء الظاهر منها. والصفحة الجديدة تُفتح من أعلاها. وفي الهاتف والجهاز اللوحي تُفتح «المزيد» حيث تركتها
   key: side-menu-keeps-scroll

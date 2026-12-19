@@ -20,7 +20,18 @@ const dayName = (day) => new Intl.DateTimeFormat(getLang() === "ar" ? "ar-OM" : 
 const minsBetween = (a, b) => (a && b ? Math.max(0, (Date.parse(b) - Date.parse(a)) / 60000) : null);
 /** minutes from the order to delivery; for an order still open, to now (live); none for cancelled / not available */
 export const duration = (o, now) => (o.delivered_at ? minsBetween(o.created_at, o.delivered_at) : OPEN.includes(o.status) ? minsBetween(o.created_at, now) : null);
-export const minText = (m) => (m === null || m === undefined ? "—" : `${m < 1 ? "<1" : num(Math.round(m))} ${W("د", "min")}`);
+/** a duration a person reads at a glance: "8 د", "2 س 15 د", "10 أيام 9 س" (never "14,953 د") */
+export function minText(m) {
+  if (m === null || m === undefined) return "—";
+  if (m < 1) return `<1 ${W("د", "min")}`;
+  const r = Math.round(m);
+  if (r < 60) return `${num(r)} ${W("د", "min")}`;
+  const hrs = Math.floor(r / 60), mm = r % 60;
+  if (hrs < 24) return `${num(hrs)} ${W("س", "h")}${mm ? ` ${num(mm)} ${W("د", "min")}` : ""}`;
+  const d = Math.floor(hrs / 24), hh = hrs % 24;
+  const dw = W(d === 1 ? "يوم" : d === 2 ? "يومان" : d <= 10 ? "أيام" : "يوماً", d === 1 ? "day" : "days");
+  return `${num(d)} ${dw}${hh ? ` ${num(hh)} ${W("س", "h")}` : ""}`;
+}
 /** green up to the delivery target, orange up to "very late", red above */
 export const tone = (m, T) => { if (m === null || m === undefined) return ""; const r = Math.round(m); return r <= T.delivery ? "ok" : r <= T.late ? "warn" : "bad"; }; // by the minutes shown
 export const fullName = (o) => nm(o) || "—";

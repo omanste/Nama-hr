@@ -1,13 +1,22 @@
-// Pantry › Menu (Admin and HR): each item's picture (or an icon), names in Arabic and English, kind (drink / food / task),
+// Pantry › Menu tab (Admin and HR) — drawn under the pantry page's tabs (#/pantry?tab=menu; #/pantry/menu opens it): each item's picture (or an icon), names in Arabic and English, kind (drink / food / task),
 // its types (one per line: "English | عربي"), whether sugar and milk are asked, its place in the list, on the menu or not.
 import { api } from "../api.js";
 import { t } from "../i18n.js";
-import { h, toast, errText, pageHead, field, select, backLink } from "../ui.js";
+import { h, toast, errText, field, select, dmy, todayIso } from "../ui.js";
+import { nm } from "../i18n.js";
+import { saveXlsx } from "../xlsx-out.js";
+import { pdfPreview } from "../pdf-preview.js";
+import { letterPage, logoData, makePdf } from "../att-pdf.js";
 import { icon, placesEditor } from "../pantry.js";
 import { render as rerender } from "../app.js";
 
+// the old address: the Menu tab of the pantry page
 export async function render(el, _p, { me }) {
   if (!["hr", "admin"].includes(me.user.role)) throw { status: 403 };
+  location.replace(`${location.pathname}${location.search}#/pantry?tab=menu`);
+}
+
+export async function menuEditor(el) {
   const { items, places } = await api.get("/api/pantry/menu?all=1");
   const typesText = (ts) => (ts || []).map((x) => [x.en, x.ar].filter(Boolean).join(" | ")).join("\n");
   const parseTypes = (s) => s.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const [en, ar] = l.split("|").map((x) => x.trim()); return { en: en || "", ar: ar || en || "" }; });
@@ -33,5 +42,24 @@ export async function render(el, _p, { me }) {
           try { if (it.id) await api.put(`/api/pantry/menu/${it.id}`, body()); else await api.post("/api/pantry/menu", body()); toast(t("saved")); rerender(); } catch (er) { toast(errText(er), "bad"); }
         } }, t("save"))));
   }
-  el.append(backLink("#/pantry/reports"), pageHead(t("pt_menu_edit")), placesEditor(places, () => rerender()), ...items.map(editor), editor({}));
+  el.append(placesEditor(places, () => rerender()), ...items.map(editor), editor({}));
+}
+
+// Excel / PDF of the menu: one line per item, in the menu's order
+async function menuRows() {
+  const { items } = await api.get("/api/pantry/menu?all=1");
+  const yes = (b) => (b ? "✓" : "—");
+  return [[t("pt_order_n"), t("oc_name_ar"), t("oc_name_en"), t("pt_kind"), t("pt_types"), t("pt_sugar"), t("pt_milk"), t("pt_on_menu")],
+    ...items.map((it) => [it.sort ?? "", it.name_ar || "", it.name_en || "", t("pt_kind_" + (it.kind || "drink")), (it.types || []).map((x) => nm({ name_ar: x.ar, name_en: x.en })).join("، "), yes(it.sugar), yes(it.milk), yes(it.active)])];
+}
+export async function menuXlsx() {
+  try { await saveXlsx([{ name: t("pt_menu_edit").slice(0, 30), rows: await menuRows() }], `nama-hospitality-menu-${todayIso()}.xlsx`); } catch (e) { toast(errText(e), "bad"); }
+}
+export function menuPdf(me) {
+  pdfPreview({ title: t("pt_menu_edit"), make: async (onStep) => {
+    const [hd, ...body] = await menuRows(), logo = await logoData();
+    const head = { title: t("pt_menu_edit"), period: dmy(todayIso()), range: "", generated: new Date().toISOString(), by: nm(me.employee) || me.user.username, note: t("pdf_confidential") };
+    const css = h("style", null, ".pm td,.pm th{font-size:10px;padding:3px 6px;border-bottom:1px solid #e3e8e6;text-align:start;vertical-align:top}.pm thead th{background:#eef3f2;color:#154540}.pm{width:100%;border-collapse:collapse}");
+    return makePdf([letterPage(head, logo, [css, h("table", { class: "pm" }, h("thead", null, h("tr", null, hd.map((c) => h("th", null, c)))), h("tbody", null, body.map((r) => h("tr", null, r.map((c) => h("td", null, String(c)))))))])], `nama-hospitality-menu-${todayIso()}.pdf`, onStep);
+  } });
 }
