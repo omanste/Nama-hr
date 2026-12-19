@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-19
+- [Portal · Fix] The side menu stays where you scrolled it | القائمة الجانبية تبقى حيث مررتها
+  Choosing an item near the bottom of the side menu no longer sends the menu back to the top; the active item is brought into view only when it is hidden. The new page still opens at its top. On a phone or tablet, "More" opens again where it was | اختيار عنصر في أسفل القائمة الجانبية لم يعد يعيد القائمة إلى أعلاها، ولا تتحرك القائمة إلا إذا كان العنصر المفتوح خارج الجزء الظاهر منها. والصفحة الجديدة تُفتح من أعلاها. وفي الهاتف والجهاز اللوحي تُفتح «المزيد» حيث تركتها
+  key: side-menu-keeps-scroll
 - [Leave · Improvement] New request: compensation in its own group; the buttons never cover the list | طلب جديد: التعويض في مجموعة خاصة، والأزرار لا تغطي القائمة
   "Worked on a holiday" is now "Compensation for work on a rest day or holiday", in its own last group "Compensation" with a hint. The page opens with no type selected: tap one. On a phone the Submit / Cancel bar sits right above the bottom menu and the whole list scrolls above it | «عمل في يوم عطلة» أصبح «تعويض عن العمل في يوم راحة أو عطلة» في مجموعة خاصة في آخر الصفحة باسم «تعويض» مع سطر توضيح. تُفتح الصفحة دون نوع مختار: اضغط النوع. وفي الهاتف يبقى شريط «إرسال الطلب / إلغاء» فوق القائمة السفلية مباشرة، وتمرّ القائمة كلها فوقه
   key: request-new-comp-group-bar

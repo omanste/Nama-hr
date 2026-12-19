@@ -1,8 +1,15 @@
 import { t } from "../i18n.js";
 import { h } from "../ui.js";
 import { menuItems, icon, signOut, state } from "../app.js";
+import { pageY, scrollPageTo } from "../nav.js";
+
+// phone / tablet "More": opening it again shows the list where it was scrolled when an item was chosen
+const MORE_Y = "hr_more_y";
 
 export async function render(el) {
+  el.addEventListener("click", (ev) => { if (ev.target.closest("a[href]")) try { sessionStorage.setItem(MORE_Y, String(pageY())); } catch { /* private mode */ } });
+  let y = 0; try { y = Number(sessionStorage.getItem(MORE_Y)) || 0; } catch { /* private mode */ }
+  if (y) setTimeout(() => scrollPageTo(y), 0); // after the router has put the new page at the top
   // the theme and the language (on a phone they are here rather than in the top bar)
   const dark = () => window.hrTheme && window.hrTheme.current() === "dark";
   const themeLabel = h("span", { class: "grow", style: { textAlign: "start" } }, t(dark() ? "theme_light" : "theme_dark"));

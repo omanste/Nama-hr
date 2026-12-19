@@ -216,6 +216,30 @@ function header() {
         h("button", { class: "hbtn", type: "button", onclick: signOut }, t("sign_out")))));
 }
 
+// The side menu keeps where it was scrolled when a page opens (it is drawn again with the page): the same scroll
+// position, and the active item is brought into view (centred, gently) only when it is outside the visible part —
+// after a refresh or a link, never when the clicked item is already visible.
+const MENU_Y = "hr_menu_y";
+function keptMenuY(root) {
+  const side = root.querySelector("nav.side");
+  if (side) return side.scrollTop;
+  try { const y = Number(sessionStorage.getItem(MENU_Y)); return Number.isFinite(y) ? y : 0; } catch { return 0; }
+}
+function keepMenu(root, y) {
+  const side = root.querySelector("nav.side");
+  if (!side) return;
+  side.addEventListener("scroll", () => { try { sessionStorage.setItem(MENU_Y, String(side.scrollTop)); } catch { /* private mode */ } }, { passive: true });
+  const place = () => {
+    if (!side.isConnected || !side.clientHeight) return;
+    side.scrollTop = y;
+    const a = side.querySelector('a[aria-current="page"]');
+    if (!a) return;
+    const s = side.getBoundingClientRect(), r = a.getBoundingClientRect();
+    if (r.top < s.top || r.bottom > s.bottom) side.scrollTo({ top: side.scrollTop + (r.top - s.top) - (side.clientHeight - r.height) / 2, behavior: "smooth" });
+  };
+  place();
+}
+
 function sidebar(path) {
   return h("nav", { class: "side", "aria-label": "main" },
     navItems().map(([href, key, ic, count]) => h("a", { href, "aria-current": isCurrent(href, path) ? "page" : null }, icon(ic), h("span", null, t(key)), count ? h("span", { class: "pill" }, count) : null)));
@@ -285,10 +309,12 @@ export async function render() {
   const main = h("main", { id: "main", tabindex: "-1" }, h("div", { class: "loading" }, t("loading")));
   pageName = route.page;
   watchOpens(main);
+  const menuY = keptMenuY(root);
   if (route.opts.bare || !state.me) root.replaceChildren(h("div", { class: "bare" }, main));
   else root.replaceChildren(header(), h("div", { class: "shell" }, sidebar(path), main), bottomBar(path));
   document.documentElement.classList.toggle("has-shell", !(route.opts.bare || !state.me)); // the menu and the content scroll apart (computer)
   document.documentElement.classList.toggle("st-fixed", route.page === "settings" && !!state.me && !route.opts.bare); // Settings: the tabs stay put, only the content under them scrolls
+  keepMenu(root, menuY);
   document.title = `${t("app_name")} · ${t("company")}`;
   try {
     const mod = await import(`./pages/${route.page}.js`);
