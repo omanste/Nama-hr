@@ -39,6 +39,7 @@ try {
   assert.equal(await pg.locator("tr[data-user=admin] input[type=checkbox]").count(), 0, "no link for Admin");
   await pg.click("#email-check-btn"); await pg.waitForSelector("#email-check .ec-missing");
   assert.match(await pg.textContent("#email-check .ec-missing"), /T-202/);
+  await pg.goBack(); await pg.waitForSelector("tr[data-user=t-201]"); // the check is a page of its own: Back to the list
   await pg.check("tr[data-user=t-201] input[type=checkbox]"); await pg.check("tr[data-user=t-202] input[type=checkbox]");
   mails.length = 0;
   await pg.click("#send-links"); await pg.waitForSelector("#link-results table");
