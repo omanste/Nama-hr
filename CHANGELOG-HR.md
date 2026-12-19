@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-19
+- [Profiles · Fix] Profile: the buttons at the top are no longer cut off | الملف: لم تعد أزرار أعلى الصفحة مقطوعة
+  On a profile, the bottom of the photo buttons ("Take photo", "Upload photo") and of the HR and Admin buttons (Edit, Adjust balance, Pay leave in cash, Reset password, Disable) was hidden under the tabs row. They now show in full, and wrap onto a second line when they don't fit. The same fix applies to every page whose top bar stays in view while you scroll (recruitment, approvals, documents, attendance reports) | في الملف كان الجزء السفلي من زرّي الصورة («التقاط صورة» و«رفع صورة») وأزرار الموارد البشرية ومسؤول النظام (تعديل، تعديل الرصيد، صرف نقدي للرصيد، إعادة تعيين كلمة المرور، تعطيل) مخفياً تحت صف التبويبات. أصبحت تظهر كاملة، وتنتقل إلى سطر ثانٍ إن لم تتسع. والإصلاح نفسه في كل صفحة يبقى شريطها العلوي ظاهراً عند التمرير (التوظيف، الموافقات، المستندات، تقارير الحضور)
+  key: page-bar-no-band-over-content
 - [General · Improvement] Staff guide: how to sign in and set up two-step sign-in | دليل الموظف: الدخول وتفعيل التحقق بخطوتين
   The staff guide now walks you step by step through signing in, setting up two-step sign-in at the first sign-in with an authenticator app or a WhatsApp code, keeping the backup codes, typing the code at each sign-in, changing your method or getting in after a lost phone, and signing in with Face ID / fingerprint. Open it from User guides, or download it as a PDF | يشرح دليل الموظف الآن خطوة بخطوة الدخول إلى البوابة، وتفعيل التحقق بخطوتين في أول دخول بتطبيق المصادقة أو برمز الواتساب، وحفظ الرموز الاحتياطية، وكتابة الرمز عند كل دخول، وتغيير الطريقة أو الدخول بعد فقدان الهاتف، والدخول بالبصمة / Face ID. افتحه من «دليل الاستخدام» أو نزّله PDF
   key: guide-sign-in-two-step

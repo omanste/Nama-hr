@@ -114,9 +114,12 @@ nav.bottom .dot{position:absolute;top:-5px;inset-inline-end:-9px;background:var(
 .page-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
 /* the shared page layout: the title and the bar of options at the top stay in view (app.js pageBar); on a phone the
    options stay on one line and scroll sideways */
-.page-bar{position:sticky;top:0;z-index:20;background:var(--bg);box-shadow:0 -32px 0 var(--bg);margin-inline:-6px;padding:6px 6px 8px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.page-bar{position:sticky;top:0;z-index:20;background:var(--bg);margin-inline:-6px;padding:6px 6px 8px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 /* Approvals: its tabs and filters (the top of its box) stay in view */
-.apv-card>.apv-head{position:sticky;top:0;z-index:6;background:var(--surface);box-shadow:0 -32px 0 var(--bg);padding-block:6px}
+.apv-card>.apv-head{position:sticky;top:0;z-index:6;background:var(--surface);padding-block:6px}
+/* only while a bar is stuck at the top (app.js markStuck): a band above it hides what scrolls past; never over the
+   content above a bar that is still in its place (the profile's photo and action buttons) */
+.page-bar.stuck,.apv-card>.apv-head.stuck{box-shadow:0 -32px 0 var(--bg)}
 .page-bar>*{margin-top:0;margin-bottom:0}
 @media (max-width:899px){
   .page-bar [role=tablist],.page-bar .seg,.page-bar .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}

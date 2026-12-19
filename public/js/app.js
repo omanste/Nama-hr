@@ -333,6 +333,23 @@ function pageBar(view) {
   kids[head].before(wrap);
   wrap.append(...kids.slice(head, bar + 1));
 }
+// A sticky bar is "stuck" once the page has scrolled and the bar sits at the top of its scrolling area; only then does it
+// paint the band above it (app.css .stuck), so it never covers the content above a bar still in its place.
+const STICKY = ".page-bar, .apv-card>.apv-head";
+function markStuck() {
+  for (const b of document.querySelectorAll(STICKY)) {
+    let box = b.parentElement;
+    while (box && box !== document.body && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    const scroller = box && box !== document.body ? box : document.scrollingElement;
+    // a sticky bar stops under the scrolling area's top padding (the gap the band covers)
+    const top = (scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top + scroller.clientTop) + (parseFloat(getComputedStyle(scroller).paddingTop) || 0);
+    b.classList.toggle("stuck", scroller.scrollTop > 0 && b.getBoundingClientRect().top <= top + 1);
+  }
+}
+let stuckQueued = false;
+const queueStuck = () => { if (!stuckQueued) { stuckQueued = true; requestAnimationFrame(() => { stuckQueued = false; markStuck(); }); } };
+document.addEventListener("scroll", queueStuck, { capture: true, passive: true });
+addEventListener("resize", queueStuck);
 // phones: tables turn into stacked cards, so every cell needs its column name as a label
 function labelTables(root) {
   for (const table of root.querySelectorAll(".table-wrap:not(.keep-table) table")) {
@@ -345,6 +362,7 @@ let ltQueued = false, pageName = "";
 new MutationObserver(() => {
   labelTables(document.getElementById("app"));
   pageBar(document.querySelector("#main > .view"));
+  queueStuck();
   if (!ltQueued) { ltQueued = true; requestAnimationFrame(() => { ltQueued = false; lineTables(document.getElementById("app"), pageName); cardExports(document.getElementById("app"), state.me); }); }
 }).observe(document.getElementById("app"), { childList: true, subtree: true });
 // phone ⇄ tablet/desktop (rotation, split screen): pages that pick a layout in code redraw
