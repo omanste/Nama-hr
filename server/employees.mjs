@@ -21,6 +21,7 @@ import { removeUpload } from "./files.mjs";
 import { presenceNow } from "./attendance.mjs";
 import { familyOnLeaving } from "./family.mjs";
 import { cleanJob } from "./jobtitles.mjs";
+import { staffUsername, followsStaffId, followStaffId } from "./users-align.mjs";
 
 export const CONTACT = ["mobile", "personal_phone", "personal_email", "perm_wilayat", "current_area", "address", "emergency_name", "emergency_relation", "emergency_phone"];
 export const BANK = ["bank_name", "bank_account", "bank_iban"];
@@ -432,6 +433,7 @@ export function registerEmployees(api, ctx) {
         postLedger(db, e, { kind: "annual_credit", minutes: ANNUAL, date: today, yearStart: yearStartFor(e, today), note: "Yearly entitlement", by: req.sess.user.id });
       }
       audit(db, req.sess.user.id, "employee.update", "employee", e.id, cur, e);
+      if (e.emp_no !== cur.emp_no) followStaffId(db, req.sess.user.id, e, cur.emp_no); // the account's username follows the staff ID
       if (e.status !== cur.status) audit(db, req.sess.user.id, "employee.status", "employee", e.id, { status: cur.status }, { status: e.status, last_working_day: e.last_working_day || null, ...(terminationReason ? { termination_reason: terminationReason } : {}) });
       return e;
     });
@@ -633,6 +635,10 @@ export function createEmployee(ctx, sess, body, opening = null) {
 
 export const ROLES = ["staff", "manager", "hr", "accounts", "ceo", "chairman", "consultant", "pantry", "admin"];
 export function createUser(db, sess, { username, role, employee_id }) {
+  // a staff account's username is its employee's staff ID in lower case (NAMA-005 → nama-005), never typed; Admin
+  // accounts and accounts with no employee keep the username given
+  const linked = employee_id ? db.prepare("SELECT emp_no FROM employees WHERE id=?").get(employee_id) : null;
+  if (linked && followsStaffId(role, employee_id)) username = staffUsername(linked.emp_no);
   username = String(username || "").trim().toLowerCase();
   if (!/^[a-z0-9._-]{2,40}$/.test(username)) throw bad("username", "Username may use letters, digits, dot, dash and underscore");
   if (!ROLES.includes(role)) throw bad("role", "unknown role");

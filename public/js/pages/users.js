@@ -9,6 +9,7 @@ import { makePdf, letterPage, logoData } from "../att-pdf.js";
 // the last sign-in on one short line (Muscat time, 24-hour): 19/12/26 10:30; the full stamp is in the tooltip
 const STAMP = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Muscat", day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const shortStamp = (iso) => (iso ? STAMP.format(new Date(iso)).replace(",", "") : "—");
+const staffId = (no) => String(no || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, ""); // NAMA-005 → nama-005
 
 const ROLES = ["staff", "manager", "hr", "accounts", "ceo", "chairman", "consultant", "pantry", "admin"];
 
@@ -18,6 +19,7 @@ export async function render(el, _p, { can, query }) {
   const view = query && query.get("view");
   if (view === "match") return hrCheck(el);
   if (view === "mail") return emailCheck(el);
+  if (view === "align") return alignUsernames(el);
   const [users, emps] = await Promise.all([api.get("/api/users"), api.get("/api/employees?status=active")]);
   const linked = new Set(users.items.map((u) => u.employee_id).filter(Boolean));
   const act = async (fn) => { try { await fn(); toast(t("saved")); rerender(); } catch (e) { toast(errText(e), "bad"); } };
@@ -25,7 +27,15 @@ export async function render(el, _p, { can, query }) {
   const uname = h("input", { name: "username", dir: "ltr", autocapitalize: "none" });
   const role = select("role", ROLES.map((r) => [r, t("role_" + r)]), "staff");
   const emp = select("employee_id", [["", "—"], ...emps.items.filter((e) => !linked.has(e.id)).map((e) => [e.id, `${nm(e)} (${e.emp_no})`])], "");
-  emp.addEventListener("change", () => { const e = emps.items.find((x) => String(x.id) === emp.value); if (e && !uname.value) uname.value = e.emp_no.toLowerCase(); });
+  // a staff account's username is the employee's staff ID (lower case), set for you and not typed; Admin accounts and
+  // accounts with no employee get the username typed here
+  const fixName = () => {
+    const e = emps.items.find((x) => String(x.id) === emp.value), auto = !!e && role.value !== "admin";
+    if (auto) uname.value = staffId(e.emp_no); else if (uname.readOnly) uname.value = "";
+    uname.readOnly = auto; uname.required = !auto; uname.title = auto ? t("ua_auto") : "";
+    uname.classList.toggle("ro", auto);
+  };
+  emp.addEventListener("change", fixName); role.addEventListener("change", fixName); fixName();
 
   // the sign-in ID (company e-mail · staff ID · username for Admin), the password state, the last sign-in; filters; tick
   // people to send them a set-password link by e-mail. Admin accounts get no links: they sign in as before.
@@ -104,7 +114,8 @@ export async function render(el, _p, { can, query }) {
   }
   exportButtons(xp, { title: t("users_title"), file: "nama-users", me: state.me, parts: () => [{ title: t("users_title"), table: list }] });
   el.append(pageHead(t("users_title"), h("a", { class: "btn", href: "#/users?view=match" }, "🔎 ", t("uhc_btn")),
-      h("a", { class: "btn", href: "#/users?view=mail", id: "email-check-btn" }, "📧 ", t("ec_btn")), xp),
+      h("a", { class: "btn", href: "#/users?view=mail", id: "email-check-btn" }, "📧 ", t("ec_btn")),
+      h("a", { class: "btn", href: "#/users?view=align", id: "align-btn" }, "🔢 ", t("ua_btn")), xp),
     h("div", { class: "row users-tools" }, fPw, fTf, fPk, fText, sendBtn, allBtn),
     h("p", { class: "sub users-hint" }, t("users_links_hint")),
     results,
@@ -115,7 +126,7 @@ export async function render(el, _p, { can, query }) {
         e.preventDefault();
         try { const r = await api.post("/api/users", { username: uname.value, role: role.value, employee_id: emp.value ? Number(emp.value) : null }); await showTempPassword(r.user.username, r.tempPassword); rerender(); }
         catch (er) { toast(errText(er), "bad"); }
-      } }, field(t("link_employee"), emp), field(t("username"), uname, { req: true }), field(t("role"), role),
+      } }, field(t("link_employee"), emp), field(t("username"), uname), field(t("role"), role),
         h("div", { class: "field", style: { alignSelf: "end" } }, h("button", { class: "btn primary", type: "submit" }, t("add_user"))))));
 }
 
@@ -211,4 +222,36 @@ async function hrCheck(el) {
   el.append(h("section", { id: "hr-check" }, pageHead(`🔎 ${t("uhc_btn")}`, pdf, apply),
     h("p", { class: "sub" }, t("uhc_hint", { n: R.accounts })),
     groups.map(([title, rows, cls]) => h("section", { class: "uhc-group" }, h("h3", null, h("span", { class: `badge ${cls === "ok" ? "b-active" : cls === "warn" ? "b-pending" : ""}` }, rows.length), " ", title), table(rows)))));
+}
+
+/* Align usernames with staff IDs · مطابقة أسماء المستخدمين مع الأرقام الوظيفية: a preview (old → new, the employee, any
+ * problem); nothing changes until "Apply" — a backup first, then every rename in one go (two passes, so no two accounts
+ * clash). Admin accounts keep their username; accounts with no employee are listed, not changed. */
+async function alignUsernames(el) {
+  el.append(backLink("#/users"));
+  let R;
+  try { R = await api.get("/api/users/align"); } catch (e) { el.append(h("p", { class: "sub" }, errText(e))); return; }
+  const who = (r) => (r.employee_id ? h("a", { href: `#/staff/${r.employee_id}` }, nm(r) || "—") : "—");
+  const tbl = (head, rows, cls) => h("div", { class: `table-wrap ${cls}`, "data-lt-wide": "" }, h("table", { class: "rl-table" },
+    h("thead", null, h("tr", null, head.map((x) => h("th", null, x)))), h("tbody", null, rows.map((c) => h("tr", null, c.map((x) => h("td", null, x)))))));
+  const name = (u) => h("span", { dir: "ltr" }, u);
+  const why = (r) => t("ua_p_" + r.problem, { who: r.held_by || "" });
+  const apply = h("button", { class: "btn primary", type: "button", id: "align-apply", disabled: !R.renames.length, onclick: async () => {
+    if (!(await confirm(t("ua_confirm", { n: R.renames.length })))) return;
+    apply.disabled = true;
+    try {
+      const r = await api.post("/api/users/align/apply", { renames: R.renames.map((x) => ({ id: x.id, to: x.to })) });
+      toast(t("ua_done", { n: r.applied.length }));
+      rerender();
+    } catch (e) { toast(errText(e), "bad"); apply.disabled = false; }
+  } }, t("ua_apply", { n: R.renames.length }));
+  el.append(h("section", { id: "align-users" }, pageHead(`🔢 ${t("ua_title")}`, apply),
+    h("p", { class: "sub" }, t("ua_hint")),
+    h("p", { class: "sub" }, t("ua_summary", { n: R.renames.length, ok: R.aligned, p: R.problems.length, a: R.admins.length })),
+    h("h2", null, t("ua_renames"), ` (${R.renames.length})`),
+    R.renames.length ? tbl([t("ua_old"), t("ua_new"), t("employee"), t("emp_no_short")], R.renames.map((r) => [name(r.username), h("b", null, name(r.to)), who(r), r.emp_no]), "ua-renames") : h("p", { class: "sub" }, t("ua_none")),
+    h("h2", null, t("ua_problems"), ` (${R.problems.length})`),
+    R.problems.length ? tbl([t("username"), t("employee"), t("emp_no_short"), t("ua_problem")], R.problems.map((r) => [name(r.username), who(r), r.emp_no || "—", why(r)]), "ua-problems") : h("p", { class: "sub" }, t("ua_none")),
+    h("h2", null, t("ua_admins"), ` (${R.admins.length})`),
+    R.admins.length ? tbl([t("username"), t("employee")], R.admins.map((r) => [name(r.username), who(r)]), "ua-admins") : h("p", { class: "sub" }, t("ua_none"))));
 }

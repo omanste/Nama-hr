@@ -1889,6 +1889,8 @@ tr.row-bad td{background:var(--bad-soft)}
 .notice.ok{background:var(--ok-soft);color:var(--fg)}
 .users-table select{min-width:130px}
 .users-table td{vertical-align:middle}
+/* the username of a staff account: its staff ID, set for you (not typed) */
+input.ro[readonly]{background:var(--surface-2);color:var(--muted);cursor:not-allowed}
 /* Users and roles (a computer): the full page width, each user on one line — the name in full (its column takes the
    longest name); the e-mail / staff ID gives way first ("…", full text in the tooltip); badges, dates and the buttons
    never wrap. The filters, the search and the two send buttons on one line, the hint under them. */

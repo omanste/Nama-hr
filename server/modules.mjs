@@ -19,6 +19,7 @@ import { registerBackup } from "./backup.mjs";
 import { registerHrBackup } from "./hrbackup.mjs";
 import { registerOffsite } from "./offsite.mjs";
 import { registerUsersHrCheck } from "./users-hr-check.mjs";
+import { registerUsersAlign } from "./users-align.mjs";
 import { registerProfileChanges } from "./profile-changes.mjs";
 import { registerFamily } from "./family.mjs";
 import { registerDocTracker } from "./doc-tracker.mjs";
@@ -81,6 +82,7 @@ export async function registerModules(api, ctx) {
   registerHrBackup(api, ctx);
   registerOffsite(api, ctx);
   registerUsersHrCheck(api, ctx);
+  registerUsersAlign(api, ctx);
   registerProfileChanges(api, ctx);
   registerFamily(api, ctx);
   registerDocTracker(api, ctx);

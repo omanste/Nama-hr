@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-19
+- [Users · Improvement] Usernames follow the staff ID | أسماء المستخدمين تتبع الرقم الوظيفي
+  Users › Align usernames with staff IDs: preview old → new, problems listed and left alone; Apply takes a backup and renames in one transaction (two passes), each rename logged. New staff accounts get the staff ID as username; a staff ID change renames the account. Admin accounts and sign-in unchanged. | المستخدمون › مطابقة أسماء المستخدمين مع الأرقام الوظيفية: معاينة الاسم الحالي ← الجديد، والحسابات ذات المشكلة تُعرض ولا تتغيّر؛ «تطبيق» يأخذ نسخة احتياطية ويغيّر الأسماء في عملية واحدة (مرحلتان) ويسجّل كل تغيير. الحساب الجديد للموظف يأخذ رقمه الوظيفي اسماً، وتغيير الرقم الوظيفي يغيّر اسم المستخدم. حسابات مسؤول النظام والدخول بلا تغيير.
+  key: ua_title
 - [Attendance · Improvement] Online check-in log files: summary, a report per employee, one-day table, tinted days | ملفات سجل الحضور الإلكتروني: ملخص وتقرير لكل موظف وجدول لليوم وتلوين الأيام
   The PDF and Excel follow the page's filters and are grouped: all staff over a range → a summary page then one report per employee; one day → one table by staff ID with “No record” at the end; one employee → their report. Every cell on one line except Location and Status; days needing attention are tinted with the reason in words and a colour key | الملف يتبع التصفية ومقسّم: لكل الموظفين على فترة صفحة ملخص ثم تقرير لكل موظف؛ ليوم واحد جدول واحد بالرقم الوظيفي و«لا يوجد تسجيل» في آخره؛ لموظف واحد تقريره. كل خلية في سطر عدا الموقع والحالة، والأيام التي تحتاج انتباهاً ملوّنة والسبب مكتوب مع دليل للألوان
   key: checkin-log-files-grouped

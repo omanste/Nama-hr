@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.87",
+ "version": "1.88",
  "updated": "2026-12-19",
- "hash": "b3bf647dd0eff5f5",
+ "hash": "8d0daa4fdbdc94a5",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "أسماء المستخدمين تتبع الرقم الوظيفي؛ صفحة المطابقة",
+   "en": "Usernames follow the staff ID; align page"
+  },
   {
    "ar": "المستخدمون: بعرض الصفحة، سطر لكل مستخدم، والفحص كصفحات",
    "en": "Users page: full width, one line per user, checks as pages"
@@ -31,10 +35,6 @@
   {
    "ar": "التحقق بخطوتين: عمود المستخدمين، الأمان لكل شخص، الخروج من كل الأجهزة، إعادة الضبط",
    "en": "Two-step sign-in: Users column, Security per person, sign out everywhere, reset 2FA"
-  },
-  {
-   "ar": "الدخول بالبريد أو الرقم الوظيفي؛ الكلمة المؤقتة ١٠ أحرف وتنتهي بعد ٤٨ ساعة",
-   "en": "Staff sign in with e-mail or staff ID; temporary passwords 10+ characters, 48 hours"
   }
  ],
  "intro": [
@@ -1882,6 +1882,13 @@
        "text": {
         "ar": "«المستخدمون والصلاحيات» بعرض الصفحة كاملاً، وكل مستخدم في سطر واحد (اسم الموظف كاملاً لا ينكسر، والبريد يُختصر بـ«…» ويظهر كاملاً عند التمرير عليه). الفلاتر والبحث وزرا الإرسال في سطر واحد فوق الجدول. أزرار الصف رموز يظهر اسمها عند التمرير: 🔑 كلمة مرور مؤقتة، 🛡️ الأمان، ⏻ إيقاف (▶ تفعيل). «مطابقة مع الموظفين» و«فحص البريد» تفتحان صفحة كاملة لها رابطها، و«→ رجوع» في أعلاها يعيدك إلى قائمة المستخدمين.",
         "en": "Users and roles uses the full page width, one user per line (the employee's full name never wraps; the e-mail shortens with “…” and shows in full on hover). The filters, search and the two send buttons sit on one line above the table. Row buttons are icons named on hover: 🔑 temporary password, 🛡️ Security, ⏻ deactivate (▶ activate). “Check against HR” and “Check company e-mail” open as full pages with their own address; “← Back” at the top returns to the users list."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "🔢 «مطابقة أسماء المستخدمين مع الأرقام الوظيفية» (مسؤول النظام): اسم مستخدم كل موظف هو رقمه الوظيفي بحروف صغيرة (NAMA-005 ← nama-005). الصفحة تعرض أولاً الاسم الحالي ← الاسم الجديد واسم الموظف، والحسابات ذات المشكلة (غير مرتبطة بموظف، حسابان على موظف واحد، رقم وظيفي مكرر) وهذه لا تتغيّر. لا يتغيّر شيء حتى تضغط «تطبيق»: تؤخذ نسخة احتياطية ثم تُغيَّر الأسماء دفعة واحدة ويُسجَّل كل تغيير، وتبقى الطلبات والسجل وكلمة المرور والتحقق بخطوتين والجلسات كما هي. حسابات مسؤول النظام لا تتغيّر. عند إضافة مستخدم مرتبط بموظف يُملأ اسم المستخدم بالرقم الوظيفي تلقائياً ولا يُكتب، وإذا غيّرت الموارد البشرية الرقم الوظيفي تبعه اسم المستخدم (ويُسجَّل). الدخول لا يتغيّر: البريد أو الرقم الوظيفي للموظفين، واسم المستخدم لمسؤول النظام.",
+        "en": "🔢 “Align usernames with staff IDs” (system admin): each staff account's username is its staff ID in lower case (NAMA-005 → nama-005). The page first shows old username → new username and the employee, and the accounts with a problem (not linked to an employee, two accounts on one employee, duplicate staff ID), which are not changed. Nothing changes until you press “Apply”: a backup is taken, the names change in one go and each rename is logged; requests, history, password, two-step and sessions stay as they are. System admin accounts are not changed. When you add a user linked to an employee, the username is filled with the staff ID and can't be typed; if HR changes the staff ID, the username follows (logged). Sign-in is unchanged: e-mail or staff ID for staff, username for the system admin."
        }
       },
       {
