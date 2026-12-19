@@ -1,7 +1,7 @@
 {
  "id": "pantry",
- "version": "1.3",
- "updated": "2026-12-03",
+ "version": "1.4",
+ "updated": "2026-12-19",
  "hash": "c978acb3ac3dfa54",
  "title": {
   "ar": "دليل الضيافة",
@@ -12,6 +12,10 @@
   "en": "How to order tea, coffee and more to your desk or meeting and follow it until it arrives — and how the hospitality staff takes the orders."
  },
  "whatsNew": [
+  {
+   "ar": "ملفات PDF للدليل الآن بخط البوابة (Noto Kufi Arabic)؛ ولم تعد الخطوات الطويلة مقطوعة",
+   "en": "Guide PDFs now in the portal's font (Noto Kufi Arabic); long steps are no longer cut"
+  },
   {
    "ar": "الاستلام خلال دقيقتين والتوصيل خلال 10؛ تنبيه الخمس دقائق",
    "en": "Accept within 2 minutes, deliver within 10; the 5-minute alert"
@@ -31,10 +35,6 @@
   {
    "ar": "عامل البانتري له كل صفحات الموظفين: الرئيسية بالحضور والانصراف، والإجازات، وملفه.",
    "en": "The office boy has every staff page: Home with check-in, leave and his profile."
-  },
-  {
-   "ar": "طلبات البانتري المباشرة للموارد البشرية.",
-   "en": "Live pantry orders for HR."
   }
  ],
  "intro": [

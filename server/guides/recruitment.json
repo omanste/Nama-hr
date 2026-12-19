@@ -1,7 +1,7 @@
 {
  "id": "recruitment",
- "version": "1.1",
- "updated": "2026-12-18",
+ "version": "1.2",
+ "updated": "2026-12-19",
  "hash": "ff1510529e16a416",
  "title": {
   "ar": "دليل التوظيف وعقود العمل",
@@ -12,6 +12,10 @@
   "en": "From the vacancy to the new employee: applying, interview, approval, contract, signing and activation."
  },
  "whatsNew": [
+  {
+   "ar": "ملفات PDF للدليل الآن بخط البوابة (Noto Kufi Arabic)؛ ولم تعد الخطوات الطويلة مقطوعة",
+   "en": "Guide PDFs now in the portal's font (Noto Kufi Arabic); long steps are no longer cut"
+  },
   {
    "ar": "صفحة الوظيفة وبطاقاتها، أزرار التبويب، الحذف لمدير النظام",
    "en": "The vacancy page and cards, tab buttons, Admin delete"

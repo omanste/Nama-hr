@@ -1,6 +1,6 @@
 {
  "id": "hr",
- "version": "1.84",
+ "version": "1.85",
  "updated": "2026-12-19",
  "hash": "3c3a80028e7f785d",
  "title": {
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "ملفات PDF للدليل الآن بخط البوابة (Noto Kufi Arabic)؛ ولم تعد الخطوات الطويلة مقطوعة",
+   "en": "Guide PDFs now in the portal's font (Noto Kufi Arabic); long steps are no longer cut"
+  },
   {
    "ar": "مفاتيح الدخول: عمود المستخدمين والقائمة والإزالة في الأمان",
    "en": "Passkeys: Users column, list and Remove in Security"
@@ -31,10 +35,6 @@
   {
    "ar": "الهيكل التنظيمي: عودة إلى الشريط السابق؛ الهيكل يملأ الشاشة",
    "en": "Org chart: back to the earlier toolbar; the chart fills the screen"
-  },
-  {
-   "ar": "قوائم الإعدادات: نمط واحد (✏️ يفتح صفحة العنصر)",
-   "en": "Settings lists: one pattern (✏️ opens the item's page)"
   }
  ],
  "intro": [

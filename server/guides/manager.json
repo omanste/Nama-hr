@@ -1,6 +1,6 @@
 {
  "id": "manager",
- "version": "1.42",
+ "version": "1.43",
  "updated": "2026-12-19",
  "hash": "2926bb701cfb9aec",
  "title": {
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "ملفات PDF للدليل الآن بخط البوابة (Noto Kufi Arabic)؛ ولم تعد الخطوات الطويلة مقطوعة",
+   "en": "Guide PDFs now in the portal's font (Noto Kufi Arabic); long steps are no longer cut"
+  },
   {
    "ar": "الهيكل التنظيمي: عودة إلى الشريط السابق؛ الهيكل يملأ الشاشة",
    "en": "Org chart: back to the earlier toolbar; the chart fills the screen"
@@ -31,10 +35,6 @@
   {
    "ar": "الموافقات: عمود حالة واحد يجمع القرار، والصف يفتح تفاصيله",
    "en": "Approvals: one Status column with the decision; rows open their details"
-  },
-  {
-   "ar": "سجل الحضور الإلكتروني: جدول واحد للجميع ومسار اليوم سطراً سطراً",
-   "en": "Online check-in log: one table for all staff and the day's path row by row"
   }
  ],
  "intro": [

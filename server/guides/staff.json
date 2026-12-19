@@ -1,6 +1,6 @@
 {
  "id": "staff",
- "version": "1.55",
+ "version": "1.56",
  "updated": "2026-12-19",
  "hash": "bb3308dfb9a5e501",
  "title": {
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "ملفات PDF للدليل الآن بخط البوابة (Noto Kufi Arabic)؛ ولم تعد الخطوات الطويلة مقطوعة",
+   "en": "Guide PDFs now in the portal's font (Noto Kufi Arabic); long steps are no longer cut"
+  },
   {
    "ar": "دليل خطوة بخطوة: الدخول وتفعيل التحقق بخطوتين بالواتساب أو تطبيق المصادقة",
    "en": "Step-by-step guide: sign in and set up two-step sign-in with WhatsApp or an authenticator app"
@@ -31,10 +35,6 @@
   {
    "ar": "الهيكل التنظيمي: عودة إلى الشريط السابق؛ الهيكل يملأ الشاشة",
    "en": "Org chart: back to the earlier toolbar; the chart fills the screen"
-  },
-  {
-   "ar": "الهيكل التنظيمي: اضغط الصندوق للتركيز، التفاصيل، الطيّ، العرض المختصر",
-   "en": "Org chart: tap a box to focus, Details, fold, compact view"
   }
  ],
  "intro": [],

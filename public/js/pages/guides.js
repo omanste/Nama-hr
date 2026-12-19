@@ -5,7 +5,7 @@
 import { api } from "../api.js";
 import { t, getLang, both, ensureBoth } from "../i18n.js";
 import { h, pageHead, empty, dmy, num, backLink } from "../ui.js";
-import { toPdf, logoData, pdfFonts } from "../att-pdf.js";
+import { toPdf, logoData, pdfFonts, PDF_FONTS } from "../att-pdf.js";
 import { pdfPreview } from "../pdf-preview.js";
 
 /** HR and Admin: the two tabs of "HR system updates". */
@@ -103,9 +103,11 @@ export async function render(el, params, { can }) {
 }
 
 /* ------------------------------------------------------------------ the PDFs */
+// the guides' PDF font (a key of PDF_FONTS): Noto Kufi, the portal's own font; the reports keep IBM Plex
+const GFONT = "kufi", GFAM = PDF_FONTS[GFONT].family;
 const PCSS = `
 .gp,.gp *{box-sizing:border-box}
-.page.gp{padding:0;font-size:12px;line-height:1.55;font-family:'Plex PDF',sans-serif;color:#1b2a28;background:#fff;position:relative;overflow:hidden}
+.page.gp{padding:0;font-size:12px;line-height:1.55;font-family:'${GFAM}',sans-serif;color:#1b2a28;background:#fff;position:relative;overflow:hidden}
 .gp .band{background:#154540;color:#fff;display:flex;align-items:center;gap:14px;padding:14px 24px;border-bottom:3px solid #a8843a}
 .gp .band img{height:34px}.gp .band .t{flex:1}.gp .band b{display:block;font-size:16px;font-weight:600}.gp .band span{font-size:11px;color:#e9dcb8}
 .gp .in{padding:16px 24px}
@@ -156,28 +158,36 @@ async function pdf(G, L, layout) {
     for (const p of G.parts) { if (p.title) seq.push({ part: X(p.title, L) }); for (const s of p.steps) seq.push({ card: pdfCard(s, ++n, L) }); }
     if (G.foot) seq.push({ card: h("div", { class: "card" }, h("div", { class: "hd" }, h("span", { class: "no" }, "ℹ"), h("b", null, X(G.foot.title, L))), h("p", null, X(G.foot.text, L))) });
     let pages = [];
-    if (mobile) {
-      // the cover, then one step a page (a part's heading sits above its first step); text shrinks only if a step is long
-      pages.push(page(band(tl("gd_title", L)), h("div", { class: "in cover" }, ...cover)));
-      let heading = null;
-      for (const x of seq) {
-        if (x.part) { heading = x.part; continue; }
-        pages.push(page(band(heading || tl("gd_title", L)), h("div", { class: "in" }, heading ? h("div", { class: "part" }, heading) : null, x.card)));
-        heading = null;
-      }
-    } else {
-      // A4: two columns read in order — the first column, then the second, then a new page; a card never splits
-      // (measured off-screen with the same styles)
-      // measured in a shadow root, so only the PDF's own styles and font apply (not the app's), as when it is drawn
-      const faces = h("style", null, await pdfFonts()); document.head.append(faces);
-      const host = h("div", { style: "position:fixed;left:-99999px;top:0;all:initial" }); document.body.append(host);
-      const probe = host.attachShadow({ mode: "open" }); probe.append(h("style", null, PCSS));
-      try { await document.fonts.load("400 12px 'Plex PDF'", "نماء Nama"); await document.fonts.load("600 12px 'Plex PDF'", "نماء Nama"); } catch { /* measured with the fallback */ }
-      try {
+    // pages are laid out off-screen first, in a shadow root, so only the PDF's own styles and font apply (not the app's),
+    // as when they are drawn
+    const faces = h("style", null, await pdfFonts(GFONT)); document.head.append(faces);
+    const host = h("div", { style: "position:fixed;left:-99999px;top:0;all:initial" }); document.body.append(host);
+    const probe = host.attachShadow({ mode: "open" }); probe.append(h("style", null, PCSS));
+    try { await document.fonts.load(`400 12px '${GFAM}'`, "نماء Nama"); await document.fonts.load(`600 12px '${GFAM}'`, "نماء Nama"); await document.fonts.load(`700 12px '${GFAM}'`, "نماء Nama"); } catch { /* measured with the fallback */ }
+    const sized = (pg) => { Object.assign(pg.style, { width: `${PW}px`, height: `${PH}px`, position: "relative", overflow: "hidden", fontFamily: `'${GFAM}', sans-serif` }); return pg; };
+    try {
+      if (mobile) {
+        // the cover, then one step a page (a part's heading sits above its first step). A long step: its text gets a
+        // little smaller (down to 85%); if it still doesn't fit, its page is taller — a step is never cut or split
+        pages.push(page(band(tl("gd_title", L)), h("div", { class: "in cover" }, ...cover)));
+        let heading = null;
+        for (const x of seq) {
+          if (x.part) { heading = x.part; continue; }
+          const inner = h("div", { class: "in" }, heading ? h("div", { class: "part" }, heading) : null, x.card);
+          const pg = sized(page(band(heading || tl("gd_title", L)), inner));
+          probe.append(pg);
+          const room = () => pg.querySelector(".foot").getBoundingClientRect().top - 6 - inner.getBoundingClientRect().bottom;
+          for (const z of [0.95, 0.9, 0.85]) { if (room() >= 0) break; inner.style.zoom = String(z); }
+          if (room() < 0) pg.dataset.h = String(Math.ceil(PH - room()));
+          pg.removeAttribute("style"); pg.remove(); pages.push(pg);
+          heading = null;
+        }
+      } else {
+        // A4: two columns read in order — the first column, then the second, then a new page; a card never splits. A card
+        // taller than a column runs across the page on a page of its own (text a little smaller if it still needs it)
         const fresh = (first) => {
           const colA = h("div"), colB = h("div"), inner = h("div", { class: "in" }, first ? cover : null, h("div", { class: "cols" }, colA, colB));
-          const pg = h("div", { class: "page gp", dir: L === "ar" ? "rtl" : "ltr", lang: L, style: { width: `${PW}px`, height: `${PH}px`, position: "relative", overflow: "hidden", fontFamily: "'Plex PDF', sans-serif" } },
-            band(X(G.sub, L)), inner);
+          const pg = sized(h("div", { class: "page gp", dir: L === "ar" ? "rtl" : "ltr", lang: L }, band(X(G.sub, L)), inner));
           probe.append(pg);
           return { pg, inner, cols: [colA, colB], col: 0 };
         };
@@ -196,13 +206,18 @@ async function pdf(G, L, layout) {
           if (fits()) continue;
           if (cur.col === 0) { cur.col = 1; cur.cols[1].append(x.card); if (fits()) continue; }
           x.card.remove(); cur = fresh(false); cur.cols[0].append(x.card);
+          if (fits()) continue;
+          // taller than a column: across the page, the next cards in two columns under it
+          const row = cur.cols[0].parentElement; row.before(x.card);
+          for (const z of [0.95, 0.9, 0.85]) { if (fits()) break; x.card.style.zoom = String(z); }
+          if (!fits()) { x.card.style.zoom = ""; x.card.remove(); cur.cols[0].append(x.card); } // never happens with today's guides
         }
         pages = [...probe.querySelectorAll(".page")].map((pg) => { pg.removeAttribute("style"); pg.remove(); pg.append(foot()); return pg; });
         pages.forEach((pg) => pg.querySelectorAll(".foot").forEach((f, i, all) => { if (i < all.length - 1) f.remove(); }));
-      } finally { host.remove(); faces.remove(); }
-    }
+      }
+    } finally { host.remove(); faces.remove(); }
     pages.forEach((pg, i) => { pg.querySelector(".pno").textContent = tl("pdf_page", L, { n: numL(i + 1, L), of: numL(pages.length, L) }); });
-    const blob = await toPdf(pages, onStep, { w: PW, h: PH, css: PCSS, lang: L });
+    const blob = await toPdf(pages, onStep, { w: PW, h: PH, css: PCSS, lang: L, font: GFONT });
     return { blob, images: blob.images, name };
   } });
 }

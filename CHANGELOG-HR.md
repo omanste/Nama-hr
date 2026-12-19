@@ -22,6 +22,9 @@ The history before this page existed (26 October – 22 November 2026) was fille
 are the dates of each change on dev.
 
 ## 2026-12-19
+- [General · Improvement] User guide PDFs in the portal's font; long steps no longer cut | ملفات PDF لأدلة الاستخدام بخط البوابة؛ ولم تعد الخطوات الطويلة مقطوعة
+  The guide PDFs (phone and computer, Arabic and English) are now in Noto Kufi Arabic, like the portal. A long step is never cut or split: on the phone its text gets a little smaller or its page is longer; on A4 it runs across the page. Each guide has a new version | ملفات PDF للأدلة (للهاتف والكمبيوتر، بالعربية والإنجليزية) أصبحت بخط Noto Kufi Arabic مثل البوابة. لا تُقطع الخطوة الطويلة ولا تُقسم: على الهاتف يصغر خطها قليلاً أو تطول صفحتها، وعلى A4 تمتد بعرض الصفحة. ولكل دليل إصدار جديد
+  key: guide-pdf-kufi-font
 - [Profiles · Fix] Profile: the buttons at the top are no longer cut off | الملف: لم تعد أزرار أعلى الصفحة مقطوعة
   On a profile, the bottom of the photo buttons ("Take photo", "Upload photo") and of the HR and Admin buttons (Edit, Adjust balance, Pay leave in cash, Reset password, Disable) was hidden under the tabs row. They now show in full, and wrap onto a second line when they don't fit. The same fix applies to every page whose top bar stays in view while you scroll (recruitment, approvals, documents, attendance reports) | في الملف كان الجزء السفلي من زرّي الصورة («التقاط صورة» و«رفع صورة») وأزرار الموارد البشرية ومسؤول النظام (تعديل، تعديل الرصيد، صرف نقدي للرصيد، إعادة تعيين كلمة المرور، تعطيل) مخفياً تحت صف التبويبات. أصبحت تظهر كاملة، وتنتقل إلى سطر ثانٍ إن لم تتسع. والإصلاح نفسه في كل صفحة يبقى شريطها العلوي ظاهراً عند التمرير (التوظيف، الموافقات، المستندات، تقارير الحضور)
   key: page-bar-no-band-over-content
