@@ -1,8 +1,8 @@
 {
  "id": "staff",
- "version": "1.54",
+ "version": "1.55",
  "updated": "2026-12-19",
- "hash": "59cbc9d7fc1303dd",
+ "hash": "bb3308dfb9a5e501",
  "title": {
   "ar": "دليل الموظف",
   "en": "Staff guide"
@@ -12,6 +12,10 @@
   "en": "Using the HR portal from your phone or computer: your profile and documents, check-in and check-out, leave and permissions."
  },
  "whatsNew": [
+  {
+   "ar": "دليل خطوة بخطوة: الدخول وتفعيل التحقق بخطوتين بالواتساب أو تطبيق المصادقة",
+   "en": "Step-by-step guide: sign in and set up two-step sign-in with WhatsApp or an authenticator app"
+  },
   {
    "ar": "الدخول بالبصمة / Face ID",
    "en": "Face ID / fingerprint sign-in (passkeys)"
@@ -31,10 +35,6 @@
   {
    "ar": "الهيكل التنظيمي: اضغط الصندوق للتركيز، التفاصيل، الطيّ، العرض المختصر",
    "en": "Org chart: tap a box to focus, Details, fold, compact view"
-  },
-  {
-   "ar": "«طلباتي» جدول على الكمبيوتر",
-   "en": "My orders as a table on a computer"
   }
  ],
  "intro": [],
@@ -150,24 +150,342 @@
       },
       {
        "type": "p",
+       "small": true,
        "text": {
-        "ar": "التحقق بخطوتين: بعد كلمة المرور تكتب رمزاً من 6 أرقام. في أول دخول تختار الطريقة: «تطبيق المصادقة» (مستحسن: ثبّت Microsoft أو Google Authenticator، امسح رمز QR، واكتب الرمز الذي يظهر)، أو «رمز بالبريد الإلكتروني» إلى بريد الشركة، أو «رمز بالواتساب» إلى جوالك المسجّل عند تفعيله. الرمز صالح 5 دقائق، ولك 5 محاولات، و«إعادة الإرسال» بعد 60 ثانية، ويمكنك اختيار طريقة أخرى في الشاشة نفسها.",
-        "en": "Two-step sign-in: after your password you type a 6-digit code. At your first sign-in you choose how: “Authenticator app” (recommended: install Microsoft or Google Authenticator, scan the QR code and type the code it shows), an “E-mail code” to your company e-mail, or a “WhatsApp code” to your registered mobile when it is set up. A code works for 5 minutes, you have 5 tries, “Resend” comes after 60 seconds, and you can choose another method on the same screen."
+        "ar": "بعد كلمة المرور يُطلب رمز التحقق بخطوتين — انظر الخطوات التالية.",
+        "en": "After the password, a two-step code is asked — see the next steps."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "فعّل التحقق بخطوتين (أول دخول)",
+      "en": "Set up two-step sign-in (first sign-in)"
+     },
+     "pill": {
+      "ar": "🔐 مطلوب",
+      "en": "🔐 Required"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "لحماية حسابك، تؤكد هويتك عند كل دخول برمز من 6 أرقام بعد كلمة المرور. في أول دخول بعد كلمة المرور تظهر شاشة «فعّل التحقق بخطوتين» ولا تدخل البوابة حتى تختار طريقة:",
+        "en": "To protect your account, you confirm it's you at each sign-in with a 6-digit code after your password. At your first sign-in, after the password, the “Set up two-step sign-in” screen opens, and you get into the portal only once you choose a method:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "📱 تطبيق المصادقة — مستحسن",
+         "💬 رمز بالواتساب",
+         "✉️ رمز بالبريد الإلكتروني"
+        ],
+        "en": [
+         "📱 Authenticator app — Recommended",
+         "💬 WhatsApp code",
+         "✉️ E-mail code"
+        ]
        }
       },
       {
        "type": "p",
        "text": {
-        "ar": "بعد التفعيل تظهر 10 رموز احتياطية مرة واحدة فقط: انسخها أو نزّلها واحفظها في مكان آمن؛ كل رمز يعمل مرة واحدة إن لم يكن هاتفك معك. «الوثوق بهذا الجهاز 15 يوماً» غير مختار في البداية — لا تختره على جهاز مشترك؛ ينتهي الوثوق عند تغيير كلمة المرور أو إذا أخرجك مسؤول النظام. فقدت هاتفك ولا رموز لديك؟ اطلب من مسؤول النظام إعادة ضبط التحقق بخطوتين. لا يُطلب أي رمز عند تسجيل الحضور.",
-        "en": "Once it is on, 10 backup codes show once only: copy or download them and keep them somewhere safe; each works once if your phone isn't with you. “Trust this device for 15 days” starts unticked — don't tick it on a shared computer; the trust ends when your password changes or Admin signs you out. Lost your phone and have no codes? Ask Admin to reset your two-step sign-in. Check-in never asks a code."
+        "ar": "الطريقة الرمادية غير متاحة لحسابك، ويظهر تحتها السبب (مثلاً: لا رقم جوال مسجّل). يكفي تفعيل طريقة واحدة، ويمكنك إضافة غيرها لاحقاً من «ملفي» ← «الأمان».",
+        "en": "A grey method isn't available for your account, and the reason shows under it (for example: no mobile number on file). One method is enough; you can add others later in My profile › Security."
        }
       },
       {
        "type": "p",
        "text": {
-        "ar": "الدخول بالبصمة / Face ID: بعد الدخول بكلمة المرور والرمز تعرض البوابة «تفعيل الدخول بالبصمة / Face ID على هذا الجهاز؟» — اضغط «تفعيل» ثم أكّد بوجهك أو بصمتك (أو Windows Hello). بعدها اضغط «الدخول بالبصمة / Face ID» في صفحة الدخول فتدخل دون كلمة المرور والرمز. على الحاسوب يفتح «الدخول بهاتفك (رمز QR)» رمزاً تمسحه بكاميرا هاتفك. تبقى البصمة والوجه على جهازك. لا تفعّله على جهاز مشترك. تجد الأجهزة في «ملفي» ← «الأمان» ← «الدخول بالبصمة / Face ID» مع «إزالة» و«إضافة على هذا الجهاز». هذا غير تسجيل الحضور: تسجيل الحضور يبقى كما هو.",
-        "en": "Face ID / fingerprint: after you sign in with your password and code, the portal asks “Enable Face ID / fingerprint on this device?” — press “Enable” and confirm with your face or fingerprint (or Windows Hello). From then on, press “Sign in with Face ID / fingerprint” on the sign-in page: no password, no code. On a computer, “Use your phone (QR code)” shows a code you scan with your phone's camera. Your face and fingerprint stay on your device. Don't turn it on on a shared device. Your devices are in My profile › Security › “Face ID / fingerprint sign-in”, with “Remove” and “Add on this device”. This is separate from check-in, which stays as it is."
+        "ar": "حسابات مسؤول النظام لا يُطلب منها رمز حالياً. ولا يُطلب أي رمز عند تسجيل الحضور.",
+        "en": "Admin accounts aren't asked a code for now. Check-in never asks a code."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الطريقة 1: تطبيق المصادقة (مستحسن)",
+      "en": "Method 1: an authenticator app (recommended)"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "يعمل دون إنترنت ودون رسائل، وهو الأكثر أماناً. تحتاج هاتفك فقط.",
+        "en": "It works offline and without messages, and is the safest. You only need your phone."
        }
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "على هاتفك ثبّت Microsoft Authenticator أو Google Authenticator من App Store أو Google Play (مجاناً).",
+         "في البوابة اختر «تطبيق المصادقة». يظهر رمز QR ومفتاح من حروف وأرقام.",
+         "في التطبيق اضغط «+» أو «إضافة حساب» ثم «مسح رمز QR»، ووجّه الكاميرا إلى الرمز على الشاشة. يظهر في التطبيق حساب «Nama HR» ورمز من 6 أرقام يتغيّر كل 30 ثانية.",
+         "تدخل من الهاتف نفسه ولا تستطيع مسح الرمز؟ انسخ المفتاح تحت «لا يمكنك المسح؟ اكتب هذا المفتاح في التطبيق» واختر في التطبيق «إدخال رمز يدوياً» والصقه.",
+         "اكتب الرمز الظاهر في التطبيق في خانة «الرمز» واضغط «تفعيل».",
+         "تظهر رموزك الاحتياطية — احفظها (انظر خطوة «رموزك الاحتياطية») ثم اضغط «حفظتها — متابعة»."
+        ],
+        "en": [
+         "On your phone, install Microsoft Authenticator or Google Authenticator from the App Store or Google Play (free).",
+         "In the portal, choose “Authenticator app”. A QR code and a key of letters and digits show.",
+         "In the app press “+” or “Add account”, then “Scan a QR code”, and point the camera at the code on the screen. The app shows a “Nama HR” account with a 6-digit code that changes every 30 seconds.",
+         "Signing in on the same phone and can't scan? Copy the key under “Can't scan? Type this key in the app”, choose “Enter a setup key” in the app and paste it.",
+         "Type the code the app shows in the “Code” box and press “Turn on”.",
+         "Your backup codes show — keep them (see “Your backup codes”), then press “I saved them — continue”."
+        ]
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "تطبيق المصادقة",
+         "الرمز",
+         "تفعيل"
+        ],
+        "en": [
+         "Authenticator app",
+         "Code",
+         "Turn on"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "عند كل دخول بعد ذلك: افتح التطبيق، واكتب الرمز الظاهر تحت «Nama HR» قبل أن يتغيّر.",
+        "en": "At each sign-in after that: open the app and type the code under “Nama HR” before it changes."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الطريقة 2: رمز بالواتساب",
+      "en": "Method 2: a WhatsApp code"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "يصلك الرمز برسالة واتساب من نماء إلى رقم جوالك المسجّل في ملفك. تظهر هذه الطريقة عندما تفعّل الموارد البشرية الواتساب في البوابة ويكون في ملفك رقم جوال.",
+        "en": "The code comes in a WhatsApp message from Nama to the mobile number in your profile. This method shows when HR has set up WhatsApp in the portal and your profile has a mobile number."
+       }
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "في البوابة اختر «رمز بالواتساب». يظهر آخر 4 أرقام من الرقم الذي سيصله الرمز (مثلاً ••••1234).",
+         "افتح واتساب على هاتفك: تصلك رسالة فيها رمز من 6 أرقام. لا تعطِ هذا الرمز لأحد — لا تطلبه الموارد البشرية أبداً.",
+         "اكتب الرمز في خانة «الرمز» واضغط «تفعيل». الرمز صالح 5 دقائق.",
+         "لم تصل الرسالة؟ انتظر 60 ثانية واضغط «إعادة الإرسال»، أو ارجع واختر طريقة أخرى.",
+         "احفظ رموزك الاحتياطية ثم اضغط «حفظتها — متابعة»."
+        ],
+        "en": [
+         "In the portal, choose “WhatsApp code”. The last 4 digits of the number the code goes to show (for example ••••1234).",
+         "Open WhatsApp on your phone: a message with a 6-digit code arrives. Never give this code to anyone — HR never asks for it.",
+         "Type the code in the “Code” box and press “Turn on”. The code works for 5 minutes.",
+         "No message? Wait 60 seconds and press “Resend”, or go back and choose another method.",
+         "Keep your backup codes, then press “I saved them — continue”."
+        ]
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "رمز بالواتساب",
+         "الرمز",
+         "تفعيل"
+        ],
+        "en": [
+         "WhatsApp code",
+         "Code",
+         "Turn on"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«رمز بالواتساب» رمادي؟ ليس في ملفك رقم جوال، أو الواتساب غير مفعّل بعد. حدّث رقمك من «ملفي» ← «التواصل» أو اطلب من الموارد البشرية، واستخدم الآن تطبيق المصادقة أو البريد. وتغيّر رقمك؟ حدّثه في ملفك قبل أن تعتمد على الواتساب.",
+        "en": "“WhatsApp code” greyed out? Your profile has no mobile number, or WhatsApp isn't set up yet. Update your number in My profile › Contact or ask HR, and use the authenticator app or e-mail for now. Changed your number? Update it in your profile before you rely on WhatsApp."
+       },
+       "small": true
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "رموزك الاحتياطية",
+      "en": "Your backup codes"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد تفعيل أول طريقة تظهر 10 رموز احتياطية مرة واحدة فقط. كل رمز يعمل مرة واحدة، وهو مفتاحك إن ضاع هاتفك أو لم يصل الرمز.",
+        "en": "Once your first method is on, 10 backup codes show once only. Each code works once; they are your way in if your phone is lost or a code doesn't arrive."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "📋 نسخ",
+         "⬇️ تنزيل",
+         "حفظتها — متابعة"
+        ],
+        "en": [
+         "📋 Copy",
+         "⬇️ Download",
+         "I saved them — continue"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "احفظها في مكان آمن خارج الهاتف (ورقة مطبوعة أو ملف محمي)، لا في صورة على الهاتف نفسه. لاستخدام أحدها: في شاشة الرمز اختر «🔑 رمز احتياطي» واكتبه. بقيت رموز قليلة؟ من «ملفي» ← «الأمان» اضغط «رموز احتياطية جديدة» (بكلمة المرور) فتُلغى القديمة.",
+        "en": "Keep them somewhere safe away from the phone (printed, or a protected file) — not as a photo on the same phone. To use one: on the code screen choose “🔑 Backup code” and type it. Few left? In My profile › Security press “Make new backup codes” (with your password); the old ones stop working."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "كل دخول: اكتب الرمز",
+      "en": "Each sign-in: type the code"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد كلمة المرور تظهر شاشة «التحقق بخطوتين» بطريقتك المفضّلة: اكتب الرمز من التطبيق، أو الرمز الذي وصلك بالواتساب أو البريد، واضغط «تحقق».",
+        "en": "After your password the “Two-step sign-in” screen shows your preferred method: type the code from the app, or the one that came by WhatsApp or e-mail, and press “Verify”."
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "الرمز",
+         "تحقق"
+        ],
+        "en": [
+         "Code",
+         "Verify"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "الرمز 6 أرقام، صالح 5 دقائق، ولك 5 محاولات؛ بعدها تبدأ الدخول من جديد.",
+         "«إعادة الإرسال» بعد 60 ثانية، و«أو استخدم طريقة أخرى» لتغيير الطريقة في الشاشة نفسها.",
+         "«الوثوق بهذا الجهاز 15 يوماً»: غير مختار في البداية. اختره على جهازك الشخصي فقط فلا يُطلب الرمز عليه 15 يوماً — لا تختره على جهاز مشترك. ينتهي الوثوق عند تغيير كلمة المرور أو إذا أخرجك مسؤول النظام من كل الأجهزة.",
+         "يصلك بريد عند الدخول من جهاز جديد: إن لم تكن أنت فغيّر كلمة المرور فوراً وأبلغ الموارد البشرية."
+        ],
+        "en": [
+         "A code has 6 digits, works for 5 minutes, and you have 5 tries; then you start the sign-in again.",
+         "“Resend” after 60 seconds, and “Or use another method” to switch method on the same screen.",
+         "“Trust this device for 15 days”: unticked at first. Tick it on your own device only, and no code is asked there for 15 days — don't tick it on a shared computer. The trust ends when your password changes or Admin signs you out everywhere.",
+         "You get an e-mail when you sign in on a new device: if it wasn't you, change your password at once and tell HR."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "غيّر طريقتك أو ضاع هاتفك",
+      "en": "Change your method, or a lost phone"
+     },
+     "blocks": [
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "ملفي",
+         "الأمان",
+         "التحقق بخطوتين"
+        ],
+        "en": [
+         "My profile",
+         "Security",
+         "Two-step sign-in"
+        ]
+       },
+       "arrow": true
+      },
+      {
+       "type": "list",
+       "items": {
+        "ar": [
+         "«تفعيل» بجانب طريقة لإضافتها (مثلاً أضف الواتساب بعد التطبيق) — يُطلب رمز منها للتأكيد.",
+         "«اجعلها المفضّلة» لتظهر أولاً عند الدخول.",
+         "«إزالة» تطلب كلمة المرور، ولا تُزال آخر طريقة.",
+         "هاتف جديد مع تطبيق المصادقة؟ وأنت داخل البوابة على الهاتف القديم: أزل «تطبيق المصادقة» ثم فعّله من جديد وامسح الرمز بالهاتف الجديد.",
+         "ضاع هاتفك؟ ادخل برمز احتياطي، أو بالبريد إن كان مفعّلاً، ثم أزل الطريقة القديمة. لا رموز لديك؟ اطلب من مسؤول النظام «إعادة ضبط التحقق بخطوتين»: يصلك إشعار وبريد، وتختار طريقة جديدة عند الدخول القادم."
+        ],
+        "en": [
+         "“Set up” next to a method to add it (for example add WhatsApp after the app) — a code from it confirms it.",
+         "“Make preferred” to have it shown first at sign-in.",
+         "“Remove” asks your password; the last method can't be removed.",
+         "A new phone with the authenticator app? While signed in on the old phone: remove “Authenticator app”, set it up again and scan the code with the new phone.",
+         "Lost your phone? Sign in with a backup code, or by e-mail if it's on, then remove the old method. No codes? Ask Admin to “Reset two-step sign-in”: you get a notification and an e-mail and choose a method again at your next sign-in."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "ar": "الدخول بالبصمة / Face ID",
+      "en": "Sign in with Face ID / fingerprint"
+     },
+     "pill": {
+      "ar": "اختياري",
+      "en": "Optional"
+     },
+     "blocks": [
+      {
+       "type": "p",
+       "text": {
+        "ar": "بعد الدخول بكلمة المرور والرمز تسألك البوابة «تفعيل الدخول بالبصمة / Face ID على هذا الجهاز؟» — اضغط «تفعيل» وأكّد بوجهك أو بصمتك (أو Windows Hello على الحاسوب). بعدها في صفحة الدخول:",
+        "en": "After you sign in with your password and code, the portal asks “Enable Face ID / fingerprint on this device?” — press “Enable” and confirm with your face or fingerprint (or Windows Hello on a computer). From then on, on the sign-in page:"
+       }
+      },
+      {
+       "type": "chips",
+       "items": {
+        "ar": [
+         "🫆 الدخول بالبصمة / Face ID"
+        ],
+        "en": [
+         "🫆 Sign in with Face ID / fingerprint"
+        ]
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "تدخل دون كلمة المرور والرمز. على الحاسوب يفتح «الدخول بهاتفك (رمز QR)» رمزاً تمسحه بكاميرا هاتفك. لا يغادر وجهك أو بصمتك جهازك. لا تفعّله على جهاز مشترك. أجهزتك في «ملفي» ← «الأمان» ← «الدخول بالبصمة / Face ID» مع «إزالة» و«إضافة على هذا الجهاز». في iPhone إن لم يُحفظ: الإعدادات ← عام ← التعبئة التلقائية وكلمات السر ← شغّل «كلمات السر». هذا غير تسجيل الحضور الذي يبقى كما هو.",
+        "en": "You get in with no password and no code. On a computer, “Use your phone (QR code)” shows a code you scan with your phone's camera. Your face and fingerprint never leave your device. Don't turn it on on a shared device. Your devices are in My profile › Security › “Face ID / fingerprint sign-in”, with “Remove” and “Add on this device”. On an iPhone, if it isn't saved: Settings › General › AutoFill & Passwords › turn on “Passwords”. This is separate from check-in, which stays as it is."
+       },
+       "small": true
       }
      ]
     },
