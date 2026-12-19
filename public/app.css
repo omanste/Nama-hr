@@ -951,7 +951,9 @@ dl.facts.rq-facts>.rq-reason{flex:1 1 100%}dl.facts.rq-facts>.rq-reason dd{white
 .pt-notes{margin:0 0 12px;border-inline-start:5px solid var(--warn)}.pt-notes ul{margin:6px 0 0;padding-inline-start:20px}
 @media (max-width:600px){.pt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pt-tile{min-height:96px;padding:8px 4px;font-size:13px}.pt-qside{align-items:flex-start}.pt-doneline{flex-wrap:wrap}.pt-doneline .grow{white-space:normal;flex-basis:100%;order:3}}
 /* Settings: tabs */
-.st-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;gap:6px;scrollbar-width:none;margin:4px 0 14px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+/* every tab shows at once (computer and tablet): a second line when they don't fit, never a sideways scroll; a phone (640 px
+   and under) gets one dropdown instead */
+.st-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
 /* Settings: the title and the tabs are a fixed area; only the content under them scrolls, so nothing passes behind the
    tabs (phone, iPad and computer). html.st-fixed is set by app.js on the Settings page only. */
 html.st-fixed,html.st-fixed body{height:100%;overflow:hidden}

@@ -87,7 +87,7 @@ try {
   assert.match(await a.textContent("dialog[open] .dialog-msg"), /سيُحذف نهائياً/);
   await shot(a, "ar-phone-2-confirm-delete");
   await a.click("dialog[open] button[type=submit]");
-  await at(a, "#/settings/org");
+  await at(a, "#/settings?tab=org");
   assert.equal(t.db.prepare("SELECT 1 FROM departments WHERE id=?").get(unused.id), undefined, "never used: deleted");
   // used before: archived
   await a.waitForSelector(tr(old.id));
@@ -96,7 +96,7 @@ try {
   await a.waitForSelector("dialog[open] .dialog-msg");
   assert.match(await a.textContent("dialog[open] .dialog-msg"), /سيُؤرشف/);
   await a.click("dialog[open] button[type=submit]");
-  await at(a, "#/settings/org");
+  await at(a, "#/settings?tab=org");
   assert.ok(t.db.prepare("SELECT archived_at FROM departments WHERE id=?").get(old.id).archived_at, "used before: archived");
   // in use: refused with the reason, and the offer to move the staff
   await a.waitForSelector(tr(busy.id));
@@ -126,7 +126,7 @@ try {
   await a.uncheck(".dept-edit input[name=active]");
   assert.ok(await a.isHidden(".dept-warn"), "nobody left: no warning");
   await a.click(".dept-edit [data-act=save]");
-  await at(a, "#/settings/org");
+  await at(a, "#/settings?tab=org");
   await a.waitForSelector(tr(busy.id));
   assert.equal(await a.locator(`${tr(busy.id)} .dept-flag`).count(), 0);
   assert.ok(await a.$eval("body", (b) => b.scrollWidth <= innerWidth + 1), "phone: no sideways scroll");

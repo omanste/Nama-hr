@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.80",
+ "version": "1.81",
  "updated": "2026-12-19",
- "hash": "67ae7031ed25f9f6",
+ "hash": "c74bad27255c1e1e",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "الإعدادات: التبويبات كلها معاً وبعرض كامل وعنوان لكل تبويب",
+   "en": "Settings: all tabs at once, full width, tab address"
+  },
   {
    "ar": "الهيكل التنظيمي: عودة إلى الشريط السابق؛ الهيكل يملأ الشاشة",
    "en": "Org chart: back to the earlier toolbar; the chart fills the screen"
@@ -27,14 +31,6 @@
   {
    "ar": "صفحة صحة النظام (لمسؤول النظام)؛ حفظ السجلات: الدخول والرسائل سنة، والتغييرات كاملاً",
    "en": "System health page (Admin); log retention: sign-in and message logs 1 year, audit log in full"
-  },
-  {
-   "ar": "التوظيف: صفحة الوظيفة وبطاقاتها، الحذف لمدير النظام؛ إخفاء مربّع تدقيق الملفات",
-   "en": "Recruitment: vacancy page and cards, Admin delete; profile check box hidden"
-  },
-  {
-   "ar": "الهيكل التنظيمي: التعديل للمسؤول، النسخ، أماكن الصناديق",
-   "en": "Organization chart: live edits by Admin, versions, positions"
   }
  ],
  "intro": [
@@ -1634,7 +1630,12 @@
          "🕘 الحضور والدوام",
          "📅 العطل والقوائم",
          "☕ الضيافة",
+         "🌴 الإجازات",
+         "✈️ رحلات العمل والتعويض",
+         "🏛️ الشركات",
+         "🤝 التوظيف",
          "🤖 الذكاء الاصطناعي وقارئ الهوية",
+         "⚖️ القوانين واللوائح",
          "💬 واتساب والبريد",
          "💾 النسخ الاحتياطي"
         ],
@@ -1643,7 +1644,12 @@
          "🕘 Attendance",
          "📅 Holidays & lists",
          "☕ Hospitality",
+         "🌴 Leave",
+         "✈️ Business trips & compensation",
+         "🏛️ Companies",
+         "🤝 Recruitment",
          "🤖 AI & ID reader",
+         "⚖️ Laws & regulations",
          "💬 WhatsApp & E-mail",
          "💾 Backup"
         ]
@@ -1653,8 +1659,8 @@
        "type": "p",
        "small": true,
        "text": {
-        "ar": "البطاقة التي فيها تغييرات لم تُحفظ تظهر عليها «تغييرات غير محفوظة»، وعند الانتقال إلى تبويب آخر يُسأل قبل ترك التغييرات. على الهاتف اسحب شريط التبويبات جانباً.",
-        "en": "A card with changes not yet saved shows “Unsaved changes”, and moving to another tab asks before leaving them. On a phone, swipe the tab bar sideways."
+        "ar": "تظهر التبويبات كلها معاً، وتنتقل إلى سطر ثانٍ إن لم تتسع، ويبقى شريطها والعنوان ثابتين في الأعلى. اضغط أي تبويب فيفتح محتواه تحته في الصفحة نفسها وبعرضها كاملاً، ويتغيّر العنوان في المتصفح (مثل #/settings?tab=ai) فيعمل زرّا الرجوع والتقدّم، ويفتح الرابط المرسَل التبويب نفسه. البطاقة التي فيها تغييرات لم تُحفظ تظهر عليها «تغييرات غير محفوظة»، وعند الانتقال إلى تبويب آخر يُسأل قبل ترك التغييرات. على الهاتف (أقل من 640 بكسل) تختار التبويب من قائمة منسدلة.",
+        "en": "All tabs show at once, wrapping onto a second line when they don't fit, and the tab bar and title stay at the top. Press any tab and its content opens below it on the same page, at full width; the address changes (e.g. #/settings?tab=ai), so Back and Forward work and a shared link opens the same tab. A card with changes not yet saved shows “Unsaved changes”, and moving to another tab asks before leaving them. On a phone (under 640 px) you choose the tab from a drop-down list."
        }
       }
      ]

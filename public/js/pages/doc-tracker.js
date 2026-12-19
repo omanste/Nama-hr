@@ -312,7 +312,7 @@ async function companyTab(el, me) {
     const addCo = !addCompany ? null : h("button", { class: "btn", type: "button", "data-act": "add-company", onclick: () => companyDialog(load) }, "＋ ", t("dt_add_company"));
     const byCo = r.companies.map((c) => [c, r.items.filter((d) => d.company_id === c.id)]);
     // Admin: the same companies' contract details (letterhead, stamp, signatories) are in Settings › Companies
-    const details = addCompany ? h("a", { class: "btn", href: "#/settings/companies", "data-act": "company-details" }, "🏛️ ", t("dt_company_details")) : null;
+    const details = addCompany ? h("a", { class: "btn", href: "#/settings?tab=companies", "data-act": "company-details" }, "🏛️ ", t("dt_company_details")) : null;
     box.replaceChildren(edit || addCompany ? h("div", { class: "row end" }, details, addCo, add) : h("p", { class: "note" }, t("dt_view_only")),
       ...byCo.map(([c, docs]) => h("section", { class: "card dt-company", "data-company": c.id },
         h("div", { class: "card-head" }, h("h2", null, companyName(c), " ", h("span", { class: "badge" }, num(docs.length))),
