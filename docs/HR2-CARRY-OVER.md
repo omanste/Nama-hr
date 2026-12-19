@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-19 · PENDING (staff guide: sign-in and two-step sign-in, step by step)
+## 2026-12-19 · 1d47fef (staff guide: sign-in and two-step sign-in, step by step)
 - EN: Staff guide 1.55 (server/guides/staff.json) gets seven steps after "Sign in to the portal": set up two-step sign-in (first sign-in), method 1 authenticator app (install, scan the QR or type the key, type the code, Turn on), method 2 WhatsApp code (to the mobile in the profile, Resend after 60 s, why it can be greyed out), backup codes (copy / download, use one, make new ones), each sign-in (5 minutes, 5 tries, other method, Trust this device 15 days, new-device e-mail), change the method or a lost phone (My profile › Security, Admin reset), Face ID / fingerprint. The 2FA paragraphs that were inside "Sign in to the portal" moved into these steps. No screen changed.
 - AR: دليل الموظف 1.55: سبع خطوات جديدة بعد «ادخل إلى البوابة» تشرح تفعيل التحقق بخطوتين في أول دخول، وتطبيق المصادقة، ورمز الواتساب، والرموز الاحتياطية، وكتابة الرمز عند كل دخول، وتغيير الطريقة أو فقدان الهاتف، والدخول بالبصمة / Face ID. لم تتغير أي شاشة.
 - Rule: the staff guide explains every sign-in step with the button names the portal shows; HR never asks for a code.
