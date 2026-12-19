@@ -29,7 +29,7 @@ Entry template:
 
 ## Entries (newest first)
 
-## 2026-12-19 · PENDING (side menu keeps its scroll position)
+## 2026-12-19 · 2acd305 (side menu keeps its scroll position)
 - EN: public/js/app.js: the shell (header, side menu, bottom bar) is still drawn with each page, but the side menu's scrollTop is carried over (keptMenuY / keepMenu; also kept in sessionStorage hr_menu_y for a refresh). After it is placed, the active item is scrolled into view (centred, smooth) only if it is outside the menu's visible part — never when the clicked item is visible. The page content (#main) still opens at the top (scrollPageTo(0); Back keeps restoring its saved position). public/js/pages/menu.js (phone / tablet "More"): the list's scroll is saved when an item is chosen (sessionStorage hr_more_y) and restored when More opens again. Computer 1366 and tablet landscape 1024 (side menu), phone 390 and tablet portrait 768 (More) checked by the new e2e tests/e2e.menu-scroll.mjs (it fails without the fix).
 - AR: لم تعد القائمة الجانبية تعود إلى أعلاها عند فتح صفحة: تبقى في موضعها، ولا تتحرك إلا إذا كان العنصر المفتوح غير ظاهر (بعد التحديث أو فتح رابط) فيُعرض في وسطها بهدوء. والصفحة الجديدة تُفتح من أعلاها. وقائمة «المزيد» في الهاتف والجهاز اللوحي تُفتح حيث تُركت.
 - Rule: opening a page never moves the side menu unless its active item is hidden; a new page opens at its top; Back restores the page's own scroll.
