@@ -780,7 +780,19 @@ export function registerCheckin(api, ctx) {
       return sendRaw(req, res, 200, Buffer.from("\ufeff" + lines.join("\r\n"), "utf8"), "text/csv; charset=utf-8",
         { "Content-Disposition": `attachment; filename="online-checkins-${from}-to-${to}.csv"`, "Cache-Control": "no-store" });
     }
-    send(req, res, 200, { from, to, rows, generated_at: nowIso(), by: sess.employee ? { name_ar: sess.employee.name_ar, name_en: sess.employee.name_en } : { name_en: sess.user.username, name_ar: sess.user.username } });
+    // ?roster=1: everyone in the same selection (this login's scope, the department / employee chosen) who checks in
+    // online — the one-day report lists those with no online check-in that day at the end
+    let roster;
+    if (q.get("roster") === "1") {
+      const rw = ["e.status IN ('active','on_leave')"], ra = [];
+      if (!all) { rw.push(`(e.manager_employee_id=? ${mineDepts.length ? `OR e.department_id IN (${mineDepts.map(() => "?").join(",")})` : ""})`); ra.push(sess.employee.id, ...mineDepts); }
+      if (Number(q.get("dept"))) { rw.push("e.department_id=?"); ra.push(Number(q.get("dept"))); }
+      if (Number(q.get("emp"))) { rw.push("e.id=?"); ra.push(Number(q.get("emp"))); }
+      roster = db.prepare(`SELECT e.*, d.name_ar dept_ar, d.name_en dept_en FROM employees e LEFT JOIN departments d ON d.id=e.department_id WHERE ${rw.join(" AND ")}`).all(...ra)
+        .filter((e) => (!e.join_date || e.join_date <= to) && canCheckIn(db, e, from).ok)
+        .map((e) => ({ id: e.id, emp_no: e.emp_no, name_ar: e.name_ar, name_en: e.name_en, dept_ar: e.dept_ar, dept_en: e.dept_en }));
+    }
+    send(req, res, 200, { from, to, rows, ...(roster ? { roster } : {}), generated_at: nowIso(), by: sess.employee ? { name_ar: sess.employee.name_ar, name_en: sess.employee.name_en } : { name_en: sess.user.username, name_ar: sess.user.username } });
   });
 
   api.get("/api/attendance/checkins/pending", (req, res) => {

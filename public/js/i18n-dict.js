@@ -1001,7 +1001,12 @@ add_cover: ["تعيين نائب", "Set deputy"], covering_for: ["تنوب عن 
   // online check-in log export
   ol_export_xlsx: ["تصدير Excel", "Export Excel"], ol_export_pdf: ["تصدير PDF", "Export PDF"], ol_pdf_title: ["سجل الحضور الإلكتروني · Online check-in log", "Online check-in log · سجل الحضور الإلكتروني"],
   ol_flag_filter: ["التنبيهات", "Flags"], ol_flag_all: ["الكل", "All"], ol_flag_flagged: ["المنبَّه عليها فقط", "Flagged only"], ol_flag_unverified: ["غير المتحقق منها فقط", "Unverified only"],
-  ol_c_in: ["وقت الحضور", "Check-in time"], ol_c_out: ["وقت الانصراف", "Check-out time"], ol_c_loc: ["الموقع", "Location"], ol_c_notes: ["الحالة والتنبيهات", "Status & warnings"], ol_c_last: ["آخر موقع", "Last location"], ol_at_in: ["عند الحضور: {p}", "At check-in: {p}"], ol_updates: ["{n} تحديث للموقع", "{n} location update(s)"], ol_c_method: ["طريقة التحقق", "Method"],
+  ol_c_in: ["وقت الحضور", "Check-in time"], ol_c_out: ["وقت الانصراف", "Check-out time"], ol_c_loc: ["الموقع", "Location"], ol_c_notes: ["الحالة والتنبيهات", "Status & warnings"], ol_sum_title: ["ملخص الموظفين", "Summary by employee"], ol_sum_sheet: ["الملخص", "Summary"],
+  ol_s_hours: ["مجموع الساعات", "Total hours"], ol_s_outside: ["أيام خارج مواقع العمل", "Days outside work sites"], ol_s_missing: ["أيام بلا انصراف", "Days without check-out"],
+  ol_s_pending: ["أيام بانتظار الموافقة", "Days pending approval"], ol_s_total: ["المجموع", "Total"],
+  ol_r_missing: ["لا يوجد انصراف", "No check-out"], ol_r_outside: ["خارج مواقع العمل", "Outside work sites"], ol_r_face: ["فشل التحقق بالوجه", "Face check failed"],
+  ol_r_pending: ["بانتظار موافقة المدير", "Pending manager approval"], ol_no_record: ["لا يوجد تسجيل", "No record"], ol_legend: ["دليل الألوان", "Colour key"],
+  ol_f_period: ["الفترة", "Period"], ol_day_title: ["يوم {d}", "Day {d}"], ol_c_last: ["آخر موقع", "Last location"], ol_at_in: ["عند الحضور: {p}", "At check-in: {p}"], ol_updates: ["{n} تحديث للموقع", "{n} location update(s)"], ol_c_method: ["طريقة التحقق", "Method"],
   ol_c_flag: ["التنبيه", "Flag"], ol_c_decision: ["قرار المدير", "Manager decision"], ol_inside: ["داخل الموقع", "Inside"], ol_outside_short: ["خارج", "Outside"], ol_outside: ["خارج المواقع", "Outside"],
   ol_m_faceid: ["بصمة الوجه", "Face ID"], ol_m_photo: ["صورة", "Photo"], ol_st_ok: ["سليم", "OK"], ol_st_waiting: ["بانتظار القرار", "Waiting"], ol_st_rejected: ["مرفوض", "Rejected"], ol_st_incomplete: ["ناقص", "Incomplete"],
   // organization chart
@@ -2663,7 +2668,7 @@ add_cover: ["تعيين نائب", "Set deputy"], covering_for: ["تنوب عن 
   tf_remove_q: ["إزالة «{m}»؟ اكتب كلمة المرور للتأكيد.", "Remove “{m}”? Type your password to confirm."],
   tf_backup_left: ["الرموز الاحتياطية المتبقية: {n} من 10", "Backup codes left: {n} of 10"], tf_backup_new: ["رموز احتياطية جديدة", "Make new backup codes"],
   tf_trusted: ["الأجهزة الموثوقة", "Trusted devices"], tf_until: ["حتى", "until"], tf_forget_devices: ["إلغاء الوثوق بكل الأجهزة", "Stop trusting all devices"],
-  tf_col: ["التحقق بخطوتين", "2FA"], tf_all: ["كل الحالات", "All"], tf_f_on: ["مفعّل", "On"], tf_f_none: ["غير مفعّل", "Not set up"], tf_f_admin: ["لا يلزم (مسؤول)", "Not needed (Admin)"],
+  tf_col: ["التحقق بخطوتين", "2FA"], tf_all: ["كل الحالات", "All"], tf_f_on: ["مفعّل", "On"], tf_f_none: ["غير مفعّل", "Not set up"], tf_f_admin: ["لا يلزم (مسؤول)", "Not needed (Admin)"], tf_not_needed: ["لا يلزم", "Not needed"],
   err_signin_expired: ["انتهت عملية الدخول. سجّل الدخول من جديد.", "This sign-in has expired. Sign in again."],
   err_code_locked: ["محاولات خاطئة كثيرة. سجّل الدخول من جديد.", "Too many wrong codes. Sign in again."],
   err_code_wait: ["انتظر قليلاً قبل طلب رمز جديد.", "Wait a moment before asking for a new code."],

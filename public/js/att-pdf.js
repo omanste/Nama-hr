@@ -226,6 +226,16 @@ export async function usePdfFont(font = PDF_FONT) {
   return fam;
 }
 
+/** Lay a page out off-screen as it will be drawn (the PDF font and styles, `extraCss` too), run fn(page), then take the
+ * page out again — to size a table before the page is drawn. */
+export async function measurePage(pg, fn, extraCss = "") {
+  const fam = await usePdfFont();
+  const host = h("div", { style: "position:fixed;left:-99999px;top:0" }); document.body.append(host);
+  const root = host.attachShadow({ mode: "open" }); root.append(h("style", null, CSS.replace("@PDF_FAMILY@", fam) + extraCss));
+  root.append(h("div", { dir: getLang() === "ar" ? "rtl" : "ltr", style: `width:${W}px` }, pg));
+  try { return fn(pg); } finally { pg.remove(); host.remove(); }
+}
+
 /* ---- No text is ever cut: each page is laid out off-screen first, as it will be drawn. A box that would cut its text
  * (overflow hidden, ellipsis, one line) lets it wrap; a page whose content runs under the footer gets its text a little
  * smaller (to 90%), and if it still doesn't fit its last rows / blocks continue on a new page (a table keeps its heading

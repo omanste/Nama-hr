@@ -1,8 +1,8 @@
 {
  "id": "manager",
- "version": "1.43",
+ "version": "1.44",
  "updated": "2026-12-19",
- "hash": "2926bb701cfb9aec",
+ "hash": "72d6c027de8e4ded",
  "title": {
   "ar": "دليل المدير المباشر",
   "en": "Manager guide"
@@ -12,6 +12,10 @@
   "en": "Approving your team's requests and following their attendance: where requests arrive, who decides, and what happens after your decision."
  },
  "whatsNew": [
+  {
+   "ar": "ملفات سجل الحضور الإلكتروني: ملخص وتقرير لكل موظف وجدول اليوم وتلوين الأيام",
+   "en": "Check-in log files: summary, a report per person, one-day table, tinted days"
+  },
   {
    "ar": "ملفات PDF للدليل الآن بخط البوابة (Noto Kufi Arabic)؛ ولم تعد الخطوات الطويلة مقطوعة",
    "en": "Guide PDFs now in the portal's font (Noto Kufi Arabic); long steps are no longer cut"
@@ -31,10 +35,6 @@
   {
    "ar": "تقارير الحضور: Excel وPDF في الأعلى",
    "en": "Attendance reports: Excel / PDF at the top"
-  },
-  {
-   "ar": "الموافقات: عمود حالة واحد يجمع القرار، والصف يفتح تفاصيله",
-   "en": "Approvals: one Status column with the decision; rows open their details"
   }
  ],
  "intro": [
@@ -708,8 +708,8 @@
       {
        "type": "p",
        "text": {
-        "ar": "الملف يتبع التصفية: الرقم الوظيفي، الاسم، التاريخ، الحضور، الانصراف، الموقع (داخل أو خارج والمسافة)، طريقة التحقق، التنبيه، قرار المدير، والحالة.",
-        "en": "The file follows the filters: employee no., name, date, check-in, check-out, location (inside or outside and the distance), method, flag, manager decision and status."
+        "ar": "الملف يتبع التصفية (الفترة، القسم، الموظف، التنبيهات)، ويكتبها في رأسه، والمدير يحصل على فريقه فقط. لكل الموظفين على فترة: صفحة ملخص (سطر لكل موظف بالرقم الوظيفي: الأيام، مجموع الساعات، أيام خارج مواقع العمل، أيام بلا انصراف، أيام بانتظار الموافقة، وسطر المجموع)، ثم تقرير لكل موظف في صفحة جديدة باسمه ورقمه وقسمه وأرقامه ثم أيامه، واسمه أسفل كل صفحة. ليوم واحد: جدول واحد بالرقم الوظيفي، ومن لم يسجّل ذلك اليوم في آخره «لا يوجد تسجيل». لموظف واحد: تقريره فقط. اليوم الذي يحتاج انتباهاً ملوّن بلون خفيف والسبب مكتوب في عمود الحالة: لا يوجد انصراف أو فشل التحقق بالوجه (أحمر فاتح)، خارج مواقع العمل (برتقالي فاتح)، بانتظار موافقة المدير (أزرق فاتح)، مع دليل للألوان. Excel بالتقسيم نفسه: ورقة «الملخص» وورقة لكل موظف، أو ورقة واحدة لليوم.",
+        "en": "The file follows the filters (period, department, employee, flags), writes them in its header, and a manager only gets their team. All staff over a period: a summary page (one line per person by staff ID: days, total hours, days outside the work sites, days without check-out, days pending approval, and a totals line), then a report per person on a new page with their name, staff ID, department and figures, then their days, and their name at the foot of each page. One day: one table by staff ID, with those who didn't check in that day at the end as “No record”. One person: their report only. A day that needs attention has a light tint and the reason in the Status column: no check-out or failed face check (light red), outside the work sites (light amber), pending manager approval (light blue), with a colour key. Excel is grouped the same way: a “Summary” sheet and one sheet per person, or one sheet for the day."
        },
        "small": true
       }

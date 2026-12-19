@@ -1,16 +1,23 @@
 import { api } from "../api.js";
-import { t, nm, getLang } from "../i18n.js";
+import { t, nm } from "../i18n.js";
 import { exportButtons } from "../table-export.js";
-import { h, field, select, toast, errText, pageHead, dateTime, confirm } from "../ui.js";
+import { h, field, select, toast, errText, pageHead, dateTime, confirm, backLink } from "../ui.js";
 import { render as rerender, state } from "../app.js";
 import { showTempPassword } from "./profile.js";
 import { pdfPreview } from "../pdf-preview.js";
 import { makePdf, letterPage, logoData } from "../att-pdf.js";
+// the last sign-in on one short line (Muscat time, 24-hour): 19/12/26 10:30; the full stamp is in the tooltip
+const STAMP = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Muscat", day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const shortStamp = (iso) => (iso ? STAMP.format(new Date(iso)).replace(",", "") : "—");
 
 const ROLES = ["staff", "manager", "hr", "accounts", "ceo", "chairman", "consultant", "pantry", "admin"];
 
-export async function render(el, _p, { can }) {
+export async function render(el, _p, { can, query }) {
   if (!can.admin()) throw { status: 403 };
+  // the two checks open as pages of their own (#/users?view=match · #/users?view=mail), "Back" returns to the list
+  const view = query && query.get("view");
+  if (view === "match") return hrCheck(el);
+  if (view === "mail") return emailCheck(el);
   const [users, emps] = await Promise.all([api.get("/api/users"), api.get("/api/employees?status=active")]);
   const linked = new Set(users.items.map((u) => u.employee_id).filter(Boolean));
   const act = async (fn) => { try { await fn(); toast(t("saved")); rerender(); } catch (e) { toast(errText(e), "bad"); } };
@@ -41,28 +48,28 @@ export async function render(el, _p, { can }) {
     const box = linkable ? h("input", { type: "checkbox", "aria-label": `${t("select")} ${u.username}`, onchange: (e) => { if (e.target.checked) picked.add(u.id); else picked.delete(u.id); tick(); } }) : null;
     const tr = h("tr", { "data-user": u.username },
       h("td", null, box),
-      h("td", { dir: "ltr" }, u.username), h("td", { dir: "ltr", class: "login-id" }, u.login || "—"),
-      h("td", null, u.employee_id ? h("a", { href: `#/staff/${u.employee_id}` }, nm(u)) : "—"),
+      h("td", { dir: "ltr" }, u.username), h("td", { dir: "ltr", class: "login-id", title: u.login || "" }, u.login || "—"),
+      h("td", { class: "u-name" }, u.employee_id ? h("a", { href: `#/staff/${u.employee_id}` }, nm(u)) : "—"),
       h("td", null, select("role", ROLES.map((r) => [r, t("role_" + r)]), u.role, { disabled: self, "aria-label": t("role"), onchange: (e) => act(() => api.put(`/api/users/${u.id}`, { role: e.target.value })) })),
       h("td", null, h("span", { class: `badge ${u.active ? "b-active" : "b-cancelled"}` }, u.active ? t("active") : t("inactive"))),
       h("td", { class: "pw-cell" }, pwBadge(u)),
-      h("td", { class: "tf-cell" }, !u.twofa_required ? h("span", { class: "badge pw-old" }, t("tf_f_admin"))
+      h("td", { class: "tf-cell" }, !u.twofa_required ? h("span", { class: "badge pw-old", title: t("tf_f_admin") }, t("tf_not_needed"))
         : u.twofa.length ? u.twofa.map((m) => h("span", { class: "badge pw-own", title: t("tf_m_" + m) }, t("tf_s_" + m))) : h("span", { class: "badge pw-temp" }, t("tf_f_none"))),
       h("td", { class: "num pk-cell" }, u.role === "admin" ? "—" : String(u.passkeys || 0)),
-      h("td", { class: "num" }, dateTime(u.last_login_at)),
-      h("td", null, h("div", { class: "row", style: { flexWrap: "nowrap" } },
+      h("td", { class: "num u-date", dir: "ltr", title: u.last_login_at ? dateTime(u.last_login_at) : "" }, shortStamp(u.last_login_at)),
+      h("td", null, h("div", { class: "row u-acts", style: { flexWrap: "nowrap" } },
         // a temporary password: for people without a company e-mail (Admin types it, or leaves it empty for a generated one);
         // it is shown once and must be changed at the first sign-in, within 48 hours
-        h("button", { class: "btn small", type: "button", onclick: async () => {
+        h("button", { class: "btn small", type: "button", title: t("temp_password_btn"), "aria-label": `${t("temp_password_btn")} · ${u.username}`, onclick: async () => {
           const typed = await confirm(`${t("temp_password_btn")} · ${u.username}`, { input: t("temp_password_type") });
           if (typed === null) return;
           try {
             const r = await api.post(`/api/users/${u.id}/reset`, typed ? { password: typed } : {});
             await showTempPassword(u.login || u.username, typed || r.tempPassword); rerender();
           } catch (e) { toast(errText(e), "bad"); }
-        } }, t("temp_password_btn")),
-        h("button", { class: "btn small", type: "button", "data-sec": u.username, onclick: () => securityDialog(u) }, "🛡️ ", t("sec_security")),
-        self ? null : h("button", { class: `btn small ${u.active ? "danger" : ""}`, type: "button", onclick: () => act(() => api.put(`/api/users/${u.id}`, { active: !u.active })) }, u.active ? t("deactivate") : t("activate")))));
+        } }, "🔑"),
+        h("button", { class: "btn small", type: "button", "data-sec": u.username, title: t("sec_security"), "aria-label": `${t("sec_security")} · ${u.username}`, onclick: () => securityDialog(u) }, "🛡️"),
+        self ? null : h("button", { class: `btn small ${u.active ? "danger" : ""}`, type: "button", "data-toggle": u.username, title: u.active ? t("deactivate") : t("activate"), "aria-label": `${u.active ? t("deactivate") : t("activate")} · ${u.username}`, onclick: () => act(() => api.put(`/api/users/${u.id}`, { active: !u.active })) }, u.active ? "⏻" : "▶"))));
     tr._u = u;
     return tr;
   });
@@ -78,7 +85,7 @@ export async function render(el, _p, { can }) {
   };
   fPw.addEventListener("change", filter); fTf.addEventListener("change", filter); fPk.addEventListener("change", filter); fText.addEventListener("input", filter);
   const list = h("table", { class: "users-table" },
-      h("thead", null, h("tr", null, ["", t("username"), t("login_id"), t("employee"), t("role"), t("status"), t("pw_state"), t("tf_col"), t("pk_col"), t("last_login"), ""].map((x) => h("th", null, x)))),
+      h("thead", null, h("tr", null, ["", t("username"), t("login_id"), t("employee"), t("role"), t("status"), t("pw_state"), t("tf_col"), t("pk_col"), t("last_login"), ""].map((x, i) => h("th", i === 2 ? { class: "u-th-login" } : null, x)))),
       h("tbody", null, rows));
   const results = h("div", { id: "link-results" });
   async function sendLinks(body) {
@@ -96,13 +103,13 @@ export async function render(el, _p, { can }) {
     allBtn.disabled = false; tick();
   }
   exportButtons(xp, { title: t("users_title"), file: "nama-users", me: state.me, parts: () => [{ title: t("users_title"), table: list }] });
-  const mailCheck = h("div", { id: "email-check" });
-  el.append(pageHead(t("users_title"), h("button", { class: "btn", type: "button", onclick: () => hrCheck() }, "🔎 ", t("uhc_btn")),
-      h("button", { class: "btn", type: "button", id: "email-check-btn", onclick: () => emailCheck(mailCheck) }, "📧 ", t("ec_btn")), xp),
-    h("p", { class: "sub" }, t("users_links_hint")),
+  el.append(pageHead(t("users_title"), h("a", { class: "btn", href: "#/users?view=match" }, "🔎 ", t("uhc_btn")),
+      h("a", { class: "btn", href: "#/users?view=mail", id: "email-check-btn" }, "📧 ", t("ec_btn")), xp),
     h("div", { class: "row users-tools" }, fPw, fTf, fPk, fText, sendBtn, allBtn),
-    results, mailCheck,
-    h("div", { class: "table-wrap" }, list),
+    h("p", { class: "sub users-hint" }, t("users_links_hint")),
+    results,
+    // full page width, one line per user (its own layout: the role is a field, so the platform rule leaves it to us)
+    h("div", { class: "table-wrap lt-own users-wrap", "data-lt-wide": "" }, list),
     h("section", { class: "card" }, h("h2", null, t("add_user")),
       h("form", { class: "fields", onsubmit: async (e) => {
         e.preventDefault();
@@ -153,29 +160,29 @@ async function securityDialog(u) {
 
 /** The company e-mail check: active staff with no company e-mail (they can't get a link — give a temporary password or
  * add the e-mail in their profile), and one address on two people (it signs neither in until it is fixed). */
-async function emailCheck(box) {
-  try {
-    const r = await api.get("/api/users/email-check");
-    const who = (p) => h("a", { href: `#/staff/${p.id}` }, `${nm(p) || "—"} (${p.emp_no || "—"})`);
-    box.replaceChildren(h("section", { class: "card" }, h("div", { class: "card-head" }, h("h2", null, "📧 ", t("ec_title")),
-        h("button", { class: "btn small", type: "button", onclick: () => box.replaceChildren() }, t("close"))),
-      h("p", { class: "sub" }, t("ec_summary", { total: r.total, missing: r.missing.length, dup: r.duplicate.length })),
-      h("h3", null, t("ec_missing"), ` (${r.missing.length})`),
-      r.missing.length ? h("ul", { class: "ec-missing" }, r.missing.map((p) => h("li", null, who(p), p.admin ? ` · ${t("role_admin")}` : ""))) : h("p", { class: "sub" }, t("ec_none")),
-      h("h3", null, t("ec_duplicate"), ` (${r.duplicate.length})`),
-      r.duplicate.length ? h("ul", { class: "ec-dup" }, r.duplicate.map((d) => h("li", null, h("span", { dir: "ltr" }, d.email), " — ", d.people.map((p, i) => [i ? "، " : "", who(p)])))) : h("p", { class: "sub" }, t("ec_none"))));
-    box.scrollIntoView({ block: "start" });
-  } catch (e) { toast(errText(e), "bad"); }
+async function emailCheck(el) {
+  el.append(backLink("#/users"));
+  let r;
+  try { r = await api.get("/api/users/email-check"); } catch (e) { el.append(h("p", { class: "sub" }, errText(e))); return; }
+  const who = (p) => h("a", { href: `#/staff/${p.id}` }, nm(p) || "—");
+  const tbl = (head, rows) => h("div", { class: "table-wrap", "data-lt-wide": "" }, h("table", { class: "rl-table" }, h("thead", null, h("tr", null, head.map((x) => h("th", null, x)))),
+    h("tbody", null, rows.map((c) => h("tr", null, c.map((x) => h("td", null, x)))))));
+  el.append(h("section", { id: "email-check" }, pageHead(`📧 ${t("ec_title")}`),
+    h("p", { class: "sub" }, t("ec_summary", { total: r.total, missing: r.missing.length, dup: r.duplicate.length })),
+    h("h2", null, t("ec_missing"), ` (${r.missing.length})`),
+    r.missing.length ? h("div", { class: "ec-missing" }, tbl([t("employee"), t("emp_no_short"), t("role")], r.missing.map((p) => [who(p), p.emp_no || "—", p.admin ? t("role_admin") : "—"]))) : h("p", { class: "sub" }, t("ec_none")),
+    h("h2", null, t("ec_duplicate"), ` (${r.duplicate.length})`),
+    r.duplicate.length ? h("div", { class: "ec-dup" }, tbl([t("login_id"), t("employee")], r.duplicate.map((d) => [h("span", { dir: "ltr" }, d.email), h("span", null, d.people.map((p, i) => [i ? "، " : "", who(p), ` (${p.emp_no || "—"})`]))]))) : h("p", { class: "sub" }, t("ec_none"))));
 }
 
 /* Check against HR · مطابقة مع الموظفين: each account shows the name and number of the HR › Employees profile it is linked
  * to; this lists the accounts on a profile that has left or a second record of the same person (Apply links the current
  * one — only that link changes, after a backup), and the ones listed only (no profile, no clear match, a login that
  * isn't the number). */
-async function hrCheck() {
-  const W = (ar, en) => (getLang() === "ar" ? ar : en);
+async function hrCheck(el) {
+  el.append(backLink("#/users"));
   let R;
-  try { R = await api.get("/api/users/hr-check"); } catch (e) { toast(errText(e), "bad"); return; }
+  try { R = await api.get("/api/users/hr-check"); } catch (e) { el.append(h("p", { class: "sub" }, errText(e))); return; }
   const who = (e) => (e ? `${nm(e)} · ${e.emp_no}${["active", "on_leave"].includes(e.status) ? "" : ` (${t("st_" + e.status) || e.status})`}` : "—");
   const why = (r) => t("uhc_r_" + r.reason);
   const head = [t("username"), t("uhc_shows"), t("uhc_hr"), t("uhc_what")];
@@ -185,13 +192,13 @@ async function hrCheck() {
     [t("uhc_unmatched"), R.unmatched.map((r) => cells(r, `${why(r)} — ${t("uhc_listed")}`)), "warn"],
     [t("uhc_login"), R.loginDiffers.map((r) => cells(r, `${why(r)} — ${t("uhc_listed")}`)), "muted"],
   ];
-  const table = (rows) => rows.length ? h("div", { class: "table-wrap" }, h("table", { class: "rl-table" }, h("thead", null, h("tr", null, head.map((x) => h("th", null, x)))),
+  const table = (rows) => rows.length ? h("div", { class: "table-wrap", "data-lt-wide": "" }, h("table", { class: "rl-table" }, h("thead", null, h("tr", null, head.map((x) => h("th", null, x)))),
     h("tbody", null, rows.map((c) => h("tr", null, c.map((x, i) => h("td", { "data-label": head[i], dir: i === 0 ? "ltr" : null }, x))))))) : h("p", { class: "sub" }, t("uhc_none"));
   const apply = h("button", { class: "btn primary", type: "button", disabled: !R.fix.length, onclick: async () => {
     if (!(await confirm(t("uhc_confirm", { n: R.fix.length })))) return;
     try {
       const r = await api.post("/api/users/hr-check/apply", { ids: R.fix.map((x) => x.id) });
-      dlg.close(); toast(t("uhc_done", { n: r.applied.length, f: r.backup }) + (r.nothingElseChanged ? ` ${t("uhc_same")}` : ""));
+      toast(t("uhc_done", { n: r.applied.length, f: r.backup }) + (r.nothingElseChanged ? ` ${t("uhc_same")}` : ""));
       rerender();
     } catch (e) { toast(errText(e), "bad"); }
   } }, t("uhc_apply", { n: R.fix.length }));
@@ -201,11 +208,7 @@ async function hrCheck() {
     const body = [css, ...groups.flatMap(([title, rows]) => [h("h2", null, `${title} (${rows.length})`), rows.length ? h("table", { class: "uh" }, h("thead", null, h("tr", null, head.map((x) => h("th", null, x)))), h("tbody", null, rows.map((c) => h("tr", null, c.map((x) => h("td", null, x)))))) : h("p", null, t("uhc_none"))])];
     return makePdf([letterPage({ title: t("uhc_btn"), period: "", range: "", generated: new Date().toISOString(), note: t("pdf_confidential") }, logo, body)], `nama-hr-accounts-check-${new Date().toISOString().slice(0, 10)}.pdf`, onStep);
   } }) }, "📄 PDF");
-  const dlg = h("dialog", { class: "dialog wide" },
-    h("div", { class: "viewer-head" }, h("b", { style: { flex: 1 } }, "🔎 ", t("uhc_btn")), h("button", { class: "btn small", type: "button", "aria-label": t("close"), onclick: () => dlg.close() }, "✕")),
-    h("div", { style: { padding: "0 16px 16px" } },
-      h("p", { class: "sub" }, t("uhc_hint", { n: R.accounts })),
-      groups.map(([title, rows, cls]) => h("section", { class: "uhc-group" }, h("h3", null, h("span", { class: `badge ${cls === "ok" ? "b-active" : cls === "warn" ? "b-pending" : ""}` }, rows.length), " ", title), table(rows))),
-      h("div", { class: "row end", style: { marginTop: "12px", gap: "8px" } }, pdf, apply)));
-  dlg.addEventListener("close", () => dlg.remove()); document.body.append(dlg); dlg.showModal();
+  el.append(h("section", { id: "hr-check" }, pageHead(`🔎 ${t("uhc_btn")}`, pdf, apply),
+    h("p", { class: "sub" }, t("uhc_hint", { n: R.accounts })),
+    groups.map(([title, rows, cls]) => h("section", { class: "uhc-group" }, h("h3", null, h("span", { class: `badge ${cls === "ok" ? "b-active" : cls === "warn" ? "b-pending" : ""}` }, rows.length), " ", title), table(rows)))));
 }

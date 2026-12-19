@@ -1,8 +1,8 @@
 {
  "id": "hr",
- "version": "1.86",
+ "version": "1.87",
  "updated": "2026-12-19",
- "hash": "2119abd1f5040a4c",
+ "hash": "b3bf647dd0eff5f5",
  "title": {
   "ar": "دليل الموارد البشرية",
   "en": "HR guide"
@@ -12,6 +12,10 @@
   "en": "What waits for HR, staff profiles, attendance, reports and settings."
  },
  "whatsNew": [
+  {
+   "ar": "المستخدمون: بعرض الصفحة، سطر لكل مستخدم، والفحص كصفحات",
+   "en": "Users page: full width, one line per user, checks as pages"
+  },
   {
    "ar": "الضيافة: تبويبا الطلبات والقائمة؛ مدة مقروءة",
    "en": "Pantry: Orders and Menu tabs; readable durations"
@@ -31,10 +35,6 @@
   {
    "ar": "الدخول بالبريد أو الرقم الوظيفي؛ الكلمة المؤقتة ١٠ أحرف وتنتهي بعد ٤٨ ساعة",
    "en": "Staff sign in with e-mail or staff ID; temporary passwords 10+ characters, 48 hours"
-  },
-  {
-   "ar": "الإعدادات: التبويبات كلها معاً وبعرض كامل وعنوان لكل تبويب",
-   "en": "Settings: all tabs at once, full width, tab address"
   }
  ],
  "intro": [
@@ -1875,6 +1875,13 @@
        "text": {
         "ar": "يعرض كل حساب اسم ورقم ملف الموظف المرتبط به. تعرض المطابقة الحسابات المرتبطة بملف غادر أو بسجل ثانٍ للشخص نفسه، والحسابات بلا ملف أو بلا تطابق واضح، والحسابات التي يختلف اسم دخولها عن الرقم الوظيفي. «تطبيق» يأخذ نسخة احتياطية ثم يربط الحسابات الأولى بملفاتها الحالية فقط، ويُسجَّل كل تغيير.",
         "en": "Each account shows the name and number of the profile it is linked to. The check lists accounts on a profile that has left or on a second record of the same person, accounts with no profile or no clear match, and logins that differ from the staff number. “Apply” takes a backup, then only links the first group to their current profiles; every change is logged."
+       }
+      },
+      {
+       "type": "p",
+       "text": {
+        "ar": "«المستخدمون والصلاحيات» بعرض الصفحة كاملاً، وكل مستخدم في سطر واحد (اسم الموظف كاملاً لا ينكسر، والبريد يُختصر بـ«…» ويظهر كاملاً عند التمرير عليه). الفلاتر والبحث وزرا الإرسال في سطر واحد فوق الجدول. أزرار الصف رموز يظهر اسمها عند التمرير: 🔑 كلمة مرور مؤقتة، 🛡️ الأمان، ⏻ إيقاف (▶ تفعيل). «مطابقة مع الموظفين» و«فحص البريد» تفتحان صفحة كاملة لها رابطها، و«→ رجوع» في أعلاها يعيدك إلى قائمة المستخدمين.",
+        "en": "Users and roles uses the full page width, one user per line (the employee's full name never wraps; the e-mail shortens with “…” and shows in full on hover). The filters, search and the two send buttons sit on one line above the table. Row buttons are icons named on hover: 🔑 temporary password, 🛡️ Security, ⏻ deactivate (▶ activate). “Check against HR” and “Check company e-mail” open as full pages with their own address; “← Back” at the top returns to the users list."
        }
       },
       {

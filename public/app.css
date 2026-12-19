@@ -1889,6 +1889,30 @@ tr.row-bad td{background:var(--bad-soft)}
 .notice.ok{background:var(--ok-soft);color:var(--fg)}
 .users-table select{min-width:130px}
 .users-table td{vertical-align:middle}
+/* Users and roles (a computer): the full page width, each user on one line — the name in full (its column takes the
+   longest name); the e-mail / staff ID gives way first ("…", full text in the tooltip); badges, dates and the buttons
+   never wrap. The filters, the search and the two send buttons on one line, the hint under them. */
+@media (min-width:641px){
+  .users-tools{flex-wrap:nowrap;align-items:center;gap:6px}
+  .users-tools select{width:auto;flex:none;min-width:0;min-height:38px;padding-block:6px;font-size:14px}
+  .users-tools input[type=search]{flex:1 1 120px;min-width:100px;width:auto;min-height:38px;padding-block:6px}
+  .users-tools .btn{flex:none;white-space:nowrap;min-height:38px;padding:6px 12px;font-size:14px}
+  .users-hint{margin-top:0}
+  .users-table{width:100%;font-size:13px}
+  .users-table input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0}
+  .users-table td{white-space:nowrap;padding-inline:4px}
+  .users-table th{white-space:normal;line-height:1.25;padding-inline:4px;min-width:2.6em}
+  .users-table th:nth-child(4){white-space:nowrap}
+  .users-table select{min-width:0;width:auto;min-height:34px;padding-inline-end:22px;max-width:176px;field-sizing:content;padding-block:4px;padding-inline-start:6px;font-size:13px}
+  .users-table td:first-child,.users-table th:first-child{width:24px;min-width:0;padding-inline:4px 2px}
+  .users-table th.u-th-login{min-width:64px}
+  /* the sign-in ID takes only the room left over: it gives way first, "…" with the full text in the tooltip */
+  .users-table td.login-id{min-width:64px;max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis}
+  .users-table .badge{white-space:nowrap;font-size:12px;padding:2px 7px}
+  .users-table .tf-cell .badge{margin-inline-end:3px}
+  .users-table .u-acts{gap:3px}
+  .users-table .u-acts .btn{padding-inline:5px;min-height:32px;font-size:13px}
+}
 /* two-step sign-in (public/js/twofa-ui.js) */
 .code-input{font-size:24px;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
 .trust-row{display:grid;gap:2px}
